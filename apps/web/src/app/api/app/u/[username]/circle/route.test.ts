@@ -30,7 +30,6 @@ describe('GET /api/app/u/[username]/circle', () => {
     );
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.kind).toBe('owner');
     await expectContract('profile-circle', 'owner', body);
   });
 
@@ -41,7 +40,6 @@ describe('GET /api/app/u/[username]/circle', () => {
     );
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.kind).toBe('visitor');
     await expectContract('profile-circle', 'visitor', body);
   });
 

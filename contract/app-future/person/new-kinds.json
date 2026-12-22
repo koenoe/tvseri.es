@@ -95,18 +95,15 @@
             "end": 34.78260869565217,
             "start": 26.08695652173913
           },
-          "episodes": "7 episodes",
           "id": 1400,
           "label": "Seinfeld: Tim Whatley, 7 episodes, 1994–1997",
           "name": "Seinfeld",
-          "role": "Tim Whatley",
           "runs": [
             {
               "end": 34.78260869565217,
               "start": 26.08695652173913
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "1994–1997"
         },
@@ -115,18 +112,15 @@
             "end": 54.347826086956516,
             "start": 39.130434782608695
           },
-          "episodes": "151 episodes",
           "id": 2004,
           "label": "Malcolm in the Middle: Hal, 151 episodes, 2000–2006",
           "name": "Malcolm in the Middle",
-          "role": "Hal",
           "runs": [
             {
               "end": 54.347826086956516,
               "start": 39.130434782608695
             }
           ],
-          "voice": false,
           "weight": 3,
           "years": "2000–2006"
         },
@@ -135,18 +129,15 @@
             "end": 69.56521739130434,
             "start": 56.52173913043478
           },
-          "episodes": "62 episodes",
           "id": 1396,
           "label": "Breaking Bad: Walter White, 62 episodes, 2008–2013",
           "name": "Breaking Bad",
-          "role": "Walter White",
           "runs": [
             {
               "end": 69.56521739130434,
               "start": 56.52173913043478
             }
           ],
-          "voice": false,
           "weight": 3,
           "years": "2008–2013"
         },
@@ -155,18 +146,15 @@
             "end": 82.6086956521739,
             "start": 71.73913043478261
           },
-          "episodes": "44 episodes",
           "id": 9100007,
           "label": "SuperMansion: Titanium Rex (voice), 44 episodes, 2015–2019",
           "name": "SuperMansion",
-          "role": "Titanium Rex (voice)",
           "runs": [
             {
               "end": 82.6086956521739,
               "start": 71.73913043478261
             }
           ],
-          "voice": true,
           "weight": 3,
           "years": "2015–2019"
         },
@@ -175,11 +163,9 @@
             "end": 78.26086956521739,
             "start": 71.73913043478261
           },
-          "episodes": "10 episodes",
           "id": 9100006,
           "label": "Sneaky Pete: Vince, 10 episodes, 2015–2017",
           "name": "Sneaky Pete",
-          "role": "Vince",
           "runs": [
             {
               "end": 73.91304347826086,
@@ -190,7 +176,6 @@
               "start": 76.08695652173914
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "2015–2017"
         },
@@ -199,11 +184,9 @@
             "end": 91.30434782608695,
             "start": 82.6086956521739
           },
-          "episodes": "20 episodes",
           "id": 103768,
           "label": "Your Honor: Michael Desiato, 20 episodes, 2020–2023",
           "name": "Your Honor",
-          "role": "Michael Desiato",
           "runs": [
             {
               "end": 86.95652173913044,
@@ -214,7 +197,6 @@
               "start": 89.13043478260869
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "2020–2023"
         },
@@ -223,18 +205,15 @@
             "end": 89.13043478260869,
             "start": 86.95652173913044
           },
-          "episodes": "2 episodes",
           "id": 60059,
           "label": "Better Call Saul: Walter White, 2 episodes, 2022",
           "name": "Better Call Saul",
-          "role": "Walter White",
           "runs": [
             {
               "end": 89.13043478260869,
               "start": 86.95652173913044
             }
           ],
-          "voice": false,
           "weight": 1,
           "years": "2022"
         },
@@ -243,18 +222,15 @@
             "end": 95.65217391304348,
             "start": 93.47826086956522
           },
-          "episodes": "3 episodes",
           "id": 247767,
           "label": "The Studio: Griffin Mill, 3 episodes, 2025",
           "name": "The Studio",
-          "role": "Griffin Mill",
           "runs": [
             {
               "end": 95.65217391304348,
               "start": 93.47826086956522
             }
           ],
-          "voice": false,
           "weight": 1,
           "years": "2025"
         },
@@ -263,18 +239,15 @@
             "end": 97.82608695652173,
             "start": 95.65217391304348
           },
-          "episodes": "4 episodes",
           "id": 9100003,
           "label": "Life’s Still Unfair: Hal, 4 episodes, 2026",
           "name": "Life’s Still Unfair",
-          "role": "Hal",
           "runs": [
             {
               "end": 97.82608695652173,
               "start": 95.65217391304348
             }
           ],
-          "voice": false,
           "weight": 1,
           "years": "2026"
         }
@@ -285,11 +258,9 @@
             "end": 100,
             "start": 97.82608695652173
           },
-          "date": "No date yet",
           "id": 9100001,
           "label": "Tightrope!: Executive producer, In development, No date yet",
           "name": "Tightrope!",
-          "role": "Executive producer",
           "when": "In development"
         }
       ]

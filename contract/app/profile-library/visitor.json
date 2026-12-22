@@ -28,7 +28,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990011,
-      "initial": "p",
       "line": null,
       "meta": [
         {
@@ -39,10 +38,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_rookie_p.jpg",
-      "slug": "the-pitt",
-      "snoozedUntil": null,
       "title": "The Pitt",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": false,
         "kind": "both-love",
@@ -58,7 +54,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990002,
-      "initial": "d",
       "line": null,
       "meta": [
         {
@@ -69,10 +64,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_dark_p.jpg",
-      "slug": "dark",
-      "snoozedUntil": null,
       "title": "Dark",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": false,
         "kind": "both-love",
@@ -88,7 +80,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990004,
-      "initial": "f",
       "line": null,
       "meta": [
         {
@@ -99,10 +90,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
-      "slug": "frieren",
-      "snoozedUntil": null,
       "title": "Frieren",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": false,
         "kind": "watchlist",
@@ -118,7 +106,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990014,
-      "initial": "s",
       "line": null,
       "meta": [
         {
@@ -129,10 +116,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_formankind_p.jpg",
-      "slug": "shogun",
-      "snoozedUntil": null,
       "title": "Shōgun",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": false,
         "kind": "both-love",
@@ -148,7 +132,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990013,
-      "initial": "s",
       "line": null,
       "meta": [
         {
@@ -159,10 +142,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_severance_p.jpg",
-      "slug": "severance",
-      "snoozedUntil": null,
       "title": "Severance",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": false,
         "kind": "both-love",
@@ -178,7 +158,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 991041,
-      "initial": "f",
       "line": null,
       "meta": [
         {
@@ -189,10 +168,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_dark_p.jpg",
-      "slug": "foundation-and-earth",
-      "snoozedUntil": null,
       "title": "Foundation and Earth",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": true,
         "kind": "new",
@@ -208,7 +184,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 991042,
-      "initial": "a",
       "line": null,
       "meta": [
         {
@@ -219,10 +194,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
-      "slug": "alice-in-borderland-the-long-game",
-      "snoozedUntil": null,
       "title": "Alice in Borderland: The Long Game",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": true,
         "kind": "new",
@@ -238,7 +210,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 991043,
-      "initial": "a",
       "line": null,
       "meta": [
         {
@@ -249,10 +220,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
-      "slug": "the-afterparty",
-      "snoozedUntil": null,
       "title": "The Afterparty",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": true,
         "kind": "new",
@@ -268,7 +236,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 991045,
-      "initial": "m",
       "line": null,
       "meta": [
         {
@@ -279,10 +246,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_dark_p.jpg",
-      "slug": "mom-dad-and-the-other-dad",
-      "snoozedUntil": null,
       "title": "Mom, Dad and the Other Dad",
-      "undated": false,
       "visitorRelation": {
         "canAddWatchlist": true,
         "kind": "new",
@@ -300,7 +264,6 @@
     "s"
   ],
   "nextCursor": null,
-  "prevCursor": null,
   "q": "",
   "shelf": "favourites",
   "sort": "recent",

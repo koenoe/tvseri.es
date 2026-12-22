@@ -41,17 +41,14 @@ const AppProfileFavouriteSliceSchema = v.strictObject({
   facts: v.array(v.string()),
   inFavourites: v.boolean(),
   logo: v.string(),
-  logoRatio: v.nullable(v.number()),
   relation: v.nullable(AppProfileRelationBadgeSchema),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
 const AppProfileRecentEpisodeSchema = v.strictObject({
   code: v.string(),
   episode: v.number(),
-  runtime: v.number(),
   season: v.number(),
   watchedAt: v.nullable(v.number()),
 });
@@ -64,7 +61,6 @@ const AppProfileRecentStackSchema = v.strictObject({
   latestWatchedAt: v.nullable(v.number()),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -84,11 +80,8 @@ const AppProfileBorrowedPickSchema = v.strictObject({
   episodeTitle: v.string(),
   facts: v.array(v.string()),
   logo: v.string(),
-  logoRatio: v.nullable(v.number()),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
-  sourceLabel: v.string(),
   title: v.string(),
 });
 
@@ -96,24 +89,18 @@ const AppProfileAlmostDoneItemSchema = v.strictObject({
   backdropColor: v.string(),
   code: v.string(),
   episode: v.number(),
-  firstEpisodeNumber: v.number(),
   poster: v.string(),
   season: v.number(),
   seasonDone: v.number(),
   seasonTotal: v.number(),
   seriesId: v.number(),
-  slug: v.string(),
-  timeLeftShort: v.nullable(v.string()),
   timeLeftText: v.nullable(v.string()),
   title: v.string(),
   toGo: v.number(),
 });
 
 const AppProfileLedgerSummaryShowSchema = v.strictObject({
-  openCount: v.number(),
-  poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -123,7 +110,6 @@ const AppProfilePausedItemSchema = v.strictObject({
   lastWatchedAt: v.nullable(v.number()),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -139,7 +125,6 @@ const AppProfileOutNowItemSchema = v.strictObject({
   runtimeText: v.nullable(v.string()),
   season: v.number(),
   seriesId: v.number(),
-  slug: v.string(),
   subtitle: v.string(),
   title: v.string(),
 });
@@ -148,7 +133,6 @@ const AppProfileCatchingUpChipSchema = v.strictObject({
   code: v.string(),
   episode: v.number(),
   label: v.string(),
-  runtime: v.nullable(v.number()),
 });
 
 const AppProfileCatchingUpRunwaySchema = v.strictObject({
@@ -170,7 +154,6 @@ const AppProfileCatchingUpItemSchema = v.strictObject({
   runway: v.nullable(AppProfileCatchingUpRunwaySchema),
   season: v.number(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
   waitingCount: v.number(),
 });
@@ -184,13 +167,11 @@ const AppProfileComingUpLaterItemSchema = v.strictObject({
   poster: v.string(),
   progressFraction: v.number(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
 const AppProfileCirclePickPersonSchema = v.strictObject({
   level: v.nullable(v.picklist(TASTE_LEVELS)),
-  sharedCount: v.number(),
   username: v.string(),
 });
 
@@ -198,12 +179,10 @@ const AppProfileCirclePickSchema = v.strictObject({
   backdrop: v.string(),
   backdropColor: v.string(),
   logo: v.string(),
-  logoRatio: v.nullable(v.number()),
   people: v.array(AppProfileCirclePickPersonSchema),
   reason: v.string(),
   seasonsEpisodes: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
   year: v.string(),
 });
@@ -216,7 +195,6 @@ const AppProfilePickOneCardSchema = v.strictObject({
   onWatchlist: v.boolean(),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -303,7 +281,6 @@ const AppProfileVisitorOverviewSchema = v.strictObject({
         onWatchlist: v.boolean(),
         poster: v.string(),
         seriesId: v.number(),
-        slug: v.string(),
         title: v.string(),
       }),
     ),
@@ -318,7 +295,6 @@ const AppProfileVisitorOverviewSchema = v.strictObject({
         poster: v.string(),
         relationLine: v.string(),
         seriesId: v.number(),
-        slug: v.string(),
         title: v.string(),
       }),
     ),
@@ -326,16 +302,13 @@ const AppProfileVisitorOverviewSchema = v.strictObject({
   }),
   match: v.nullable(
     v.strictObject({
-      lead: v.string(),
       level: v.nullable(v.picklist(TASTE_LEVELS)),
-      levelWord: v.nullable(v.string()),
       newToYou: v.array(
         v.strictObject({
           backdropColor: v.string(),
           onWatchlist: v.boolean(),
           poster: v.string(),
           seriesId: v.number(),
-          slug: v.string(),
           title: v.string(),
         }),
       ),
@@ -366,11 +339,9 @@ const AppProfileVisitorOverviewSchema = v.strictObject({
       facts: v.array(v.string()),
       isNewToYou: v.boolean(),
       logo: v.string(),
-      logoRatio: v.nullable(v.number()),
       onWatchlist: v.boolean(),
       poster: v.string(),
       seriesId: v.number(),
-      slug: v.string(),
       title: v.string(),
     }),
   ),
@@ -378,10 +349,8 @@ const AppProfileVisitorOverviewSchema = v.strictObject({
     count: v.number(),
     posters: v.array(
       v.strictObject({
-        backdropColor: v.string(),
         poster: v.string(),
         seriesId: v.number(),
-        slug: v.string(),
         title: v.string(),
       }),
     ),

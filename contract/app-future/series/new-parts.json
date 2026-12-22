@@ -37,7 +37,6 @@
   ],
   "degraded": false,
   "description": "A made-up kitchen drama about a family sandwich shop.",
-  "facts": ["2022", "5 seasons", "Drama, Comedy"],
   "genres": [
     {
       "target": {
@@ -142,7 +141,6 @@
     }
   ],
   "network": {
-    "id": 453,
     "logo": "https://assets.test/img/ep_logo_hulu.png",
     "name": "Hulu",
     "silhouette": true
@@ -165,8 +163,7 @@
   "provider": {
     "kind": "stream",
     "label": "Hulu",
-    "logo": "https://assets.test/img/ep_logo_hulu.png",
-    "name": "Hulu"
+    "logo": "https://assets.test/img/ep_logo_hulu.png"
   },
   "recommendations": [
     {

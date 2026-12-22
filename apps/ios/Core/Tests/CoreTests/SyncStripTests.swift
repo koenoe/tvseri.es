@@ -15,7 +15,6 @@ struct SyncStripTests {
         #expect(strip.line.map(\.text).joined() == "9 episodes so far")
         #expect(strip.count == 9)
         #expect(strip.posters.map(\.title) == ["The Bear"])
-        #expect(strip.running != nil)
     }
 
     /// A later kind draws nothing, never a failed Home

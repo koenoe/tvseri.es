@@ -13,7 +13,6 @@
     "following": null,
     "followingCount": 0,
     "followsYou": false,
-    "id": "01STUBNINA0000000000000000",
     "isDayZero": true,
     "isOwner": true,
     "username": "nina",
@@ -55,7 +54,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
           "seriesId": 250308,
-          "slug": "the-pitt",
           "title": "The Pitt"
         },
         {
@@ -66,7 +64,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
           "seriesId": 247718,
-          "slug": "mobland",
           "title": "MobLand"
         },
         {
@@ -77,7 +74,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
           "seriesId": 66732,
-          "slug": "stranger-things",
           "title": "Stranger Things"
         },
         {
@@ -88,7 +84,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
           "seriesId": 73107,
-          "slug": "barry",
           "title": "Barry"
         },
         {
@@ -99,7 +94,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
           "seriesId": 42009,
-          "slug": "black-mirror",
           "title": "Black Mirror"
         },
         {
@@ -110,7 +104,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
           "seriesId": 111803,
-          "slug": "the-white-lotus",
           "title": "The White Lotus"
         },
         {
@@ -121,7 +114,6 @@
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
           "seriesId": 259909,
-          "slug": "dexter-resurrection",
           "title": "Dexter: Resurrection"
         }
       ],
@@ -244,11 +236,8 @@
             "Popular this week"
           ],
           "logo": "https://stub.test/img/logo/Pluribus.svg",
-          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Pluribus.svg",
           "seriesId": 225171,
-          "slug": "pluribus",
-          "sourceLabel": "Popular this week",
           "title": "Pluribus"
         },
         {
@@ -262,11 +251,8 @@
             "Popular this week"
           ],
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
-          "logoRatio": 4,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "seriesId": 250307,
-          "slug": "task",
-          "sourceLabel": "Popular this week",
           "title": "Task"
         },
         {
@@ -280,11 +266,8 @@
             "Popular this week"
           ],
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
-          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
           "seriesId": 233660,
-          "slug": "dept-q",
-          "sourceLabel": "Popular this week",
           "title": "Dept. Q"
         }
       ],

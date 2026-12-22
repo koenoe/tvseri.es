@@ -9,7 +9,6 @@ import type {
 import { knownColorOrEmpty } from '@tvseri.es/utils';
 
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
-import { logoRatioOf } from '@/lib/home/slide';
 import {
   circleCandidates,
   type PickCandidate,
@@ -81,11 +80,8 @@ async function pickOf(
     episodeTitle: words.episodeTitle,
     facts: words.facts.map((fact) => fact.text),
     logo: series.titleTreatmentImage ?? '',
-    logoRatio: logoRatioOf(series),
     poster: series.posterImage ?? '',
     seriesId: series.id,
-    slug: series.slug,
-    sourceLabel: candidate.line,
     title: series.title,
   };
 }

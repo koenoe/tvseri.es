@@ -124,8 +124,6 @@ const AppHomeFeatureSchema = v.strictObject({
     v.strictObject({
       /** The tagline, then why it is here */
       line: v.string(),
-      /** "Open The Wire" */
-      open: v.string(),
       show: AppHomeTileSchema,
       /** "24 years old, not trending this week" */
       why: v.string(),
@@ -146,10 +144,6 @@ const AppHomeFeatureSchema = v.strictObject({
           open: v.string(),
           /** One per pace: each `perNight` (1–4) × each `nights` */
           plans: v.array(AppBingePlanSchema),
-          /** Minutes an episode */
-          runtime: v.number(),
-          /** Episodes per season, in order */
-          seasons: v.array(v.number()),
           show: AppHomeTileSchema,
         }),
       ),
@@ -248,8 +242,6 @@ const AppConnectedNodeSchema = v.strictObject({
   /** Spoken: "Bryan Cranston, Hal · Walter White" */
   label: v.string(),
   name: v.string(),
-  /** A series' button: "Open Breaking Bad"; '' for a person */
-  open: v.string(),
   /** A person's roles: "Hal · Walter White", "Saul Goodman, in both"; '' for a series */
   roles: v.string(),
 });
@@ -331,7 +323,6 @@ const AppHomeToySchema = v.strictObject({
           network: v.strictObject({
             /** The square service icon on the remote, '' without one */
             icon: v.string(),
-            id: v.number(),
             name: v.string(),
             /** The wide logo on the screen, drawn white; '' without one (its name instead) */
             wordmark: v.string(),
@@ -367,8 +358,6 @@ const AppHomeToySchema = v.strictObject({
             v.strictObject({
               /** "The Wire, set in Baltimore" */
               label: v.string(),
-              /** "Open The Wire" */
-              open: v.string(),
             }),
           ),
           lng: v.number(),
@@ -379,7 +368,6 @@ const AppHomeToySchema = v.strictObject({
           previous: v.string(),
           /** The day's pick first, then up to two more set there */
           shows: v.array(AppHomeTileSchema),
-          slug: v.string(),
         }),
       ),
       /** The place the day starts on, an index into `places` */

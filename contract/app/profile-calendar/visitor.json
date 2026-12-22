@@ -13,20 +13,17 @@
           "code": null,
           "dateText": "Thu Nov 12",
           "episode": 1,
-          "episodesCount": 1,
           "held": false,
           "kind": "premiere",
           "label": "Season 2 premiere",
           "note": "Weekly",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 2,
           "seriesId": 990019
         }
       ]
     }
   ],
-  "from": "2026-11-01",
   "isOwner": false,
   "months": [
     {
@@ -134,17 +131,12 @@
   "shows": [
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_pluribus_p.jpg",
       "provider": null,
       "seriesId": 990019,
-      "slug": "witch-hat-atelier",
       "title": "Witch Hat Atelier"
     }
   ],
-  "summary": "1 series this month",
-  "to": "2027-10-31",
   "today": "2026-11-12",
   "username": "juno"
 }

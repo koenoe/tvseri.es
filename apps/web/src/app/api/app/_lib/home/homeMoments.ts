@@ -145,7 +145,6 @@ function featureParts(feature: Feature, day: string): FeatureParts | null {
         ...NO_FEATURE,
         archive: {
           line: archiveLine(feature),
-          open: openLabel(feature.series.title),
           show: showTile(feature.series),
           why: archiveWhy(feature),
         },
@@ -196,7 +195,6 @@ const nodesOf = (path: ConnectedPath) =>
         kind: 'show' as const,
         label: node.series.title,
         name: node.series.title,
-        open: openLabel(node.series.title),
         roles: '',
       };
     }
@@ -208,7 +206,6 @@ const nodesOf = (path: ConnectedPath) =>
       kind: 'person' as const,
       label: personLabel(person.name, roles),
       name: person.name,
-      open: '',
       roles,
     };
   });
@@ -236,14 +233,12 @@ const placeOf = (place: WherePlace) => {
     lat: place.lat,
     links: shows.map((series) => ({
       label: setInLabel(series.title, place.name),
-      open: openLabel(series.title),
     })),
     lng: place.lng,
     name: place.name,
     next: nextSetIn(place.name),
     previous: previousSetIn(place.name),
     shows: shows.map((series) => showTile(series)),
-    slug: place.slug,
   };
 };
 
@@ -293,7 +288,6 @@ function toyParts(toy: Toy, signedIn: boolean): ToyParts | null {
                 network: {
                   // the remote's mark is the square icon only (`ChannelMark`)
                   icon: network.logoKind === 'icon' ? network.logo : '',
-                  id: network.id,
                   name: network.name,
                   wordmark: network.wordmark,
                 },

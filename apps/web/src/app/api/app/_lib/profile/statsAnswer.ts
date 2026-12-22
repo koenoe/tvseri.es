@@ -367,10 +367,8 @@ export async function answerProfileStats(
       dateText: card.date,
       episodeTitle: card.episodeTitle,
       logo: card.logo ?? '',
-      providerLogo: item.watchProviderLogo ?? null,
       runtimeText: card.duration ?? '',
       seriesId: item.tvSeries.id,
-      slug: item.tvSeries.slug,
       still: item.episode.stillImage ?? '',
       title: card.title,
     };
@@ -385,15 +383,11 @@ export async function answerProfileStats(
         .toISOString()
         .slice(0, 10);
       return {
-        count,
         date: iso,
         step: intensityStep(count),
       };
     },
   );
-  const currentYearMonths =
-    sortedYears.find((y) => y.year === year)?.months.map((m) => m.episodes) ??
-    new Array<number>(12).fill(0);
 
   // Biggest night
   let biggestNight: AppProfileStats['biggestNight'] = null;
@@ -423,14 +417,12 @@ export async function answerProfileStats(
       countText: plural(whenData.biggestNight.episodes, 'episode'),
       dateText: longDay(whenData.biggestNight.date),
       logo: resolvedArt?.titleTreatmentImage ?? '',
-      logoRatio: null,
       nightLine:
         nightLine(dominant.items, resolvedArt?.seasons ?? null) ??
         plural(dominant.items.length, 'episode'),
       range,
       runtimeText: formatDuration(whenData.biggestNight.runtimeMinutes),
       seriesId: dominant.seriesId,
-      slug: dominant.slug,
       title: dominant.title,
     };
   }
@@ -456,7 +448,6 @@ export async function answerProfileStats(
 
   // Countries
   const rankedCountries = rankCountries(countries);
-  const topCountryCount = rankedCountries[0]?.count ?? 0;
 
   // Popular unwatched
   const popularList = isUnavailable(popularLoaded) ? [] : popularLoaded;
@@ -494,7 +485,6 @@ export async function answerProfileStats(
       items: rankedCountries.slice(0, 6).map((c) => ({
         code: c.code ?? '',
         count: c.count,
-        fraction: topCountryCount > 0 ? c.count / topCountryCount : 0,
         name: c.name,
       })),
       totalCount: rankedCountries.length,
@@ -505,7 +495,6 @@ export async function answerProfileStats(
       busiestDayText: busiestDayText(dailyData.busiestDay) ?? null,
       busiestWeekText: busiestWeekText(dailyData.busiestWeek) ?? null,
       days: everyDayCells,
-      monthlyCounts: currentYearMonths,
       streakText: streakText(dailyData.longestStreak, year) ?? null,
     },
     finished: {
@@ -519,10 +508,8 @@ export async function answerProfileStats(
           facts: finishedFacts(tile).map((f) => f.text),
           finishedDateText: tile.finished,
           logo: resolvedArt?.titleTreatmentImage ?? '',
-          logoRatio: null,
           runtimeText: tile.duration ?? '',
           seriesId: show.id,
-          slug: show.slug,
           title: show.title,
         };
       }),
@@ -571,18 +558,14 @@ export async function answerProfileStats(
         ? {
             backCount: newOrBackData.back.length,
             backPosters: newOrBackData.back.slice(0, 5).map((s) => ({
-              backdropColor: '',
               poster: s.posterImage ?? '',
               seriesId: s.id,
-              slug: s.slug,
               title: s.title,
             })),
             firstTimeCount: newOrBackData.new.length,
             firstTimePosters: newOrBackData.new.slice(0, 5).map((s) => ({
-              backdropColor: '',
               poster: s.posterImage ?? '',
               seriesId: s.id,
-              slug: s.slug,
               title: s.title,
             })),
           }
@@ -591,7 +574,6 @@ export async function answerProfileStats(
       backdropColor: '',
       poster: p.posterImage ?? '',
       seriesId: p.id,
-      slug: p.slug,
       title: p.title,
       year: '',
     })),
@@ -627,23 +609,19 @@ export async function answerProfileStats(
         return {
           activeWeeks: [...r.weeks],
           backdropColor: '',
-          episodeCount: raw?.episodes ?? 0,
           firstWeek: r.start,
           lastWeek: r.end,
           months: r.months,
           orderIndex,
-          poster: raw?.posterImage ?? '',
           rank: r.rank,
           runtimeText: r.hours || (formatRuntime(raw?.runtimeMinutes) ?? ''),
           seriesId: r.id,
-          slug: raw?.slug ?? '',
           status: r.live
             ? 'still-watching'
             : finishedIds.has(r.id)
               ? 'finished'
               : 'paused',
           title: r.title,
-          totalMinutes: raw?.runtimeMinutes ?? 0,
         };
       }),
       totalCount: timeline.total,

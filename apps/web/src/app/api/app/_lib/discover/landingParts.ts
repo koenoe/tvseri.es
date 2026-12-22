@@ -38,7 +38,6 @@ import {
   startEpisodes,
   startKicker,
 } from '@/lib/discover/landingCopy';
-import { logoRatioOf } from '@/lib/home/slide';
 import { loadSeries } from '@/lib/series/loaders';
 
 import { appShow, settled } from './parts';
@@ -416,11 +415,9 @@ export type BuiltSpotlight = Readonly<{
 }>;
 
 /**
- * A hero's recommendation tile (`Spotlight`), with its title treatment's
- * ratio from the series' cached read (the show page's, which gave the tile
- * its logo), so the app holds its box before the logo loads. When that read
- * failed the tile goes without its logo, for the outage life, as the web's
- * tile does (`getThemeSpotlight`).
+ * A hero's recommendation tile (`Spotlight`). Its logo came from the series'
+ * cached read (the show page's): when that failed the tile goes without it,
+ * for the outage life, as the web's tile does (`getThemeSpotlight`).
  */
 export async function landingSpotlight(
   spot: SpotlightOf | null | Unavailable,
@@ -430,8 +427,6 @@ export async function landingSpotlight(
     return { degraded: failed, spotlight: null, spotlightFailed: failed };
   }
   const series = await settled(loadSeries(spot.id));
-  const known = isUnavailable(series) ? null : series;
-  // the logo's read failing leaves the tile, without its ratio
   return {
     degraded: isUnavailable(series),
     spotlight: {
@@ -439,7 +434,6 @@ export async function landingSpotlight(
       id: spot.id,
       kicker: spot.kicker,
       logo: spot.logo ?? '',
-      logoRatio: known ? logoRatioOf(known) : null,
       meta: [...spot.meta],
       reason: spot.reason,
       seasons: spot.seasons ?? '',

@@ -22,7 +22,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
         "seriesId": 225171,
-        "slug": "pluribus",
         "title": "Pluribus"
       },
       {
@@ -31,7 +30,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
         "seriesId": 250307,
-        "slug": "task",
         "title": "Task"
       },
       {
@@ -40,7 +38,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
         "seriesId": 233660,
-        "slug": "dept-q",
         "title": "Dept. Q"
       },
       {
@@ -49,7 +46,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
         "seriesId": 250308,
-        "slug": "the-pitt",
         "title": "The Pitt"
       },
       {
@@ -58,7 +54,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
         "seriesId": 247718,
-        "slug": "mobland",
         "title": "MobLand"
       },
       {
@@ -67,7 +62,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
         "seriesId": 66732,
-        "slug": "stranger-things",
         "title": "Stranger Things"
       },
       {
@@ -76,7 +70,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
         "seriesId": 73107,
-        "slug": "barry",
         "title": "Barry"
       },
       {
@@ -85,7 +78,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
         "seriesId": 42009,
-        "slug": "black-mirror",
         "title": "Black Mirror"
       },
       {
@@ -94,7 +86,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
         "seriesId": 111803,
-        "slug": "the-white-lotus",
         "title": "The White Lotus"
       },
       {
@@ -103,7 +94,6 @@
         "onWatchlist": false,
         "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
         "seriesId": 259909,
-        "slug": "dexter-resurrection",
         "title": "Dexter: Resurrection"
       }
     ],
@@ -118,7 +108,6 @@
   "items": [],
   "letters": [],
   "nextCursor": null,
-  "prevCursor": null,
   "q": "",
   "shelf": "watchlist",
   "sort": "newest",

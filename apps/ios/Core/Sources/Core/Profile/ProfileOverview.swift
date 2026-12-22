@@ -40,10 +40,8 @@ public struct ProfileOverview: Sendable, Equatable {
         public var facts: [String]
         public var inFavourites: Bool
         public var logo: String
-        public var logoRatio: Double?
         public var relation: ProfileRelationBadge?
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -51,8 +49,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var id: String { "\(season)-\(episode)-\(watchedAt ?? 0)" }
         public var code: String
         public var episode: Int
-        /// Minutes; a Double, as a runtime can arrive fractional (66.2 took Home down on 7 Dec).
-        public var runtime: Double
         public var season: Int
         public var watchedAt: Double?
     }
@@ -66,7 +62,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var latestWatchedAt: Double?
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -87,11 +82,8 @@ public struct ProfileOverview: Sendable, Equatable {
         public var episodeTitle: String
         public var facts: [String]
         public var logo: String
-        public var logoRatio: Double?
         public var poster: String
         public var seriesId: Int
-        public var slug: String
-        public var sourceLabel: String
         public var title: String
     }
 
@@ -105,14 +97,11 @@ public struct ProfileOverview: Sendable, Equatable {
         public var backdropColor: String
         public var code: String
         public var episode: Int
-        public var firstEpisodeNumber: Int
         public var poster: String
         public var season: Int
         public var seasonDone: Int
         public var seasonTotal: Int
         public var seriesId: Int
-        public var slug: String
-        public var timeLeftShort: String?
         public var timeLeftText: String?
         public var title: String
         public var toGo: Int
@@ -125,10 +114,7 @@ public struct ProfileOverview: Sendable, Equatable {
 
     public struct LedgerSummaryShow: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
-        public var openCount: Int
-        public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -144,7 +130,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var lastWatchedAt: Double?
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -171,7 +156,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var runtimeText: String?
         public var season: Int
         public var seriesId: Int
-        public var slug: String
         public var subtitle: String
         public var title: String
     }
@@ -186,8 +170,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var code: String
         public var episode: Int
         public var label: String
-        /// Minutes; fractional runtimes decode.
-        public var runtime: Double?
     }
 
     public struct CatchingUpRunway: Decodable, Sendable, Equatable {
@@ -216,7 +198,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var runway: CatchingUpRunway?
         public var season: Int
         public var seriesId: Int
-        public var slug: String
         public var title: String
         public var waitingCount: Int
     }
@@ -241,7 +222,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var poster: String
         public var progressFraction: Double
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -254,7 +234,6 @@ public struct ProfileOverview: Sendable, Equatable {
     public struct CirclePickPerson: Decodable, Sendable, Equatable, Identifiable {
         public var id: String { username }
         public var level: SeriesMe.TasteLevel?
-        public var sharedCount: Int
         public var username: String
     }
 
@@ -263,12 +242,10 @@ public struct ProfileOverview: Sendable, Equatable {
         public var backdrop: String
         public var backdropColor: String
         public var logo: String
-        public var logoRatio: Double?
         public var people: [CirclePickPerson]
         public var reason: String
         public var seasonsEpisodes: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
         public var year: String
     }
@@ -287,7 +264,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var onWatchlist: Bool
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -333,7 +309,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var onWatchlist: Bool
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -357,7 +332,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var poster: String
         public var relationLine: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -384,14 +358,11 @@ public struct ProfileOverview: Sendable, Equatable {
         public var onWatchlist: Bool
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
     public struct Match: Decodable, Sendable, Equatable {
-        public var lead: String
         public var level: SeriesMe.TasteLevel?
-        public var levelWord: String?
         public var newToYou: [MatchNewShow]
         public var notEnough: Bool
         public var proofParts: [MatchProofPart]
@@ -421,20 +392,16 @@ public struct ProfileOverview: Sendable, Equatable {
         public var facts: [String]
         public var isNewToYou: Bool
         public var logo: String
-        public var logoRatio: Double?
         public var onWatchlist: Bool
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
     public struct WatchlistPoster: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
-        public var backdropColor: String
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 

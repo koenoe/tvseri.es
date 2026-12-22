@@ -13,13 +13,11 @@
           "code": "S26E02",
           "dateText": "Thu Nov 12",
           "episode": 2,
-          "episodesCount": 1,
           "held": false,
           "kind": "episode",
           "label": "",
           "note": "Weekly",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 26,
           "seriesId": 990009
         },
@@ -27,13 +25,11 @@
           "code": "S02E08",
           "dateText": "Thu Nov 12",
           "episode": 8,
-          "episodesCount": 1,
           "held": true,
           "kind": "episode",
           "label": "",
           "note": "Weekly until Mar 14",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 2,
           "seriesId": 990008
         }
@@ -52,13 +48,11 @@
           "code": null,
           "dateText": "Sat Nov 14",
           "episode": 1,
-          "episodesCount": 1,
           "held": false,
           "kind": "premiere",
           "label": "Season 3 premiere",
           "note": "Weekly",
           "onWatchlist": true,
-          "release": "weekly",
           "season": 3,
           "seriesId": 990012
         }
@@ -77,13 +71,11 @@
           "code": null,
           "dateText": "Wed Nov 18",
           "episode": 1,
-          "episodesCount": 6,
           "held": false,
           "kind": "premiere",
           "label": "Season 6 premiere",
           "note": "Full season · all 6",
           "onWatchlist": false,
-          "release": "full-season",
           "season": 6,
           "seriesId": 990015
         },
@@ -91,13 +83,11 @@
           "code": "S02E03",
           "dateText": "Wed Nov 18",
           "episode": 3,
-          "episodesCount": 1,
           "held": false,
           "kind": "episode",
           "label": "",
           "note": "Weekly until Dec 9",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 2,
           "seriesId": 990003
         }
@@ -116,13 +106,11 @@
           "code": "S02E09",
           "dateText": "Thu Nov 19",
           "episode": 9,
-          "episodesCount": 1,
           "held": true,
           "kind": "episode",
           "label": "",
           "note": "Weekly until Mar 14",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 2,
           "seriesId": 990008
         }
@@ -141,13 +129,11 @@
           "code": "S02E10",
           "dateText": "Thu Nov 26",
           "episode": 10,
-          "episodesCount": 1,
           "held": true,
           "kind": "finale",
           "label": "Season finale",
           "note": null,
           "onWatchlist": false,
-          "release": "weekly",
           "season": 2,
           "seriesId": 990008
         }
@@ -166,13 +152,11 @@
           "code": "S04E05",
           "dateText": "Wed Dec 2",
           "episode": 5,
-          "episodesCount": 1,
           "held": false,
           "kind": "finale",
           "label": "All 5 out",
           "note": "Season finale",
           "onWatchlist": false,
-          "release": "full-season",
           "season": 4,
           "seriesId": 990005
         }
@@ -191,13 +175,11 @@
           "code": null,
           "dateText": "Sun Jan 10",
           "episode": 1,
-          "episodesCount": 1,
           "held": false,
           "kind": "premiere",
           "label": "Season 3 premiere",
           "note": "Weekly",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 3,
           "seriesId": 990011
         }
@@ -216,20 +198,17 @@
           "code": null,
           "dateText": "Mon Jan 18",
           "episode": 1,
-          "episodesCount": 1,
           "held": false,
           "kind": "premiere",
           "label": "Season 3 premiere",
           "note": "Weekly",
           "onWatchlist": false,
-          "release": "weekly",
           "season": 3,
           "seriesId": 990013
         }
       ]
     }
   ],
-  "from": "2026-11-01",
   "isOwner": true,
   "months": [
     {
@@ -338,7 +317,6 @@
         "lastAiredText": "Last aired Jun 2025",
         "poster": "",
         "seriesId": 930006,
-        "slug": "cold-harbour",
         "title": "Cold Harbour"
       },
       {
@@ -348,7 +326,6 @@
         "lastAiredText": "Last aired Sep 2025",
         "poster": "https://assets.test/img/ds_task_p.jpg",
         "seriesId": 990017,
-        "slug": "wednesday",
         "title": "Wednesday"
       }
     ],
@@ -360,7 +337,6 @@
         "lastAiredText": "Last aired Apr 2025",
         "poster": "",
         "seriesId": 930001,
-        "slug": "salt-flats",
         "title": "Salt Flats"
       },
       {
@@ -370,7 +346,6 @@
         "lastAiredText": "Last aired Dec 2025",
         "poster": "",
         "seriesId": 930004,
-        "slug": "long-acre",
         "title": "Long Acre"
       },
       {
@@ -380,7 +355,6 @@
         "lastAiredText": "Last aired Apr 2026",
         "poster": "",
         "seriesId": 930005,
-        "slug": "last-orders",
         "title": "Last Orders"
       },
       {
@@ -390,7 +364,6 @@
         "lastAiredText": "Last aired Apr 2026",
         "poster": "",
         "seriesId": 930007,
-        "slug": "small-hours",
         "title": "Small Hours"
       },
       {
@@ -400,7 +373,6 @@
         "lastAiredText": "Last aired May 2026",
         "poster": "",
         "seriesId": 930008,
-        "slug": "far-shore",
         "title": "Far Shore"
       },
       {
@@ -410,7 +382,6 @@
         "lastAiredText": "Last aired Jun 2026",
         "poster": "",
         "seriesId": 930009,
-        "slug": "split-ends",
         "title": "Split Ends"
       },
       {
@@ -420,7 +391,6 @@
         "lastAiredText": "Last aired Oct 2026",
         "poster": "",
         "seriesId": 930002,
-        "slug": "greenfield-rovers",
         "title": "Greenfield Rovers"
       }
     ],
@@ -429,99 +399,73 @@
   "shows": [
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_nightmanager_p.jpg",
       "provider": null,
       "seriesId": 990008,
-      "slug": "mcmafia",
       "title": "McMafia"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_deptq_p.jpg",
       "provider": null,
       "seriesId": 990009,
-      "slug": "midsomer-murders",
       "title": "Midsomer Murders"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": true,
       "poster": "https://assets.test/img/ds_loki_p.jpg",
       "provider": {
         "logo": "https://assets.test/img/ds_loki_p.jpg",
         "name": "Prime Video"
       },
       "seriesId": 990012,
-      "slug": "the-rings-of-power",
       "title": "The Rings of Power"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_wire_p.jpg",
       "provider": {
         "logo": "https://assets.test/img/ds_wire_p.jpg",
         "name": "Prime Video"
       },
       "seriesId": 990015,
-      "slug": "the-chosen",
       "title": "The Chosen"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_penguin_p.jpg",
       "provider": {
         "logo": "https://assets.test/img/ds_penguin_p.jpg",
         "name": "Paramount Plus"
       },
       "seriesId": 990003,
-      "slug": "dexter-resurrection",
       "title": "Dexter: Resurrection"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_outlander_p.jpg",
       "provider": {
         "logo": "https://assets.test/img/ds_outlander_p.jpg",
         "name": "Sky Go"
       },
       "seriesId": 990005,
-      "slug": "the-gilded-age",
       "title": "The Gilded Age"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_rookie_p.jpg",
       "provider": null,
       "seriesId": 990011,
-      "slug": "the-pitt",
       "title": "The Pitt"
     },
     {
       "backdropColor": "",
-      "movedFrom": null,
-      "onWatchlist": false,
       "poster": "https://assets.test/img/ds_severance_p.jpg",
       "provider": null,
       "seriesId": 990013,
-      "slug": "severance",
       "title": "Severance"
     }
   ],
-  "summary": "5 series this month · 9 no date yet",
-  "to": "2027-10-31",
   "today": "2026-11-12",
   "username": "alex"
 }

@@ -23,7 +23,7 @@ import {
   loadOpenImport,
 } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
-import { sourceLabel, sourceLogo, sourceName } from '@/lib/watchSource/look';
+import { sourceLabel } from '@/lib/watchSource/look';
 import { recordSourceLookOf } from '../series/tiles';
 import { optionalProfileRead, requireAppProfile } from './profileUser';
 
@@ -44,17 +44,13 @@ function countedOf(
   index: ReturnType<typeof monthIndex>,
 ) {
   const jump: AppProfileHistory['jump'] = {
-    thisWeek:
-      week && !isUnavailable(week)
-        ? { count: week.episodes, latestLabel: week.last }
-        : null,
+    thisWeek: week && !isUnavailable(week) ? { count: week.episodes } : null,
     years: index.map((y) => ({
       count: y.episodes,
       months: y.months.map((m) => ({
         count: m.episodes,
         key: m.key,
         label: m.title,
-        runtimeText: '',
         shortLabel: m.label,
       })),
       year: y.year,
@@ -228,7 +224,6 @@ export async function answerProfileHistory(
             row.runtime > 0 ? (formatRuntime(row.runtime) ?? '') : '',
           season: row.season,
           seriesId: row.seriesId,
-          slug: row.slug,
           source: toRecordSource(row.tag),
           title: row.show,
         };
@@ -266,15 +261,10 @@ export async function answerProfileHistory(
       ? {
           active: cameFromResult.from,
           activeCount: cameFromResult.total?.count ?? null,
-          activeLabel: cameFromResult.from
-            ? sourceLabel(cameFromResult.from)
-            : null,
           sources: cameFromResult.list.rows.map((r) => ({
             count: r.count,
             id: r.source,
             label: r.label,
-            logo: sourceLogo(r.source),
-            name: sourceName(r.source),
           })),
           totalCount: cameFromResult.list.everything,
           unknownLine: cameFromResult.list.caption,
@@ -287,8 +277,6 @@ export async function answerProfileHistory(
     months: mappedMonths,
     newerMonth: newerMonthBlock,
     nextCursor,
-    timeZone,
-    undatedCount,
     undatedLine:
       nextCursor === null ? undatedLine(undatedCount, isOwner) : null,
     username: user.username,

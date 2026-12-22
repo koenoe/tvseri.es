@@ -53,25 +53,20 @@ describe('GET /api/app/me/series-states', () => {
       body.states.map(({ seriesId }: { seriesId: number }) => seriesId),
     ).toEqual(ids);
     expect(
-      body.states.map(({ face, kind, next }: Record<string, unknown>) => [
+      body.states.map(({ face, kind }: Record<string, unknown>) => [
         kind,
         face,
-        next,
       ]),
     ).toEqual([
       // in progress: the next episode and the season's count
-      [
-        'watching',
-        { fact: '3 of 7', label: 'Continue S01E04' },
-        { episode: 4, season: 1 },
-      ],
+      ['watching', { fact: '3 of 7', label: 'Continue S01E04' }],
       // in progress without the show's facts: Continue opens the series
-      ['watching', { fact: null, label: 'Continue' }, null],
+      ['watching', { fact: null, label: 'Continue' }],
       // caught up on a running series: never "Finished"
-      ['up-to-date', { fact: 'Thu Nov 19', label: 'Up to date' }, null],
-      ['finished', { fact: null, label: 'Finished' }, null],
-      ['watchlist', { fact: null, label: 'On watchlist' }, null],
-      ['new', null, null],
+      ['up-to-date', { fact: 'Thu Nov 19', label: 'Up to date' }],
+      ['finished', { fact: null, label: 'Finished' }],
+      ['watchlist', { fact: null, label: 'On watchlist' }],
+      ['new', null],
     ]);
     await expectContract('series-states', 'member', body);
   });

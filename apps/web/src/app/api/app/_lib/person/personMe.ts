@@ -42,7 +42,6 @@ export async function answerPersonMe(
         complete: mark.complete,
         count: mark.count,
         fill: [...fillPieces(rows.get(item.seriesId) ?? [], mark.fraction)],
-        fraction: mark.fraction,
         row: mark.row,
         seriesId: item.seriesId,
         short: mark.short,

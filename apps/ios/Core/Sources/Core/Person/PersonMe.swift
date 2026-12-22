@@ -48,7 +48,6 @@ public struct PersonMe: Decodable, Sendable, Equatable {
         /// The bar's runs cut at the watched share, lit then unlit, in % of
         /// the track.
         public var fill: [Piece]
-        public var fraction: Double
         /// "Watched", or "10 of 20 watched": VoiceOver's, in a row.
         public var row: String
         public var seriesId: Int
@@ -76,16 +75,13 @@ public struct PersonAwards: Decodable, Sendable, Equatable {
     /// "34 wins, 53 nominations".
     public var counts: String
     public var nominated: [Award]
-    /// "Bryan Cranston’s awards".
-    public var title: String
     public var won: [Award]
 
-    private enum CodingKeys: String, CodingKey { case counts, nominated, title, won }
+    private enum CodingKeys: String, CodingKey { case counts, nominated, won }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         counts = c.section(String.self, forKey: .counts) ?? ""
-        title = try c.decode(String.self, forKey: .title)
         won = try c.lossyList([Award].self, forKey: .won)
         nominated = try c.lossyList([Award].self, forKey: .nominated)
     }
@@ -108,15 +104,12 @@ extension Screen where Value == PersonAwards {
 
 /// `GET /api/app/person/:id/self-credits`: "As himself", loaded when opened.
 public struct PersonSelfCredits: Decodable, Sendable, Equatable {
-    /// "As himself".
-    public var label: String
     public var rows: [PersonPage.ShowRow]
 
-    private enum CodingKeys: String, CodingKey { case label, rows }
+    private enum CodingKeys: String, CodingKey { case rows }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        label = try c.decode(String.self, forKey: .label)
         rows = try c.lossyList([PersonPage.ShowRow].self, forKey: .rows)
     }
 }

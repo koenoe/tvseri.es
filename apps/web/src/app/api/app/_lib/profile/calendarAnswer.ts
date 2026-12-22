@@ -40,7 +40,6 @@ function mapNoDateItem(
       : null,
     poster: item.posterImage,
     seriesId: item.seriesId,
-    slug: item.slug,
     title: item.title,
   };
 }
@@ -121,20 +120,17 @@ export async function answerProfileCalendar(
             code: tt.badge,
             dateText: ticketDate(day.date),
             episode: ticket.episodes[0]?.episode ?? 1,
-            episodesCount: ticket.episodes.length,
             held: ticket.held,
             kind: tt.kind,
             label: tt.label ?? '',
             note: tt.note,
             onWatchlist: show?.onWatchlist ?? false,
-            release: ticket.release === 'weekly' ? 'weekly' : 'full-season',
             season: ticket.season,
             seriesId: ticket.seriesId,
           };
         }),
       };
     }),
-    from: raw.from,
     isOwner,
     months: raw.months.map((m) => {
       const [yStr, mStr] = m.month.split('-');
@@ -156,18 +152,13 @@ export async function answerProfileCalendar(
     },
     shows: shows.map((s) => ({
       backdropColor: '',
-      movedFrom: s.waiting?.movedFrom ?? null,
-      onWatchlist: s.onWatchlist,
       poster: s.posterImage,
       provider: s.provider
         ? { logo: s.provider.logoImage, name: s.provider.name }
         : null,
       seriesId: s.seriesId,
-      slug: s.slug,
       title: s.title,
     })),
-    summary: raw.summary,
-    to: raw.to,
     today: raw.today,
     username: user.username,
   };

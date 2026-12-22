@@ -100,8 +100,6 @@ export function appBinge(
             facts: bingeFacts(choice),
             open: openLabel(choice.title),
             plans: [...plansOf(choice, today)],
-            runtime: choice.runtime,
-            seasons: [...choice.seasons],
             show: showTile(show),
           },
         ]

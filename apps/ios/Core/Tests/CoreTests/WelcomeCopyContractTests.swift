@@ -25,7 +25,6 @@ struct WelcomeCopyContractTests {
         #expect(!w.search.offline.isEmpty && !w.search.offlineBody.isEmpty)
         #expect(!w.search.moreFailed.isEmpty && !w.search.suggestionsFailed.isEmpty)
         #expect(w.states.upTo == "Up to {code}")
-        #expect(w.states.upToSeason == "Up to S{n}")
         #expect(w.search.result == "1 result")
         #expect(Welcome.fill(w.search.results, ["n": "3"]) == "3 results")
         #expect(Welcome.fill(w.watched.seasons, ["title": "Severance"]) == "Severance: seen up to a season")

@@ -13,12 +13,9 @@ const AppCalendarMonthSchema = v.strictObject({
 
 const AppCalendarShowSchema = v.strictObject({
   backdropColor: v.string(),
-  movedFrom: v.nullable(v.string()),
-  onWatchlist: v.boolean(),
   poster: v.string(),
   provider: v.nullable(AppProfileProviderIconSchema),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -26,13 +23,11 @@ const AppCalendarTicketSchema = v.strictObject({
   code: v.nullable(v.string()),
   dateText: v.string(),
   episode: v.number(),
-  episodesCount: v.number(),
   held: v.boolean(),
   kind: v.picklist(['episode', 'finale', 'premiere']),
   label: v.string(),
   note: v.nullable(v.string()),
   onWatchlist: v.boolean(),
-  release: v.picklist(['full-season', 'weekly']),
   season: v.number(),
   seriesId: v.number(),
 });
@@ -55,14 +50,12 @@ const AppCalendarNoDateItemSchema = v.strictObject({
   lastAiredText: v.nullable(v.string()),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
 /** `GET /api/app/u/[username]/calendar` */
 export const AppProfileCalendarSchema = v.strictObject({
   days: v.array(AppCalendarDaySchema),
-  from: v.string(),
   isOwner: v.boolean(),
   months: v.array(AppCalendarMonthSchema),
   noDateYet: v.strictObject({
@@ -71,8 +64,6 @@ export const AppProfileCalendarSchema = v.strictObject({
     total: v.number(),
   }),
   shows: v.array(AppCalendarShowSchema),
-  summary: v.string(),
-  to: v.string(),
   today: v.string(),
   username: v.string(),
 });

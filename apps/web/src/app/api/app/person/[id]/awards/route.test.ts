@@ -34,7 +34,6 @@ describe('GET /api/app/person/:id/awards', () => {
       'public, s-maxage=604800, stale-while-revalidate=86400',
     );
     const body = await res.json();
-    expect(body.title).toBe('Bryan Cranston’s awards');
     expect(body.counts).toBe(
       `${body.won.length} wins, ${body.nominated.length} nominations`,
     );

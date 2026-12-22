@@ -27,13 +27,11 @@ const AppStatsTileSchema = v.strictObject({
 const AppStatsShowRowSchema = v.strictObject({
   activeWeeks: v.array(v.number()),
   backdropColor: v.string(),
-  episodeCount: v.number(),
   firstWeek: v.number(),
   lastWeek: v.number(),
   /** "Jan – Feb", "Apr": where the row's line sits, for a window that misses it */
   months: v.string(),
   orderIndex: v.number(),
-  poster: v.string(),
   /**
    * 0 = most hours (ties in the order watched): sorted by hours the list
    * goes by it, and only the top 20 show (16 on a phone) until expanded
@@ -41,10 +39,8 @@ const AppStatsShowRowSchema = v.strictObject({
   rank: v.number(),
   runtimeText: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   status: v.picklist(['finished', 'paused', 'still-watching']),
   title: v.string(),
-  totalMinutes: v.number(),
 });
 
 const AppStatsMomentSchema = v.strictObject({
@@ -54,10 +50,8 @@ const AppStatsMomentSchema = v.strictObject({
   dateText: v.string(),
   episodeTitle: v.string(),
   logo: v.string(),
-  providerLogo: v.nullable(v.string()),
   runtimeText: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   still: v.string(),
   title: v.string(),
 });
@@ -68,24 +62,19 @@ const AppStatsFinishedItemSchema = v.strictObject({
   facts: v.array(v.string()),
   finishedDateText: v.string(),
   logo: v.string(),
-  logoRatio: v.nullable(v.number()),
   runtimeText: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
 const AppStatsDayCellSchema = v.strictObject({
-  count: v.number(),
   date: v.string(),
   step: v.number(),
 });
 
 const AppStatsPosterSchema = v.strictObject({
-  backdropColor: v.string(),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -118,7 +107,6 @@ const AppStatsUnusedServiceSchema = v.strictObject({
 const AppStatsCountryRowSchema = v.strictObject({
   code: v.string(),
   count: v.number(),
-  fraction: v.number(),
   name: v.string(),
 });
 
@@ -126,7 +114,6 @@ const AppStatsPopularUnwatchedSchema = v.strictObject({
   backdropColor: v.string(),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
   year: v.string(),
 });
@@ -142,12 +129,10 @@ export const AppProfileStatsSchema = v.strictObject({
       countText: v.string(),
       dateText: v.string(),
       logo: v.string(),
-      logoRatio: v.nullable(v.number()),
       nightLine: v.string(),
       range: v.string(),
       runtimeText: v.string(),
       seriesId: v.number(),
-      slug: v.string(),
       title: v.string(),
     }),
   ),
@@ -161,7 +146,6 @@ export const AppProfileStatsSchema = v.strictObject({
     busiestDayText: v.nullable(v.string()),
     busiestWeekText: v.nullable(v.string()),
     days: v.array(AppStatsDayCellSchema),
-    monthlyCounts: v.array(v.number()),
     streakText: v.nullable(v.string()),
   }),
   finished: v.strictObject({

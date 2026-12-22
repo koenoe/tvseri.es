@@ -140,14 +140,10 @@ public struct ProfileLibrary: Sendable, Equatable {
         public var heart: Bool
         public var historySeason: Int
         public var id: Int
-        public var initial: String
         public var line: ProgressLine?
         public var meta: [TileFact]
         public var poster: String
-        public var slug: String
-        public var snoozedUntil: Double?
         public var title: String
-        public var undated: Bool
         public var visitorRelation: VisitorRelation?
     }
 
@@ -158,7 +154,6 @@ public struct ProfileLibrary: Sendable, Equatable {
         public var onWatchlist: Bool
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -216,7 +211,6 @@ public struct ProfileLibrary: Sendable, Equatable {
     public var items: [Tile]
     public var letters: [String]
     public var nextCursor: String?
-    public var prevCursor: String?
     public var q: String
     public var shelf: Shelf
     public var sort: String
@@ -232,7 +226,7 @@ public struct ProfileLibrary: Sendable, Equatable {
 extension ProfileLibrary: Decodable {
     private enum CodingKeys: String, CodingKey {
         case before, bulkAction, counts, defaultShelf, description, earlierLabel, empty, episodesCount, filter,
-             finishedCount, fromLetter, isOwner, items, letters, nextCursor, prevCursor, q, shelf, sort, sorts,
+             finishedCount, fromLetter, isOwner, items, letters, nextCursor, q, shelf, sort, sorts,
              title, total, username, visitorFilters, watchingFilters, withFilter
     }
 
@@ -251,7 +245,6 @@ extension ProfileLibrary: Decodable {
         fromLetter = try c.decodeIfPresent(String.self, forKey: .fromLetter)
         isOwner = try c.decode(Bool.self, forKey: .isOwner)
         nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
-        prevCursor = try c.decodeIfPresent(String.self, forKey: .prevCursor)
         q = try c.decode(String.self, forKey: .q)
         shelf = try c.decode(Shelf.self, forKey: .shelf)
         sort = try c.decode(String.self, forKey: .sort)
@@ -273,7 +266,6 @@ extension ProfileLibrary: Decodable {
 
 /// `POST /api/app/me/library/bulk` response payload.
 public struct ProfileBulkResult: Decodable, Sendable, Equatable {
-    public var counts: ProfileLibrary.Counts
     /// The series whose write failed.
     public var failed: [Int]
     public var updatedCount: Int

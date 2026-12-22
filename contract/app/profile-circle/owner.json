@@ -1,5 +1,4 @@
 {
-  "capped": false,
   "copy": {
     "capped": null,
     "counts": "8 following · 6 followers",
@@ -23,10 +22,8 @@
     },
     "title": "Circle"
   },
-  "followerCount": 6,
   "followingCount": 8,
   "isOwner": true,
-  "kind": "owner",
   "ownerFollowers": [
     {
       "following": false,
@@ -70,8 +67,6 @@
       ],
       "username": "juno",
       "watching": {
-        "seriesId": 990006,
-        "slug": "haikyu",
         "title": "Haikyu!!"
       }
     },
@@ -169,7 +164,6 @@
       "watching": null
     }
   ],
-  "username": "alex",
   "visitorFollowers": null,
   "visitorFollowing": null
 }

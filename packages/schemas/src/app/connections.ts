@@ -104,7 +104,6 @@ const AppSinceScopeSchema = v.strictObject({
     everything: v.string(),
     /** The day picker: its title, its line, and the quick days' heading */
     picker: v.strictObject({
-      from: v.string(),
       message: v.string(),
       title: v.string(),
     }),
@@ -124,8 +123,6 @@ const AppStatusLineSchema = v.strictObject({
    * The mark before the text (`AppPassDotSchema`)
    */
   dot: AppPassDotSchema,
-  /** White while data flows as it should; quiet otherwise */
-  strong: v.boolean(),
   text: v.string(),
 });
 
@@ -146,7 +143,6 @@ const AppPassLastWatchedSchema = v.strictObject({
   heading: v.string(),
   /** Its logo (TMDB's title treatment) on that picture; null: `title` written */
   logo: v.nullable(v.string()),
-  poster: v.nullable(v.string()),
   seriesId: v.nullable(v.number()),
   title: v.string(),
 });
@@ -189,7 +185,7 @@ export const AppPlexCardSchema = v.strictObject({
   ),
   colours: AppBrandColoursSchema,
   /** Create my Plex URL and its toast, while not connected */
-  create: v.nullable(v.strictObject({ label: v.string(), toast: v.string() })),
+  create: v.nullable(v.strictObject({ toast: v.string() })),
   /** The last scrobble, once one arrived */
   lastWatched: v.nullable(AppPassLastWatchedSchema),
   name: v.string(),
@@ -223,13 +219,11 @@ export const AppPlexCardSchema = v.strictObject({
       }),
     }),
   ),
-  pill: v.nullable(AppConnectionPillSchema),
   state: v.picklist(['broken', 'none', 'on', 'paused', 'wait']),
   /** `at` the last scrobble, while receiving */
   status: AppStatusLineSchema,
   /** The setup steps, or the waiting ones under the URL; none once live */
   steps: v.array(v.string()),
-  surface: v.picklist(['available', 'connected', 'unavailable']),
   /** The URL field, while connected: up to the token, then the mask until Show */
   url: v.nullable(
     v.strictObject({
@@ -263,7 +257,6 @@ export const AppConnectionCardSchema = v.strictObject({
    */
   broughtIn: v.nullable(
     v.strictObject({
-      count: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
       empty: v.string(),
       posters: v.array(AppPassPosterSchema),
       title: v.string(),
@@ -296,8 +289,6 @@ export const AppConnectionCardSchema = v.strictObject({
       }),
     }),
   ),
-  /** A fact the state doesn't change ("Manual sync only"; `short` where room is tight) */
-  fact: v.nullable(v.strictObject({ short: v.string(), word: v.string() })),
   id: ConnectionServiceSchema,
   /**
    * The newest episode its syncs marked; on a signed-out pass, the newest
@@ -344,8 +335,6 @@ export const AppConnectionCardSchema = v.strictObject({
   state: v.picklist(['none', 'on', 'signed-out', 'wait']),
   /** The status line under the name; `at` the last sync */
   status: AppStatusLineSchema,
-  /** The setup steps while not connected */
-  steps: v.array(v.string()),
   /**
    * The card's ground (`appSurface`): the brand's tint only while data
    * flows (`connected`), dimmed with no brand edge where the app can't

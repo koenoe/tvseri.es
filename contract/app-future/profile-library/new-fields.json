@@ -34,7 +34,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990003,
-      "initial": "d",
       "line": {
         "aired": 100,
         "watched": 38.9
@@ -48,10 +47,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_penguin_p.jpg",
-      "slug": "dexter-resurrection",
-      "snoozedUntil": null,
       "title": "Dexter: Resurrection",
-      "undated": false,
       "visitorRelation": null
     },
     {
@@ -62,7 +58,6 @@
       "heart": false,
       "historySeason": 3,
       "id": 990005,
-      "initial": "g",
       "line": {
         "aired": 100,
         "watched": 67.6
@@ -76,10 +71,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_outlander_p.jpg",
-      "slug": "the-gilded-age",
-      "snoozedUntil": null,
       "title": "The Gilded Age",
-      "undated": false,
       "visitorRelation": null
     },
     {
@@ -90,7 +82,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990001,
-      "initial": "b",
       "line": {
         "aired": 100,
         "watched": 25
@@ -104,10 +95,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
-      "slug": "black-doves",
-      "snoozedUntil": null,
       "title": "Black Doves",
-      "undated": false,
       "visitorRelation": null
     },
     {
@@ -118,7 +106,6 @@
       "heart": true,
       "historySeason": 1,
       "id": 990014,
-      "initial": "s",
       "line": {
         "aired": 70,
         "watched": 20
@@ -132,10 +119,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_formankind_p.jpg",
-      "slug": "shogun",
-      "snoozedUntil": null,
       "title": "Shōgun",
-      "undated": false,
       "visitorRelation": null
     },
     {
@@ -146,7 +130,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990012,
-      "initial": "r",
       "line": {
         "aired": 93.8,
         "watched": 43.8
@@ -160,10 +143,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_loki_p.jpg",
-      "slug": "the-rings-of-power",
-      "snoozedUntil": null,
       "title": "The Rings of Power",
-      "undated": false,
       "visitorRelation": null
     },
     {
@@ -174,7 +154,6 @@
       "heart": false,
       "historySeason": 1,
       "id": 990007,
-      "initial": "l",
       "line": {
         "aired": 100,
         "watched": 12.5
@@ -188,10 +167,7 @@
         }
       ],
       "poster": "https://assets.test/img/ds_silo_p.jpg",
-      "slug": "the-last-of-us",
-      "snoozedUntil": null,
       "title": "The Last of Us",
-      "undated": false,
       "visitorRelation": null
     },
     {
@@ -202,7 +178,6 @@
       "heart": true,
       "historySeason": 3,
       "id": 990018,
-      "initial": "w",
       "line": {
         "aired": 96,
         "watched": 84
@@ -216,16 +191,12 @@
         }
       ],
       "poster": "https://assets.test/img/ds_sopranos_p.jpg",
-      "slug": "the-white-lotus",
-      "snoozedUntil": null,
       "title": "The White Lotus",
-      "undated": false,
       "visitorRelation": null
     }
   ],
   "letters": ["b", "d", "g", "l", "r", "s", "w"],
   "nextCursor": null,
-  "prevCursor": null,
   "q": "",
   "shelf": "watching",
   "sort": "last",

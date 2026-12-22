@@ -42,7 +42,6 @@
         "lastWatchedCode": "S02E01",
         "lastWatchedLabel": "Last watched S02E01 yesterday",
         "logo": "https://assets.test/img/ep_bear_logo.png",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_penguin_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -50,8 +49,6 @@
         "season": 2,
         "seasonDone": 1,
         "seriesId": 990003,
-        "slug": "dexter-resurrection",
-        "still": "",
         "timeLeftMinutes": 58,
         "title": "Dexter: Resurrection",
         "totalCount": 8,
@@ -96,7 +93,6 @@
         "lastWatchedCode": "S04E01",
         "lastWatchedLabel": "Last watched S04E01 Nov 4",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_outlander_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -104,8 +100,6 @@
         "season": 4,
         "seasonDone": 1,
         "seriesId": 990005,
-        "slug": "the-gilded-age",
-        "still": "",
         "timeLeftMinutes": 62,
         "title": "The Gilded Age",
         "totalCount": 16,
@@ -150,7 +144,6 @@
         "lastWatchedCode": "S02E05",
         "lastWatchedLabel": "Last watched S02E05 Fri",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -158,8 +151,6 @@
         "season": 2,
         "seasonDone": 5,
         "seriesId": 990001,
-        "slug": "black-doves",
-        "still": "",
         "timeLeftMinutes": 52,
         "title": "Black Doves",
         "totalCount": 6,
@@ -204,7 +195,6 @@
         "lastWatchedCode": "S05E04",
         "lastWatchedLabel": "Last watched S05E04 Oct 30",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_wire_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -212,8 +202,6 @@
         "season": 5,
         "seasonDone": 4,
         "seriesId": 990015,
-        "slug": "the-chosen",
-        "still": "",
         "timeLeftMinutes": 232,
         "title": "The Chosen",
         "totalCount": 8,
@@ -258,7 +246,6 @@
         "lastWatchedCode": "S01E01",
         "lastWatchedLabel": "Last watched S01E01 Oct 28",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_dark_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -266,8 +253,6 @@
         "season": 1,
         "seasonDone": 1,
         "seriesId": 991001,
-        "slug": "the-extraordinarily-long-winter-of-the-lighthouse-keepers-of-northern-scotland",
-        "still": "",
         "timeLeftMinutes": 405,
         "title": "The Extraordinarily Long Winter of the Lighthouse Keepers of Northern Scotland",
         "totalCount": 10,
@@ -312,7 +297,6 @@
         "lastWatchedCode": "S02E02",
         "lastWatchedLabel": "Last watched S02E02 Oct 22",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -320,8 +304,6 @@
         "season": 2,
         "seasonDone": 2,
         "seriesId": 991002,
-        "slug": "marlowe",
-        "still": "",
         "timeLeftMinutes": 360,
         "title": "Marlowe",
         "totalCount": 10,
@@ -366,7 +348,6 @@
         "lastWatchedCode": "S03E03",
         "lastWatchedLabel": "Last watched S03E03 Oct 16",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -374,8 +355,6 @@
         "season": 3,
         "seasonDone": 3,
         "seriesId": 991003,
-        "slug": "detectorists-the-complete-collection-of-small-finds",
-        "still": "",
         "timeLeftMinutes": 315,
         "title": "Detectorists: The Complete Collection of Small Finds",
         "totalCount": 10,
@@ -420,7 +399,6 @@
         "lastWatchedCode": "S01E04",
         "lastWatchedLabel": "Last watched S01E04 Oct 10",
         "logo": "",
-        "logoRatio": null,
         "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -428,8 +406,6 @@
         "season": 1,
         "seasonDone": 4,
         "seriesId": 991004,
-        "slug": "slow-horses-of-the-eastern-front",
-        "still": "",
         "timeLeftMinutes": 270,
         "title": "Slow Horses of the Eastern Front",
         "totalCount": 10,
@@ -440,7 +416,6 @@
     "laneCount": 9
   },
   "continueWatchingFailed": false,
-  "day": "2026-11-11",
   "hiddenIds": [
     34307,
     990008,
@@ -1485,7 +1460,6 @@
       "feature": {
         "archive": {
           "line": "Five seasons, one city, every institution in it. The oldest series in the all-time top 5, and the one nobody is talking about this week.",
-          "open": "Open The Wire",
           "show": {
             "airDate": "",
             "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_wire_bd.jpg",
@@ -1863,7 +1837,6 @@
   "thisWeek": [
     {
       "airDate": "2026-11-13",
-      "backdrop": "",
       "code": null,
       "color": "",
       "episode": 1,
@@ -1871,23 +1844,8 @@
         "Fri Nov 13",
         "Weekly"
       ],
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "Fri Nov 13"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "Weekly"
-        }
-      ],
-      "isFinale": false,
       "kind": "premiere",
       "label": "Season 3 premiere",
-      "logo": "",
-      "logoRatio": null,
       "note": "Weekly",
       "onWatchlist": true,
       "poster": "https://assets.test/img/ds_loki_p.jpg",
@@ -1902,7 +1860,6 @@
     },
     {
       "airDate": "2026-11-17",
-      "backdrop": "",
       "code": null,
       "color": "",
       "episode": 1,
@@ -1910,23 +1867,8 @@
         "Tue Nov 17",
         "Full season"
       ],
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "Tue Nov 17"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "Full season"
-        }
-      ],
-      "isFinale": false,
       "kind": "premiere",
       "label": "Season 6 premiere",
-      "logo": "",
-      "logoRatio": null,
       "note": "Full season",
       "onWatchlist": false,
       "poster": "https://assets.test/img/ds_wire_p.jpg",
@@ -1941,7 +1883,6 @@
     },
     {
       "airDate": "2026-11-17",
-      "backdrop": "",
       "code": "S02E03",
       "color": "",
       "episode": 3,
@@ -1949,23 +1890,8 @@
         "Tue Nov 17",
         "Weekly until Dec 8"
       ],
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "Tue Nov 17"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "Weekly until Dec 8"
-        }
-      ],
-      "isFinale": false,
       "kind": "episode",
       "label": "",
-      "logo": "",
-      "logoRatio": null,
       "note": "Weekly until Dec 8",
       "onWatchlist": false,
       "poster": "https://assets.test/img/ds_penguin_p.jpg",
@@ -1984,7 +1910,6 @@
     "subtitle": "From the series you follow",
     "title": "This week for you"
   },
-  "upToDateIds": [],
   "watchedIds": [
     34307,
     990008,

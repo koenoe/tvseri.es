@@ -33,7 +33,6 @@ const tile: AppWelcomeTile = {
   premiere: null,
   seasons: 5,
   seriesId: 1396,
-  slug: 'breaking-bad',
   state: null,
   subline: null,
   title: 'Breaking Bad',

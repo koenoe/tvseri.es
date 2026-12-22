@@ -95,12 +95,11 @@ struct ConnectedAppsTests {
 
     /// Disney+ links through the extension: its card says so in a fact and
     /// sits muted where the app can't connect it
-    @Test func aServiceTheAppCantConnectCarriesItsFact() throws {
+    @Test func aServiceTheAppCantConnectOffersNoConnect() throws {
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/linked.json"))
         let disney = try #require(page.cards.first { $0.id == "disney" })
         #expect(disney.surface == .unavailable)
         #expect(disney.status.dot == .dash)
-        #expect(disney.fact?.short == "Manual")
         #expect(disney.connect == nil)
     }
 
@@ -298,7 +297,6 @@ struct ConnectedAppsTests {
     @Test func aLiveCardsActivityReadsWithItsMarks() throws {
         let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/live.json"))
         let activity = try #require(detail.activity)
-        #expect(activity.words.latest == "Latest Netflix marks")
         let first = try #require(activity.marks.first)
         #expect(first.at.style == .dayFirst)
         let london = try #require(TimeZone(identifier: "Europe/London"))

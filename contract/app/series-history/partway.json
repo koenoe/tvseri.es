@@ -273,10 +273,8 @@
           },
           "runtime": 67,
           "source": {
-            "id": "netflix-sync",
             "label": "Netflix sync",
-            "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-            "name": "Netflix"
+            "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
           },
           "title": "Fishes",
           "watchedAt": 1689891000000
@@ -297,10 +295,8 @@
           },
           "runtime": 36,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Forks",
           "watchedAt": 1735333380000
@@ -321,10 +317,8 @@
           },
           "runtime": 33,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Bolognese",
           "watchedAt": 1735335660000
@@ -345,10 +339,8 @@
           },
           "runtime": 40,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Omelette",
           "watchedAt": 1735419120000
@@ -369,10 +361,8 @@
           },
           "runtime": 41,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "The Bear",
           "watchedAt": 1735421700000
@@ -402,10 +392,8 @@
           },
           "runtime": 37,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Tomorrow",
           "watchedAt": 1751489880000
@@ -426,10 +414,8 @@
           },
           "runtime": 28,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Next",
           "watchedAt": 1751492460000
@@ -451,10 +437,8 @@
           },
           "runtime": 30,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Doors",
           "watchedAt": null
@@ -475,10 +459,8 @@
           },
           "runtime": 34,
           "source": {
-            "id": "plex",
             "label": "Plex",
-            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-            "name": "Plex"
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
           },
           "title": "Violet",
           "watchedAt": 1751752920000

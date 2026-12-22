@@ -7,7 +7,6 @@ import {
   type ConnectionStatus,
   type ConnectionSummary,
   canSyncNow,
-  isManualSync,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 import { appSurface } from '@/lib/connections/appState';
@@ -17,7 +16,6 @@ import {
   connectLabel,
   disconnectWords,
   extensionSyncLine,
-  MANUAL_SYNC_PILL,
   profileLine,
 } from '@/lib/connections/cardWords';
 import { serviceHeadOf } from '@/lib/connections/passHead';
@@ -82,7 +80,6 @@ const scopeOf = (
       change: 'Sync since {day}, change day',
       everything: 'Everything',
       picker: {
-        from: 'From',
         message: `Your ${name} history from this day on.`,
         title: 'Sync since',
       },
@@ -191,7 +188,6 @@ export const cardOf = (
   return {
     broughtIn: firstRunning
       ? {
-          count: series,
           empty: PASS_WORDS.broughtIn.empty,
           posters: [...(reads?.posters ?? [])],
           title: broughtInTitle(series),
@@ -212,9 +208,6 @@ export const cardOf = (
       message: disconnect.warning,
       remove: { confirm: REMOVE_TOO, first: state === 'signed-out' },
     },
-    fact: isManualSync(id)
-      ? { short: MANUAL_SYNC_PILL.short, word: MANUAL_SYNC_PILL.word }
-      : null,
     id,
     lastWatched:
       state === 'on' || state === 'signed-out'
@@ -254,7 +247,6 @@ export const cardOf = (
     signIn: state === 'none' || relink ? signIn : null,
     state,
     status: serviceHeadOf(facts, look),
-    steps: state === 'none' && signIn !== null ? [...app.steps] : [],
     surface: appSurface(look),
     sync: line && {
       counts: line.counts.map(({ count, key, words }) => ({

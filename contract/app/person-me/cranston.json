@@ -10,7 +10,6 @@
           "start": 56.52173913043478
         }
       ],
-      "fraction": 1,
       "row": "Watched",
       "seriesId": 1396,
       "short": "Watched",
@@ -36,7 +35,6 @@
           "start": 89.13043478260869
         }
       ],
-      "fraction": 0.5,
       "row": "10 of 20 watched",
       "seriesId": 103768,
       "short": "10 of 20",
@@ -52,7 +50,6 @@
           "start": 86.95652173913044
         }
       ],
-      "fraction": 1,
       "row": "Watched",
       "seriesId": 60059,
       "short": "Watched",

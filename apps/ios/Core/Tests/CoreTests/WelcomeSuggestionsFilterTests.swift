@@ -11,7 +11,7 @@ struct WelcomeSuggestionsFilterTests {
         var rng = SeededGenerator(seed: 76)
         for _ in 0..<2_000 {
             let tiles = (0..<Int.random(in: 0...30, using: &rng)).map { index in
-                WelcomeTile(seriesId: Int.random(in: 1...40, using: &rng) * 100 + index, slug: "s\(index)", title: "Series \(index)")
+                WelcomeTile(seriesId: Int.random(in: 1...40, using: &rng) * 100 + index, title: "Series \(index)")
             }
             let watching = Set(tiles.map(\.seriesId).filter { _ in Bool.random(using: &rng) })
             let part = rng.pick(SetupPart.allCases)

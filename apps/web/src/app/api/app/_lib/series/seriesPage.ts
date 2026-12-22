@@ -130,7 +130,6 @@ function seasonsOf(
 function networkOf({ network }: SeriesDetails): AppSeries['network'] {
   return network
     ? {
-        id: network.id,
         logo: network.logo,
         name: network.name,
         silhouette: network.logoSilhouette !== false,
@@ -251,7 +250,6 @@ export async function toAppSeries(
     creators: series.createdBy.map(({ id, name }) => ({ id, name })),
     degraded,
     description: series.description ?? '',
-    facts: meta.map(({ text }) => text),
     genres: genresOf(series),
     id: series.id,
     imdb: imdbOf(series.externalIds?.imdbId ?? null, rating),

@@ -34,18 +34,18 @@ describe('GET /api/app/u/[username]/history', () => {
     await expectContract('profile-history', 'owner', body);
   });
 
-  it('names where each row came from by its source id, as Came from does', async () => {
+  it('names where each row came from', async () => {
     const body = await (
       await GET(appRequest('/u/alex/history'), paramsOf({ username: 'alex' }))
     ).json();
     const rows = body.months.flatMap((month: { days: { rows: unknown[] }[] }) =>
       month.days.flatMap((day) => day.rows),
-    ) as ReadonlyArray<{ source: { id: string } | null; title: string }>;
+    ) as ReadonlyArray<{ source: { label: string } | null; title: string }>;
     const sourceOf = (title: string) =>
-      rows.find((row) => row.title === title)?.source?.id;
-    expect(sourceOf('Dexter: Resurrection')).toBe('netflix-sync');
-    expect(sourceOf('Midsomer Murders')).toBe('csv');
-    expect(sourceOf('The Rings of Power')).toBe('plex');
+      rows.find((row) => row.title === title)?.source?.label;
+    expect(sourceOf('Dexter: Resurrection')).toBe('Netflix sync');
+    expect(sourceOf('Midsomer Murders')).toBe('Imported CSV');
+    expect(sourceOf('The Rings of Power')).toBe('Plex');
   });
 
   it('gives each row and line its minutes beside the words, for a day’s total', async () => {

@@ -236,7 +236,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         public let at: Double?
         /// White while it syncs as it should; quiet otherwise
         public let dot: Dot
-        public let strong: Bool
         public let text: String
 
         /// The line with its moment worded on this device's clock (a
@@ -254,7 +253,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let connect: String?
     /// While linked
     public let disconnect: Disconnect?
-    public let fact: Fact?
     public let id: String
     /// The newest episode its syncs marked (on a signed-out pass, the
     /// newest the link read)
@@ -284,8 +282,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let signIn: SignIn?
     public let state: State
     public let status: Status
-    /// The setup steps while not connected
-    public let steps: [String]
     public let surface: Surface
     /// The Sync row while connected
     public let sync: SyncRow?
@@ -298,7 +294,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     /// run from before series were counted), the newest posters, and
     /// `empty` before the first lands
     public struct BroughtIn: Decodable, Sendable, Equatable {
-        public let count: Int?
         public let empty: String
         public let posters: [PassPoster]
         public let title: String
@@ -321,9 +316,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// When the run under way was asked for (epoch ms), while it waits
         /// or runs: the page reads itself again until it ends
         public let running: Double?
-        /// The series the run has brought in so far; nil drops "from n
-        /// series" (W, 17 Dec)
-        public let series: Int?
         /// How far back the first sync reads (under way) or read (after,
         /// read only): `line` with `{day}` for `at` written out, or
         /// Everything's line (`at` nil)
@@ -435,7 +427,6 @@ public struct PassLastWatched: Decodable, Sendable, Equatable {
     public let episodeTitle: String?
     /// "Last watched", "Last scrobble"
     public let heading: String
-    public let poster: String?
     public let seriesId: Int?
     public let title: String
 }

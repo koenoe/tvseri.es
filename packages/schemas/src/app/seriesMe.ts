@@ -103,7 +103,6 @@ const AppSeriesRemoteSchema = v.strictObject({
   wait: v.nullable(
     v.strictObject({
       disabled: v.boolean(),
-      finaleDate: v.nullable(v.string()),
       label: v.string(),
       latched: v.boolean(),
       meta: v.string(),

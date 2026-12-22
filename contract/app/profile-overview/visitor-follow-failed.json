@@ -11,13 +11,11 @@
         ],
         "inFavourites": true,
         "logo": "",
-        "logoRatio": null,
         "relation": {
           "kind": "both-love",
           "label": "You both like this"
         },
         "seriesId": 990011,
-        "slug": "the-pitt",
         "title": "The Pitt"
       },
       {
@@ -30,13 +28,11 @@
         ],
         "inFavourites": true,
         "logo": "https://assets.test/img/ds_dark_logo.png",
-        "logoRatio": null,
         "relation": {
           "kind": "both-love",
           "label": "You both like this"
         },
         "seriesId": 990002,
-        "slug": "dark",
         "title": "Dark"
       },
       {
@@ -49,13 +45,11 @@
         ],
         "inFavourites": true,
         "logo": "",
-        "logoRatio": null,
         "relation": {
           "kind": "watchlist",
           "label": "On your watchlist"
         },
         "seriesId": 990004,
-        "slug": "frieren",
         "title": "Frieren"
       },
       {
@@ -68,13 +62,11 @@
         ],
         "inFavourites": true,
         "logo": "",
-        "logoRatio": null,
         "relation": {
           "kind": "both-love",
           "label": "You both like this"
         },
         "seriesId": 990014,
-        "slug": "shogun",
         "title": "Shōgun"
       },
       {
@@ -87,13 +79,11 @@
         ],
         "inFavourites": true,
         "logo": "",
-        "logoRatio": null,
         "relation": {
           "kind": "both-love",
           "label": "You both like this"
         },
         "seriesId": 990013,
-        "slug": "severance",
         "title": "Severance"
       }
     ],
@@ -109,7 +99,6 @@
     "following": null,
     "followingCount": 2,
     "followsYou": false,
-    "id": "01STUBOUT-500-FOLLOW000000",
     "isDayZero": false,
     "isOwner": false,
     "username": "out-500-follow",
@@ -142,21 +131,18 @@
         {
           "code": "S03E01",
           "episode": 1,
-          "runtime": 0,
           "season": 3,
           "watchedAt": 1794474000000
         },
         {
           "code": "S02E25",
           "episode": 25,
-          "runtime": 0,
           "season": 2,
           "watchedAt": 1794470400000
         },
         {
           "code": "S02E24",
           "episode": 24,
-          "runtime": 0,
           "season": 2,
           "watchedAt": 1794466800000
         }
@@ -165,7 +151,6 @@
       "latestWatchedAt": 1794474000000,
       "poster": "https://assets.test/img/ds_monster_p.jpg",
       "seriesId": 990006,
-      "slug": "haikyu",
       "title": "Haikyu!!"
     },
     {
@@ -175,7 +160,6 @@
         {
           "code": "S04E10",
           "episode": 10,
-          "runtime": 0,
           "season": 4,
           "watchedAt": 1794434400000
         }
@@ -184,7 +168,6 @@
       "latestWatchedAt": 1794434400000,
       "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
       "seriesId": 990001,
-      "slug": "black-doves",
       "title": "Black Doves"
     },
     {
@@ -194,14 +177,12 @@
         {
           "code": "S02E23",
           "episode": 23,
-          "runtime": 0,
           "season": 2,
           "watchedAt": 1794430800000
         },
         {
           "code": "S02E22",
           "episode": 22,
-          "runtime": 0,
           "season": 2,
           "watchedAt": 1794427200000
         }
@@ -210,7 +191,6 @@
       "latestWatchedAt": 1794430800000,
       "poster": "https://assets.test/img/ds_pluribus_p.jpg",
       "seriesId": 990019,
-      "slug": "witch-hat-atelier",
       "title": "Witch Hat Atelier"
     },
     {
@@ -220,7 +200,6 @@
         {
           "code": "S02E04",
           "episode": 4,
-          "runtime": 0,
           "season": 2,
           "watchedAt": 1794081600000
         }
@@ -229,7 +208,6 @@
       "latestWatchedAt": 1794081600000,
       "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
       "seriesId": 990020,
-      "slug": "x-men-97",
       "title": "X-Men '97"
     },
     {
@@ -239,7 +217,6 @@
         {
           "code": "S02E15",
           "episode": 15,
-          "runtime": 0,
           "season": 2,
           "watchedAt": 1792872000000
         }
@@ -248,7 +225,6 @@
       "latestWatchedAt": 1792872000000,
       "poster": "https://assets.test/img/ds_penguin_p.jpg",
       "seriesId": 990003,
-      "slug": "dexter-resurrection",
       "title": "Dexter: Resurrection"
     }
   ],
@@ -264,7 +240,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_pluribus_p.jpg",
           "seriesId": 990019,
-          "slug": "witch-hat-atelier",
           "title": "Witch Hat Atelier"
         },
         {
@@ -276,7 +251,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "seriesId": 990020,
-          "slug": "x-men-97",
           "title": "X-Men '97"
         }
       ]
@@ -291,7 +265,6 @@
           "poster": "https://assets.test/img/ds_rookie_p.jpg",
           "relationLine": "You both like it",
           "seriesId": 990011,
-          "slug": "the-pitt",
           "title": "The Pitt"
         },
         {
@@ -302,7 +275,6 @@
           "poster": "https://assets.test/img/ds_severance_p.jpg",
           "relationLine": "You’re both up to date",
           "seriesId": 990013,
-          "slug": "severance",
           "title": "Severance"
         },
         {
@@ -313,7 +285,6 @@
           "poster": "https://assets.test/img/ds_penguin_p.jpg",
           "relationLine": "You’re both watching",
           "seriesId": 990003,
-          "slug": "dexter-resurrection",
           "title": "Dexter: Resurrection"
         },
         {
@@ -324,23 +295,19 @@
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "relationLine": "You’re both watching",
           "seriesId": 990001,
-          "slug": "black-doves",
           "title": "Black Doves"
         }
       ],
       "sharedCount": 34
     },
     "match": {
-      "lead": "Your compatibility",
       "level": "super",
-      "levelWord": "Super.",
       "newToYou": [
         {
           "backdropColor": "",
           "onWatchlist": false,
           "poster": "https://assets.test/img/ds_dark_p.jpg",
           "seriesId": 990002,
-          "slug": "dark",
           "title": "Dark"
         },
         {
@@ -348,7 +315,6 @@
           "onWatchlist": false,
           "poster": "https://assets.test/img/ds_formankind_p.jpg",
           "seriesId": 990014,
-          "slug": "shogun",
           "title": "Shōgun"
         },
         {
@@ -356,7 +322,6 @@
           "onWatchlist": false,
           "poster": "https://assets.test/img/ds_nightmanager_p.jpg",
           "seriesId": 990008,
-          "slug": "mcmafia",
           "title": "McMafia"
         }
       ],
@@ -434,49 +399,37 @@
       ],
       "isNewToYou": false,
       "logo": "",
-      "logoRatio": null,
       "onWatchlist": true,
       "poster": "https://assets.test/img/ds_monster_p.jpg",
       "seriesId": 990006,
-      "slug": "haikyu",
       "title": "Haikyu!!"
     },
     "watchlist": {
       "count": 31,
       "posters": [
         {
-          "backdropColor": "",
           "poster": "https://assets.test/img/ds_task_p.jpg",
           "seriesId": 990017,
-          "slug": "wednesday",
           "title": "Wednesday"
         },
         {
-          "backdropColor": "",
           "poster": "https://assets.test/img/ds_silo_p.jpg",
           "seriesId": 990007,
-          "slug": "the-last-of-us",
           "title": "The Last of Us"
         },
         {
-          "backdropColor": "",
           "poster": "https://assets.test/img/ds_outlander_p.jpg",
           "seriesId": 990005,
-          "slug": "the-gilded-age",
           "title": "The Gilded Age"
         },
         {
-          "backdropColor": "",
           "poster": "https://assets.test/img/ds_breakingbad_p.jpg",
           "seriesId": 990016,
-          "slug": "tyson",
           "title": "TYSON"
         },
         {
-          "backdropColor": "",
           "poster": "https://assets.test/img/ds_deptq_p.jpg",
           "seriesId": 990009,
-          "slug": "midsomer-murders",
           "title": "Midsomer Murders"
         }
       ]

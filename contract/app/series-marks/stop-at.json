@@ -219,13 +219,6 @@
                   "mark": "watched",
                   "record": {
                     "at": 1689801120000,
-                    "restore": {
-                      "kind": "restore",
-                      "provider": "Disney+",
-                      "runtime": 30,
-                      "source": "here",
-                      "watchedAt": 1689801120000
-                    },
                     "source": null,
                     "text": "Watched {when}"
                   },
@@ -244,13 +237,6 @@
                   "mark": "watched",
                   "record": {
                     "at": 1689803100000,
-                    "restore": {
-                      "kind": "restore",
-                      "provider": "Disney+",
-                      "runtime": 31,
-                      "source": "here",
-                      "watchedAt": 1689803100000
-                    },
                     "source": null,
                     "text": "Watched {when}"
                   },
@@ -269,14 +255,6 @@
                   "mark": "unknown",
                   "record": {
                     "at": null,
-                    "restore": {
-                      "dateUnknown": true,
-                      "kind": "restore",
-                      "provider": "Disney+",
-                      "runtime": 27,
-                      "source": "here",
-                      "watchedAt": 1794337200000
-                    },
                     "source": null,
                     "text": "Watched · don’t remember when"
                   },
@@ -301,7 +279,6 @@
               "mark": "skipped",
               "record": {
                 "at": null,
-                "restore": null,
                 "source": null,
                 "text": "Skipped"
               },
@@ -632,8 +609,7 @@
     "provider": {
       "kind": "yours",
       "label": "On your Disney+",
-      "logo": "https://assets.test/img/ep_prov_disney.png",
-      "name": "Disney+"
+      "logo": "https://assets.test/img/ep_prov_disney.png"
     },
     "remote": {
       "next": {

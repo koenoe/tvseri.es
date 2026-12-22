@@ -29,7 +29,6 @@ export function comingUpLane(
     poster: row.posterImage,
     progressFraction: row.at / 100,
     seriesId: row.seriesId,
-    slug: row.slug,
     title: row.title,
   }));
   return {

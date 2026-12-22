@@ -133,7 +133,6 @@ const WELCOME: AppWelcome = {
     backdrop: 'https://image.tmdb.org/t/p/w1280/top.jpg',
     backdropColor: '#122026',
     label: WELCOME_COPY.top.region,
-    seriesId: 136315,
     title: 'The Bear',
   },
 };

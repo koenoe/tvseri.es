@@ -140,17 +140,13 @@ export const AppPersonPageSchema = v.strictObject({
           v.strictObject({
             /** The whole extent, first year to the end of the last */
             bar: AppPersonBarSchema,
-            /** "62 episodes" */
-            episodes: v.string(),
             id: v.number(),
             /** Spoken: "Breaking Bad: Walter White, 62 episodes, 2008–2013" */
             label: v.string(),
             /** Shortened beside its parent series ("Life's Still Unfair") */
             name: v.string(),
-            role: v.string(),
             /** The stretches it aired: a year without a season breaks the bar */
             runs: v.array(AppPersonBarSchema),
-            voice: v.boolean(),
             /** Bar weight by episodes: 1 (1–5) 2 pt, 2 (6–20) 4 pt, 3 (21+) 6 pt */
             weight: v.picklist([1, 2, 3]),
             /** "2008–2013" */
@@ -161,13 +157,10 @@ export const AppPersonPageSchema = v.strictObject({
         upcoming: v.array(
           v.strictObject({
             bar: AppPersonBarSchema,
-            /** "No date yet" or the year */
-            date: v.string(),
             id: v.number(),
             /** Spoken: "Tightrope!: Director, In development, No date yet" */
             label: v.string(),
             name: v.string(),
-            role: v.string(),
             /** "In development", "Premieres Jun 12" */
             when: v.string(),
           }),
@@ -307,8 +300,6 @@ const AppPersonCreditSchema = v.strictObject({
   fill: v.array(
     v.strictObject({ end: v.number(), lit: v.boolean(), start: v.number() }),
   ),
-  /** The watched share, 0–1 */
-  fraction: v.number(),
   /** Series row open wide: "Watched", "10 of 20 watched" */
   row: v.string(),
   seriesId: v.number(),
@@ -360,8 +351,6 @@ export const AppPersonAwardsSchema = v.strictObject({
   /** "11 wins, 1 nomination" */
   counts: v.string(),
   nominated: v.array(AppPersonAwardSchema),
-  /** "Bryan Cranston’s awards" */
-  title: v.string(),
   won: v.array(AppPersonAwardSchema),
 });
 
@@ -372,8 +361,6 @@ export type AppPersonAwards = v.InferOutput<typeof AppPersonAwardsSchema>;
  * award shows and documentaries, read when the fold opens
  */
 export const AppPersonSelfCreditsSchema = v.strictObject({
-  /** "As himself" */
-  label: v.string(),
   rows: v.array(AppPersonShowRowSchema),
 });
 

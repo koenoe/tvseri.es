@@ -81,8 +81,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
     public struct States: Decodable, Sendable, Equatable {
         /// "Up to {code}" (S02E05)
         public var upTo: String
-        /// "Up to S{n}": a season stop.
-        public var upToSeason: String
     }
 
     public struct Intro: Decodable, Sendable, Equatable {

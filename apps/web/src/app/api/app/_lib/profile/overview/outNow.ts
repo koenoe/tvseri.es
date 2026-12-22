@@ -29,7 +29,6 @@ export function outNowLane(
         runtimeText: formatRuntime(item.runtimeMinutes),
         season: item.season,
         seriesId: item.seriesId,
-        slug: item.slug,
         subtitle: item.airDate ? formatAirWeekdayDate(item.airDate, now) : '',
         title: item.title,
       };
@@ -48,7 +47,6 @@ export function outNowLane(
       runtimeText: rt,
       season: item.season,
       seriesId: item.seriesId,
-      slug: item.slug,
       subtitle: item.cancelled
         ? `Season ${item.season} complete · cancelled`
         : `Season ${item.season} complete`,

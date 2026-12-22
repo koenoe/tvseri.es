@@ -298,17 +298,12 @@ extension PersonPage {
         public struct Row: Decodable, Sendable, Equatable, Identifiable {
             /// From the first year to the last.
             public var bar: Span
-            /// "62 episodes".
-            public var episodes: String
             public var id: Int
             /// "Breaking Bad: Walter White, 62 episodes, 2008–2013".
             public var label: String
             public var name: String
-            /// The character, else the job.
-            public var role: String
             /// The years with a season: the bar breaks between them.
             public var runs: [Span]
-            public var voice: Bool
             /// 1 (1–5 episodes), 2 (6–20) or 3 (21 or more).
             public var weight: Int
             /// "2008–2013".
@@ -318,12 +313,9 @@ extension PersonPage {
         /// A series still to come: pink, past Today.
         public struct Upcoming: Decodable, Sendable, Equatable, Identifiable {
             public var bar: Span
-            /// "No date yet" or the premiere date.
-            public var date: String
             public var id: Int
             public var label: String
             public var name: String
-            public var role: String
             /// "In development", or "Premieres Jun 12".
             public var when: String
         }

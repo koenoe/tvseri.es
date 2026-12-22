@@ -100,8 +100,8 @@ struct WelcomeStandingTests {
     /// it.
     @Test func upToDateCountsOnWatchedOnly() throws {
         let tiles = [
-            WelcomeTile(seriesId: 1, slug: "a", state: WelcomeState(kind: .upToDate, label: "Up to date"), title: "A"),
-            WelcomeTile(seriesId: 2, slug: "b", state: WelcomeState(kind: .finished, label: "Seen it all"), title: "B"),
+            WelcomeTile(seriesId: 1, state: WelcomeState(kind: .upToDate, label: "Up to date"), title: "A"),
+            WelcomeTile(seriesId: 2, state: WelcomeState(kind: .finished, label: "Seen it all"), title: "B"),
         ]
         let session = WelcomeSession()
         session.receive(WelcomeSuggestions(items: tiles, nextPage: nil, top: nil), list: .watching, page: 1)
@@ -122,7 +122,7 @@ struct WelcomeStandingTests {
             let ids = Array(1...12)
             let session = WelcomeSession()
             session.receive(
-                WelcomeSuggestions(items: ids.map { WelcomeTile(seriesId: $0, slug: "s\($0)", title: "S\($0)") }, nextPage: nil, top: nil),
+                WelcomeSuggestions(items: ids.map { WelcomeTile(seriesId: $0, title: "S\($0)") }, nextPage: nil, top: nil),
                 list: .watching,
                 page: 1
             )

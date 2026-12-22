@@ -13,7 +13,6 @@ const tile = (seriesId: number): AppWelcomeTile => ({
   premiere: null,
   seasons: null,
   seriesId,
-  slug: `s-${seriesId}`,
   state: null,
   subline: null,
   title: `Series ${seriesId}`,

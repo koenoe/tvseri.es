@@ -166,7 +166,6 @@
       "role": "Edited by"
     }
   ],
-  "description": "Invented summary of episode 8: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
   "episodeNumber": 8,
   "mark": "watched",
   "next": {
@@ -185,13 +184,6 @@
   "record": {
     "at": 1731443460000,
     "text": "Watched {when}",
-    "restore": {
-      "kind": "restore",
-      "watchedAt": 1731443460000,
-      "runtime": 48,
-      "provider": "Disney+",
-      "source": "here"
-    },
     "source": null
   },
   "runtime": "48m",

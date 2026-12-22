@@ -13,12 +13,7 @@ import {
   type MarkedEpisode,
 } from '@/lib/series/episodes/marks';
 import { recordWords } from '@/lib/series/episodes/wall';
-import {
-  isElsewhere,
-  sourceLabel,
-  sourceLogo,
-  sourceName,
-} from '@/lib/watchSource/look';
+import { isElsewhere, sourceLabel, sourceLogo } from '@/lib/watchSource/look';
 
 /** "28m", '' when the runtime is unknown (never an invented one) */
 export const runtimeWords = (minutes: number): string =>
@@ -31,12 +26,10 @@ export const runtimeWords = (minutes: number): string =>
 export const airDateOf = (airDate: string | undefined): string =>
   airDate && airDay(airDate) ? airDate.slice(0, 10) : '';
 
-/** How a watch's source reads, with its id (History's Came from and `?from=`) */
+/** How a watch's source reads */
 export const recordSourceLookOf = (source: WatchSource) => ({
-  id: source,
   label: sourceLabel(source),
   logo: sourceLogo(source),
-  name: sourceName(source),
 });
 
 /** External watch source details for elsewhere marks (null when marked here) */
@@ -63,7 +56,7 @@ export function appRecordOf(
     return null;
   }
   const source = isWatchedMark(mark) ? recordSourceOf(record?.source) : null;
-  return { ...words, restore: restoreFor(mark, record), source };
+  return { ...words, source };
 }
 
 /** An episode as a tile or row of the wall draws it, with the viewer's mark */

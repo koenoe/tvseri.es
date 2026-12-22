@@ -28,7 +28,6 @@ describe('loadPassReads', () => {
     expect(await lastOf()).toMatchObject({
       backdrop: null,
       logo: null,
-      poster: null,
     });
   });
 

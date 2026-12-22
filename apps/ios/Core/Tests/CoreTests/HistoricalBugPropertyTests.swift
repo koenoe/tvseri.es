@@ -8,34 +8,33 @@ struct HistoricalBugPropertyTests {
     // MARK: - 5e71f58cb: Fractional runtimes & unknown Home sections
 
     @Test(arguments: [0.0, 0.5, 42.5, 66.2, 120.75])
-    func fractionalBingeRuntimesAndUnknownSectionsNeverFailHomeDecode(runtime: Double) throws {
+    func fractionalRuntimesNeverFailHomeDecode(runtime: Double) throws {
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: Contract.data("app/home-me/member.json")) as? [String: Any]
+        )
+        var lane = try #require(json["continueWatching"] as? [String: Any])
+        var items = try #require(lane["items"] as? [[String: Any]])
+        items[0]["runtime"] = runtime
+        lane["items"] = items
+        json["continueWatching"] = lane
+
+        let me = try JSONDecoder().decode(HomeMe.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(me.continueWatching?.items.count == items.count)
+        #expect(me.continueWatching?.items.first?.runtime == runtime)
+    }
+
+    @Test func unknownSectionsNeverFailHomeDecode() throws {
         var json = try #require(
             try JSONSerialization.jsonObject(with: Contract.data("app/home/feature-binge.json")) as? [String: Any]
         )
         var sections = try #require(json["sections"] as? [[String: Any]])
-        var replaced = false
-        for index in sections.indices {
-            if sections[index]["kind"] as? String == "feature",
-               var feature = sections[index]["feature"] as? [String: Any],
-               var binge = feature["binge"] as? [String: Any],
-               var choices = binge["choices"] as? [[String: Any]],
-               !choices.isEmpty {
-                choices[0]["runtime"] = runtime
-                binge["choices"] = choices
-                feature["binge"] = binge
-                sections[index]["feature"] = feature
-                replaced = true
-            }
-        }
-        #expect(replaced)
-        sections.append(["kind": "future-widget-\(Int(runtime * 10))", "items": []])
+        sections.append(["kind": "future-widget", "items": []])
         sections.append(["kind": "mystery-carousel", "title": "Future"])
         json["sections"] = sections
 
         let encoded = try JSONSerialization.data(withJSONObject: json)
         let decoded = try JSONDecoder().decode(Home.self, from: encoded)
-        let binge = try #require(decoded.sections.first { $0.kind == .feature }?.feature?.binge)
-        #expect(abs((binge.choices.first?.runtime ?? -1) - runtime) < 0.001)
+        #expect(decoded.sections.first { $0.kind == .feature }?.feature?.binge != nil)
         #expect(!decoded.sections.contains { $0.kind == .unknown })
     }
 

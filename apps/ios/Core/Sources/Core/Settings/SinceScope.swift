@@ -20,7 +20,6 @@ public struct SinceScope: Decodable, Sendable, Equatable {
 
     public struct Words: Decodable, Sendable, Equatable {
         public struct Picker: Decodable, Sendable, Equatable {
-            public let from: String
             public let message: String
             public let title: String
         }

@@ -42,7 +42,6 @@ describe('a service’s head', () => {
       after: null,
       at: AT,
       dot: 'receiving',
-      strong: true,
       text: 'Last sync ',
     });
   });

@@ -20,7 +20,6 @@ export const recentlyWatchedLane = (
     episodes: stack.episodes.map((ep) => ({
       code: ep.code,
       episode: ep.episode,
-      runtime: 0,
       season: ep.season,
       watchedAt: ep.dateUnknown ? null : ep.watchedAt,
     })),
@@ -34,6 +33,5 @@ export const recentlyWatchedLane = (
         : null,
     poster: stack.poster ?? '',
     seriesId: stack.seriesId,
-    slug: stack.slug,
     title: stack.title,
   }));

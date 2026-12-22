@@ -2,35 +2,26 @@
   "cameFrom": {
     "active": null,
     "activeCount": null,
-    "activeLabel": null,
     "sources": [
       {
         "count": 39,
         "id": "netflix-sync",
-        "label": "Netflix sync",
-        "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-        "name": "Netflix"
+        "label": "Netflix sync"
       },
       {
         "count": 2,
         "id": "plex",
-        "label": "Plex",
-        "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-        "name": "Plex"
+        "label": "Plex"
       },
       {
         "count": 1,
         "id": "csv",
-        "label": "Imported CSV",
-        "logo": null,
-        "name": "Imported CSV"
+        "label": "Imported CSV"
       },
       {
         "count": 12,
         "id": "here",
-        "label": "Marked here",
-        "logo": null,
-        "name": "Marked here"
+        "label": "Marked here"
       }
     ],
     "totalCount": 129,
@@ -42,8 +33,7 @@
   "isOwner": true,
   "jump": {
     "thisWeek": {
-      "count": 1,
-      "latestLabel": "Wed 11"
+      "count": 1
     },
     "years": [
       {
@@ -53,70 +43,60 @@
             "count": 7,
             "key": "2026-11",
             "label": "November 2026",
-            "runtimeText": "",
             "shortLabel": "Nov"
           },
           {
             "count": 8,
             "key": "2026-10",
             "label": "October 2026",
-            "runtimeText": "",
             "shortLabel": "Oct"
           },
           {
             "count": 9,
             "key": "2026-09",
             "label": "September 2026",
-            "runtimeText": "",
             "shortLabel": "Sep"
           },
           {
             "count": 13,
             "key": "2026-08",
             "label": "August 2026",
-            "runtimeText": "",
             "shortLabel": "Aug"
           },
           {
             "count": 9,
             "key": "2026-07",
             "label": "July 2026",
-            "runtimeText": "",
             "shortLabel": "Jul"
           },
           {
             "count": 9,
             "key": "2026-06",
             "label": "June 2026",
-            "runtimeText": "",
             "shortLabel": "Jun"
           },
           {
             "count": 9,
             "key": "2026-05",
             "label": "May 2026",
-            "runtimeText": "",
             "shortLabel": "May"
           },
           {
             "count": 9,
             "key": "2026-04",
             "label": "April 2026",
-            "runtimeText": "",
             "shortLabel": "Apr"
           },
           {
             "count": 10,
             "key": "2026-03",
             "label": "March 2026",
-            "runtimeText": "",
             "shortLabel": "Mar"
           },
           {
             "count": 5,
             "key": "2026-02",
             "label": "February 2026",
-            "runtimeText": "",
             "shortLabel": "Feb"
           }
         ],
@@ -129,42 +109,36 @@
             "count": 2,
             "key": "2025-10",
             "label": "October 2025",
-            "runtimeText": "",
             "shortLabel": "Oct"
           },
           {
             "count": 1,
             "key": "2025-09",
             "label": "September 2025",
-            "runtimeText": "",
             "shortLabel": "Sep"
           },
           {
             "count": 2,
             "key": "2025-08",
             "label": "August 2025",
-            "runtimeText": "",
             "shortLabel": "Aug"
           },
           {
             "count": 1,
             "key": "2025-07",
             "label": "July 2025",
-            "runtimeText": "",
             "shortLabel": "Jul"
           },
           {
             "count": 2,
             "key": "2025-06",
             "label": "June 2025",
-            "runtimeText": "",
             "shortLabel": "Jun"
           },
           {
             "count": 2,
             "key": "2025-05",
             "label": "May 2025",
-            "runtimeText": "",
             "shortLabel": "May"
           }
         ],
@@ -177,49 +151,42 @@
             "count": 1,
             "key": "2024-09",
             "label": "September 2024",
-            "runtimeText": "",
             "shortLabel": "Sep"
           },
           {
             "count": 1,
             "key": "2024-07",
             "label": "July 2024",
-            "runtimeText": "",
             "shortLabel": "Jul"
           },
           {
             "count": 1,
             "key": "2024-06",
             "label": "June 2024",
-            "runtimeText": "",
             "shortLabel": "Jun"
           },
           {
             "count": 1,
             "key": "2024-05",
             "label": "May 2024",
-            "runtimeText": "",
             "shortLabel": "May"
           },
           {
             "count": 1,
             "key": "2024-03",
             "label": "March 2024",
-            "runtimeText": "",
             "shortLabel": "Mar"
           },
           {
             "count": 1,
             "key": "2024-02",
             "label": "February 2024",
-            "runtimeText": "",
             "shortLabel": "Feb"
           },
           {
             "count": 1,
             "key": "2024-01",
             "label": "January 2024",
-            "runtimeText": "",
             "shortLabel": "Jan"
           }
         ],
@@ -232,7 +199,6 @@
             "count": 1,
             "key": "2023-11",
             "label": "November 2023",
-            "runtimeText": "",
             "shortLabel": "Nov"
           }
         ],
@@ -273,12 +239,9 @@
               "runtimeText": "58m",
               "season": 2,
               "seriesId": 990003,
-              "slug": "dexter-resurrection",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Dexter: Resurrection"
             }
@@ -335,12 +298,9 @@
               "runtimeText": "2h 30m",
               "season": 2,
               "seriesId": 990001,
-              "slug": "black-doves",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Black Doves"
             }
@@ -377,7 +337,6 @@
               "runtimeText": "1h 2m",
               "season": 4,
               "seriesId": 990005,
-              "slug": "the-gilded-age",
               "source": null,
               "title": "The Gilded Age"
             }
@@ -401,10 +360,8 @@
                   "runtimeText": "50m",
                   "season": 2,
                   "source": {
-                    "id": "plex",
                     "label": "Plex",
-                    "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                    "name": "Plex"
+                    "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
                   },
                   "title": "Episode 7"
                 },
@@ -416,10 +373,8 @@
                   "runtimeText": "50m",
                   "season": 2,
                   "source": {
-                    "id": "here",
                     "label": "Marked here",
-                    "logo": null,
-                    "name": "Marked here"
+                    "logo": null
                   },
                   "title": "Episode 8"
                 }
@@ -434,7 +389,6 @@
               "runtimeText": "1h 40m",
               "season": 2,
               "seriesId": 990017,
-              "slug": "wednesday",
               "source": null,
               "title": "Wednesday"
             }
@@ -478,7 +432,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -515,12 +468,9 @@
               "runtimeText": "1h 30m",
               "season": 25,
               "seriesId": 990009,
-              "slug": "midsomer-murders",
               "source": {
-                "id": "csv",
                 "label": "Imported CSV",
-                "logo": null,
-                "name": "Imported CSV"
+                "logo": null
               },
               "title": "Midsomer Murders"
             }
@@ -557,12 +507,9 @@
               "runtimeText": "1h 6m",
               "season": 2,
               "seriesId": 990012,
-              "slug": "the-rings-of-power",
               "source": {
-                "id": "plex",
                 "label": "Plex",
-                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                "name": "Plex"
+                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
               },
               "title": "The Rings of Power"
             }
@@ -609,7 +556,6 @@
               "runtimeText": "1h 40m",
               "season": 1,
               "seriesId": 991001,
-              "slug": "the-extraordinarily-long-winter-of-the-lighthouse-keepers-of-northern-scotland",
               "source": null,
               "title": "The Extraordinarily Long Winter of the Lighthouse Keepers of Northern Scotland"
             }
@@ -666,12 +612,9 @@
               "runtimeText": "2h 30m",
               "season": 2,
               "seriesId": 991002,
-              "slug": "marlowe",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Marlowe"
             }
@@ -745,7 +688,6 @@
               "runtimeText": "3h 20m",
               "season": 1,
               "seriesId": 991003,
-              "slug": "detectorists-the-complete-collection-of-small-finds",
               "source": null,
               "title": "Detectorists: The Complete Collection of Small Finds"
             }
@@ -792,12 +734,9 @@
               "runtimeText": "1h 40m",
               "season": 2,
               "seriesId": 991004,
-              "slug": "slow-horses-of-the-eastern-front",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Slow Horses of the Eastern Front"
             }
@@ -854,7 +793,6 @@
               "runtimeText": "2h 30m",
               "season": 1,
               "seriesId": 991005,
-              "slug": "a-very-polite-murder-in-the-cotswolds",
               "source": null,
               "title": "A Very Polite Murder in the Cotswolds"
             }
@@ -928,12 +866,9 @@
               "runtimeText": "3h 20m",
               "season": 2,
               "seriesId": 991006,
-              "slug": "rick-and-the-fourth-dimension",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Rick and the Fourth Dimension"
             }
@@ -980,7 +915,6 @@
               "runtimeText": "1h 40m",
               "season": 1,
               "seriesId": 991007,
-              "slug": "quiet-on-the-set",
               "source": null,
               "title": "Quiet on the Set"
             }
@@ -1037,12 +971,9 @@
               "runtimeText": "2h 30m",
               "season": 2,
               "seriesId": 991008,
-              "slug": "letters-from-a-distant-harbour",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Letters From a Distant Harbour"
             }
@@ -1109,7 +1040,6 @@
               "runtimeText": "3h 20m",
               "season": 1,
               "seriesId": 991009,
-              "slug": "bad-sisters-worse-brothers",
               "source": null,
               "title": "Bad Sisters, Worse Brothers"
             }
@@ -1163,12 +1093,9 @@
               "runtimeText": "1h 40m",
               "season": 2,
               "seriesId": 991010,
-              "slug": "the-fall-and-rise-of-reginald-perrin-jr",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "The Fall and Rise of Reginald Perrin Jr."
             }
@@ -1225,7 +1152,6 @@
               "runtimeText": "2h 30m",
               "season": 1,
               "seriesId": 991011,
-              "slug": "station-eleven-hundred",
               "source": null,
               "title": "Station Eleven Hundred"
             }
@@ -1292,12 +1218,9 @@
               "runtimeText": "3h 20m",
               "season": 2,
               "seriesId": 991012,
-              "slug": "taskmaster-the-untitled-goose-special",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Taskmaster: The Untitled Goose Special"
             }
@@ -1351,7 +1274,6 @@
               "runtimeText": "1h 40m",
               "season": 1,
               "seriesId": 991013,
-              "slug": "heartstopper-in-winter",
               "source": null,
               "title": "Heartstopper in Winter"
             }
@@ -1408,12 +1330,9 @@
               "runtimeText": "2h 30m",
               "season": 2,
               "seriesId": 991014,
-              "slug": "sort-of",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Sort Of"
             }
@@ -1480,7 +1399,6 @@
               "runtimeText": "3h 20m",
               "season": 1,
               "seriesId": 991015,
-              "slug": "mythic-quest-raven-s-banquet-and-other-misadventures",
               "source": null,
               "title": "Mythic Quest: Raven’s Banquet and Other Misadventures"
             }
@@ -1534,12 +1452,9 @@
               "runtimeText": "1h 40m",
               "season": 2,
               "seriesId": 991016,
-              "slug": "reservation-dogs-and-the-missing-bike",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Reservation Dogs and the Missing Bike"
             }
@@ -1596,7 +1511,6 @@
               "runtimeText": "2h 30m",
               "season": 1,
               "seriesId": 991017,
-              "slug": "hacks",
               "source": null,
               "title": "Hacks"
             }
@@ -1663,12 +1577,9 @@
               "runtimeText": "3h 20m",
               "season": 2,
               "seriesId": 991018,
-              "slug": "the-curious-case-of-the-vanishing-night-bus-driver",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "The Curious Case of the Vanishing Night Bus Driver"
             }
@@ -1712,7 +1623,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1749,7 +1659,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1786,7 +1695,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1823,7 +1731,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1860,7 +1767,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1897,7 +1803,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1934,7 +1839,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -1971,7 +1875,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2008,7 +1911,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2052,7 +1954,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2089,7 +1990,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2126,7 +2026,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2163,7 +2062,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2200,7 +2098,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2237,7 +2134,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2274,7 +2170,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2311,7 +2206,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2348,7 +2242,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2385,7 +2278,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2429,7 +2321,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2466,7 +2357,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2503,7 +2393,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2540,7 +2429,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2577,7 +2465,6 @@
               "runtimeText": "50m",
               "season": 2,
               "seriesId": 990011,
-              "slug": "the-pitt",
               "source": null,
               "title": "The Pitt"
             }
@@ -2621,7 +2508,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2658,7 +2544,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2702,7 +2587,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2746,7 +2630,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2783,7 +2666,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2827,7 +2709,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2871,7 +2752,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2908,7 +2788,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2952,7 +2831,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -2989,7 +2867,6 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990013,
-              "slug": "severance",
               "source": null,
               "title": "Severance"
             }
@@ -3033,12 +2910,9 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990002,
-              "slug": "dark",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Dark"
             }
@@ -3082,12 +2956,9 @@
               "runtimeText": "50m",
               "season": 1,
               "seriesId": 990002,
-              "slug": "dark",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "Dark"
             }
@@ -3102,8 +2973,6 @@
   ],
   "newerMonth": null,
   "nextCursor": "100",
-  "timeZone": "UTC",
-  "undatedCount": 23,
   "undatedLine": null,
   "username": "alex"
 }

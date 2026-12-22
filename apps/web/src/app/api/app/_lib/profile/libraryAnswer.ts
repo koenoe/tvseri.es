@@ -75,7 +75,6 @@ const suggestionOf = (
   onWatchlist: false,
   poster: series.posterImage,
   seriesId: series.id,
-  slug: series.slug,
   title: series.title,
 });
 
@@ -173,7 +172,6 @@ export async function answerProfileLibrary(
       heart: tile.heart,
       historySeason: tile.historySeason,
       id: tile.id,
-      initial: tile.initial,
       line: tile.line,
       meta: tile.meta.map((fact) => ({
         bare: fact.bare === true,
@@ -182,10 +180,7 @@ export async function answerProfileLibrary(
         text: fact.text,
       })),
       poster: tile.posterImage,
-      slug: tile.slug,
-      snoozedUntil: tile.snoozedUntil ?? null,
       title: tile.title,
-      undated: tile.undated,
       visitorRelation,
     };
   });
@@ -195,7 +190,7 @@ export async function answerProfileLibrary(
     isOwner &&
     shelf === 'finished' &&
     items.length > 0 &&
-    items.every((item) => item.undated) &&
+    page.items.every((tile) => tile.undated) &&
     !parsedQuery.q;
   const description = !isOwner
     ? visitorDescription(shelf, user.username)
@@ -329,7 +324,6 @@ export async function answerProfileLibrary(
     items,
     letters: [...page.letters],
     nextCursor: page.nextCursor,
-    prevCursor: page.prevCursor,
     q: parsedQuery.q,
     shelf,
     sort: parsedQuery.sort,
@@ -372,12 +366,7 @@ export async function answerProfileBulk(
     }
     throw new ApiError(502, 'Bulk write failed');
   }
-  const summary = await apiFetch<LibrarySummary>('/user/:id/library', {
-    accessToken: viewer.accessToken,
-    params: { id: viewer.id },
-  });
   return {
-    counts: toCounts(summary.counts),
     failed: [...result.data.failed],
     updatedCount: result.data.done.length,
   };

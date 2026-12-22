@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { AppFactSchema, AppIconSchema } from './parts';
+import { AppIconSchema } from './parts';
 
 export const AppProfileProviderIconSchema = v.strictObject({
   logo: v.string(),
@@ -25,7 +25,6 @@ export const AppProfileIdentitySchema = v.strictObject({
   following: v.nullable(v.boolean()),
   followingCount: v.number(),
   followsYou: v.boolean(),
-  id: v.string(),
   isDayZero: v.boolean(),
   isOwner: v.boolean(),
   username: v.string(),
@@ -85,7 +84,6 @@ export const AppContinueItemSchema = v.strictObject({
    */
   lastWatchedLabel: v.nullable(v.string()),
   logo: v.string(),
-  logoRatio: v.nullable(v.number()),
   poster: v.string(),
   /**
    * An In progress row's synced watch of the last week: when it came in.
@@ -105,8 +103,6 @@ export const AppContinueItemSchema = v.strictObject({
   /** Done in the season (watched or skipped) */
   seasonDone: v.number(),
   seriesId: v.number(),
-  slug: v.string(),
-  still: v.string(),
   timeLeftMinutes: v.nullable(v.number()),
   title: v.string(),
   totalCount: v.number(),
@@ -117,18 +113,13 @@ export const AppContinueItemSchema = v.strictObject({
 
 export const AppThisWeekItemSchema = v.strictObject({
   airDate: v.string(),
-  backdrop: v.string(),
   /** Episode code badge ("S03E05") on episodes/finales; null on premieres */
   code: v.nullable(v.string()),
   color: v.string(),
   episode: v.number(),
   facts: v.array(v.string()),
-  isFinale: v.boolean(),
   kind: v.picklist(['episode', 'finale', 'premiere']),
   label: v.string(),
-  logo: v.string(),
-  logoRatio: v.nullable(v.number()),
-  meta: v.array(AppFactSchema),
   note: v.nullable(v.string()),
   onWatchlist: v.boolean(),
   poster: v.string(),

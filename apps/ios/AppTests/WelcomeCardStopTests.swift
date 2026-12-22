@@ -18,7 +18,6 @@ extension WindowSuites {
             premiere: nil,
             seasons: 1,
             seriesId: DemoRecordedSeries.nocturneID,
-            slug: "nocturne",
             state: nil,
             subline: nil,
             title: "Nocturne"
@@ -31,7 +30,6 @@ extension WindowSuites {
             premiere: nil,
             seasons: 4,
             seriesId: 153312,
-            slug: "tulsa-king",
             state: nil,
             subline: "Paramount+",
             title: "Tulsa King"

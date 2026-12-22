@@ -71,7 +71,6 @@ struct SeriesMutationsTests {
 
         let waitKey = SeriesMe.Remote.WaitKey(
             disabled: false,
-            finaleDate: "2026-08-01",
             label: "Wait to binge",
             latched: false,
             meta: "Finale Aug 1",

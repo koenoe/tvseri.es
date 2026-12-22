@@ -53,16 +53,4 @@ struct ServerWordsContractTests {
         let person = try #require(me.circle.first)
         #expect(person.sharedLine == "34 shared series")
     }
-
-    // MARK: - History sources
-
-    @Test func aWatchSourceCarriesItsID() throws {
-        let history = try decode(ProfileHistory.self, "app/profile-history/owner.json")
-        let rows = history.months.flatMap(\.days).flatMap(\.rows)
-        let sources = rows.compactMap(\.source) + rows.flatMap(\.episodes).compactMap(\.source)
-        #expect(!sources.isEmpty)
-        #expect(sources.allSatisfy { $0.id != .unknown })
-        let netflix = try #require(sources.first { $0.label == "Netflix sync" })
-        #expect(netflix.id == .netflixSync)
-    }
 }

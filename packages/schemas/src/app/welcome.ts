@@ -105,7 +105,6 @@ export const AppWelcomeTopSchema = v.strictObject({
   backdropColor: v.nullable(v.string()),
   /** "Today’s top series" or "Today’s top on your services" */
   label: v.string(),
-  seriesId: v.number(),
   title: v.string(),
 });
 
@@ -141,7 +140,6 @@ export const AppWelcomeTileSchema = v.strictObject({
   /** Aired regular seasons when known; null when unknown */
   seasons: v.nullable(v.number()),
   seriesId: v.number(),
-  slug: v.string(),
   state: AppWelcomeStateSchema,
   /** Under the title: the service it streams on, or the release year on search results */
   subline: v.nullable(v.string()),

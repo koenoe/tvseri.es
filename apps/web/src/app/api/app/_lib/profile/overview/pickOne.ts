@@ -32,7 +32,6 @@ const borrowedCardOf = (
   onWatchlist: false,
   poster: card.poster,
   seriesId: card.id,
-  slug: card.slug,
   title: card.title,
 });
 
@@ -69,7 +68,6 @@ export async function pickOneLane({
           onWatchlist: true,
           poster: item.posterImage,
           seriesId: item.id,
-          slug: item.slug,
           title: item.title,
         };
       }),

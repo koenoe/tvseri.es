@@ -252,7 +252,6 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(body.hero.spotlight).toMatchObject({
         id: 100045,
         logo: '',
-        logoRatio: null,
         title: 'Black Mirror',
       });
       // the tile is there: not its failed card

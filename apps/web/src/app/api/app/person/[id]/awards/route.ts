@@ -3,7 +3,7 @@ import { upperFirst } from '@tvseri.es/utils';
 
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { awardCountLine, awardLists, awardsTitle } from '@/lib/person/awards';
+import { awardCountLine, awardLists } from '@/lib/person/awards';
 import { loadFamilyAndAwards } from '@/lib/person/loaders';
 
 import { publicAppRoute } from '../../../_lib/appRoute';
@@ -36,7 +36,6 @@ export const GET = publicAppRoute(
     return {
       counts: awardCountLine(won.length, nominated.length),
       nominated: nominated.map(appAward),
-      title: awardsTitle(person.name),
       won: won.map(appAward),
     };
   },

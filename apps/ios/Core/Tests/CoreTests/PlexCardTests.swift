@@ -33,7 +33,7 @@ struct PlexCardTests {
         let wait = try plex("plex-wait")
         #expect(wait.create == nil && wait.url != nil && !wait.steps.isEmpty)
         let live = try plex("plex-receiving")
-        #expect(live.surface == .connected && live.steps.isEmpty && live.status.at != nil)
+        #expect(live.steps.isEmpty && live.status.at != nil)
         #expect(live.options?.who.me.accountId == nil)
         #expect(live.detailVersion != wait.detailVersion)
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/none.json"))

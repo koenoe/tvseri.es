@@ -1,5 +1,9 @@
+import type { LibrarySummary } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiFetch } from '@/lib/api/client';
+import { VIEWERS } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
+import { stubToken } from '../../../../../../../e2e/stub-api/inProcess.ts';
 import {
   appRequest,
   useStubApi,
@@ -23,7 +27,7 @@ beforeEach(async () => {
 });
 
 describe('POST /api/app/me/library/bulk', () => {
-  it('applies a bulk library action and returns updated counts', async () => {
+  it('applies a bulk library action and says how many it changed', async () => {
     const { SHOWS } = await import(
       '../../../../../../../e2e/stub-api/fixtures/user-profile/shows.ts'
     );
@@ -56,12 +60,15 @@ describe('POST /api/app/me/library/bulk', () => {
         undefined,
       );
       expect(res.status).toBe(200);
-      return res.json();
+      expect((await res.json()).updatedCount).toBe(1);
+      const { counts } = await apiFetch<LibrarySummary>('/user/:id/library', {
+        accessToken: stubToken(VIEWERS.alex.id),
+        params: { id: VIEWERS.alex.id },
+      });
+      return counts.stopped;
     };
     const stopped = await bulk('stop');
-    const unstopped = await bulk('unstop');
-    expect(unstopped.updatedCount).toBe(1);
-    expect(unstopped.counts.stopped).toBe(stopped.counts.stopped - 1);
+    expect(await bulk('unstop')).toBe(stopped - 1);
   });
 
   it('re-adds with each series’ original date, as the web’s bulk Undo does', async () => {

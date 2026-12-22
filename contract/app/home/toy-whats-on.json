@@ -971,7 +971,6 @@
       "feature": {
         "archive": {
           "line": "Five seasons, one city, every institution in it. The oldest series in the all-time top 5, and the one nobody is talking about this week.",
-          "open": "Open The Wire",
           "show": {
             "airDate": "",
             "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_wire_bd.jpg",
@@ -1319,7 +1318,6 @@
               "label": "Channel 01, Prime Video: The Boys",
               "network": {
                 "icon": "https://image.tmdb.org/t/p/w500/st_prov_prime.png",
-                "id": 1024,
                 "name": "Prime Video",
                 "wordmark": "https://image.tmdb.org/t/p/original/st_wm_prime.png"
               },
@@ -1373,7 +1371,6 @@
               "label": "Channel 02, Disney+: The Bear",
               "network": {
                 "icon": "",
-                "id": 2739,
                 "name": "Disney+",
                 "wordmark": "https://image.tmdb.org/t/p/w500/ep_logo_hulu.png"
               },

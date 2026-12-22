@@ -22,8 +22,6 @@ extension HomeMe {
         public let logo: String
         /// The series landed so far, newest first
         public let posters: [PassPoster]
-        /// When the run started, while it runs
-        public let running: Double?
         /// The pass it opens on Connected apps
         public let service: String
         /// Line 1: "**Netflix** is bringing in your history"

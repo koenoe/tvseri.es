@@ -142,7 +142,6 @@ public struct Landing: Decodable, Sendable, Equatable {
         public var id: Int
         public var kicker: String
         public var logo: String
-        public var logoRatio: Double?
         /// Year, seasons, genre: drawn open wide only.
         public var meta: [DiscoverMetaItem]
         public var reason: String
@@ -252,7 +251,6 @@ public struct Landing: Decodable, Sendable, Equatable {
         public var id: Int
         public var poster: String
         public var title: String
-        public var year: String
         public var runtime: String
     }
 

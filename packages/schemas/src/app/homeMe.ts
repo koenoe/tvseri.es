@@ -17,7 +17,6 @@ const AppIfYouLikedItemSchema = v.strictObject({
   reason: v.string(),
   reasonKind: v.nullable(v.picklist(['genre', 'network', 'theme'])),
   title: v.string(),
-  year: v.string(),
 });
 
 /**
@@ -74,8 +73,6 @@ const AppSyncStripSchema = v.strictObject({
   logo: v.string(),
   /** The series it brought in, newest first */
   posters: v.array(AppPassPosterSchema),
-  /** When the run was asked for, while it runs: read Home again at the cards' pace until it ends; null once done */
-  running: v.nullable(v.number()),
   service: ConnectionServiceSchema,
   /** Line 1: the bold service and the words after it */
   title: v.array(AppSyncNotePartSchema),
@@ -92,7 +89,6 @@ export const AppHomeMeSchema = v.strictObject({
   becauseYouWatched: v.nullable(
     v.strictObject({
       items: v.array(AppHomeTileSchema),
-      sourceTitle: v.string(),
       subtitle: v.string(),
       title: v.string(),
     }),
@@ -115,7 +111,6 @@ export const AppHomeMeSchema = v.strictObject({
    * (`Slots`), not an absent row
    */
   continueWatchingFailed: v.boolean(),
-  day: v.string(),
   /**
    * Series ids in any of the viewer's lists. The current app filters the
    * shared rows by them; kept until it draws `sections` instead
@@ -140,7 +135,6 @@ export const AppHomeMeSchema = v.strictObject({
   inProgressIds: v.array(v.number()),
   moreGenre: v.nullable(
     v.strictObject({
-      genreName: v.string(),
       items: v.array(AppHomeTileSchema),
       subtitle: v.string(),
       title: v.string(),
@@ -175,12 +169,6 @@ export const AppHomeMeSchema = v.strictObject({
   thisWeekFailed: v.boolean(),
   /** The row's heading: "This week for you" and the line beside it */
   thisWeekHead: v.strictObject({ subtitle: v.string(), title: v.string() }),
-  /**
-   * The part of `watchedIds` that is Up to date (caught up on a series
-   * still running); the rest of `watchedIds` is Finished. A control's own
-   * words come from `/me/series-states`
-   */
-  upToDateIds: v.array(v.number()),
   /** Series ids caught up on: Finished and Up to date together (`upToDateIds` tells them apart) */
   watchedIds: v.array(v.number()),
   watchlistIds: v.array(v.number()),

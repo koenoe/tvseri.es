@@ -1551,12 +1551,6 @@
                   "perNight": 4
                 }
               ],
-              "runtime": 52,
-              "seasons": [
-                10,
-                8,
-                8
-              ],
               "show": {
                 "airDate": "",
                 "backdrop": "",
@@ -2431,14 +2425,6 @@
                   "nights": "weekends",
                   "perNight": 4
                 }
-              ],
-              "runtime": 58,
-              "seasons": [
-                13,
-                12,
-                12,
-                13,
-                10
               ],
               "show": {
                 "airDate": "",
@@ -3353,15 +3339,6 @@
                   "perNight": 4
                 }
               ],
-              "runtime": 57.83,
-              "seasons": [
-                6,
-                6,
-                6,
-                6,
-                6,
-                6
-              ],
               "show": {
                 "airDate": "",
                 "backdrop": "",
@@ -3834,11 +3811,6 @@
                   "nights": "weekends",
                   "perNight": 4
                 }
-              ],
-              "runtime": 27,
-              "seasons": [
-                6,
-                6
               ],
               "show": {
                 "airDate": "",

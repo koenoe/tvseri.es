@@ -54,11 +54,6 @@
   ],
   "degraded": false,
   "description": "A made-up returning series for the Next season checks.",
-  "facts": [
-    "2021",
-    "3 seasons",
-    "Drama"
-  ],
   "genres": [
     {
       "target": {
@@ -209,7 +204,6 @@
     }
   ],
   "network": {
-    "id": 453,
     "logo": "https://assets.test/img/ep_logo_hulu.png",
     "name": "Hulu",
     "silhouette": true
@@ -238,8 +232,7 @@
   "provider": {
     "kind": "stream",
     "label": "Hulu",
-    "logo": "https://assets.test/img/ep_logo_hulu.png",
-    "name": "Hulu"
+    "logo": "https://assets.test/img/ep_logo_hulu.png"
   },
   "recommendations": [
     {

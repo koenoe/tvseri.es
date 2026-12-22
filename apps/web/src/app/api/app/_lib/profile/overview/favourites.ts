@@ -4,7 +4,6 @@ import type { AppProfileOverview, LibraryIds } from '@tvseri.es/schemas';
 import { knownColorOrEmpty } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
-import { logoRatioOf } from '@/lib/home/slide';
 import { favouriteFacts, suggestionFacts } from '@/lib/profile/favouriteFacts';
 import { RELATION_LABEL, relationOf } from '@/lib/profile/relation';
 import { optionalProfileRead } from '../profileUser';
@@ -70,10 +69,8 @@ export async function favouritesLane({
         facts,
         inFavourites: true,
         logo: series?.titleTreatmentImage ?? '',
-        logoRatio: series ? logoRatioOf(series) : null,
         relation: rel ? { kind: rel, label: RELATION_LABEL[rel] } : null,
         seriesId: item.id,
-        slug: item.slug,
         title: item.title,
       };
     }),
@@ -87,10 +84,8 @@ export async function favouritesLane({
           : [],
         inFavourites: false,
         logo: series?.titleTreatmentImage ?? '',
-        logoRatio: series ? logoRatioOf(series) : null,
         relation: null,
         seriesId: item.id,
-        slug: item.slug,
         title: item.title,
       };
     }),

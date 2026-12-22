@@ -150,16 +150,12 @@ describe('GET /api/app/me/connections', () => {
     expect(card).toMatchObject({
       connect: 'Connect Netflix',
       disconnect: null,
-      fact: null,
       pill: null,
       profile: null,
       state: 'none',
-      status: { at: null, dot: 'none', strong: false, text: 'Not connected' },
+      status: { at: null, dot: 'none', text: 'Not connected' },
       surface: 'available',
     });
-    expect(card.steps.at(1)).toBe(
-      'Switch to the profile whose history you want here, then press Done.',
-    );
     // Connect's sign-in rides on the card: no code, as the app is signed in
     expect(card.signIn).toMatchObject({
       cookieDomain: 'netflix.com',
@@ -231,13 +227,11 @@ describe('GET /api/app/me/connections', () => {
     const card = body.cards.find(({ id }: { id: string }) => id === 'disney');
     expect(card).toMatchObject({
       connect: null,
-      fact: { short: 'Manual', word: 'Manual sync only' },
       note: 'Disney+ connects through the tvseri.es extension for Chrome on a computer.',
       pill: { tone: 'unavailable', word: 'Unavailable' },
       signIn: null,
       state: 'none',
       status: { dot: 'dash' },
-      steps: [],
       surface: 'unavailable',
     });
   });
@@ -306,10 +300,8 @@ describe('GET /api/app/me/connections', () => {
         after: null,
         at: LAST_SYNC,
         dot: 'receiving',
-        strong: true,
         text: 'Last sync ',
       },
-      steps: [],
       surface: 'connected',
       sync: { last: { at: LAST_SYNC, prefix: 'Last sync ', style: 'at' } },
     });
@@ -431,7 +423,6 @@ describe('GET /api/app/me/connections', () => {
     const [card] = (await (await read()).json()).cards;
     expect(card).toMatchObject({
       broughtIn: {
-        count: 1,
         empty: 'Series it finds land here.',
         posters: [{ seriesId: 136315 }],
         title: 'Brought in · 1',
@@ -469,7 +460,6 @@ describe('GET /api/app/me/connections', () => {
       title: 'How far back',
     });
     expect(card.broughtIn).toEqual({
-      count: null,
       empty: 'Series it finds land here.',
       posters: [],
       title: 'Brought in',
@@ -497,7 +487,6 @@ describe('GET /api/app/me/connections', () => {
     expect(card.lastWatched).toMatchObject({
       backdrop: picture,
       logo: picture,
-      poster: picture,
     });
     expect(card.week).toEqual({
       label: 'Your week',
@@ -562,7 +551,6 @@ describe('GET /api/app/me/connections', () => {
       episodeTitle: 'Woe’s Hollow',
       heading: 'Last watched',
       logo: null,
-      poster: null,
       seriesId: null,
       title: 'Severance',
     });
@@ -596,7 +584,7 @@ describe('GET /api/app/me/connections', () => {
       // A pass's pill only says Connected: its status line says the fault
       pill: null,
       state: 'signed-out',
-      status: { dot: 'need', strong: false },
+      status: { dot: 'need' },
       surface: 'available',
     });
     expect(body.cards[0].reconnect).toContain('Press Connect again');
@@ -629,7 +617,7 @@ describe('GET /api/app/me/connections', () => {
       pill: null,
       signIn: { words: { title: 'Connect Netflix' } },
       state: 'on',
-      status: { at: null, strong: false, text: 'Sync stopped' },
+      status: { at: null, text: 'Sync stopped' },
     });
     expect(card.sync.lead).toBe(
       'Netflix is on a different profile than the one you connected, so the sync stopped rather than mix in someone else’s viewing. Press Connect again, sign in and switch to the profile you want, then press Done.',
@@ -763,16 +751,13 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     expect(body.plex).toMatchObject({
       actions: null,
       create: {
-        label: 'Create my Plex URL',
         toast:
           'Created your webhook URL: paste it into Plex. It works within a minute.',
       },
       name: 'Plex',
       options: null,
-      pill: null,
       state: 'none',
-      status: { at: null, dot: 'none', strong: false, text: 'Not connected' },
-      surface: 'available',
+      status: { at: null, dot: 'none', text: 'Not connected' },
       url: null,
     });
     expect(body.plex.steps).toHaveLength(3);
@@ -783,10 +768,8 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     const card = await cardOf(plex());
     expect(card).toMatchObject({
       create: null,
-      pill: null,
       state: 'wait',
       status: { dot: 'wait', text: 'Waiting for its first play' },
-      surface: 'available',
       url: {
         mask: '••••••••••••••••••••••••',
         prefix: 'https://www.tvseri.es/api/webhooks/scrobble/plex?token=',
@@ -816,16 +799,13 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       plex({ lastAccount: ROBIN, lastReceivedAt: RECEIVED }),
     );
     expect(card).toMatchObject({
-      pill: { tone: 'connected', word: 'Connected' },
       state: 'on',
       status: {
         at: RECEIVED,
         dot: 'receiving',
-        strong: true,
         text: 'Last play ',
       },
       steps: [],
-      surface: 'connected',
     });
     expect(card.options.who.me).toEqual({ accountId: 1, label: 'Only Robin' });
     expect(card.url.words.title).toBe('Your URL');
@@ -852,7 +832,6 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       heading: 'Last scrobble',
       seriesId: 136315,
     });
-    expect(card.lastWatched.poster).toEqual(expect.any(String));
     expect(card.week).toEqual({
       label: 'Your week',
       marks: [RECEIVED],
@@ -877,16 +856,13 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     );
     expect(card).toMatchObject({
       options: { pause: { on: true }, who: { choice: 'me' } },
-      pill: { tone: 'connected', word: 'Connected' },
       state: 'paused',
       status: {
         at: null,
         dot: 'paused',
-        strong: false,
         text: 'Paused',
       },
       steps: [],
-      surface: 'connected',
     });
     answerLinks(
       [],
@@ -907,10 +883,8 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
   it('paused before any play looks like waiting, though its line says paused', async () => {
     const card = await cardOf(plex({ paused: true }));
     expect(card).toMatchObject({
-      pill: null,
       state: 'paused',
       status: { dot: 'paused', text: 'Paused' },
-      surface: 'available',
     });
     expect(card.steps[0]).toMatch(/^Copy your URL/);
     answerLinks([], plex({ paused: true }));
@@ -926,14 +900,12 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       plex({ lastReceivedAt: RECEIVED, urlWorks: false }),
     );
     expect(card).toMatchObject({
-      pill: null,
       state: 'broken',
       status: {
         at: null,
         dot: 'need',
         text: 'URL not working',
       },
-      surface: 'available',
     });
     expect(card.steps[0]).toMatch(/^Copy your URL/);
     answerLinks([], plex({ lastReceivedAt: RECEIVED, urlWorks: false }));

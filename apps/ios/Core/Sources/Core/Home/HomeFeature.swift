@@ -21,8 +21,6 @@ extension Home {
             public var show: Tile
             /// "24 years old, not trending this week".
             public var why: String
-            /// "Open The Wire".
-            public var open: String
         }
 
         /// The Binge calculator: its choices, each with every plan the
@@ -32,10 +30,6 @@ extension Home {
             public struct Choice: Decodable, Sendable, Equatable {
                 /// "186 episodes · 76h 39m".
                 public var facts: String
-                /// Minutes per episode, on average (production sends 66.2).
-                public var runtime: Double
-                /// Episodes per season.
-                public var seasons: [Int]
                 public var show: Tile
                 /// "Open Dark".
                 public var open: String

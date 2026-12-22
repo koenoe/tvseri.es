@@ -21,8 +21,7 @@ public struct SearchRecentSeries: Codable, Equatable, Identifiable, Sendable {
 /// - Normalised queries (case + collapsed whitespace; lone "@" treated as empty)
 /// - In-memory public & member query caches (backspacing/re-typing lands immediately)
 /// - Debounce, stall dim, and single static-ghost timer per pending period
-/// - Signed-in overlay via `/api/app/search/me`: exact `@handle` members and
-///   watched series IDs for the Watched poster badge
+/// - Signed-in overlay via `/api/app/search/me`: the exact `@handle` member
 /// - Signed-in/out scoped Recent series chips (last 4), with member recents
 ///   cleared on `AppServices.endSession()`.
 @MainActor

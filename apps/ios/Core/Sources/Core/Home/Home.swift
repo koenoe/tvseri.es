@@ -96,17 +96,14 @@ public struct Home: Decodable, Sendable, Equatable {
         public var toy: Toy?
     }
 
-    /// `YYYY-MM-DD` (UTC): the day Home is for.
-    public var day: String
     public var sections: [Section]
 
     private enum CodingKeys: String, CodingKey {
-        case day, sections
+        case sections
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        day = try container.decode(String.self, forKey: .day)
         sections = try container.decode(Sections.self, forKey: .sections).drawable
     }
 

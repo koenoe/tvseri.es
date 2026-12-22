@@ -11,7 +11,7 @@ struct ProfileCompactCountsTests {
     private func identity(episodes: Int, finished: Int) -> ProfileIdentity {
         ProfileIdentity(
             createdAt: "", episodesCount: episodes, finishedCount: finished, followersCount: 0,
-            following: nil, followingCount: 0, followsYou: false, id: "", isDayZero: false,
+            following: nil, followingCount: 0, followsYou: false, isDayZero: false,
             isOwner: false, username: "edw1n", watchesOn: [], watchesOnExtra: 0
         )
     }

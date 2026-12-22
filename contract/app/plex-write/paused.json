@@ -87,20 +87,14 @@
         "title": "Whose plays count"
       }
     },
-    "pill": {
-      "tone": "connected",
-      "word": "Connected"
-    },
     "state": "paused",
     "status": {
       "after": null,
       "at": null,
       "dot": "paused",
-      "strong": false,
       "text": "Paused"
     },
     "steps": [],
-    "surface": "connected",
     "url": {
       "mask": "••••••••••••••••••••••••",
       "prefix": "https://www.tvseri.es/api/webhooks/scrobble/plex?token=",

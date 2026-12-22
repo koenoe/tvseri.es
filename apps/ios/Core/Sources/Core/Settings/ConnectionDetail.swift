@@ -17,7 +17,6 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
             public let episodeTitle: String?
             public let key: String
             public let poster: String?
-            public let seriesId: Int
             public let title: String
             public var id: String { key }
         }
@@ -25,8 +24,6 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
         public struct Words: Decodable, Sendable, Equatable {
             /// The marks under a pass, without the one it shows: "Earlier"
             public let earlier: String
-            /// The marks' header: "Latest Netflix marks"
-            public let latest: String
             public let showMore: String
         }
 

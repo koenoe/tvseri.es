@@ -34,7 +34,6 @@ describe('GET /api/app/person/:id/self-credits', () => {
     const res = await get('17419');
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.label).toBe('As himself');
     expect(body.rows).toHaveLength(46);
     expect(body.rows[0]).toMatchObject({
       id: expect.any(Number),

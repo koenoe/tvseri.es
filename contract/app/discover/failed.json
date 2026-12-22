@@ -340,7 +340,6 @@
               "slug": null
             }
           },
-          "icon": "globe",
           "tiles": [
             {
               "focus": {
@@ -421,7 +420,6 @@
               "slug": null
             }
           },
-          "icon": "language",
           "tiles": [
             {
               "focus": {

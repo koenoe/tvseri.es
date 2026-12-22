@@ -82,18 +82,15 @@
             "end": 20,
             "start": 13.333333333333334
           },
-          "episodes": "11 episodes",
           "id": 9500001,
           "label": "Oz: Two roles, 11 episodes, 2000–2001",
           "name": "Oz",
-          "role": "Two roles",
           "runs": [
             {
               "end": 20,
               "start": 13.333333333333334
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "2000–2001"
         },
@@ -102,18 +99,15 @@
             "end": 43.333333333333336,
             "start": 20
           },
-          "episodes": "60 episodes",
           "id": 1438,
           "label": "The Wire: Cedric Daniels, 60 episodes, 2002–2008",
           "name": "The Wire",
-          "role": "Cedric Daniels",
           "runs": [
             {
               "end": 43.333333333333336,
               "start": 20
             }
           ],
-          "voice": false,
           "weight": 3,
           "years": "2002–2008"
         },
@@ -122,18 +116,15 @@
             "end": 60,
             "start": 40
           },
-          "episodes": "90 episodes",
           "id": 1705,
           "label": "Fringe: Phillip Broyles, 90 episodes, 2008–2013",
           "name": "Fringe",
-          "role": "Phillip Broyles",
           "runs": [
             {
               "end": 60,
               "start": 40
             }
           ],
-          "voice": false,
           "weight": 3,
           "years": "2008–2013"
         },
@@ -142,18 +133,15 @@
             "end": 83.33333333333334,
             "start": 60
           },
-          "episodes": "68 episodes",
           "id": 9500003,
           "label": "Bosch: Irvin Irving, 68 episodes, 2014–2020",
           "name": "Bosch",
-          "role": "Irvin Irving",
           "runs": [
             {
               "end": 83.33333333333334,
               "start": 60
             }
           ],
-          "voice": false,
           "weight": 3,
           "years": "2014–2020"
         },
@@ -162,18 +150,15 @@
             "end": 63.33333333333333,
             "start": 60
           },
-          "episodes": "5 episodes",
           "id": 9500002,
           "label": "Intelligence: DCI Jeffrey Tetazoo, 5 episodes, 2014",
           "name": "Intelligence",
-          "role": "DCI Jeffrey Tetazoo",
           "runs": [
             {
               "end": 63.33333333333333,
               "start": 60
             }
           ],
-          "voice": false,
           "weight": 1,
           "years": "2014"
         },
@@ -182,18 +167,15 @@
             "end": 83.33333333333334,
             "start": 73.33333333333333
           },
-          "episodes": "18 episodes",
           "id": 9500004,
           "label": "Corporate: Christian DeVille, 18 episodes, 2018–2020",
           "name": "Corporate",
-          "role": "Christian DeVille",
           "runs": [
             {
               "end": 83.33333333333334,
               "start": 73.33333333333333
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "2018–2020"
         },
@@ -202,18 +184,15 @@
             "end": 90,
             "start": 86.66666666666667
           },
-          "episodes": "10 episodes",
           "id": 9500006,
           "label": "Farzar: Renzo (voice), 10 episodes, 2022",
           "name": "Farzar",
-          "role": "Renzo (voice)",
           "runs": [
             {
               "end": 90,
               "start": 86.66666666666667
             }
           ],
-          "voice": true,
           "weight": 2,
           "years": "2022"
         },
@@ -222,18 +201,15 @@
             "end": 90,
             "start": 86.66666666666667
           },
-          "episodes": "8 episodes",
           "id": 9500005,
           "label": "Resident Evil: Albert Wesker, 8 episodes, 2022",
           "name": "Resident Evil",
-          "role": "Albert Wesker",
           "runs": [
             {
               "end": 90,
               "start": 86.66666666666667
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "2022"
         },
@@ -242,18 +218,15 @@
             "end": 90.6849315068492,
             "start": 90
           },
-          "episodes": "9 episodes",
           "id": 9500007,
           "label": "The Legend of Vox Machina: Thordak (voice), 9 episodes, 2023",
           "name": "The Legend of Vox Machina",
-          "role": "Thordak (voice)",
           "runs": [
             {
               "end": 90.6849315068492,
               "start": 90
             }
           ],
-          "voice": true,
           "weight": 2,
           "years": "2023"
         },
@@ -262,18 +235,15 @@
             "end": 90.6849315068492,
             "start": 90
           },
-          "episodes": "1 episode",
           "id": 9500008,
           "label": "Bosch: Legacy: Irvin Irving, 1 episode, 2023",
           "name": "Bosch: Legacy",
-          "role": "Irvin Irving",
           "runs": [
             {
               "end": 90.6849315068492,
               "start": 90
             }
           ],
-          "voice": false,
           "weight": 1,
           "years": "2023"
         },
@@ -282,18 +252,15 @@
             "end": 96.66666666666667,
             "start": 93.33333333333333
           },
-          "episodes": "4 episodes",
           "id": 9500010,
           "label": "Kite Man: Hell Yeah!: Lex Luthor (voice), 4 episodes, 2024",
           "name": "Kite Man: Hell Yeah!",
-          "role": "Lex Luthor (voice)",
           "runs": [
             {
               "end": 96.66666666666667,
               "start": 93.33333333333333
             }
           ],
-          "voice": true,
           "weight": 1,
           "years": "2024"
         },
@@ -302,18 +269,15 @@
             "end": 96.66666666666667,
             "start": 93.33333333333333
           },
-          "episodes": "1 episode",
           "id": 9500009,
           "label": "Percy Jackson and the Olympians: Zeus, 1 episode, 2024",
           "name": "Percy Jackson and the Olympians",
-          "role": "Zeus",
           "runs": [
             {
               "end": 96.66666666666667,
               "start": 93.33333333333333
             }
           ],
-          "voice": false,
           "weight": 1,
           "years": "2024"
         }

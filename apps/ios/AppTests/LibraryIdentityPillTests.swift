@@ -12,7 +12,7 @@ struct LibraryIdentityPillLineTests {
     private func identity(owner: Bool, followsYou: Bool = false) -> ProfileIdentity {
         ProfileIdentity(
             createdAt: "", episodesCount: 5361, finishedCount: 190, followersCount: 2,
-            following: nil, followingCount: 3, followsYou: followsYou, id: "", isDayZero: false,
+            following: nil, followingCount: 3, followsYou: followsYou, isDayZero: false,
             isOwner: owner, username: owner ? "koen" : "beth", watchesOn: [], watchesOnExtra: 0
         )
     }

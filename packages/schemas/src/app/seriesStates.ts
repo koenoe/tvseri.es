@@ -24,10 +24,6 @@ const AppSeriesStateSchema = v.strictObject({
    * `finished`: everything watched, nothing more expected
    */
   kind: v.picklist(['finished', 'new', 'up-to-date', 'watching', 'watchlist']),
-  /** The episode Continue opens; null otherwise, or when its facts couldn't be read (Continue opens the series) */
-  next: v.nullable(v.strictObject({ episode: v.number(), season: v.number() })),
-  /** The watchlist entry, kept in every state (parked, so false, once started) */
-  onWatchlist: v.boolean(),
   seriesId: v.number(),
 });
 

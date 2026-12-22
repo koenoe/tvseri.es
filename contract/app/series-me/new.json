@@ -42,8 +42,7 @@
   "provider": {
     "kind": "stream",
     "label": "Disney+",
-    "logo": "https://assets.test/img/ep_prov_disney.png",
-    "name": "Disney+"
+    "logo": "https://assets.test/img/ep_prov_disney.png"
   },
   "remote": {
     "next": {

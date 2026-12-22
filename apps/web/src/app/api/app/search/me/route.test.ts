@@ -22,13 +22,12 @@ beforeEach(async () => {
 });
 
 describe('GET /api/app/search/me', () => {
-  it('returns watched ids and member matches for @handle queries', async () => {
+  it('returns the member for an @handle query', async () => {
     const res = await GET(appRequest('/search/me?q=%40juno'), undefined);
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('private, no-cache');
     const body = await res.json();
     expect(Array.isArray(body.members)).toBe(true);
-    expect(Array.isArray(body.watchedIds)).toBe(true);
     await expectContract('search-me', 'handle', body);
   });
 
@@ -40,11 +39,11 @@ describe('GET /api/app/search/me', () => {
     expect(res.status).toBe(401);
   });
 
-  it('passes AccountGone through instead of returning empty watchedIds', async () => {
+  it('passes AccountGone through instead of returning no members', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const url = new URL(String(input));
-      if (url.pathname === '/me/library-ids') {
+      if (url.pathname === '/me/member') {
         return Response.json(
           { message: 'AccountGone', status: 401 },
           { status: 401 },
@@ -60,11 +59,11 @@ describe('GET /api/app/search/me', () => {
     expect(await res.json()).toEqual({ error: 'AccountGone' });
   });
 
-  it('fails with 502 when library-ids fails instead of returning empty watchedIds', async () => {
+  it('fails with 502 when the member read fails instead of returning no members', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const url = new URL(String(input));
-      if (url.pathname === '/me/library-ids') {
+      if (url.pathname === '/me/member') {
         return Response.json({ message: 'Outage' }, { status: 500 });
       }
       return (
@@ -72,7 +71,7 @@ describe('GET /api/app/search/me', () => {
         Promise.reject(new Error('unexpected unmocked fetch'))
       );
     });
-    const res = await GET(appRequest('/search/me?q=bear'), undefined);
+    const res = await GET(appRequest('/search/me?q=%40juno'), undefined);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
   });

@@ -3,7 +3,6 @@
   "connectedBy": null,
   "continueWatching": null,
   "continueWatchingFailed": false,
-  "day": "2026-12-07",
   "extraFutureField": true,
   "hiddenIds": [136315],
   "ifYouLiked": null,
@@ -91,7 +90,6 @@
     "subtitle": "From the series you follow",
     "title": "This week for you"
   },
-  "upToDateIds": [],
   "watchedIds": [136315],
   "watchlistIds": [76331]
 }

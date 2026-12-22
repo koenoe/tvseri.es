@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { DURATION_TILES, hasEnoughPosters } from '@tvseri.es/constants';
-import type { AppDiscover, AppIcon } from '@tvseri.es/schemas';
+import type { AppDiscover } from '@tvseri.es/schemas';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type GoDeeperView, getGoDeeper } from '@/lib/discover/data/goDeeper';
 import { getNetworkDetails } from '@/lib/discover/data/network';
@@ -125,7 +125,6 @@ function durationSection(
     ...head,
     duration: ordered.map((tile) => ({
       apart: tile.bucket === DURATION_ENDED,
-      grow: DURATION_CELLS[tile.bucket].grow,
       range: DURATION_TILES[tile.bucket].range,
       tile: appTile(tile),
       width: DURATION_CELLS[tile.bucket].width,
@@ -165,7 +164,6 @@ const goDeeperCard = (
   target:
     card.kind === 'creator' ? null : { kind: card.kind, slug: card.to.slug },
   to: card.to.name,
-  why: card.why,
 });
 
 function goDeeperSection(
@@ -216,11 +214,6 @@ function decadeSection(
   };
 }
 
-const HALF_ICON = {
-  country: 'globe',
-  language: 'language',
-} as const satisfies Record<keyof typeof WHERE_HALVES, AppIcon>;
-
 /** A half's doors, and its last tile, the "All" page, apart */
 const whereHalf = (
   half: keyof typeof WHERE_HALVES,
@@ -232,7 +225,6 @@ const whereHalf = (
       label: last?.name ?? '',
       target: landingTarget(last?.href ?? `/${half}`),
     },
-    icon: HALF_ICON[half],
     tiles: tiles.slice(0, -1).map(appTile),
     title: WHERE_HALVES[half],
   };

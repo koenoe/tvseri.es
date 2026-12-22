@@ -2,28 +2,21 @@
   "cameFrom": {
     "active": null,
     "activeCount": null,
-    "activeLabel": null,
     "sources": [
       {
         "count": 1,
         "id": "netflix-sync",
-        "label": "Netflix sync",
-        "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-        "name": "Netflix"
+        "label": "Netflix sync"
       },
       {
         "count": 4,
         "id": "plex",
-        "label": "Plex",
-        "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-        "name": "Plex"
+        "label": "Plex"
       },
       {
         "count": 1,
         "id": "here",
-        "label": "Marked here",
-        "logo": null,
-        "name": "Marked here"
+        "label": "Marked here"
       }
     ],
     "totalCount": 8,
@@ -42,14 +35,12 @@
             "count": 7,
             "key": "2026-11",
             "label": "November 2026",
-            "runtimeText": "",
             "shortLabel": "Nov"
           },
           {
             "count": 1,
             "key": "2026-10",
             "label": "October 2026",
-            "runtimeText": "",
             "shortLabel": "Oct"
           }
         ],
@@ -110,12 +101,9 @@
               "runtimeText": "1h 12m",
               "season": 3,
               "seriesId": 990006,
-              "slug": "haikyu",
               "source": {
-                "id": "plex",
                 "label": "Plex",
-                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                "name": "Plex"
+                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
               },
               "title": "Haikyu!!"
             }
@@ -152,12 +140,9 @@
               "runtimeText": "50m",
               "season": 4,
               "seriesId": 990001,
-              "slug": "black-doves",
               "source": {
-                "id": "plex",
                 "label": "Plex",
-                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                "name": "Plex"
+                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
               },
               "title": "Black Doves"
             },
@@ -197,7 +182,6 @@
               "runtimeText": "48m",
               "season": 2,
               "seriesId": 990019,
-              "slug": "witch-hat-atelier",
               "source": null,
               "title": "Witch Hat Atelier"
             }
@@ -234,12 +218,9 @@
               "runtimeText": "35m",
               "season": 2,
               "seriesId": 990020,
-              "slug": "x-men-97",
               "source": {
-                "id": "netflix-sync",
                 "label": "Netflix sync",
-                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-                "name": "Netflix"
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"
               },
               "title": "X-Men '97"
             }
@@ -283,7 +264,6 @@
               "runtimeText": "58m",
               "season": 2,
               "seriesId": 990003,
-              "slug": "dexter-resurrection",
               "source": null,
               "title": "Dexter: Resurrection"
             }
@@ -298,8 +278,6 @@
   ],
   "newerMonth": null,
   "nextCursor": null,
-  "timeZone": "UTC",
-  "undatedCount": 0,
   "undatedLine": null,
   "username": "juno"
 }

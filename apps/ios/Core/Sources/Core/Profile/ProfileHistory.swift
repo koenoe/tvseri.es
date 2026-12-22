@@ -47,7 +47,6 @@ public struct ProfileHistory: Sendable, Equatable {
         public var runtimeText: String
         public var season: Int
         public var seriesId: Int
-        public var slug: String
         public var source: WatchRecord.Source?
         public var title: String
     }
@@ -72,14 +71,11 @@ public struct ProfileHistory: Sendable, Equatable {
         public var count: Int
         public var id: ProfileWatchSource
         public var label: String
-        public var logo: String?
-        public var name: String
     }
 
     public struct CameFrom: Decodable, Sendable, Equatable {
         public var active: ProfileWatchSource?
         public var activeCount: Int?
-        public var activeLabel: String?
         public var sources: [SourceRow]
         public var totalCount: Int
         public var unknownLine: String?
@@ -90,7 +86,6 @@ public struct ProfileHistory: Sendable, Equatable {
             public var source: ProfileWatchSource?
             public var label: String
             public var count: Int
-            public var logo: String?
             public var isActive: Bool
             public var id: String { source?.rawValue ?? "everything" }
         }
@@ -98,9 +93,9 @@ public struct ProfileHistory: Sendable, Equatable {
         /// Everything, then each counted source, CSV imports included, as
         /// the web's Came from lists them.
         public var choices: [Choice] {
-            let everything = Choice(source: nil, label: "Everything", count: totalCount, logo: nil, isActive: active == nil)
+            let everything = Choice(source: nil, label: "Everything", count: totalCount, isActive: active == nil)
             return [everything] + sources.map { row in
-                Choice(source: row.id, label: row.label, count: row.count, logo: row.logo, isActive: active == row.id)
+                Choice(source: row.id, label: row.label, count: row.count, isActive: active == row.id)
             }
         }
     }
@@ -117,7 +112,6 @@ public struct ProfileHistory: Sendable, Equatable {
         public var count: Int
         public var key: String
         public var label: String
-        public var runtimeText: String
         public var shortLabel: String
     }
 
@@ -137,7 +131,6 @@ public struct ProfileHistory: Sendable, Equatable {
 
     public struct ThisWeek: Decodable, Sendable, Equatable {
         public var count: Int
-        public var latestLabel: String?
     }
 
     public struct Jump: Decodable, Sendable, Equatable {
@@ -170,8 +163,6 @@ public struct ProfileHistory: Sendable, Equatable {
     public var months: [Month]
     public var newerMonth: NewerMonth?
     public var nextCursor: String?
-    public var timeZone: String
-    public var undatedCount: Int
     public var undatedLine: String?
     public var username: String
 }
@@ -187,8 +178,6 @@ extension ProfileHistory: Decodable {
         episodesCount = try c.decode(Int.self, forKey: .episodesCount)
         isOwner = try c.decode(Bool.self, forKey: .isOwner)
         nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
-        timeZone = try c.decode(String.self, forKey: .timeZone)
-        undatedCount = try c.decode(Int.self, forKey: .undatedCount)
         username = try c.decode(String.self, forKey: .username)
         undatedLine = c.section(String.self, forKey: .undatedLine)
         cameFrom = c.section(CameFrom.self, forKey: .cameFrom)

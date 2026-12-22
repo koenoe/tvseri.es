@@ -15,7 +15,9 @@
       "genre": null,
       "id": "mood",
       "kind": "mood",
-      "mood": { "tiles": [] },
+      "mood": {
+        "tiles": []
+      },
       "network": null,
       "shows": null,
       "tiles": null,
@@ -40,25 +42,37 @@
       "tiles": [
         {
           "accent": "#c47840",
-          "focus": { "x": 0.5, "y": 0.3 },
+          "focus": {
+            "x": 0.5,
+            "y": 0.3
+          },
           "image": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/7hezSIqkDjhP7MNGFN9vRkyWgO9.jpg",
           "line": "1,240 series",
           "lineIcon": "sparkle",
           "look": "mosaic",
           "name": "Cosy",
           "posters": [],
-          "target": { "kind": "mood", "slug": "cosy" },
+          "target": {
+            "kind": "mood",
+            "slug": "cosy"
+          },
           "wordmark": null
         },
         {
-          "focus": { "x": 0.5, "y": 0.5 },
+          "focus": {
+            "x": 0.5,
+            "y": 0.5
+          },
           "image": "",
           "line": "204 series",
           "lineIcon": "season",
           "look": "calm",
           "name": "Dystopia",
           "posters": [],
-          "target": { "kind": "theme", "slug": "dystopia" },
+          "target": {
+            "kind": "theme",
+            "slug": "dystopia"
+          },
           "wordmark": null
         }
       ],
@@ -76,18 +90,23 @@
       "duration": [
         {
           "apart": false,
-          "grow": 2,
           "range": "Under 6 h",
           "rangeIcon": "clock",
           "tile": {
-            "focus": { "x": 0.5, "y": 0.5 },
+            "focus": {
+              "x": 0.5,
+              "y": 0.5
+            },
             "image": "",
             "line": "1,104 miniseries",
             "lineIcon": "season",
             "look": "calm",
             "name": "Under 6 hours",
             "posters": [],
-            "target": { "kind": "duration", "slug": "under-6-hours" },
+            "target": {
+              "kind": "duration",
+              "slug": "under-6-hours"
+            },
             "wordmark": null
           },
           "width": 140

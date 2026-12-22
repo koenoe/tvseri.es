@@ -46,23 +46,18 @@ public struct ProfileStats: Sendable, Equatable {
         public var id: Int { seriesId }
         public var activeWeeks: [Int]
         public var backdropColor: String
-        public var episodeCount: Int
         public var firstWeek: Int
         public var lastWeek: Int
         /// "Jan – Feb", "Apr": where the row's line sits, for a window that
         /// misses it.
         public var months: String
         public var orderIndex: Int
-        public var poster: String
         /// 0 = most hours (ties in the order watched).
         public var rank: Int
         public var runtimeText: String
         public var seriesId: Int
-        public var slug: String
         public var status: Status
         public var title: String
-        /// Fractional runtimes add up to fractional minutes.
-        public var totalMinutes: Double
     }
 
     public struct Moment: Decodable, Sendable, Equatable {
@@ -72,10 +67,8 @@ public struct ProfileStats: Sendable, Equatable {
         public var dateText: String
         public var episodeTitle: String
         public var logo: String
-        public var providerLogo: String?
         public var runtimeText: String
         public var seriesId: Int
-        public var slug: String
         public var still: String
         public var title: String
     }
@@ -87,26 +80,21 @@ public struct ProfileStats: Sendable, Equatable {
         public var facts: [String]
         public var finishedDateText: String
         public var logo: String
-        public var logoRatio: Double?
         public var runtimeText: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
     public struct DayCell: Decodable, Sendable, Equatable, Identifiable {
         public var id: String { date }
-        public var count: Int
         public var date: String
         public var step: Int
     }
 
     public struct Poster: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
-        public var backdropColor: String
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -150,7 +138,6 @@ public struct ProfileStats: Sendable, Equatable {
         public var id: String { code.isEmpty ? name : code }
         public var code: String
         public var count: Int
-        public var fraction: Double
         public var name: String
     }
 
@@ -159,7 +146,6 @@ public struct ProfileStats: Sendable, Equatable {
         public var backdropColor: String
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
         public var year: String
     }
@@ -172,12 +158,10 @@ public struct ProfileStats: Sendable, Equatable {
         public var countText: String
         public var dateText: String
         public var logo: String
-        public var logoRatio: Double?
         public var nightLine: String
         public var range: String
         public var runtimeText: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -191,7 +175,6 @@ public struct ProfileStats: Sendable, Equatable {
         public var busiestDayText: String?
         public var busiestWeekText: String?
         public var days: [DayCell]
-        public var monthlyCounts: [Int]
         public var streakText: String?
     }
 

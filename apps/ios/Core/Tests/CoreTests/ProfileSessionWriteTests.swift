@@ -160,7 +160,7 @@ struct ProfileSessionWriteTests {
 
         #expect(merged.source == nil)
         #expect(merged.episodes.map(\.code) == ["S02E00", "S02E01"])
-        #expect(merged.episodes.map { $0.source?.name } == ["Prime Video", "Netflix"])
+        #expect(merged.episodes.map { $0.source?.label } == ["Prime Video sync", "Netflix sync"])
         // Two watch times: not one bulk mark.
         #expect(!merged.bulk)
         #expect(merged.runtimeText == "1h 56m")

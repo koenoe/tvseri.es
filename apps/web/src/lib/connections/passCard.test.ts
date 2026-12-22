@@ -28,12 +28,11 @@ describe('cardOf for the web', () => {
     expect(card.status.dot).toBe('need');
   });
 
-  it('never hands the web the app’s sign-in or steps', () => {
+  it('never hands the web the app’s sign-in', () => {
     const card = cardOf('netflix', undefined, undefined, null, {
       client: 'web',
     });
     expect(card.signIn).toBeNull();
-    expect(card.steps).toEqual([]);
   });
 
   it('keeps a manual-sync service’s link and Sync now: the extension runs it', () => {

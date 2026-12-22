@@ -1,5 +1,4 @@
 {
-  "capped": false,
   "copy": {
     "capped": null,
     "counts": "2 following · 1 follower",
@@ -23,13 +22,10 @@
     "matchKey": null,
     "title": "juno’s circle"
   },
-  "followerCount": 1,
   "followingCount": 2,
   "isOwner": false,
-  "kind": "visitor",
   "ownerFollowers": [],
   "ownerFollowing": [],
-  "username": "juno",
   "visitorFollowers": {
     "items": [
       {
@@ -42,8 +38,6 @@
         ],
         "username": "alex",
         "watching": {
-          "seriesId": 990003,
-          "slug": "dexter-resurrection",
           "title": "Dexter: Resurrection"
         }
       },
@@ -71,8 +65,6 @@
         ],
         "username": "alex",
         "watching": {
-          "seriesId": 990003,
-          "slug": "dexter-resurrection",
           "title": "Dexter: Resurrection"
         }
       }

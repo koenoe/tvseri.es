@@ -62,6 +62,5 @@ export function serviceHeadOf(
           need: state === 'signed-out',
           running: isSyncing(sync),
         }),
-    strong: state === 'on' && !stopped,
   };
 }

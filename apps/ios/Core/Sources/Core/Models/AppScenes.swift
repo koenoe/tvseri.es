@@ -6,24 +6,15 @@ public struct AppScenes: Decodable, Sendable, Equatable {
     public struct StillMeta: Decodable, Sendable, Equatable {
         public var credit: String
         public var ground: String
-        public var id: String
-        public var phonePosition: String
-        public var position: String
         public var quote: String?
 
         public init(
             credit: String,
             ground: String,
-            id: String,
-            phonePosition: String,
-            position: String,
             quote: String?
         ) {
             self.credit = credit
             self.ground = ground
-            self.id = id
-            self.phonePosition = phonePosition
-            self.position = position
             self.quote = quote
         }
     }
@@ -84,20 +75,17 @@ public struct AppScenes: Decodable, Sendable, Equatable {
 
     public struct NotFoundScene: Decodable, Sendable, Equatable {
         public var body: String
-        public var bodyWithPick: String
         public var code: String
         public var kicker: String
         public var stills: [HeadlineStill]
 
         public init(
             body: String,
-            bodyWithPick: String,
             code: String,
             kicker: String,
             stills: [HeadlineStill]
         ) {
             self.body = body
-            self.bodyWithPick = bodyWithPick
             self.code = code
             self.kicker = kicker
             self.stills = stills
@@ -107,32 +95,20 @@ public struct AppScenes: Decodable, Sendable, Equatable {
     public struct OfflineScene: Decodable, Sendable, Equatable {
         /// The app's body, `{page}` for what needs the connection.
         public var appBody: String
-        public var body: String
         public var code: String
-        public var ground: String
-        public var id: String
         public var kicker: String
         public var stills: [HeadlineStill]
-        public var title: String
 
         public init(
             appBody: String,
-            body: String,
             code: String,
-            ground: String,
-            id: String,
             kicker: String,
-            stills: [HeadlineStill],
-            title: String
+            stills: [HeadlineStill]
         ) {
             self.appBody = appBody
-            self.body = body
             self.code = code
-            self.ground = ground
-            self.id = id
             self.kicker = kicker
             self.stills = stills
-            self.title = title
         }
 
         public func body(for page: String) -> String {
@@ -149,7 +125,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var phonePosition: String
         public var position: String
         public var quote: String?
-        public var show: String
         public var title: String
 
         public init(
@@ -161,7 +136,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
             phonePosition: String,
             position: String,
             quote: String?,
-            show: String,
             title: String
         ) {
             self.backdrop = backdrop
@@ -172,7 +146,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
             self.phonePosition = phonePosition
             self.position = position
             self.quote = quote
-            self.show = show
             self.title = title
         }
     }
@@ -180,20 +153,17 @@ public struct AppScenes: Decodable, Sendable, Equatable {
     public struct SignIn: Decodable, Sendable, Equatable {
         public var code: String
         public var kicker: String
-        public var primaryAction: String
         public var scenes: [SignInScene]
         public var secondaryAction: String
 
         public init(
             code: String,
             kicker: String,
-            primaryAction: String,
             scenes: [SignInScene],
             secondaryAction: String
         ) {
             self.code = code
             self.kicker = kicker
-            self.primaryAction = primaryAction
             self.scenes = scenes
             self.secondaryAction = secondaryAction
         }
@@ -217,27 +187,21 @@ public struct AppScenes: Decodable, Sendable, Equatable {
     }
 
     public var dataDown: StillScene
-    public var forbidden: StillScene
     public var notFound: NotFoundScene
     public var offline: OfflineScene
-    public var serverError: StillScene
     public var signIn: SignIn
     public var update: UpdateScene
 
     public init(
         dataDown: StillScene,
-        forbidden: StillScene,
         notFound: NotFoundScene,
         offline: OfflineScene,
-        serverError: StillScene,
         signIn: SignIn,
         update: UpdateScene
     ) {
         self.dataDown = dataDown
-        self.forbidden = forbidden
         self.notFound = notFound
         self.offline = offline
-        self.serverError = serverError
         self.signIn = signIn
         self.update = update
     }

@@ -203,6 +203,5 @@ export function serviceStatusOf(
       need: state === 'signed-out',
       running: isSyncing(sync),
     }),
-    strong: state === 'on' && !stopped,
   };
 }

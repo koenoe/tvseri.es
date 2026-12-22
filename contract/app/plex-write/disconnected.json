@@ -49,19 +49,16 @@
       }
     },
     "create": {
-      "label": "Create my Plex URL",
       "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
     },
     "lastWatched": null,
     "name": "Plex",
     "options": null,
-    "pill": null,
     "state": "none",
     "status": {
       "after": null,
       "at": null,
       "dot": "none",
-      "strong": false,
       "text": "Not connected"
     },
     "steps": [
@@ -69,7 +66,6 @@
       "In Plex: Settings → Webhooks (under your account) → Add Webhook.",
       "Paste it, Save Changes, and finish any episode: it shows up here."
     ],
-    "surface": "available",
     "url": null,
     "week": null
   }

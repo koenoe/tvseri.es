@@ -6,24 +6,21 @@
       "airDateText": "Aired Feb 2005",
       "code": "S08E05",
       "episode": 5,
-      "season": 8,
-      "title": "Bantling Boy"
+      "season": 8
     },
     {
       "airDate": "2011-03-02",
       "airDateText": "Aired Mar 2011",
       "code": "S14E03",
       "episode": 3,
-      "season": 14,
-      "title": "The Sleeper Under the Hill"
+      "season": 14
     },
     {
       "airDate": "2024-02-18",
       "airDateText": "Aired Feb 2024",
       "code": "S23E04",
       "episode": 4,
-      "season": 23,
-      "title": "Claws Out"
+      "season": 23
     }
   ],
   "openCount": 3,
@@ -333,6 +330,5 @@
     }
   ],
   "seriesId": 990009,
-  "slug": "midsomer-murders",
   "title": "Midsomer Murders"
 }

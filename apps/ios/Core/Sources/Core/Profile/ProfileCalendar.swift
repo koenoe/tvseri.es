@@ -15,12 +15,9 @@ public struct ProfileCalendar: Decodable, Sendable, Equatable {
     public struct Show: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
         public var backdropColor: String
-        public var movedFrom: String?
-        public var onWatchlist: Bool
         public var poster: String
         public var provider: ProfileProviderIcon?
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -42,13 +39,11 @@ public struct ProfileCalendar: Decodable, Sendable, Equatable {
         public var code: String?
         public var dateText: String
         public var episode: Int
-        public var episodesCount: Int
         public var held: Bool
         public var kind: Kind
         public var label: String
         public var note: String?
         public var onWatchlist: Bool
-        public var release: Release
         public var season: Int
         public var seriesId: Int
     }
@@ -73,7 +68,6 @@ public struct ProfileCalendar: Decodable, Sendable, Equatable {
         public var lastAiredText: String?
         public var poster: String
         public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -84,13 +78,10 @@ public struct ProfileCalendar: Decodable, Sendable, Equatable {
     }
 
     public var days: [Day]
-    public var from: String
     public var isOwner: Bool
     public var months: [Month]
     public var noDateYet: NoDateYet
     public var shows: [Show]
-    public var summary: String
-    public var to: String
     public var today: String
     public var username: String
 }

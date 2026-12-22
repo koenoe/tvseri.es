@@ -27,7 +27,6 @@ const AppLedgerHoleSchema = v.strictObject({
   code: v.string(),
   episode: v.number(),
   season: v.number(),
-  title: v.string(),
 });
 
 export const AppProfileLedgerSchema = v.strictObject({
@@ -37,7 +36,6 @@ export const AppProfileLedgerSchema = v.strictObject({
   seasonCount: v.number(),
   seasons: v.array(AppLedgerSeasonSchema),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 

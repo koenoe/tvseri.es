@@ -971,7 +971,6 @@
       "feature": {
         "archive": {
           "line": "Five seasons, one city, every institution in it. The oldest series in the all-time top 5, and the one nobody is talking about this week.",
-          "open": "Open The Wire",
           "show": {
             "airDate": "",
             "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_wire_bd.jpg",
@@ -1315,12 +1314,10 @@
               "lat": 35.0844,
               "links": [
                 {
-                  "label": "Breaking Bad, set in Albuquerque",
-                  "open": "Open Breaking Bad"
+                  "label": "Breaking Bad, set in Albuquerque"
                 },
                 {
-                  "label": "Better Call Saul, set in Albuquerque",
-                  "open": "Open Better Call Saul"
+                  "label": "Better Call Saul, set in Albuquerque"
                 }
               ],
               "lng": -106.6504,
@@ -1398,16 +1395,14 @@
                   "poster": "",
                   "title": "Better Call Saul"
                 }
-              ],
-              "slug": "albuquerque"
+              ]
             },
             {
               "chip": "Set in Medellín",
               "lat": 6.2476,
               "links": [
                 {
-                  "label": "Narcos, set in Medellín",
-                  "open": "Open Narcos"
+                  "label": "Narcos, set in Medellín"
                 }
               ],
               "lng": -75.5658,
@@ -1450,16 +1445,14 @@
                   "poster": "",
                   "title": "Narcos"
                 }
-              ],
-              "slug": "medellin"
+              ]
             },
             {
               "chip": "Set in Madrid",
               "lat": 40.4168,
               "links": [
                 {
-                  "label": "Money Heist, set in Madrid",
-                  "open": "Open Money Heist"
+                  "label": "Money Heist, set in Madrid"
                 }
               ],
               "lng": -3.7038,
@@ -1502,16 +1495,14 @@
                   "poster": "",
                   "title": "Money Heist"
                 }
-              ],
-              "slug": "madrid"
+              ]
             },
             {
               "chip": "Set in Pripyat",
               "lat": 51.3945,
               "links": [
                 {
-                  "label": "Chernobyl, set in Pripyat",
-                  "open": "Open Chernobyl"
+                  "label": "Chernobyl, set in Pripyat"
                 }
               ],
               "lng": 30.0996,
@@ -1554,8 +1545,7 @@
                   "poster": "",
                   "title": "Chernobyl"
                 }
-              ],
-              "slug": "pripyat"
+              ]
             }
           ],
           "start": 0

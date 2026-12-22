@@ -19,7 +19,6 @@ struct HomeContractTests {
     @Test func signedOutHomeReadsItsSectionsInTheWebsOrder() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
-        #expect(home.day == "2026-11-11")
         #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .hiddenGems, .feature, .newThisWeek, .premieres])
         let spotlight = try #require(home.sections.first)
         #expect(spotlight.items.count == 10)

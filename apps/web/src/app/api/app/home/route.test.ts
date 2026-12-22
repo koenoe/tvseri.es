@@ -364,7 +364,7 @@ describe('GET /api/app/home', () => {
     const whereSet = (await toyOf('where-set')).whereSet as {
       map: string;
       places: ReadonlyArray<{
-        links: ReadonlyArray<{ label: string; open: string }>;
+        links: ReadonlyArray<{ label: string }>;
         name: string;
         next: string;
         shows: ReadonlyArray<{ title: string }>;
@@ -376,7 +376,6 @@ describe('GET /api/app/home', () => {
     expect(place?.links).toEqual(
       place?.shows.map((show) => ({
         label: `${show.title}, set in ${place.name}`,
-        open: `Open ${show.title}`,
       })),
     );
     expect((await toyOf('connected-by')).connectedBy).toMatchObject({
@@ -391,11 +390,6 @@ describe('GET /api/app/home', () => {
       return feature?.feature as unknown as Record<string, Json>;
     };
     const opens = (title: unknown) => `Open ${String(title)}`;
-    const archive = (await featureOf('archive')).archive as {
-      open: string;
-      show: { title: string };
-    };
-    expect(archive.open).toBe(opens(archive.show.title));
     const stills = (await featureOf('stills')).stills as {
       open: string;
       show: { title: string };

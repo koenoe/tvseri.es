@@ -87,13 +87,11 @@
         "title": "Whose plays count"
       }
     },
-    "pill": null,
     "state": "wait",
     "status": {
       "after": null,
       "at": null,
       "dot": "wait",
-      "strong": false,
       "text": "Waiting for its first play"
     },
     "steps": [
@@ -101,7 +99,6 @@
       "In Plex: Settings → Webhooks (under your account) → Add Webhook.",
       "Paste it, Save Changes, and finish any episode: it shows up here."
     ],
-    "surface": "available",
     "url": {
       "mask": "••••••••••••••••••••••••",
       "prefix": "https://www.tvseri.es/api/webhooks/scrobble/plex?token=",

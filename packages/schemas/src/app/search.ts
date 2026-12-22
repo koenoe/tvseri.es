@@ -49,12 +49,10 @@ const AppSearchMemberSchema = v.strictObject({
 
 /**
  * `GET /api/app/search/me?q=`: the signed-in viewer's overlay on top of
- * `/api/app/search`: exact `@handle` member matches and the viewer's watched
- * series ids for the Watched poster badge.
+ * `/api/app/search`: exact `@handle` member matches
  */
 export const AppSearchMeSchema = v.strictObject({
   members: v.array(AppSearchMemberSchema),
-  watchedIds: v.array(v.number()),
 });
 
 export type AppSearchMe = v.InferOutput<typeof AppSearchMeSchema>;

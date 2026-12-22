@@ -49,7 +49,6 @@ const AppLibraryTileSchema = v.strictObject({
   heart: v.boolean(),
   historySeason: v.number(),
   id: v.number(),
-  initial: v.string(),
   line: v.nullable(
     v.strictObject({
       aired: v.number(),
@@ -58,10 +57,7 @@ const AppLibraryTileSchema = v.strictObject({
   ),
   meta: v.array(AppLibraryTileFactSchema),
   poster: v.string(),
-  slug: v.string(),
-  snoozedUntil: v.nullable(v.number()),
   title: v.string(),
-  undated: v.boolean(),
   visitorRelation: v.nullable(
     v.strictObject({
       canAddWatchlist: v.boolean(),
@@ -78,7 +74,6 @@ const AppLibrarySuggestionSchema = v.strictObject({
   onWatchlist: v.boolean(),
   poster: v.string(),
   seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -112,7 +107,6 @@ export const AppProfileBulkInputSchema = v.pipe(
 );
 
 export const AppProfileBulkResultSchema = v.strictObject({
-  counts: AppLibraryCountsSchema,
   /** The series whose write failed: the app offers Try again for them */
   failed: v.array(PositiveIdSchema),
   updatedCount: v.number(),
@@ -150,7 +144,6 @@ export const AppProfileLibrarySchema = v.strictObject({
   items: v.array(AppLibraryTileSchema),
   letters: v.array(v.string()),
   nextCursor: v.nullable(v.string()),
-  prevCursor: v.nullable(v.string()),
   q: v.string(),
   shelf: LibraryShelfSchema,
   sort: v.string(),

@@ -64,7 +64,6 @@ async function lastWatchedOf(
       episodeTitle: newest.episodeTitle ?? null,
       heading,
       logo: series?.titleTreatmentImage || null,
-      poster: series?.posterImage || null,
       seriesId: newest.seriesId,
       title: series?.title ?? newest.title,
     };
@@ -77,7 +76,6 @@ async function lastWatchedOf(
         episodeTitle: latest.episodeTitle,
         heading,
         logo: null,
-        poster: null,
         seriesId: null,
         title: latest.title,
       }

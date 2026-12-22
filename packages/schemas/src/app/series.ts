@@ -77,8 +77,6 @@ export const AppSeriesSchema = v.strictObject({
    */
   degraded: v.boolean(),
   description: v.string(),
-  /** The hero's meta line: "2022", "5 seasons", "Comedy, Drama" */
-  facts: v.array(v.string()),
   /**
    * The meta line's genres one by one (`HeroMeta`), each opening its genre
    * landing; a genre without one is plain words
@@ -128,7 +126,6 @@ export const AppSeriesSchema = v.strictObject({
    */
   network: v.nullable(
     v.strictObject({
-      id: v.number(),
       /** TMDB's wide logo URL, '' without one */
       logo: v.string(),
       name: v.string(),

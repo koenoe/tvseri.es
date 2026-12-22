@@ -51,7 +51,6 @@ describe('GET /api/app/series/:id', () => {
     const body = await res.json();
     expect(body.id).toBe(136315);
     expect(body.title).toBe('The Bear');
-    expect(body.facts.slice(1, 2)).toEqual(['5 seasons']);
     // each fact with its kind and its icon by name (`HeroMeta`)
     expect(body.meta).toEqual([
       { icon: 'calendar', kind: 'date', text: '2022' },
@@ -70,7 +69,6 @@ describe('GET /api/app/series/:id', () => {
     });
     // the Information block's logo, drawn white (a silhouette)
     expect(body.network).toEqual({
-      id: expect.any(Number),
       logo: expect.stringMatching(/^https:\/\//),
       name: 'Hulu',
       silhouette: true,
@@ -152,7 +150,6 @@ describe('GET /api/app/series/:id', () => {
       kind: 'stream',
       label: 'Disney+',
       logo: expect.stringMatching(/^https:\/\/.+ep_prov_disney\.png$/),
-      name: 'Disney+',
     });
     await expectContract('series', 'the-bear-gb', body);
   });
@@ -164,7 +161,7 @@ describe('GET /api/app/series/:id', () => {
       label: 'Rated TV-MA',
       value: 'TV-MA',
     });
-    expect(body.provider).toMatchObject({ label: 'Hulu', name: 'Hulu' });
+    expect(body.provider).toMatchObject({ label: 'Hulu' });
   });
 
   it('reads a region in any case, and a malformed one as the default rather than failing the page', async () => {

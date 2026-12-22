@@ -32,8 +32,6 @@ public struct ProfileCircle: Decodable, Sendable, Equatable {
     }
 
     public struct WatchingNow: Decodable, Sendable, Equatable {
-        public var seriesId: Int
-        public var slug: String
         public var title: String
     }
 
@@ -91,15 +89,11 @@ public struct ProfileCircle: Decodable, Sendable, Equatable {
         public var title: String
     }
 
-    public var capped: Bool
     public var copy: Copy
-    public var followerCount: Int
     public var followingCount: Int
     public var isOwner: Bool
-    public var kind: Kind
     public var ownerFollowers: [OwnerRow]
     public var ownerFollowing: [OwnerRow]
-    public var username: String
     public var visitorFollowers: ProfileSocialPage?
     public var visitorFollowing: ProfileSocialPage?
 }

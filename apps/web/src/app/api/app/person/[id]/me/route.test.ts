@@ -44,7 +44,6 @@ describe('GET /api/app/person/:id/me', () => {
     expect(breakingBad).toMatchObject({
       complete: true,
       count: '62 of 62 watched',
-      fraction: 1,
       row: 'Watched',
       short: 'Watched',
       tally: '62 of 62',
@@ -58,8 +57,6 @@ describe('GET /api/app/person/:id/me', () => {
       short: '10 of 20',
       tally: '10 of 20',
     });
-    expect(partial.fraction).toBeGreaterThan(0);
-    expect(partial.fraction).toBeLessThan(1);
     await expectContract('person-me', 'cranston', body);
   });
 

@@ -302,9 +302,6 @@ struct ProfileSessionTests {
         owner["almostDone"] = ["items": "not a list"]
         overview["owner"] = owner
         var recent = try #require(overview["recentlyWatched"] as? [[String: Any]])
-        var episodes = try #require(recent[0]["episodes"] as? [[String: Any]])
-        episodes[0]["runtime"] = 44.5
-        recent[0]["episodes"] = episodes
         recent[1] = ["seriesId": "broken"]
         overview["recentlyWatched"] = recent
         overview["favourites"] = 7
@@ -315,22 +312,16 @@ struct ProfileSessionTests {
         #expect(decoded.owner?.upNext != nil)
         #expect(decoded.favourites == nil)
         #expect(decoded.recentlyWatched?.count == recent.count - 1)
-        #expect(decoded.recentlyWatched?.first?.episodes.first?.runtime == 44.5)
         #expect(decoded.identity.isOwner)
     }
 
-    @Test func aStatsSectionThatDoesNotDecodeIsNilAndFractionalMinutesDecode() throws {
+    @Test func aStatsSectionThatDoesNotDecodeIsNil() throws {
         var stats = try Self.object("app/profile-stats/year.json")
         stats["glance"] = ["tiles": 3]
-        var shows = try #require(stats["shows"] as? [String: Any])
-        var items = try #require(shows["items"] as? [[String: Any]])
-        items[0]["totalMinutes"] = 66.2
-        shows["items"] = items
-        stats["shows"] = shows
 
         let decoded = try JSONDecoder().decode(ProfileStats.self, from: Self.data(stats))
         #expect(decoded.glance == nil)
-        #expect(decoded.shows?.items.first?.totalMinutes == 66.2)
+        #expect(decoded.shows != nil)
         #expect(decoded.everyDay != nil)
         #expect(decoded.year == 2025)
     }

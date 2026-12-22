@@ -12,19 +12,19 @@ public enum SeriesMutations {
         let nowMs = Int64(now.timeIntervalSince1970 * 1000)
         switch when {
         case .now:
-            return (.watched, WatchRecord(at: Double(nowMs), restore: .init(watchedAt: nowMs), text: "Watched {when}"))
+            return (.watched, WatchRecord(at: Double(nowMs), text: "Watched {when}"))
         case let .date(ms):
-            return (.watched, WatchRecord(at: Double(ms), restore: .init(watchedAt: ms), text: "Watched {when}"))
+            return (.watched, WatchRecord(at: Double(ms), text: "Watched {when}"))
         case .release:
-            // The air day is the server's to pick: its answer brings the restore.
+            // The air day is the server's to pick.
             return (.watched, WatchRecord(text: "Watched on release day"))
         case .unknown:
-            return (.undated, WatchRecord(restore: .init(watchedAt: nowMs, dateUnknown: true), text: "Watched · don’t remember when"))
+            return (.undated, WatchRecord(text: "Watched · don’t remember when"))
         case let .restore(record):
-            // Where it came from shows again once the server answers; Undo keeps it now.
+            // Where it came from shows again once the server answers.
             return record.dateUnknown
-                ? (.undated, WatchRecord(restore: record, text: "Watched · don’t remember when"))
-                : (.watched, WatchRecord(at: Double(record.watchedAt), restore: record, text: "Watched {when}"))
+                ? (.undated, WatchRecord(text: "Watched · don’t remember when"))
+                : (.watched, WatchRecord(at: Double(record.watchedAt), text: "Watched {when}"))
         }
     }
 }

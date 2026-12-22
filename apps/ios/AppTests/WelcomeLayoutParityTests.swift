@@ -123,7 +123,6 @@ extension WindowSuites {
             poster: nil,
             premiere: nil,
             seriesId: 153312,
-            slug: "tulsa-king",
             state: nil,
             subline: "Paramount+",
             title: "Tulsa King"
@@ -134,7 +133,6 @@ extension WindowSuites {
             poster: nil,
             premiere: nil,
             seriesId: 95396,
-            slug: "severance",
             state: nil,
             subline: nil,
             title: "Severance"

@@ -74,7 +74,7 @@ struct HeroMetaRowTests {
             HeroFact(kind: .genres, icon: .tag, text: "Comedy, Animation"),
         ]
         let rating = Series.ContentRating(label: "Rated TV-MA", value: "TV-MA")
-        let provider = Series.Provider(label: "fuboTV", logo: "", name: "fuboTV")
+        let provider = Series.Provider(label: "fuboTV", logo: "")
         let view = HeroMetaRow(facts: facts, rating: rating, provider: provider)
             .environment(\.kitWide, false)
 

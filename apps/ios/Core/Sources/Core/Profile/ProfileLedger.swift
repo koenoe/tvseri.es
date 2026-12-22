@@ -44,22 +44,19 @@ public struct ProfileLedger: Decodable, Sendable, Equatable, Identifiable {
         public var code: String
         public var episode: Int
         public var season: Int
-        public var title: String
 
         public init(
             airDate: String,
             airDateText: String,
             code: String,
             episode: Int,
-            season: Int,
-            title: String
+            season: Int
         ) {
             self.airDate = airDate
             self.airDateText = airDateText
             self.code = code
             self.episode = episode
             self.season = season
-            self.title = title
         }
     }
 
@@ -70,7 +67,6 @@ public struct ProfileLedger: Decodable, Sendable, Equatable, Identifiable {
     public var seasonCount: Int
     public var seasons: [Season]
     public var seriesId: Int
-    public var slug: String
     public var title: String
 
     public init(
@@ -80,7 +76,6 @@ public struct ProfileLedger: Decodable, Sendable, Equatable, Identifiable {
         seasonCount: Int,
         seasons: [Season],
         seriesId: Int,
-        slug: String,
         title: String
     ) {
         self.holes = holes
@@ -89,7 +84,6 @@ public struct ProfileLedger: Decodable, Sendable, Equatable, Identifiable {
         self.seasonCount = seasonCount
         self.seasons = seasons
         self.seriesId = seriesId
-        self.slug = slug
         self.title = title
     }
 }

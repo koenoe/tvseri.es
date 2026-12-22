@@ -1,5 +1,4 @@
 {
-  "capped": false,
   "copy": {
     "capped": null,
     "counts": "8 following · 6 followers",
@@ -19,11 +18,9 @@
     },
     "title": "Circle"
   },
-  "followerCount": 6,
   "followingCount": 8,
   "futureField": true,
   "isOwner": true,
-  "kind": "owner",
   "ownerFollowers": [
     {
       "following": false,
@@ -73,8 +70,6 @@
       "tags": ["Follows you"],
       "username": "juno",
       "watching": {
-        "seriesId": 990006,
-        "slug": "haikyu",
         "title": "Haikyu!!"
       }
     },
@@ -90,8 +85,6 @@
       "tags": [],
       "username": "tamsin",
       "watching": {
-        "seriesId": 990014,
-        "slug": "shogun",
         "title": "Shōgun"
       }
     },
@@ -107,8 +100,6 @@
       "tags": [],
       "username": "oskar",
       "watching": {
-        "seriesId": 990005,
-        "slug": "the-gilded-age",
         "title": "The Gilded Age"
       }
     },
@@ -124,8 +115,6 @@
       "tags": [],
       "username": "bea",
       "watching": {
-        "seriesId": 990018,
-        "slug": "the-white-lotus",
         "title": "The White Lotus"
       }
     },
@@ -141,8 +130,6 @@
       "tags": [],
       "username": "leo",
       "watching": {
-        "seriesId": 990015,
-        "slug": "the-chosen",
         "title": "The Chosen"
       }
     },
@@ -171,8 +158,6 @@
       "tags": [],
       "username": "ivo",
       "watching": {
-        "seriesId": 990019,
-        "slug": "witch-hat-atelier",
         "title": "Witch Hat Atelier"
       }
     },
@@ -188,13 +173,10 @@
       "tags": ["Follows you"],
       "username": "wren",
       "watching": {
-        "seriesId": 990010,
-        "slug": "mobland",
         "title": "MobLand"
       }
     }
   ],
-  "username": "alex",
   "visitorFollowers": null,
   "visitorFollowing": null
 }

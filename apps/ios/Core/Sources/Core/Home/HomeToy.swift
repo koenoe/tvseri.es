@@ -29,8 +29,6 @@ extension Home {
                 public var name: String
                 /// "Hal · Walter White"; '' for a show.
                 public var roles: String
-                /// "Open Breaking Bad"; '' for a person.
-                public var open: String?
             }
 
             public struct Path: Decodable, Sendable, Equatable {
@@ -87,7 +85,6 @@ extension Home {
             public struct Network: Decodable, Sendable, Equatable {
                 /// The square icon, or ''.
                 public var icon: String
-                public var id: Int
                 public var name: String
                 /// The wide logo, or '' (the name is written).
                 public var wordmark: String
@@ -141,7 +138,6 @@ extension Home {
                 public var name: String
                 /// The first is the day's pick.
                 public var shows: [Tile]
-                public var slug: String
                 /// "Previous series set in Albuquerque", "Next series set
                 /// in Albuquerque" (VoiceOver).
                 public var previous: String?
@@ -154,7 +150,6 @@ extension Home {
             /// "Open Breaking Bad".
             public struct Link: Decodable, Sendable, Equatable {
                 public var label: String
-                public var open: String
             }
 
             public var places: [Place]

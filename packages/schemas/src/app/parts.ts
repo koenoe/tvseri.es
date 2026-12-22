@@ -1,8 +1,5 @@
 import * as v from 'valibot';
 
-import { RestoreWhenSchema } from '../marking';
-import { WatchSourceSchema } from '../watch-source';
-
 /**
  * Pieces several app answers share. Every object is strict: a server test
  * fails on a key the schema doesn't name, while the app ignores keys it
@@ -85,14 +82,10 @@ export const AppEpisodeMarkSchema = v.picklist([
 
 /** Where a watch from elsewhere came from (Plex, Netflix sync, Imported CSV) */
 export const AppRecordSourceSchema = v.strictObject({
-  /** The source, as History's Came from names it and `?from=` filters by */
-  id: WatchSourceSchema,
   /** "Netflix sync", "Plex", "Imported CSV" */
   label: v.string(),
   /** TMDB square logo URL; null for CSV */
   logo: v.nullable(v.string()),
-  /** "Netflix", "Plex", "Imported CSV" */
-  name: v.string(),
 });
 
 /**
@@ -105,8 +98,6 @@ export const AppProviderSchema = v.strictObject({
   label: v.string(),
   /** TMDB's square logo URL */
   logo: v.string(),
-  /** The service, plans folded: "Netflix", not "Netflix Standard with Ads" */
-  name: v.string(),
 });
 
 /**
@@ -119,8 +110,6 @@ export const AppProviderSchema = v.strictObject({
 export const AppRecordSchema = v.strictObject({
   /** Epoch ms of the watch, for `{when}`; null when the words are whole */
   at: v.nullable(v.number()),
-  /** The record to post back (`mark-episodes`) to restore it as it was; null unless watched */
-  restore: v.nullable(RestoreWhenSchema),
   /** Watch source when marked elsewhere (Plex, Netflix sync, CSV); null when marked here */
   source: v.nullable(AppRecordSourceSchema),
   text: v.string(),

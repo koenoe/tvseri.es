@@ -8,7 +8,7 @@ struct IdentityCountsTests {
         ProfileIdentity(
             countsFailed: countsFailed, createdAt: "2024-11-03T10:00:00.000Z", episodesCount: episodes,
             finishedCount: 0, followersCount: 0, following: nil, followingCount: 0, followsYou: false,
-            id: "1", isDayZero: false, isOwner: true, username: "alex", watchesOn: [], watchesOnExtra: 0
+            isDayZero: false, isOwner: true, username: "alex", watchesOn: [], watchesOnExtra: 0
         )
     }
 

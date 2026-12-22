@@ -15,11 +15,10 @@ export const catchingUpLane = (
     const firstChip = runChips(item)[0];
     return {
       backdropColor: '',
-      chips: plan.chips.map((chip, idx) => ({
+      chips: plan.chips.map((chip) => ({
         code: chip.code,
         episode: chip.episode,
         label: chip.label,
-        runtime: item.episodeRuntimes[idx] ?? null,
       })),
       nextCode: item.nextUp,
       nextSeasonChip: plan.next?.chip ?? null,
@@ -45,7 +44,6 @@ export const catchingUpLane = (
         : null,
       season: firstChip?.season ?? 1,
       seriesId: item.seriesId,
-      slug: item.slug,
       title: item.title,
       waitingCount: item.waiting,
     };

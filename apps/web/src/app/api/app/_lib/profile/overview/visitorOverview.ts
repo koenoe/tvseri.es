@@ -8,7 +8,6 @@ import type {
 import { knownColorOrEmpty } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
-import { logoRatioOf } from '@/lib/home/slide';
 import { isNewToViewer } from '@/lib/marking/librarySets';
 import { readCount } from '@/lib/profile/counts';
 import { visitorFacts } from '@/lib/profile/heroCopy';
@@ -64,12 +63,10 @@ export async function visitorOverview(
           viewerLibrary !== null &&
           isNewToViewer(viewerLibrary, headItem.seriesId),
         logo: headSeries?.titleTreatmentImage ?? '',
-        logoRatio: headSeries ? logoRatioOf(headSeries) : null,
         onWatchlist:
           viewerLibrary?.watchlist.includes(headItem.seriesId) ?? false,
         poster: headItem.posterImage,
         seriesId: headItem.seriesId,
-        slug: headItem.slug,
         title: headItem.title,
       }
     : null;
@@ -96,7 +93,6 @@ export async function visitorOverview(
       onWatchlist: viewerLibrary?.watchlist.includes(item.seriesId) ?? false,
       poster: item.posterImage,
       seriesId: item.seriesId,
-      slug: item.slug,
       title: item.title,
     }));
 
@@ -104,16 +100,14 @@ export async function visitorOverview(
   return {
     alsoWatching: { items: alsoItems },
     bothWatch: bothWatchBlock(matchRaw),
-    match: matchRaw && matchBlock(matchRaw, ownerUsername, viewerLibrary),
+    match: matchRaw && matchBlock(matchRaw, viewerLibrary),
     tasteSplit: tasteSplitBlock(matchRaw, ownerUsername),
     watchingNow,
     watchlist: {
       count: shelfTotal(watchlistTotal, watchlistItems.length),
       posters: watchlistItems.map((i) => ({
-        backdropColor: '',
         poster: i.posterImage,
         seriesId: i.id,
-        slug: i.slug,
         title: i.title,
       })),
     },

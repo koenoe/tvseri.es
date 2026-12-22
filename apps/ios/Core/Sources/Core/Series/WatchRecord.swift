@@ -5,34 +5,25 @@ import Foundation
 /// is whole ("Skipped").
 public struct WatchRecord: Decodable, Sendable, Equatable {
     public struct Source: Decodable, Sendable, Equatable {
-        /// The source as History's Came from names it and `?from=` filters by.
-        public var id: ProfileWatchSource
         /// "Netflix sync", "Plex", "Imported CSV"
         public var label: String
         /// TMDB square logo URL; nil for CSV
         public var logo: String?
-        /// "Netflix", "Plex", "Imported CSV"
-        public var name: String
 
-        public init(id: ProfileWatchSource, label: String, logo: String?, name: String) {
-            self.id = id
+        public init(label: String, logo: String?) {
             self.label = label
             self.logo = logo
-            self.name = name
         }
     }
 
     /// Epoch ms of the watch; nil when the words are whole.
     public var at: Double?
-    /// The record as Undo posts it back; nil unless watched.
-    public var restore: RestoreWhen?
     /// Where a watch from elsewhere came from; nil when marked here.
     public var source: Source?
     public var text: String
 
-    public init(at: Double? = nil, restore: RestoreWhen? = nil, source: Source? = nil, text: String) {
+    public init(at: Double? = nil, source: Source? = nil, text: String) {
         self.at = at
-        self.restore = restore
         self.source = source
         self.text = text
     }

@@ -28,11 +28,6 @@ function faceOf(state: ControlState): AppSeriesState['face'] {
 const appStateOf = (seriesId: number, state: ControlState): AppSeriesState => ({
   face: faceOf(state),
   kind: state.kind,
-  next:
-    state.kind === 'watching' && state.next
-      ? { episode: state.next.episodeNumber, season: state.next.seasonNumber }
-      : null,
-  onWatchlist: state.onWatchlist,
   seriesId,
 });
 

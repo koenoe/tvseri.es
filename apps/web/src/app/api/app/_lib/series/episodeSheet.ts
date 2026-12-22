@@ -106,7 +106,6 @@ export function toAppEpisode({
     airDateText: formatAirDate(episode?.airDate ?? ''),
     code: episodeCode(ref),
     credits: creditsOf(details, regulars),
-    description: episode?.description ?? '',
     episodeNumber: ref.episodeNumber,
     mark,
     next: refOf(stepEpisode(seasons, ref, 1)),
@@ -116,7 +115,6 @@ export function toAppEpisode({
     record: signedIn
       ? (appRecordOf(mark, marked?.record) ?? {
           at: null,
-          restore: null,
           source: null,
           text: NOT_WATCHED,
         })

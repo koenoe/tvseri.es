@@ -31,7 +31,6 @@ const AppHistoryRowSchema = v.strictObject({
   runtimeText: v.string(),
   season: v.number(),
   seriesId: v.number(),
-  slug: v.string(),
   source: v.nullable(AppRecordSourceSchema),
   title: v.string(),
 });
@@ -54,15 +53,12 @@ const AppHistorySourceRowSchema = v.strictObject({
   count: v.number(),
   id: WatchSourceSchema,
   label: v.string(),
-  logo: v.nullable(v.string()),
-  name: v.string(),
 });
 
 const AppHistoryJumpMonthSchema = v.strictObject({
   count: v.number(),
   key: v.string(),
   label: v.string(),
-  runtimeText: v.string(),
   shortLabel: v.string(),
 });
 
@@ -78,7 +74,6 @@ export const AppProfileHistorySchema = v.strictObject({
     v.strictObject({
       active: v.nullable(WatchSourceSchema),
       activeCount: v.nullable(v.number()),
-      activeLabel: v.nullable(v.string()),
       sources: v.array(AppHistorySourceRowSchema),
       totalCount: v.number(),
       unknownLine: v.nullable(v.string()),
@@ -98,7 +93,6 @@ export const AppProfileHistorySchema = v.strictObject({
     thisWeek: v.nullable(
       v.strictObject({
         count: v.number(),
-        latestLabel: v.nullable(v.string()),
       }),
     ),
     years: v.array(AppHistoryJumpYearSchema),
@@ -111,8 +105,6 @@ export const AppProfileHistorySchema = v.strictObject({
     }),
   ),
   nextCursor: v.nullable(v.string()),
-  timeZone: v.string(),
-  undatedCount: v.number(),
   undatedLine: v.nullable(v.string()),
   username: v.string(),
 });

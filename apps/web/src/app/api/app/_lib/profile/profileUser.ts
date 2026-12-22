@@ -160,7 +160,6 @@ export function identityOf(
     following: options.follow.following,
     followingCount: shown.following,
     followsYou: options.follow.followsYou,
-    id: user.id,
     isDayZero: options.isDayZero,
     isOwner: options.isOwner,
     username: user.username,

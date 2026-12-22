@@ -9,8 +9,6 @@
       "tags": ["It’s you"],
       "username": "alex",
       "watching": {
-        "seriesId": 990003,
-        "slug": "dexter-resurrection",
         "title": "Dexter: Resurrection"
       }
     },
@@ -22,8 +20,6 @@
       "tags": [],
       "username": "ivo",
       "watching": {
-        "seriesId": 990019,
-        "slug": "witch-hat-atelier",
         "title": "Witch Hat Atelier"
       }
     }

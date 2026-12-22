@@ -8,7 +8,6 @@ type SignInScene = Readonly<{
   phonePosition: string;
   position: string;
   quote: string | null;
-  show: string;
   title: string;
 }>;
 
@@ -22,7 +21,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 50%',
     position: 'center 50%',
     quote: null,
-    show: 'Severance',
     title: 'This floor is for members.',
   },
   {
@@ -35,7 +33,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 38%',
     position: 'center 38%',
     quote: '“Diane, 11:30 a.m., February 24th.”',
-    show: 'Twin Peaks',
     title: 'Diane, log the episode.',
   },
   {
@@ -48,7 +45,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: '“Every second counts.”',
-    show: 'The Bear',
     title: 'Every episode counts.',
   },
   {
@@ -61,7 +57,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: '“Say my name.”',
-    show: 'Breaking Bad',
     title: 'Sign in so we know who’s watching.',
   },
   {
@@ -74,7 +69,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 30%',
     position: 'center 30%',
     quote: '“Remember when is the lowest form of conversation.”',
-    show: 'The Sopranos',
     title: 'Sign in. We’ll keep the ledger.',
   },
   {
@@ -87,7 +81,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: null,
-    show: 'Mad Men',
     title: 'That’s what the watchlist is for.',
   },
   {
@@ -100,7 +93,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 32%',
     position: 'center 32%',
     quote: '“You are not serious people.”',
-    show: 'Succession',
     title: 'Serious watchers sign in.',
   },
   {
@@ -113,7 +105,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 40%',
     position: 'center 40%',
     quote: '“The beginning is the end, and the end is the beginning.”',
-    show: 'Dark',
     title: 'Keep track of which timeline you’re on.',
   },
   {
@@ -126,7 +117,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: '“It’s showtime, folks.”',
-    show: 'Better Call Saul',
     title: 'Better sign in.',
   },
   {
@@ -139,7 +129,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: '“One way out.”',
-    show: 'Andor',
     title: 'One way in.',
   },
   {
@@ -152,7 +141,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: '“Be curious, not judgmental.”',
-    show: 'Ted Lasso',
     title: 'Believe in a tidy watchlist.',
   },
   {
@@ -165,7 +153,6 @@ const SIGN_IN_SCENES = [
     phonePosition: '50% 35%',
     position: 'center 35%',
     quote: null,
-    show: 'Slow Horses',
     title: 'Slough House keeps files. So do we.',
   },
 ] as const satisfies ReadonlyArray<SignInScene>;
@@ -173,7 +160,6 @@ const SIGN_IN_SCENES = [
 export const SIGN_IN_SCENE = {
   code: 'S04E01',
   kicker: 'Sign in needed',
-  primaryAction: 'Sign in',
   scenes: SIGN_IN_SCENES,
   secondaryAction: 'Keep browsing',
 } as const;

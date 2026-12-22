@@ -3,8 +3,7 @@ import 'server-only';
 import type { AppPlexCard, WebhookStatus } from '@tvseri.es/schemas';
 
 import { APP_NAMES } from '@/components/brand/appNames';
-import { appSurface, plexLook } from '@/lib/connections/appState';
-import { plexCardPill } from '@/lib/connections/cardPill';
+import { plexLook } from '@/lib/connections/appState';
 import { loadPassReads, type PassReads } from '@/lib/connections/passReads';
 import { plexCardPlan } from '@/lib/connections/plexCard';
 import { plexSteps, whoChoiceOf, whoLine } from '@/lib/connections/plexCopy';
@@ -44,7 +43,7 @@ export function plexCardAnswer(
   return {
     actions: connected ? { disconnect, newUrl } : null,
     colours: PLEX_PASS_COLOURS,
-    create: connected ? null : create,
+    create: connected ? null : { toast: create.toast },
     // Once a play arrived: Plex's live pass
     lastWatched:
       look === 'on' || look === 'paused' ? (reads?.lastWatched ?? null) : null,
@@ -67,8 +66,6 @@ export function plexCardAnswer(
           },
         }
       : null,
-    // Only Connected: a refused URL's status line says it
-    pill: plexCardPill(look),
     state,
     status: plexHeadOf(state, panel.lastReceivedAt),
     // Setting up, or the waiting steps under the URL (`PlexPass`)
@@ -77,7 +74,6 @@ export function plexCardAnswer(
       : look === 'wait' || look === 'broken'
         ? [...plexSteps(true)]
         : [],
-    surface: appSurface(look),
     url: connected
       ? {
           mask: TOKEN_MASK,

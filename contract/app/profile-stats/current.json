@@ -7,12 +7,10 @@
     "countText": "4 episodes",
     "dateText": "Thursday January 1",
     "logo": "",
-    "logoRatio": null,
     "nightLine": "The first half of season 1",
     "range": "S01E01–E04",
     "runtimeText": "3h 20m",
     "seriesId": 9301,
-    "slug": "murderbot",
     "title": "Murderbot"
   },
   "countries": {
@@ -20,37 +18,31 @@
       {
         "code": "US",
         "count": 18,
-        "fraction": 1,
         "name": "United States"
       },
       {
         "code": "GB",
         "count": 9,
-        "fraction": 0.5,
         "name": "United Kingdom"
       },
       {
         "code": "CA",
         "count": 2,
-        "fraction": 0.1111111111111111,
         "name": "Canada"
       },
       {
         "code": "NL",
         "count": 2,
-        "fraction": 0.1111111111111111,
         "name": "Netherlands"
       },
       {
         "code": "JP",
         "count": 1,
-        "fraction": 0.05555555555555555,
         "name": "Japan"
       },
       {
         "code": "NO",
         "count": 1,
-        "fraction": 0.05555555555555555,
         "name": "Norway"
       }
     ],
@@ -63,1844 +55,1465 @@
     "busiestWeekText": "Busiest week Sep 7 – 13, 8 episodes",
     "days": [
       {
-        "count": 4,
         "date": "2026-01-01",
         "step": 3
       },
       {
-        "count": 0,
         "date": "2026-01-02",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-03",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-04",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-05",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-01-06",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-08",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-09",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-10",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-11",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-01-12",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-14",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-15",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-16",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-17",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-18",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-19",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-20",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-22",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-23",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-25",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-01-26",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-01-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-01-31",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-02",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-03",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-04",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-02-05",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-02-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-08",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-02-09",
         "step": 1
       },
       {
-        "count": 3,
         "date": "2026-02-10",
         "step": 3
       },
       {
-        "count": 1,
         "date": "2026-02-11",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-02-12",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-02-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-14",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-16",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-02-17",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-02-18",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-02-19",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-02-20",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-02-21",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-02-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-25",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-02-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-02",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-03",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-03-04",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-03-05",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-03-06",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-03-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-08",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-10",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-11",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-03-12",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-03-13",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-14",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-03-15",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-16",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-03-17",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-18",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-03-19",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-20",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-03-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-23",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-24",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-03-25",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-03-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-27",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-03-28",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-03-29",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-03-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-03-31",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-02",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-03",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-04",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-05",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-08",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-04-09",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-04-10",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-04-11",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-12",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-14",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-15",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-04-16",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-04-17",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-04-18",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-04-19",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-20",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-04-21",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-04-22",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-04-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-04-25",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-04-26",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-04-27",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-04-28",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-04-29",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-04-30",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-05-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-02",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-05-03",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-05-04",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-05-05",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-07",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-05-08",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-05-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-10",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-11",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-12",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-05-13",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-05-14",
         "step": 2
       },
       {
-        "count": 1,
         "date": "2026-05-15",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-05-16",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-05-17",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-18",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-19",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-20",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-05-21",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-05-22",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-05-23",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-05-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-25",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-05-30",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-05-31",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-06-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-02",
         "step": 0
       },
       {
-        "count": 4,
         "date": "2026-06-03",
         "step": 3
       },
       {
-        "count": 0,
         "date": "2026-06-04",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-06-05",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-06-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-08",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-06-09",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-06-10",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-06-11",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-06-12",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-14",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-16",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-06-17",
         "step": 2
       },
       {
-        "count": 3,
         "date": "2026-06-18",
         "step": 3
       },
       {
-        "count": 0,
         "date": "2026-06-19",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-20",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-23",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-06-24",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-06-25",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-06-26",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-06-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-06-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-02",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-07-03",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-07-04",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-05",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-08",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-10",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-07-11",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-07-12",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-07-13",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-07-14",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-07-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-16",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-17",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-18",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-19",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-20",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-25",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-07-31",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-02",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-08-03",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-08-04",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-05",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-08",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-10",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-11",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-12",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-08-13",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-14",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-15",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-16",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-08-17",
         "step": 2
       },
       {
-        "count": 1,
         "date": "2026-08-18",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-19",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-20",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-21",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-08-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-24",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-08-25",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-26",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-08-27",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-08-28",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-08-29",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-08-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-08-31",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-02",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-03",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-04",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-05",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-08",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-10",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-11",
         "step": 0
       },
       {
-        "count": 4,
         "date": "2026-09-12",
         "step": 3
       },
       {
-        "count": 4,
         "date": "2026-09-13",
         "step": 3
       },
       {
-        "count": 2,
         "date": "2026-09-14",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-09-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-16",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-17",
         "step": 0
       },
       {
-        "count": 2,
         "date": "2026-09-18",
         "step": 2
       },
       {
-        "count": 1,
         "date": "2026-09-19",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-09-20",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-09-21",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-09-22",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-09-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-25",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-09-30",
         "step": 0
       },
       {
-        "count": 3,
         "date": "2026-10-01",
         "step": 3
       },
       {
-        "count": 0,
         "date": "2026-10-02",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-10-03",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-10-04",
         "step": 2
       },
       {
-        "count": 1,
         "date": "2026-10-05",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-10-06",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-10-07",
         "step": 1
       },
       {
-        "count": 2,
         "date": "2026-10-08",
         "step": 2
       },
       {
-        "count": 0,
         "date": "2026-10-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-10",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-11",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-12",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-14",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-16",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-17",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-18",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-10-19",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-10-20",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-10-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-25",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-10-26",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-10-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-10-31",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-02",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-11-03",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-11-04",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-11-05",
         "step": 0
       },
       {
-        "count": 1,
         "date": "2026-11-06",
         "step": 1
       },
       {
-        "count": 1,
         "date": "2026-11-07",
         "step": 1
       },
       {
-        "count": 0,
         "date": "2026-11-08",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-10",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-11",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-12",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-14",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-16",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-17",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-18",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-19",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-20",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-25",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-11-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-01",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-02",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-03",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-04",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-05",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-06",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-07",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-08",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-09",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-10",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-11",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-12",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-13",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-14",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-15",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-16",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-17",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-18",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-19",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-20",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-21",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-22",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-23",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-24",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-25",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-26",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-27",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-28",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-29",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-30",
         "step": 0
       },
       {
-        "count": 0,
         "date": "2026-12-31",
         "step": 0
       }
-    ],
-    "monthlyCounts": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
     ],
     "streakText": "9 days in a row, Aug 13 – Aug 21"
   },
@@ -1916,10 +1529,8 @@
         ],
         "finishedDateText": "Finished Nov 7",
         "logo": "",
-        "logoRatio": null,
         "runtimeText": "7h 8m",
         "seriesId": 9315,
-        "slug": "invincible",
         "title": "Invincible"
       },
       {
@@ -1930,10 +1541,8 @@
         ],
         "finishedDateText": "Finished Sep 20",
         "logo": "",
-        "logoRatio": null,
         "runtimeText": "",
         "seriesId": 9001,
-        "slug": "the-traitors",
         "title": "The Traitors"
       },
       {
@@ -1946,10 +1555,8 @@
         ],
         "finishedDateText": "Finished Sep 13",
         "logo": "",
-        "logoRatio": null,
         "runtimeText": "2h 31m",
         "seriesId": 9007,
-        "slug": "the-studio",
         "title": "The Studio"
       },
       {
@@ -1962,10 +1569,8 @@
         ],
         "finishedDateText": "Finished Aug 21",
         "logo": "",
-        "logoRatio": null,
         "runtimeText": "3h 10m",
         "seriesId": 9314,
-        "slug": "cyberpunk-edgerunners",
         "title": "Cyberpunk: Edgerunners"
       },
       {
@@ -1978,10 +1583,8 @@
         ],
         "finishedDateText": "Finished Aug 21",
         "logo": "",
-        "logoRatio": null,
         "runtimeText": "3h 46m",
         "seriesId": 9302,
-        "slug": "alien-earth",
         "title": "Alien: Earth"
       },
       {
@@ -1994,10 +1597,8 @@
         ],
         "finishedDateText": "Finished Aug 16",
         "logo": "",
-        "logoRatio": null,
         "runtimeText": "2h 46m",
         "seriesId": 9308,
-        "slug": "gen-v",
         "title": "Gen V"
       }
     ],
@@ -2011,10 +1612,8 @@
       "dateText": "Thu Jan 1",
       "episodeTitle": "Episode 1",
       "logo": "",
-      "providerLogo": null,
       "runtimeText": "55m",
       "seriesId": 9011,
-      "slug": "dept-q",
       "still": "",
       "title": "Dept. Q"
     },
@@ -2025,10 +1624,8 @@
       "dateText": "Sat Nov 7",
       "episodeTitle": "Episode 2",
       "logo": "",
-      "providerLogo": null,
       "runtimeText": "45m",
       "seriesId": 9141,
-      "slug": "industry",
       "still": "",
       "title": "Industry"
     }
@@ -2203,7 +1800,6 @@
     "following": null,
     "followingCount": 8,
     "followsYou": false,
-    "id": "stub-user-lena",
     "isDayZero": false,
     "isOwner": false,
     "username": "lena",
@@ -2237,76 +1833,56 @@
     "backCount": 14,
     "backPosters": [
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9019,
-        "slug": "billions",
         "title": "Billions"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9003,
-        "slug": "the-pitt",
         "title": "The Pitt"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9015,
-        "slug": "task",
         "title": "Task"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9106,
-        "slug": "reacher",
         "title": "Reacher"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9102,
-        "slug": "slow-horses",
         "title": "Slow Horses"
       }
     ],
     "firstTimeCount": 20,
     "firstTimePosters": [
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9306,
-        "slug": "hijack",
         "title": "Hijack"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9315,
-        "slug": "invincible",
         "title": "Invincible"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9320,
-        "slug": "hacks-after-hours",
         "title": "Hacks: After Hours"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9311,
-        "slug": "bodkin",
         "title": "Bodkin"
       },
       {
-        "backdropColor": "",
         "poster": "",
         "seriesId": 9318,
-        "slug": "devs",
         "title": "Devs"
       }
     ]
@@ -2316,7 +1892,6 @@
       "backdropColor": "",
       "poster": "",
       "seriesId": 9501,
-      "slug": "daredevil-born-again",
       "title": "Daredevil: Born Again",
       "year": ""
     },
@@ -2324,7 +1899,6 @@
       "backdropColor": "",
       "poster": "",
       "seriesId": 9502,
-      "slug": "pluribus",
       "title": "Pluribus",
       "year": ""
     },
@@ -2332,7 +1906,6 @@
       "backdropColor": "",
       "poster": "",
       "seriesId": 9006,
-      "slug": "adolescence",
       "title": "Adolescence",
       "year": ""
     },
@@ -2340,7 +1913,6 @@
       "backdropColor": "",
       "poster": "",
       "seriesId": 9503,
-      "slug": "paradise",
       "title": "Paradise",
       "year": ""
     },
@@ -2348,7 +1920,6 @@
       "backdropColor": "",
       "poster": "",
       "seriesId": 9004,
-      "slug": "the-white-lotus",
       "title": "The White Lotus",
       "year": ""
     }
@@ -2441,19 +2012,15 @@
           0
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 0,
         "lastWeek": 1,
         "months": "Jan",
         "orderIndex": 0,
-        "poster": "",
         "rank": 32,
         "runtimeText": "1h",
         "seriesId": 9011,
-        "slug": "dept-q",
         "status": "paused",
-        "title": "Dept. Q",
-        "totalMinutes": 86
+        "title": "Dept. Q"
       },
       {
         "activeWeeks": [
@@ -2462,19 +2029,15 @@
           5
         ],
         "backdropColor": "",
-        "episodeCount": 5,
         "firstWeek": 0,
         "lastWeek": 6,
         "months": "Jan – Feb",
         "orderIndex": 1,
-        "poster": "",
         "rank": 8,
         "runtimeText": "5h",
         "seriesId": 9301,
-        "slug": "murderbot",
         "status": "paused",
-        "title": "Murderbot",
-        "totalMinutes": 298
+        "title": "Murderbot"
       },
       {
         "activeWeeks": [
@@ -2482,19 +2045,15 @@
           2
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 0,
         "lastWeek": 3,
         "months": "Jan",
         "orderIndex": 2,
-        "poster": "",
         "rank": 29,
         "runtimeText": "2h",
         "seriesId": 9316,
-        "slug": "common-side-effects",
         "status": "paused",
-        "title": "Common Side Effects",
-        "totalMinutes": 100
+        "title": "Common Side Effects"
       },
       {
         "activeWeeks": [
@@ -2507,19 +2066,15 @@
           14
         ],
         "backdropColor": "",
-        "episodeCount": 7,
         "firstWeek": 1,
         "lastWeek": 15,
         "months": "Jan – Apr",
         "orderIndex": 3,
-        "poster": "",
         "rank": 5,
         "runtimeText": "7h",
         "seriesId": 9015,
-        "slug": "task",
         "status": "paused",
-        "title": "Task",
-        "totalMinutes": 404
+        "title": "Task"
       },
       {
         "activeWeeks": [
@@ -2530,19 +2085,15 @@
           9
         ],
         "backdropColor": "",
-        "episodeCount": 7,
         "firstWeek": 1,
         "lastWeek": 10,
         "months": "Jan – Mar",
         "orderIndex": 4,
-        "poster": "",
         "rank": 6,
         "runtimeText": "6h",
         "seriesId": 9311,
-        "slug": "bodkin",
         "status": "finished",
-        "title": "Bodkin",
-        "totalMinutes": 356
+        "title": "Bodkin"
       },
       {
         "activeWeeks": [
@@ -2550,19 +2101,15 @@
           7
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 6,
         "lastWeek": 8,
         "months": "Feb",
         "orderIndex": 5,
-        "poster": "",
         "rank": 22,
         "runtimeText": "2h",
         "seriesId": 9012,
-        "slug": "the-bear",
         "status": "paused",
-        "title": "The Bear",
-        "totalMinutes": 124
+        "title": "The Bear"
       },
       {
         "activeWeeks": [
@@ -2570,38 +2117,30 @@
           7
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 6,
         "lastWeek": 8,
         "months": "Feb",
         "orderIndex": 6,
-        "poster": "",
         "rank": 33,
         "runtimeText": "1h",
         "seriesId": 9303,
-        "slug": "wednesday",
         "status": "paused",
-        "title": "Wednesday",
-        "totalMinutes": 82
+        "title": "Wednesday"
       },
       {
         "activeWeeks": [
           6
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 6,
         "lastWeek": 7,
         "months": "Feb",
         "orderIndex": 7,
-        "poster": "",
         "rank": 28,
         "runtimeText": "2h",
         "seriesId": 9304,
-        "slug": "the-night-agent",
         "status": "paused",
-        "title": "The Night Agent",
-        "totalMinutes": 102
+        "title": "The Night Agent"
       },
       {
         "activeWeeks": [
@@ -2610,19 +2149,15 @@
           12
         ],
         "backdropColor": "",
-        "episodeCount": 4,
         "firstWeek": 7,
         "lastWeek": 13,
         "months": "Feb – Mar",
         "orderIndex": 8,
-        "poster": "",
         "rank": 13,
         "runtimeText": "4h",
         "seriesId": 9319,
-        "slug": "rick-and-morty",
         "status": "paused",
-        "title": "Rick and Morty",
-        "totalMinutes": 210
+        "title": "Rick and Morty"
       },
       {
         "activeWeeks": [
@@ -2631,19 +2166,15 @@
           11
         ],
         "backdropColor": "",
-        "episodeCount": 6,
         "firstWeek": 9,
         "lastWeek": 12,
         "months": "Mar",
         "orderIndex": 9,
-        "poster": "",
         "rank": 10,
         "runtimeText": "4h",
         "seriesId": 9102,
-        "slug": "slow-horses",
         "status": "finished",
-        "title": "Slow Horses",
-        "totalMinutes": 237
+        "title": "Slow Horses"
       },
       {
         "activeWeeks": [
@@ -2651,19 +2182,15 @@
           12
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 10,
         "lastWeek": 13,
         "months": "Mar",
         "orderIndex": 10,
-        "poster": "",
         "rank": 20,
         "runtimeText": "2h",
         "seriesId": 9101,
-        "slug": "severance",
         "status": "paused",
-        "title": "Severance",
-        "totalMinutes": 129
+        "title": "Severance"
       },
       {
         "activeWeeks": [
@@ -2672,19 +2199,15 @@
           17
         ],
         "backdropColor": "",
-        "episodeCount": 5,
         "firstWeek": 12,
         "lastWeek": 18,
         "months": "Mar – Apr",
         "orderIndex": 11,
-        "poster": "",
         "rank": 11,
         "runtimeText": "4h",
         "seriesId": 9105,
-        "slug": "andor",
         "status": "paused",
-        "title": "Andor",
-        "totalMinutes": 230
+        "title": "Andor"
       },
       {
         "activeWeeks": [
@@ -2694,19 +2217,15 @@
           17
         ],
         "backdropColor": "",
-        "episodeCount": 4,
         "firstWeek": 14,
         "lastWeek": 18,
         "months": "Apr",
         "orderIndex": 12,
-        "poster": "",
         "rank": 17,
         "runtimeText": "3h",
         "seriesId": 9116,
-        "slug": "hacks",
         "status": "finished",
-        "title": "Hacks",
-        "totalMinutes": 154
+        "title": "Hacks"
       },
       {
         "activeWeeks": [
@@ -2719,19 +2238,15 @@
           22
         ],
         "backdropColor": "",
-        "episodeCount": 8,
         "firstWeek": 15,
         "lastWeek": 23,
         "months": "Apr – Jun",
         "orderIndex": 13,
-        "poster": "",
         "rank": 0,
         "runtimeText": "9h",
         "seriesId": 9306,
-        "slug": "hijack",
         "status": "paused",
-        "title": "Hijack",
-        "totalMinutes": 523
+        "title": "Hijack"
       },
       {
         "activeWeeks": [
@@ -2744,19 +2259,15 @@
           27
         ],
         "backdropColor": "",
-        "episodeCount": 9,
         "firstWeek": 15,
         "lastWeek": 28,
         "months": "Apr – Jul",
         "orderIndex": 14,
-        "poster": "",
         "rank": 4,
         "runtimeText": "7h",
         "seriesId": 9320,
-        "slug": "hacks-after-hours",
         "status": "paused",
-        "title": "Hacks: After Hours",
-        "totalMinutes": 424
+        "title": "Hacks: After Hours"
       },
       {
         "activeWeeks": [
@@ -2765,38 +2276,30 @@
           19
         ],
         "backdropColor": "",
-        "episodeCount": 3,
         "firstWeek": 17,
         "lastWeek": 20,
         "months": "Apr – May",
         "orderIndex": 15,
-        "poster": "",
         "rank": 16,
         "runtimeText": "3h",
         "seriesId": 9305,
-        "slug": "tracker",
         "status": "paused",
-        "title": "Tracker",
-        "totalMinutes": 165
+        "title": "Tracker"
       },
       {
         "activeWeeks": [
           19
         ],
         "backdropColor": "",
-        "episodeCount": 3,
         "firstWeek": 19,
         "lastWeek": 20,
         "months": "May",
         "orderIndex": 16,
-        "poster": "",
         "rank": 21,
         "runtimeText": "2h",
         "seriesId": 9312,
-        "slug": "blue-eye-samurai",
         "status": "paused",
-        "title": "Blue Eye Samurai",
-        "totalMinutes": 128
+        "title": "Blue Eye Samurai"
       },
       {
         "activeWeeks": [
@@ -2808,19 +2311,15 @@
           34
         ],
         "backdropColor": "",
-        "episodeCount": 7,
         "firstWeek": 22,
         "lastWeek": 35,
         "months": "Jun – Aug",
         "orderIndex": 17,
-        "poster": "",
         "rank": 2,
         "runtimeText": "7h",
         "seriesId": 9003,
-        "slug": "the-pitt",
         "status": "paused",
-        "title": "The Pitt",
-        "totalMinutes": 435
+        "title": "The Pitt"
       },
       {
         "activeWeeks": [
@@ -2831,19 +2330,15 @@
           27
         ],
         "backdropColor": "",
-        "episodeCount": 6,
         "firstWeek": 22,
         "lastWeek": 28,
         "months": "Jun – Jul",
         "orderIndex": 18,
-        "poster": "",
         "rank": 7,
         "runtimeText": "6h",
         "seriesId": 9318,
-        "slug": "devs",
         "status": "finished",
-        "title": "Devs",
-        "totalMinutes": 338
+        "title": "Devs"
       },
       {
         "activeWeeks": [
@@ -2852,19 +2347,15 @@
           33
         ],
         "backdropColor": "",
-        "episodeCount": 3,
         "firstWeek": 24,
         "lastWeek": 34,
         "months": "Jun – Aug",
         "orderIndex": 19,
-        "poster": "",
         "rank": 14,
         "runtimeText": "3h",
         "seriesId": 9314,
-        "slug": "cyberpunk-edgerunners",
         "status": "finished",
-        "title": "Cyberpunk: Edgerunners",
-        "totalMinutes": 190
+        "title": "Cyberpunk: Edgerunners"
       },
       {
         "activeWeeks": [
@@ -2873,19 +2364,15 @@
           32
         ],
         "backdropColor": "",
-        "episodeCount": 3,
         "firstWeek": 27,
         "lastWeek": 33,
         "months": "Jul – Aug",
         "orderIndex": 20,
-        "poster": "",
         "rank": 15,
         "runtimeText": "3h",
         "seriesId": 9308,
-        "slug": "gen-v",
         "status": "finished",
-        "title": "Gen V",
-        "totalMinutes": 166
+        "title": "Gen V"
       },
       {
         "activeWeeks": [
@@ -2893,19 +2380,15 @@
           33
         ],
         "backdropColor": "",
-        "episodeCount": 5,
         "firstWeek": 32,
         "lastWeek": 34,
         "months": "Aug",
         "orderIndex": 21,
-        "poster": "",
         "rank": 12,
         "runtimeText": "4h",
         "seriesId": 9302,
-        "slug": "alien-earth",
         "status": "finished",
-        "title": "Alien: Earth",
-        "totalMinutes": 226
+        "title": "Alien: Earth"
       },
       {
         "activeWeeks": [
@@ -2913,19 +2396,15 @@
           34
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 32,
         "lastWeek": 35,
         "months": "Aug",
         "orderIndex": 22,
-        "poster": "",
         "rank": 26,
         "runtimeText": "2h",
         "seriesId": 9310,
-        "slug": "ginny-and-georgia",
         "status": "paused",
-        "title": "Ginny & Georgia",
-        "totalMinutes": 107
+        "title": "Ginny & Georgia"
       },
       {
         "activeWeeks": [
@@ -2934,19 +2413,15 @@
           36
         ],
         "backdropColor": "",
-        "episodeCount": 3,
         "firstWeek": 33,
         "lastWeek": 37,
         "months": "Aug – Sep",
         "orderIndex": 23,
-        "poster": "",
         "rank": 18,
         "runtimeText": "3h",
         "seriesId": 9007,
-        "slug": "the-studio",
         "status": "finished",
-        "title": "The Studio",
-        "totalMinutes": 151
+        "title": "The Studio"
       },
       {
         "activeWeeks": [
@@ -2957,19 +2432,15 @@
           44
         ],
         "backdropColor": "",
-        "episodeCount": 7,
         "firstWeek": 33,
         "lastWeek": 45,
         "months": "Aug – Nov",
         "orderIndex": 24,
-        "poster": "",
         "rank": 3,
         "runtimeText": "7h",
         "seriesId": 9315,
-        "slug": "invincible",
         "status": "finished",
-        "title": "Invincible",
-        "totalMinutes": 428
+        "title": "Invincible"
       },
       {
         "activeWeeks": [
@@ -2979,19 +2450,15 @@
           39
         ],
         "backdropColor": "",
-        "episodeCount": 4,
         "firstWeek": 34,
         "lastWeek": 40,
         "months": "Aug – Oct",
         "orderIndex": 25,
-        "poster": "",
         "rank": 9,
         "runtimeText": "4h",
         "seriesId": 9106,
-        "slug": "reacher",
         "status": "paused",
-        "title": "Reacher",
-        "totalMinutes": 246
+        "title": "Reacher"
       },
       {
         "activeWeeks": [
@@ -3001,19 +2468,15 @@
           39
         ],
         "backdropColor": "",
-        "episodeCount": 9,
         "firstWeek": 36,
         "lastWeek": 40,
         "months": "Sep – Oct",
         "orderIndex": 26,
-        "poster": "",
         "rank": 1,
         "runtimeText": "7h",
         "seriesId": 9019,
-        "slug": "billions",
         "status": "paused",
-        "title": "Billions",
-        "totalMinutes": 444
+        "title": "Billions"
       },
       {
         "activeWeeks": [
@@ -3021,19 +2484,15 @@
           37
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 36,
         "lastWeek": 38,
         "months": "Sep",
         "orderIndex": 27,
-        "poster": "",
         "rank": 24,
         "runtimeText": "2h",
         "seriesId": 9309,
-        "slug": "the-lazarus-project",
         "status": "paused",
-        "title": "The Lazarus Project",
-        "totalMinutes": 116
+        "title": "The Lazarus Project"
       },
       {
         "activeWeeks": [
@@ -3041,19 +2500,15 @@
           38
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 37,
         "lastWeek": 39,
         "months": "Sep",
         "orderIndex": 28,
-        "poster": "",
         "rank": 27,
         "runtimeText": "2h",
         "seriesId": 9313,
-        "slug": "arcane",
         "status": "paused",
-        "title": "Arcane",
-        "totalMinutes": 103
+        "title": "Arcane"
       },
       {
         "activeWeeks": [
@@ -3061,38 +2516,30 @@
           40
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 39,
         "lastWeek": 41,
         "months": "Oct",
         "orderIndex": 29,
-        "poster": "",
         "rank": 30,
         "runtimeText": "2h",
         "seriesId": 9020,
-        "slug": "landman",
         "status": "paused",
-        "title": "Landman",
-        "totalMinutes": 95
+        "title": "Landman"
       },
       {
         "activeWeeks": [
           39
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 39,
         "lastWeek": 40,
         "months": "Oct",
         "orderIndex": 30,
-        "poster": "",
         "rank": 25,
         "runtimeText": "2h",
         "seriesId": 9317,
-        "slug": "the-sandman",
         "status": "paused",
-        "title": "The Sandman",
-        "totalMinutes": 112
+        "title": "The Sandman"
       },
       {
         "activeWeeks": [
@@ -3100,19 +2547,15 @@
           42
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 40,
         "lastWeek": 43,
         "months": "Oct",
         "orderIndex": 31,
-        "poster": "",
         "rank": 23,
         "runtimeText": "2h",
         "seriesId": 9115,
-        "slug": "ted-lasso",
         "status": "paused",
-        "title": "Ted Lasso",
-        "totalMinutes": 119
+        "title": "Ted Lasso"
       },
       {
         "activeWeeks": [
@@ -3120,19 +2563,15 @@
           42
         ],
         "backdropColor": "",
-        "episodeCount": 3,
         "firstWeek": 40,
         "lastWeek": 43,
         "months": "Oct",
         "orderIndex": 32,
-        "poster": "",
         "rank": 19,
         "runtimeText": "2h",
         "seriesId": 9307,
-        "slug": "sirens",
         "status": "paused",
-        "title": "Sirens",
-        "totalMinutes": 142
+        "title": "Sirens"
       },
       {
         "activeWeeks": [
@@ -3140,19 +2579,15 @@
           44
         ],
         "backdropColor": "",
-        "episodeCount": 2,
         "firstWeek": 43,
         "lastWeek": 45,
         "months": "Oct – Nov",
         "orderIndex": 33,
-        "poster": "",
         "rank": 31,
         "runtimeText": "2h",
         "seriesId": 9141,
-        "slug": "industry",
         "status": "still-watching",
-        "title": "Industry",
-        "totalMinutes": 90
+        "title": "Industry"
       }
     ],
     "totalCount": 34

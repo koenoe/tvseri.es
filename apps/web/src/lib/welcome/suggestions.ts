@@ -243,7 +243,6 @@ const topFromCandidates = (
     backdrop: pick.candidate.backdrop,
     backdropColor: pick.candidate.backdropColor,
     label: pick.onServices ? WELCOME_COPY.top.mine : WELCOME_COPY.top.region,
-    seriesId: pick.candidate.id,
     title: pick.candidate.title,
   };
 };
@@ -263,7 +262,6 @@ const toTile = (candidate: Candidate): AppWelcomeTile => ({
   premiere: premiereOf(candidate),
   seasons: candidate.seasons,
   seriesId: candidate.id,
-  slug: candidate.slug,
   state: null,
   subline: candidate.subline,
   title: candidate.title,

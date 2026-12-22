@@ -40,7 +40,6 @@ const baseTile = (overrides: Partial<AppWelcomeTile> = {}): AppWelcomeTile => ({
   premiere: null,
   seasons: 5,
   seriesId: 1396,
-  slug: 'breaking-bad',
   state: null,
   subline: 'Netflix',
   title: 'Breaking Bad',

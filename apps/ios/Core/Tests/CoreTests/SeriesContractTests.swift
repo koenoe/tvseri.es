@@ -82,7 +82,6 @@ struct SeriesContractTests {
         #expect(series.id == 136315)
         #expect(series.title == "The Bear")
         #expect(series.slug == "the-bear")
-        #expect(series.facts == ["2022", "5 seasons", "Drama, Comedy"])
         #expect(series.art.backdropColor == "#29251f")
         #expect(series.cast?.faces.first?.name == "Jeremy Allen White")
         #expect(series.cast?.more == "+20")

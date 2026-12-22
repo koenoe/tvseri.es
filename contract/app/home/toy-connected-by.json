@@ -971,7 +971,6 @@
       "feature": {
         "archive": {
           "line": "Five seasons, one city, every institution in it. The oldest series in the all-time top 5, and the one nobody is talking about this week.",
-          "open": "Open The Wire",
           "show": {
             "airDate": "",
             "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_wire_bd.jpg",
@@ -1315,7 +1314,6 @@
                   "kind": "show",
                   "label": "Malcolm in the Middle",
                   "name": "Malcolm in the Middle",
-                  "open": "Open Malcolm in the Middle",
                   "roles": ""
                 },
                 {
@@ -1324,7 +1322,6 @@
                   "kind": "person",
                   "label": "Bryan Cranston, Hal · Walter White",
                   "name": "Bryan Cranston",
-                  "open": "",
                   "roles": "Hal · Walter White"
                 },
                 {
@@ -1333,7 +1330,6 @@
                   "kind": "show",
                   "label": "Breaking Bad",
                   "name": "Breaking Bad",
-                  "open": "Open Breaking Bad",
                   "roles": ""
                 },
                 {
@@ -1342,7 +1338,6 @@
                   "kind": "person",
                   "label": "Bob Odenkirk, Saul Goodman, in both",
                   "name": "Bob Odenkirk",
-                  "open": "",
                   "roles": "Saul Goodman, in both"
                 },
                 {
@@ -1351,7 +1346,6 @@
                   "kind": "show",
                   "label": "Better Call Saul",
                   "name": "Better Call Saul",
-                  "open": "Open Better Call Saul",
                   "roles": ""
                 }
               ],
@@ -1365,7 +1359,6 @@
                   "kind": "show",
                   "label": "Malcolm in the Middle",
                   "name": "Malcolm in the Middle",
-                  "open": "Open Malcolm in the Middle",
                   "roles": ""
                 },
                 {
@@ -1374,7 +1367,6 @@
                   "kind": "person",
                   "label": "Bryan Cranston, Hal · Walter White",
                   "name": "Bryan Cranston",
-                  "open": "",
                   "roles": "Hal · Walter White"
                 },
                 {
@@ -1383,7 +1375,6 @@
                   "kind": "show",
                   "label": "Breaking Bad",
                   "name": "Breaking Bad",
-                  "open": "Open Breaking Bad",
                   "roles": ""
                 },
                 {
@@ -1392,7 +1383,6 @@
                   "kind": "person",
                   "label": "Giancarlo Esposito, Gus Fring · Moff Gideon",
                   "name": "Giancarlo Esposito",
-                  "open": "",
                   "roles": "Gus Fring · Moff Gideon"
                 },
                 {
@@ -1401,7 +1391,6 @@
                   "kind": "show",
                   "label": "The Mandalorian",
                   "name": "The Mandalorian",
-                  "open": "Open The Mandalorian",
                   "roles": ""
                 }
               ],
@@ -1415,7 +1404,6 @@
                   "kind": "show",
                   "label": "Malcolm in the Middle",
                   "name": "Malcolm in the Middle",
-                  "open": "Open Malcolm in the Middle",
                   "roles": ""
                 },
                 {
@@ -1424,7 +1412,6 @@
                   "kind": "person",
                   "label": "Bryan Cranston, Hal · Walter White",
                   "name": "Bryan Cranston",
-                  "open": "",
                   "roles": "Hal · Walter White"
                 },
                 {
@@ -1433,7 +1420,6 @@
                   "kind": "show",
                   "label": "Breaking Bad",
                   "name": "Breaking Bad",
-                  "open": "Open Breaking Bad",
                   "roles": ""
                 },
                 {
@@ -1442,7 +1428,6 @@
                   "kind": "person",
                   "label": "Aaron Paul, Jesse Pinkman · Caleb Nichols",
                   "name": "Aaron Paul",
-                  "open": "",
                   "roles": "Jesse Pinkman · Caleb Nichols"
                 },
                 {
@@ -1451,7 +1436,6 @@
                   "kind": "show",
                   "label": "Westworld",
                   "name": "Westworld",
-                  "open": "Open Westworld",
                   "roles": ""
                 }
               ],

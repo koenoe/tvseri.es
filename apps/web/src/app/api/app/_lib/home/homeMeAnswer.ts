@@ -252,7 +252,6 @@ export async function answerHomeMe(
               line: text,
             });
           }),
-          sourceTitle: plannedBecause.source.title,
           subtitle: becauseSubtitle(plannedBecause.source.from),
           title: becauseYouWatchedTitle(plannedBecause.source.title),
         }
@@ -272,7 +271,6 @@ export async function answerHomeMe(
   const moreGenre: AppHomeMe['moreGenre'] =
     plannedMoreGenre?.genre && moreGenreSlice.length > 0
       ? {
-          genreName: plannedMoreGenre.genre.name,
           items: moreGenreSlice.map((series) => {
             const length = moreGenreLength(
               series,
@@ -367,7 +365,6 @@ export async function answerHomeMe(
     connectedBy,
     continueWatching,
     continueWatchingFailed,
-    day,
     hiddenIds: [...hiddenSet],
     ifYouLiked,
     inProgressIds,
@@ -384,7 +381,6 @@ export async function answerHomeMe(
       subtitle: HOME_SUBTITLE['this-week'],
       title: HOME_TITLE['this-week'],
     },
-    upToDateIds: [...(library?.upToDate ?? [])],
     watchedIds,
     watchlistIds,
   };

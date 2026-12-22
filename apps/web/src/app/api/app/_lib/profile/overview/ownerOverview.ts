@@ -93,7 +93,6 @@ export async function ownerOverview(
         lastWatchedAt: item.lastWatchedAt,
         poster: item.posterImage,
         seriesId: item.seriesId,
-        slug: item.slug,
         title: item.title,
       })),
     },
@@ -101,10 +100,7 @@ export async function ownerOverview(
     seasonLedger: ledgerRaw && {
       active,
       shows: ledgerShows.map((s) => ({
-        openCount: s.missingCount,
-        poster: s.posterImage,
         seriesId: s.seriesId,
-        slug: s.slug,
         title: s.title,
       })),
     },

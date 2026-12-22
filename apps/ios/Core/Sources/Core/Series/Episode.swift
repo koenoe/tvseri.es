@@ -67,7 +67,6 @@ public struct Episode: Decodable, Sendable, Equatable {
     public var code: String
     /// In the roll's order: Directed by, Written by, Guest starring, Starring, the rest.
     public var credits: [Credit]
-    public var description: String
     public var episodeNumber: Int
     public var mark: EpisodeMark
     /// The episode after it; nil at the end.
@@ -89,7 +88,7 @@ public struct Episode: Decodable, Sendable, Equatable {
     public var title: String
 
     private enum CodingKeys: String, CodingKey {
-        case airDate, airDateText, code, credits, description, episodeNumber
+        case airDate, airDateText, code, credits, episodeNumber
         case mark, next, position, previous, rating, record, runtime
         case season, seasonNumber, still, sub, title
     }
@@ -100,7 +99,6 @@ public struct Episode: Decodable, Sendable, Equatable {
         airDateText = try c.decode(String.self, forKey: .airDateText)
         code = try c.decode(String.self, forKey: .code)
         credits = try c.decode([Credit].self, forKey: .credits)
-        description = try c.decode(String.self, forKey: .description)
         episodeNumber = try c.decode(Int.self, forKey: .episodeNumber)
         mark = try c.decode(EpisodeMark.self, forKey: .mark)
         next = try c.decodeIfPresent(Ref.self, forKey: .next)
@@ -121,7 +119,6 @@ public struct Episode: Decodable, Sendable, Equatable {
         airDateText: String,
         code: String,
         credits: [Credit],
-        description: String,
         episodeNumber: Int,
         mark: EpisodeMark,
         next: Ref?,
@@ -140,7 +137,6 @@ public struct Episode: Decodable, Sendable, Equatable {
         self.airDateText = airDateText
         self.code = code
         self.credits = credits
-        self.description = description
         self.episodeNumber = episodeNumber
         self.mark = mark
         self.next = next

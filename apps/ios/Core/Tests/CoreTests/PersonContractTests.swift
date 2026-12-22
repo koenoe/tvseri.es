@@ -138,14 +138,12 @@ struct PersonContractTests {
 
     @Test func theSheetsAnswersReadTheirWords() throws {
         let awards = try JSONDecoder().decode(PersonAwards.self, from: Contract.data("app/person-awards/cranston.json"))
-        #expect(awards.title == "Bryan Cranston’s awards")
         #expect(awards.counts == "\(awards.won.count) wins, \(awards.nominated.count) nominations")
 
         let selfCredits = try JSONDecoder().decode(
             PersonSelfCredits.self,
             from: Contract.data("app/person-self-credits/cranston.json")
         )
-        #expect(selfCredits.label == "As himself")
         #expect(selfCredits.rows.count == 46)
     }
 

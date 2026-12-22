@@ -113,8 +113,6 @@ export const AppGoDeeperCardSchema = v.strictObject({
   target: v.nullable(AppLandingTargetSchema),
   /** The theme's, network's or creator's name */
   to: v.string(),
-  /** Why it follows, one line */
-  why: v.string(),
 });
 
 /**
@@ -134,7 +132,6 @@ export const AppPerWidthSchema = v.strictObject({
  */
 const AppHubDurationCellSchema = v.strictObject({
   apart: v.boolean(),
-  grow: v.nullable(v.number()),
   range: v.string(),
   tile: AppDiscoverTileSchema,
   width: v.number(),
@@ -167,7 +164,6 @@ const AppHubDecadeSchema = v.strictObject({
 export const AppHubWhereHalfSchema = v.strictObject({
   /** "All countries": a phone's last row, the half's pill from 768 */
   all: AppLandingChipSchema,
-  icon: AppIconSchema,
   tiles: v.array(AppDiscoverTileSchema),
   title: v.string(),
 });
@@ -308,7 +304,6 @@ export const AppLandingSpotlightSchema = v.strictObject({
   kicker: v.string(),
   /** The title treatment's URL, '' without one (the title is written) */
   logo: v.string(),
-  logoRatio: v.nullable(v.number()),
   /** Year, seasons, genre: drawn from 768 only */
   meta: v.array(AppMetaItemSchema),
   /** One line built from the data */

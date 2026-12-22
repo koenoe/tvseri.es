@@ -243,18 +243,9 @@
                   "mark": "watched",
                   "record": {
                     "at": 1751489880000,
-                    "restore": {
-                      "kind": "restore",
-                      "provider": "Plex",
-                      "runtime": 37,
-                      "source": "plex",
-                      "watchedAt": 1751489880000
-                    },
                     "source": {
-                      "id": "plex",
                       "label": "Plex",
-                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                      "name": "Plex"
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
                     },
                     "text": "Watched {when}"
                   },
@@ -273,18 +264,9 @@
                   "mark": "watched",
                   "record": {
                     "at": 1751492460000,
-                    "restore": {
-                      "kind": "restore",
-                      "provider": "Plex",
-                      "runtime": 28,
-                      "source": "plex",
-                      "watchedAt": 1751492460000
-                    },
                     "source": {
-                      "id": "plex",
                       "label": "Plex",
-                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                      "name": "Plex"
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
                     },
                     "text": "Watched {when}"
                   },
@@ -303,19 +285,9 @@
                   "mark": "unknown",
                   "record": {
                     "at": null,
-                    "restore": {
-                      "dateUnknown": true,
-                      "kind": "restore",
-                      "provider": "Plex",
-                      "runtime": 30,
-                      "source": "plex",
-                      "watchedAt": 1794337200000
-                    },
                     "source": {
-                      "id": "plex",
                       "label": "Plex",
-                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                      "name": "Plex"
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
                     },
                     "text": "Watched · don’t remember when"
                   },
@@ -334,18 +306,9 @@
                   "mark": "watched",
                   "record": {
                     "at": 1751752920000,
-                    "restore": {
-                      "kind": "restore",
-                      "provider": "Plex",
-                      "runtime": 34,
-                      "source": "plex",
-                      "watchedAt": 1751752920000
-                    },
                     "source": {
-                      "id": "plex",
                       "label": "Plex",
-                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
-                      "name": "Plex"
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg"
                     },
                     "text": "Watched {when}"
                   },
@@ -364,13 +327,6 @@
                   "mark": "watched",
                   "record": {
                     "at": 1794484800000,
-                    "restore": {
-                      "kind": "restore",
-                      "provider": "Disney+",
-                      "runtime": 35,
-                      "source": "here",
-                      "watchedAt": 1794484800000
-                    },
                     "source": null,
                     "text": "Watched {when}"
                   },
@@ -488,8 +444,7 @@
     "provider": {
       "kind": "yours",
       "label": "On your Disney+",
-      "logo": "https://assets.test/img/ep_prov_disney.png",
-      "name": "Disney+"
+      "logo": "https://assets.test/img/ep_prov_disney.png"
     },
     "remote": {
       "next": {

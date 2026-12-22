@@ -183,7 +183,6 @@ public struct Season: Decodable, Sendable, Equatable {
             airDateText: tile.airDateText,
             code: tile.code,
             credits: [],
-            description: tile.description,
             episodeNumber: tile.episodeNumber,
             mark: tile.mark,
             next: nextRef,

@@ -35,7 +35,6 @@ export async function loadAppSyncStrip(
       'w154',
     ),
     posters: [...posters],
-    running: plan.running,
     service: plan.service,
     title: parts.title.map(partOf),
   };

@@ -66,7 +66,6 @@ public struct Discover: Decodable, Sendable, Equatable {
     /// a phone and up to 1024 (pt); `grow` its share of the row above that.
     public struct DurationCell: Decodable, Sendable, Equatable, Identifiable {
         public var apart: Bool
-        public var grow: Double?
         public var range: String
         public var tile: Tile
         public var width: Double
@@ -106,18 +105,16 @@ public struct Discover: Decodable, Sendable, Equatable {
     /// Country or Language: its doors and its index ("All countries").
     public struct WhereHalf: Decodable, Sendable, Equatable, Identifiable {
         public var all: LandingChip
-        public var icon: AppIcon
         public var tiles: [Tile]
         public var title: String
 
         public var id: String { title }
 
-        private enum CodingKeys: String, CodingKey { case all, icon, tiles, title }
+        private enum CodingKeys: String, CodingKey { case all, tiles, title }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             all = try c.decode(LandingChip.self, forKey: .all)
-            icon = try c.decode(AppIcon.self, forKey: .icon)
             tiles = try c.decode(Lossy<Tile>.self, forKey: .tiles).elements.filter(\.target.opens)
             title = try c.decode(String.self, forKey: .title)
         }
@@ -214,7 +211,6 @@ public struct Discover: Decodable, Sendable, Equatable {
         public var shows: [DiscoverShow]
         public var target: LandingTarget?
         public var to: String
-        public var why: String
 
         public var id: String { "\(kindLabel)-\(to)-\(from)" }
     }

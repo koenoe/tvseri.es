@@ -244,7 +244,6 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
 
         public struct WaitKey: Decodable, Sendable, Equatable {
             public var disabled: Bool
-            public var finaleDate: String?
             public var label: String
             public var latched: Bool
             public var meta: String

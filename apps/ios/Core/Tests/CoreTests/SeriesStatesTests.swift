@@ -15,7 +15,7 @@ struct SeriesStatesTests {
         #expect(all[250307]?.kind == .watching)
         #expect(all[250307]?.face == .init(label: "Continue S01E04", fact: "3 of 7"))
         #expect(all[250308]?.kind == .upToDate)
-        #expect(all[233660]?.kind == .watchlist && all[233660]?.onWatchlist == true)
+        #expect(all[233660]?.kind == .watchlist)
         #expect(all[225171]?.face == nil)
     }
 

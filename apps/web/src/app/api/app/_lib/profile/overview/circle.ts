@@ -3,7 +3,6 @@ import 'server-only';
 import type { Circle } from '@tvseri.es/schemas';
 import { knownColorOrEmpty } from '@tvseri.es/utils';
 import { showYears } from '@/lib/home/showFacts';
-import { logoRatioOf } from '@/lib/home/slide';
 import { pickReason, seasonsAndEpisodes } from '@/lib/profile/circleCopy';
 import { type OwnerLane, showOf } from './lane';
 
@@ -23,10 +22,8 @@ export async function circleLane(circle: Circle): Promise<OwnerLane<'circle'>> {
         backdrop: series.backdropImage ?? '',
         backdropColor: knownColorOrEmpty(series.backdropColor),
         logo: series.titleTreatmentImage ?? '',
-        logoRatio: logoRatioOf(series),
         people: pick.people.map((person) => ({
           level: person.level,
-          sharedCount: 0,
           username: person.username,
         })),
         reason: pickReason(pick),
@@ -34,7 +31,6 @@ export async function circleLane(circle: Circle): Promise<OwnerLane<'circle'>> {
           seasonsAndEpisodes(series.numberOfSeasons, series.numberOfEpisodes) ??
           '',
         seriesId: series.id,
-        slug: series.slug,
         title: series.title,
         year: showYears(series),
       },

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { Overview } from '@tvseri.es/schemas';
-import { firstEpisodeOf, formatRuntime } from '@tvseri.es/utils';
+import { firstEpisodeOf } from '@tvseri.es/utils';
 import {
   closestLabel,
   finishLabel,
@@ -15,21 +15,16 @@ export function almostDoneLane({
 }: Overview): OwnerLane<'almostDone'> {
   const almostDoneItems = almostDone.items.map((item) => {
     const seg = seasonSegments(item);
-    const fullTime = finishLabel(item.timeLeftMinutes);
-    const shortTime = formatRuntime(item.timeLeftMinutes);
     return {
       backdropColor: '',
       code: item.code,
       episode: item.unwatchedEpisodes[0] ?? firstEpisodeOf(item),
-      firstEpisodeNumber: firstEpisodeOf(item),
       poster: item.posterImage,
       season: item.season,
       seasonDone: seg.watched,
       seasonTotal: seg.total,
       seriesId: item.seriesId,
-      slug: item.slug,
-      timeLeftShort: shortTime,
-      timeLeftText: fullTime,
+      timeLeftText: finishLabel(item.timeLeftMinutes),
       title: item.title,
       toGo: item.toGo,
     };

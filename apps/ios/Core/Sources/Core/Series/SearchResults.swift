@@ -85,11 +85,9 @@ public struct SearchMe: Decodable, Sendable, Equatable {
     }
 
     public var members: [MemberResult]
-    public var watchedIds: [Int]
 
-    public init(members: [MemberResult] = [], watchedIds: [Int] = []) {
+    public init(members: [MemberResult] = []) {
         self.members = members
-        self.watchedIds = watchedIds
     }
 }
 
@@ -110,7 +108,7 @@ extension AppModel {
         return results
     }
 
-    /// Signed-in Search overlay: exact `@handle` members and watched series ids.
+    /// Signed-in Search overlay: the exact `@handle` member.
     public func searchMe(_ query: String) async throws(LoadError) -> SearchMe {
         let response: APIResponse
         do {

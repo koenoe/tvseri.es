@@ -31,7 +31,6 @@ export const AppEpisodeSchema = v.strictObject({
       role: v.string(),
     }),
   ),
-  description: v.string(),
   episodeNumber: v.number(),
   mark: AppEpisodeMarkSchema,
   /** The episode after it across seasons (specials among themselves); null at the end */

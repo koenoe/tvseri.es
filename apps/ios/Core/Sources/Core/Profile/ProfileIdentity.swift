@@ -46,7 +46,6 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
     public var following: Bool?
     public var followingCount: Int
     public var followsYou: Bool
-    public var id: String
     public var isDayZero: Bool
     public var isOwner: Bool
     public var username: String
@@ -62,7 +61,6 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         following: Bool?,
         followingCount: Int,
         followsYou: Bool,
-        id: String,
         isDayZero: Bool,
         isOwner: Bool,
         username: String,
@@ -77,7 +75,6 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         self.following = following
         self.followingCount = followingCount
         self.followsYou = followsYou
-        self.id = id
         self.isDayZero = isDayZero
         self.isOwner = isOwner
         self.username = username
@@ -87,7 +84,7 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case countsFailed, createdAt, episodesCount, finishedCount, followersCount, following, followingCount
-        case followsYou, id, isDayZero, isOwner, username, watchesOn, watchesOnExtra
+        case followsYou, isDayZero, isOwner, username, watchesOn, watchesOnExtra
     }
 
     public init(from decoder: any Decoder) throws {
@@ -100,7 +97,6 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         following = try c.decodeIfPresent(Bool.self, forKey: .following)
         followingCount = try c.decode(Int.self, forKey: .followingCount)
         followsYou = try c.decode(Bool.self, forKey: .followsYou)
-        id = try c.decode(String.self, forKey: .id)
         isDayZero = try c.decode(Bool.self, forKey: .isDayZero)
         isOwner = try c.decode(Bool.self, forKey: .isOwner)
         username = try c.decode(String.self, forKey: .username)

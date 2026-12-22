@@ -12,7 +12,6 @@
       "duration": [
         {
           "apart": false,
-          "grow": 2,
           "range": "Under 6 h",
           "tile": {
             "focus": {
@@ -35,7 +34,6 @@
         },
         {
           "apart": false,
-          "grow": 2.4,
           "range": "6–10 h",
           "tile": {
             "focus": {
@@ -62,7 +60,6 @@
         },
         {
           "apart": false,
-          "grow": 2.9,
           "range": "One season",
           "tile": {
             "focus": {
@@ -89,7 +86,6 @@
         },
         {
           "apart": false,
-          "grow": 3.7,
           "range": "5+ seasons",
           "tile": {
             "focus": {
@@ -112,7 +108,6 @@
         },
         {
           "apart": true,
-          "grow": null,
           "range": "Ended, any length",
           "tile": {
             "focus": {
@@ -319,8 +314,7 @@
             "kind": "theme",
             "slug": "dystopia"
           },
-          "to": "Dystopia",
-          "why": "Also tagged dystopia, like Pluribus."
+          "to": "Dystopia"
         },
         {
           "from": "Dept. Q",
@@ -351,8 +345,7 @@
             "kind": "theme",
             "slug": "detectives"
           },
-          "to": "Detectives",
-          "why": "Also tagged detective, like Dept. Q."
+          "to": "Detectives"
         },
         {
           "from": "Adolescence",
@@ -380,8 +373,7 @@
             }
           ],
           "target": null,
-          "to": "Stephen Graham",
-          "why": "More from Stephen Graham, who created it."
+          "to": "Stephen Graham"
         }
       ],
       "decade": null,
@@ -562,7 +554,6 @@
               "slug": null
             }
           },
-          "icon": "globe",
           "tiles": [
             {
               "focus": {
@@ -643,7 +634,6 @@
               "slug": null
             }
           },
-          "icon": "language",
           "tiles": [
             {
               "focus": {

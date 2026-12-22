@@ -7,7 +7,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 225171,
-      "slug": "pluribus",
       "state": {
         "kind": "rewatching",
         "label": "Rewatching"
@@ -21,7 +20,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 250307,
-      "slug": "task",
       "state": null,
       "subline": null,
       "title": "Task"
@@ -32,7 +30,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 233660,
-      "slug": "dept-q",
       "state": null,
       "subline": null,
       "title": "Dept. Q"
@@ -43,7 +40,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 250308,
-      "slug": "the-pitt",
       "state": null,
       "subline": null,
       "title": "The Pitt"
@@ -54,7 +50,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 247718,
-      "slug": "mobland",
       "state": null,
       "subline": null,
       "title": "MobLand"
@@ -65,7 +60,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 66732,
-      "slug": "stranger-things",
       "state": null,
       "subline": null,
       "title": "Stranger Things"
@@ -76,7 +70,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 73107,
-      "slug": "barry",
       "state": null,
       "subline": null,
       "title": "Barry"
@@ -87,7 +80,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 42009,
-      "slug": "black-mirror",
       "state": null,
       "subline": null,
       "title": "Black Mirror"
@@ -98,7 +90,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 111803,
-      "slug": "the-white-lotus",
       "state": null,
       "subline": null,
       "title": "The White Lotus"
@@ -109,7 +100,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 259909,
-      "slug": "dexter-resurrection",
       "state": null,
       "subline": null,
       "title": "Dexter: Resurrection"
@@ -120,7 +110,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 95396,
-      "slug": "severance",
       "state": null,
       "subline": null,
       "title": "Severance"
@@ -131,7 +120,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 249042,
-      "slug": "adolescence",
       "state": null,
       "subline": null,
       "title": "Adolescence"
@@ -142,7 +130,6 @@
     "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_pluribus_bd.jpg",
     "backdropColor": "#212628",
     "label": "Today’s top series",
-    "seriesId": 225171,
     "title": "Pluribus"
   }
 }

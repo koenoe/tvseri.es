@@ -43,18 +43,15 @@
             "end": 30,
             "start": 0
           },
-          "episodes": "31 episodes",
           "id": 1396,
           "label": "Breaking Bad: Stand in, 31 episodes, 2008–2013",
           "name": "Breaking Bad",
-          "role": "Stand in",
           "runs": [
             {
               "end": 30,
               "start": 0
             }
           ],
-          "voice": false,
           "weight": 3,
           "years": "2008–2013"
         },
@@ -63,11 +60,9 @@
             "end": 50,
             "start": 35
           },
-          "episodes": "9 episodes",
           "id": 60059,
           "label": "Better Call Saul: Stand in, 9 episodes, 2015–2017",
           "name": "Better Call Saul",
-          "role": "Stand in",
           "runs": [
             {
               "end": 40,
@@ -78,7 +73,6 @@
               "start": 45
             }
           ],
-          "voice": false,
           "weight": 2,
           "years": "2015–2017"
         }

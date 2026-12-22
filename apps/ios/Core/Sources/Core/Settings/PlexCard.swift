@@ -18,7 +18,6 @@ public struct PlexCard: Decodable, Sendable, Equatable {
     }
 
     public struct Create: Decodable, Sendable, Equatable {
-        public let label: String
         public let toast: String
     }
 
@@ -95,11 +94,9 @@ public struct PlexCard: Decodable, Sendable, Equatable {
     public let lastWatched: PassLastWatched?
     public let name: String
     public let options: Options?
-    public let pill: ConnectionCard.Pill?
     public let state: State
     public let status: ConnectionCard.Status
     public let steps: [String]
-    public let surface: ConnectionCard.Surface
     public let url: URLField?
     /// The week's scrobbles, as a service pass's week
     public let week: PassWeek?

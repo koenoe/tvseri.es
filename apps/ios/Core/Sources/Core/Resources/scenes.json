@@ -6,30 +6,12 @@
     "still": {
       "credit": "Friends · Ross, season 3",
       "ground": "#16110c",
-      "id": "friends",
-      "phonePosition": "50% 60%",
-      "position": "center 60%",
       "quote": "“We were on a break!”"
     },
     "title": "Our series data is on a break."
   },
-  "forbidden": {
-    "body": "It’s for admins only. Everything else is open to you.",
-    "code": "S04E03",
-    "kicker": "Not for you",
-    "still": {
-      "credit": "Severance · S01E01 · Good News About Hell",
-      "ground": "#0f2129",
-      "id": "severance",
-      "phonePosition": "50% 50%",
-      "position": "center 50%",
-      "quote": null
-    },
-    "title": "This one isn’t yours to open."
-  },
   "notFound": {
     "body": "The link is broken, or the page has gone. Search for it.",
-    "bodyWithPick": "The link is broken, or the page has gone. Search for it, or let us pick a series for you.",
     "code": "S04E04",
     "kicker": "Page not found",
     "stills": [
@@ -64,10 +46,7 @@
   },
   "offline": {
     "appBody": "{page} needs a connection. It loads by itself once you’re back online.",
-    "body": "No connection right now. Pages you opened before may still work, and this one retries when you’re back.",
     "code": "S05E04",
-    "ground": "#141819",
-    "id": "test-card",
     "kicker": "You’re offline",
     "stills": [
       {
@@ -106,27 +85,11 @@
         "position": "0% 50%",
         "quote": null
       }
-    ],
-    "title": "Waiting for a signal."
-  },
-  "serverError": {
-    "body": "Something broke on our side, not yours. Try again; if it keeps happening, we’re on it.",
-    "code": "S05E00",
-    "kicker": "Something broke",
-    "still": {
-      "credit": "The IT Crowd · Roy, S01E01",
-      "ground": "#1a1912",
-      "id": "itcrowd",
-      "phonePosition": "58% 50%",
-      "position": "center 50%",
-      "quote": null
-    },
-    "title": "“Have you tried turning it off and on again?”"
+    ]
   },
   "signIn": {
     "code": "S04E01",
     "kicker": "Sign in needed",
-    "primaryAction": "Sign in",
     "scenes": [
       {
         "backdrop": null,
@@ -137,7 +100,6 @@
         "phonePosition": "50% 50%",
         "position": "center 50%",
         "quote": null,
-        "show": "Severance",
         "title": "This floor is for members."
       },
       {
@@ -149,7 +111,6 @@
         "phonePosition": "50% 38%",
         "position": "center 38%",
         "quote": "“Diane, 11:30 a.m., February 24th.”",
-        "show": "Twin Peaks",
         "title": "Diane, log the episode."
       },
       {
@@ -161,7 +122,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": "“Every second counts.”",
-        "show": "The Bear",
         "title": "Every episode counts."
       },
       {
@@ -173,7 +133,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": "“Say my name.”",
-        "show": "Breaking Bad",
         "title": "Sign in so we know who’s watching."
       },
       {
@@ -185,7 +144,6 @@
         "phonePosition": "50% 30%",
         "position": "center 30%",
         "quote": "“Remember when is the lowest form of conversation.”",
-        "show": "The Sopranos",
         "title": "Sign in. We’ll keep the ledger."
       },
       {
@@ -197,7 +155,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": null,
-        "show": "Mad Men",
         "title": "That’s what the watchlist is for."
       },
       {
@@ -209,7 +166,6 @@
         "phonePosition": "50% 32%",
         "position": "center 32%",
         "quote": "“You are not serious people.”",
-        "show": "Succession",
         "title": "Serious watchers sign in."
       },
       {
@@ -221,7 +177,6 @@
         "phonePosition": "50% 40%",
         "position": "center 40%",
         "quote": "“The beginning is the end, and the end is the beginning.”",
-        "show": "Dark",
         "title": "Keep track of which timeline you’re on."
       },
       {
@@ -233,7 +188,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": "“It’s showtime, folks.”",
-        "show": "Better Call Saul",
         "title": "Better sign in."
       },
       {
@@ -245,7 +199,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": "“One way out.”",
-        "show": "Andor",
         "title": "One way in."
       },
       {
@@ -257,7 +210,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": "“Be curious, not judgmental.”",
-        "show": "Ted Lasso",
         "title": "Believe in a tidy watchlist."
       },
       {
@@ -269,7 +221,6 @@
         "phonePosition": "50% 35%",
         "position": "center 35%",
         "quote": null,
-        "show": "Slow Horses",
         "title": "Slough House keeps files. So do we."
       }
     ],

@@ -84,14 +84,12 @@ export async function buildLedgerAnswer(
       code: ep.code,
       episode: ep.episode,
       season: ep.season,
-      title: ep.title,
     })),
     openCount: show.missingCount,
     poster: show.posterImage,
     seasonCount,
     seasons,
     seriesId: show.seriesId,
-    slug: show.slug,
     title: show.title,
   };
 }

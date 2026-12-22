@@ -44,8 +44,6 @@ public struct SeriesState: Decodable, Sendable, Equatable {
     public var seriesId: Int
     public var kind: Kind
     public var face: Face?
-    public var next: Next?
-    public var onWatchlist: Bool
 }
 
 extension Screen where Value == SeriesStates {

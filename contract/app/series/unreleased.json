@@ -54,11 +54,6 @@
   ],
   "degraded": false,
   "description": "A made-up drama about the families who run a ferry crossing and the café beside it. When the last boat of the season is cancelled, old secrets surface and a stranger arrives. As the winter storms close the harbour, the town has to decide who it trusts, and what it is willing to lose to keep the lights on.",
-  "facts": [
-    "2026",
-    "1 season",
-    "Drama"
-  ],
   "genres": [
     {
       "target": {
@@ -241,7 +236,6 @@
     }
   ],
   "network": {
-    "id": 453,
     "logo": "https://assets.test/img/ep_logo_hulu.png",
     "name": "Hulu",
     "silhouette": true
@@ -260,8 +254,7 @@
   "provider": {
     "kind": "stream",
     "label": "Hulu",
-    "logo": "https://assets.test/img/ep_logo_hulu.png",
-    "name": "Hulu"
+    "logo": "https://assets.test/img/ep_logo_hulu.png"
   },
   "recommendations": [
     {

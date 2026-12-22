@@ -3,8 +3,6 @@ import * as v from 'valibot';
 import { TASTE_LEVELS } from '../circle-people';
 
 const AppCircleWatchingNowSchema = v.strictObject({
-  seriesId: v.number(),
-  slug: v.string(),
   title: v.string(),
 });
 
@@ -59,7 +57,6 @@ const AppCircleListCopySchema = v.strictObject({
 
 /** `GET /api/app/u/[username]/circle` */
 export const AppProfileCircleSchema = v.strictObject({
-  capped: v.boolean(),
   /** The page's words, as the web's Circle page draws them */
   copy: v.strictObject({
     /** "Showing your 100 most recent follows" under a capped list; null otherwise */
@@ -81,13 +78,10 @@ export const AppProfileCircleSchema = v.strictObject({
     /** "Circle", "juno’s circle" */
     title: v.string(),
   }),
-  followerCount: v.number(),
   followingCount: v.number(),
   isOwner: v.boolean(),
-  kind: v.picklist(['owner', 'visitor']),
   ownerFollowers: v.array(AppCirclePersonRowSchema),
   ownerFollowing: v.array(AppCirclePersonRowSchema),
-  username: v.string(),
   visitorFollowers: v.nullable(AppProfileSocialPageSchema),
   visitorFollowing: v.nullable(AppProfileSocialPageSchema),
 });

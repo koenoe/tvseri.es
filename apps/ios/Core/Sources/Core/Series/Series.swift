@@ -107,7 +107,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// The network, as Information draws it (the web's `Network`): its
     /// wordmark in a 96 × 32 box, or its name without one.
     public struct Network: Decodable, Sendable, Equatable {
-        public var id: Int
         /// TMDB's wide wordmark, '' without one.
         public var logo: String
         public var name: String
@@ -153,17 +152,15 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var label: String
         /// TMDB's square logo.
         public var logo: String
-        public var name: String
 
         public var isDimmed: Bool {
             kind == .rent || kind == .buy
         }
 
-        public init(kind: Kind = .stream, label: String, logo: String, name: String) {
+        public init(kind: Kind = .stream, label: String, logo: String) {
             self.kind = kind
             self.label = label
             self.logo = logo
-            self.name = name
         }
     }
 
@@ -253,8 +250,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var cast: Cast?
     public var creators: [Creator]
     public var description: String
-    /// The hero's meta line: "2022", "5 seasons", "Comedy, Drama".
-    public var facts: [String]
     /// The meta line's genres one by one, each opening its genre's landing;
     /// [] where they don't decode (the meta line's words stand).
     public var genres: [LandingLink]
@@ -345,7 +340,6 @@ extension Series {
         contentRating = try c.decodeIfPresent(ContentRating.self, forKey: .contentRating)
         creators = try c.decode([Creator].self, forKey: .creators)
         description = try c.decode(String.self, forKey: .description)
-        facts = try c.decode([String].self, forKey: .facts)
         genres = c.landingLinks(forKey: .genres)
         id = try c.decode(Int.self, forKey: .id)
         imdb = try c.decodeIfPresent(IMDb.self, forKey: .imdb)

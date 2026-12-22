@@ -23,10 +23,7 @@ struct LibraryBulkTests {
 
     /// A server that keeps what it was sent and answers every bulk write in
     /// full, but for the series in `failing`, which it says failed.
-    private func server(_ h: Harness, failing: Set<Int> = []) async throws -> Recorder {
-        let fixture = try JSONSerialization.jsonObject(with: Contract.data("app/profile-bulk/favourites-add.json"))
-        let counts = try JSONSerialization.data(withJSONObject: #require((fixture as? [String: Any])?["counts"]))
-        let countsJSON = String(decoding: counts, as: UTF8.self)
+    private func server(_ h: Harness, failing: Set<Int> = []) async -> Recorder {
         let recorder = Recorder()
         await h.server.answerAPI { request in
             guard request.url?.path() == "/api/app/me/library/bulk",
@@ -38,7 +35,7 @@ struct LibraryBulkTests {
                 $0.append(Sent(action: action, seriesIds: ids, addedAt: body["addedAt"] as? [String: Int]))
             }
             let failed = ids.filter(failing.contains)
-            let answer = #"{"counts":\#(countsJSON),"failed":\#(failed),"updatedCount":\#(ids.count - failed.count)}"#
+            let answer = #"{"failed":\#(failed),"updatedCount":\#(ids.count - failed.count)}"#
             return (200, [:], Data(answer.utf8))
         }
         return recorder
@@ -57,7 +54,7 @@ struct LibraryBulkTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        let recorder = try await server(h)
+        let recorder = await server(h)
         let session = ProfileSession(username: "alex", region: "GB")
 
         let outcome = try #require(await session.runBulk(action, seriesIds: [11, 12], model: model))
@@ -87,7 +84,7 @@ struct LibraryBulkTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        let recorder = try await server(h)
+        let recorder = await server(h)
         let session = ProfileSession(username: "alex", region: "GB")
         let dates = [11: 1_794_400_000_000, 12: 1_700_000_000_000]
 
@@ -111,7 +108,7 @@ struct LibraryBulkTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        let recorder = try await server(h)
+        let recorder = await server(h)
         let session = ProfileSession(username: "alex", region: "GB")
 
         let outcome = try #require(await session.runBulk(.favouritesAdd, seriesIds: [11, 12], alreadyOn: [11], model: model))
@@ -135,7 +132,7 @@ struct LibraryBulkTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        let recorder = try await server(h, failing: [13])
+        let recorder = await server(h, failing: [13])
         let session = ProfileSession(username: "alex", region: "GB")
 
         let outcome = try #require(await session.runBulk(
@@ -162,7 +159,7 @@ struct LibraryBulkTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        let recorder = try await server(h)
+        let recorder = await server(h)
         let session = ProfileSession(username: "alex", region: "GB")
 
         let outcome = try #require(await session.runBulk(.stop, seriesIds: [11, 12], model: model))
@@ -178,7 +175,7 @@ struct LibraryBulkTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        _ = try await server(h, failing: [12])
+        _ = await server(h, failing: [12])
         let session = ProfileSession(username: "alex", region: "GB")
 
         let partial = try #require(await session.runBulk(.stop, seriesIds: [11, 12, 13], model: model))

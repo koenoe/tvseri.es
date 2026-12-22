@@ -9,7 +9,6 @@
     "following": null,
     "followingCount": 8,
     "followsYou": false,
-    "id": "01STUBALEX0000000000000000",
     "isDayZero": false,
     "isOwner": true,
     "username": "alex",
@@ -51,7 +50,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_peaky_p.jpg",
           "seriesId": 990010,
-          "slug": "mobland",
           "title": "MobLand"
         },
         {
@@ -62,7 +60,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
           "seriesId": 990004,
-          "slug": "frieren",
           "title": "Frieren"
         },
         {
@@ -73,7 +70,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_pluribus_p.jpg",
           "seriesId": 990019,
-          "slug": "witch-hat-atelier",
           "title": "Witch Hat Atelier"
         },
         {
@@ -84,7 +80,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "seriesId": 990020,
-          "slug": "x-men-97",
           "title": "X-Men '97"
         },
         {
@@ -95,7 +90,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_monster_p.jpg",
           "seriesId": 990006,
-          "slug": "haikyu",
           "title": "Haikyu!!"
         },
         {
@@ -106,7 +100,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_loki_p.jpg",
           "seriesId": 990012,
-          "slug": "the-rings-of-power",
           "title": "The Rings of Power"
         },
         {
@@ -117,7 +110,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "seriesId": 991006,
-          "slug": "rick-and-the-fourth-dimension",
           "title": "Rick and the Fourth Dimension"
         },
         {
@@ -128,7 +120,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "seriesId": 991007,
-          "slug": "quiet-on-the-set",
           "title": "Quiet on the Set"
         },
         {
@@ -139,7 +130,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
           "seriesId": 991008,
-          "slug": "letters-from-a-distant-harbour",
           "title": "Letters From a Distant Harbour"
         },
         {
@@ -150,7 +140,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_dark_p.jpg",
           "seriesId": 991009,
-          "slug": "bad-sisters-worse-brothers",
           "title": "Bad Sisters, Worse Brothers"
         },
         {
@@ -161,7 +150,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "seriesId": 991010,
-          "slug": "the-fall-and-rise-of-reginald-perrin-jr",
           "title": "The Fall and Rise of Reginald Perrin Jr."
         },
         {
@@ -172,7 +160,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "seriesId": 991011,
-          "slug": "station-eleven-hundred",
           "title": "Station Eleven Hundred"
         },
         {
@@ -183,7 +170,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
           "seriesId": 991012,
-          "slug": "taskmaster-the-untitled-goose-special",
           "title": "Taskmaster: The Untitled Goose Special"
         },
         {
@@ -194,7 +180,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_dark_p.jpg",
           "seriesId": 991013,
-          "slug": "heartstopper-in-winter",
           "title": "Heartstopper in Winter"
         },
         {
@@ -205,7 +190,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "seriesId": 991014,
-          "slug": "sort-of",
           "title": "Sort Of"
         },
         {
@@ -216,7 +200,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "seriesId": 991015,
-          "slug": "mythic-quest-raven-s-banquet-and-other-misadventures",
           "title": "Mythic Quest: Raven’s Banquet and Other Misadventures"
         },
         {
@@ -227,7 +210,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
           "seriesId": 991016,
-          "slug": "reservation-dogs-and-the-missing-bike",
           "title": "Reservation Dogs and the Missing Bike"
         },
         {
@@ -238,7 +220,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_dark_p.jpg",
           "seriesId": 991017,
-          "slug": "hacks",
           "title": "Hacks"
         },
         {
@@ -249,7 +230,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "seriesId": 991018,
-          "slug": "the-curious-case-of-the-vanishing-night-bus-driver",
           "title": "The Curious Case of the Vanishing Night Bus Driver"
         },
         {
@@ -260,7 +240,6 @@
           "onWatchlist": true,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "seriesId": 991019,
-          "slug": "ghosts-of-bellmore-manor",
           "title": "Ghosts of Bellmore Manor"
         }
       ],

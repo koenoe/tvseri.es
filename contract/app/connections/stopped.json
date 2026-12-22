@@ -39,7 +39,6 @@
           "first": false
         }
       },
-      "fact": null,
       "id": "netflix",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
@@ -61,10 +60,8 @@
         "after": null,
         "at": null,
         "text": "Sync stopped",
-        "dot": "dash",
-        "strong": false
+        "dot": "dash"
       },
-      "steps": [],
       "surface": "connected",
       "sync": {
         "counts": [],
@@ -113,10 +110,6 @@
       },
       "connect": null,
       "disconnect": null,
-      "fact": {
-        "short": "Manual",
-        "word": "Manual sync only"
-      },
       "id": "disney",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/97yvRBw1GzX7fXprcF80er19ot.jpg",
@@ -138,10 +131,8 @@
         "after": null,
         "at": null,
         "text": "Not connected",
-        "dot": "dash",
-        "strong": false
+        "dot": "dash"
       },
-      "steps": [],
       "surface": "unavailable",
       "sync": null,
       "syncNow": null,
@@ -178,7 +169,6 @@
       },
       "connect": "Connect Apple TV+",
       "disconnect": null,
-      "fact": null,
       "id": "appletv",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
@@ -208,14 +198,8 @@
         "after": null,
         "at": null,
         "text": "Not connected",
-        "dot": "none",
-        "strong": false
+        "dot": "none"
       },
-      "steps": [
-        "Press Connect, then sign in to Apple TV+ in the page that opens.",
-        "Press Done once you’re signed in.",
-        "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
-      ],
       "surface": "available",
       "sync": null,
       "syncNow": null,
@@ -252,7 +236,6 @@
       },
       "connect": "Connect Paramount+",
       "disconnect": null,
-      "fact": null,
       "id": "paramount",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
@@ -282,14 +265,8 @@
         "after": null,
         "at": null,
         "text": "Not connected",
-        "dot": "none",
-        "strong": false
+        "dot": "none"
       },
-      "steps": [
-        "Press Connect, then sign in to Paramount+ in the page that opens.",
-        "Switch to the profile whose history you want here, then press Done.",
-        "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
-      ],
       "surface": "available",
       "sync": null,
       "syncNow": null,
@@ -326,7 +303,6 @@
       },
       "connect": "Connect Prime Video",
       "disconnect": null,
-      "fact": null,
       "id": "prime",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
@@ -356,14 +332,8 @@
         "after": null,
         "at": null,
         "text": "Not connected",
-        "dot": "none",
-        "strong": false
+        "dot": "none"
       },
-      "steps": [
-        "Press Connect, then sign in to Prime Video in the page that opens.",
-        "Switch to the profile whose history you want here, then press Done.",
-        "Your watched episodes sync from Prime Video and show up here."
-      ],
       "surface": "available",
       "sync": null,
       "syncNow": null,
@@ -400,7 +370,6 @@
       },
       "connect": "Connect HBO Max",
       "disconnect": null,
-      "fact": null,
       "id": "hbomax",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
@@ -430,14 +399,8 @@
         "after": null,
         "at": null,
         "text": "Not connected",
-        "dot": "none",
-        "strong": false
+        "dot": "none"
       },
-      "steps": [
-        "Press Connect, then sign in to HBO Max in the page that opens.",
-        "Switch to the profile whose history you want here, then press Done.",
-        "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
-      ],
       "surface": "available",
       "sync": null,
       "syncNow": null,
@@ -474,7 +437,6 @@
       },
       "connect": "Connect BBC iPlayer",
       "disconnect": null,
-      "fact": null,
       "id": "bbc",
       "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
@@ -504,14 +466,8 @@
         "after": null,
         "at": null,
         "text": "Not connected",
-        "dot": "none",
-        "strong": false
+        "dot": "none"
       },
-      "steps": [
-        "Press Connect, then sign in to BBC iPlayer in the page that opens.",
-        "Press Done once you’re signed in.",
-        "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
-      ],
       "surface": "available",
       "sync": null,
       "syncNow": null,
@@ -883,19 +839,16 @@
       }
     },
     "create": {
-      "label": "Create my Plex URL",
       "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
     },
     "lastWatched": null,
     "name": "Plex",
     "options": null,
-    "pill": null,
     "state": "none",
     "status": {
       "after": null,
       "at": null,
       "dot": "none",
-      "strong": false,
       "text": "Not connected"
     },
     "steps": [
@@ -903,7 +856,6 @@
       "In Plex: Settings → Webhooks (under your account) → Add Webhook.",
       "Paste it, Save Changes, and finish any episode: it shows up here."
     ],
-    "surface": "available",
     "url": null,
     "week": null
   },

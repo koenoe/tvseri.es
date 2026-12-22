@@ -5,14 +5,12 @@ import type {
   TasteMatchResponse,
   TasteSplitGenre,
 } from '@tvseri.es/schemas';
-import { LEVELS } from '@/lib/circle/levels';
 import {
   factsLine as bothFactsLine,
   nextLabel as bothNextLabel,
   relationLine as bothRelationLine,
 } from '@/lib/profile/bothCopy';
 import {
-  compatibilityLead,
   NO_SHARED_LINE,
   PROOF_SHOWS,
   proofParts,
@@ -24,11 +22,9 @@ import type { VisitorOverview } from './lane';
 /** How alike the two tastes are, and the series that prove it */
 export function matchBlock(
   raw: TasteMatchResponse,
-  ownerUsername: string,
   viewerLibrary: LibraryIds | null,
 ): NonNullable<VisitorOverview['match']> {
   const m = raw.match;
-  const hasLevel = m.level !== null && !m.notEnough;
   const named = m.sharedShows.slice(0, PROOF_SHOWS);
   const proofPartsArr: Array<{
     kind: 'series' | 'text';
@@ -59,15 +55,12 @@ export function matchBlock(
   }
 
   return {
-    lead: compatibilityLead(ownerUsername, hasLevel),
     level: m.level,
-    levelWord: m.level ? `${LEVELS[m.level].word}.` : null,
     newToYou: raw.newToYou.slice(0, 6).map((show) => ({
       backdropColor: '',
       onWatchlist: viewerLibrary?.watchlist.includes(show.id) ?? false,
       poster: show.posterImage,
       seriesId: show.id,
-      slug: show.slug,
       title: show.title,
     })),
     notEnough: m.notEnough,
@@ -98,7 +91,6 @@ export function bothWatchBlock(
         poster: show.posterImage,
         relationLine: bothRelationLine(show),
         seriesId: show.id,
-        slug: show.slug,
         title: show.title,
       };
     }),

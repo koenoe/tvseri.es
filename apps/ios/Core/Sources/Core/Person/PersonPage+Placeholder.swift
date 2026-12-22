@@ -13,13 +13,10 @@ extension PersonPage {
         let rows = (0..<4).map { index in
             Chart.Row(
                 bar: Span(start: Double(index) * 18, end: Double(index) * 18 + 30),
-                episodes: "62 episodes",
                 id: -1 - index,
                 label: "",
                 name: "Placeholder series",
-                role: "Role",
                 runs: [Span(start: Double(index) * 18, end: Double(index) * 18 + 30)],
-                voice: false,
                 weight: 3,
                 years: years
             )

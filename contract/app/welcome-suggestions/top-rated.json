@@ -6,7 +6,6 @@
       "premiere": null,
       "seasons": 5,
       "seriesId": 1396,
-      "slug": "breaking-bad",
       "state": null,
       "subline": null,
       "title": "Breaking Bad"
@@ -17,7 +16,6 @@
       "premiere": null,
       "seasons": 2,
       "seriesId": 100099,
-      "slug": "frieren-beyond-journeys-end",
       "state": null,
       "subline": null,
       "title": "Frieren: Beyond Journey’s End"
@@ -28,7 +26,6 @@
       "premiere": null,
       "seasons": 6,
       "seriesId": 100001,
-      "slug": "better-call-saul",
       "state": null,
       "subline": null,
       "title": "Better Call Saul"
@@ -39,7 +36,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 100005,
-      "slug": "monster",
       "state": null,
       "subline": null,
       "title": "Monster"
@@ -50,7 +46,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 100071,
-      "slug": "reply-1988",
       "state": null,
       "subline": null,
       "title": "Reply 1988"
@@ -61,7 +56,6 @@
       "premiere": null,
       "seasons": 4,
       "seriesId": 100096,
-      "slug": "attack-on-titan",
       "state": null,
       "subline": null,
       "title": "Attack on Titan"
@@ -72,7 +66,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 100098,
-      "slug": "fullmetal-alchemist-brotherhood",
       "state": null,
       "subline": null,
       "title": "Fullmetal Alchemist: Brotherhood"
@@ -83,7 +76,6 @@
       "premiere": null,
       "seasons": 22,
       "seriesId": 100102,
-      "slug": "one-piece",
       "state": null,
       "subline": null,
       "title": "One Piece"
@@ -94,7 +86,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 100112,
-      "slug": "the-pitt",
       "state": null,
       "subline": null,
       "title": "The Pitt"
@@ -105,7 +96,6 @@
       "premiere": null,
       "seasons": 6,
       "seriesId": 100002,
-      "slug": "the-sopranos",
       "state": null,
       "subline": null,
       "title": "The Sopranos"
@@ -116,7 +106,6 @@
       "premiere": null,
       "seasons": 5,
       "seriesId": 100003,
-      "slug": "the-wire",
       "state": null,
       "subline": null,
       "title": "The Wire"
@@ -127,7 +116,6 @@
       "premiere": null,
       "seasons": 1,
       "seriesId": 100031,
-      "slug": "chernobyl",
       "state": null,
       "subline": null,
       "title": "Chernobyl"

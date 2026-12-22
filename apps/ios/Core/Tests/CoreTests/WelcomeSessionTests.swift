@@ -141,7 +141,7 @@ struct WelcomeSessionTests {
         let (h, model) = try await signedIn { _ in (200, [:], states) }
         let session = WelcomeSession()
         let shown = WelcomeSuggestions(
-            items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear"), WelcomeTile(seriesId: 1399, slug: "got", title: "Game of Thrones")],
+            items: [WelcomeTile(seriesId: 136_315, title: "The Bear"), WelcomeTile(seriesId: 1399, title: "Game of Thrones")],
             nextPage: nil,
             top: nil
         )
@@ -226,7 +226,7 @@ struct WelcomeSessionTests {
         }
         let session = try Self.worded()
         let initial = WelcomeSuggestions(
-            items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")],
+            items: [WelcomeTile(seriesId: 136_315, title: "The Bear")],
             nextPage: nil,
             top: nil
         )
@@ -309,7 +309,7 @@ struct WelcomeSessionTests {
             }
         }
         let session = try Self.worded()
-        let tile = WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
         session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
         session.apply(WelcomeState(kind: .watching, label: "Just started"), to: 136_315, in: .watching)
 
@@ -349,7 +349,7 @@ struct WelcomeSessionTests {
             }
         }
         let session = try Self.worded()
-        let tile = WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
         session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
         if let before { session.apply(before, to: 136_315, in: .watched) }
 
@@ -401,7 +401,7 @@ struct WelcomeSessionTests {
             if path == "/api/app/series/136315/marks" { await gate.wait() }
         }
         let session = try Self.worded()
-        let tile = WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
         session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
         let page = SeriesPage(id: 136_315, region: "GB", model: model)
         // The card's picker reads the history before an episode is picked.
@@ -434,7 +434,7 @@ struct WelcomeSessionTests {
         let (_, model) = try await signedIn { _ in (500, [:], Data()) }
         let session = WelcomeSession()
         let initial = WelcomeSuggestions(
-            items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")],
+            items: [WelcomeTile(seriesId: 136_315, title: "The Bear")],
             nextPage: nil,
             top: nil
         )

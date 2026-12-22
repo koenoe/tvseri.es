@@ -66,7 +66,6 @@ export function continueItemOf(
     lastWatchedCode: item.lastWatchedCode,
     lastWatchedLabel: lastWatchedLabel(item, now),
     logo: art?.titleTreatmentImage ?? '',
-    logoRatio: null,
     poster: item.posterImage,
     recentSyncAt: recentSyncAtOf(item, now),
     recentSyncService: recentSyncService(item, now),
@@ -74,8 +73,6 @@ export function continueItemOf(
     season: item.season,
     seasonDone: done,
     seriesId: item.seriesId,
-    slug: item.slug,
-    still: '',
     timeLeftMinutes: item.timeLeftMinutes,
     title: item.title,
     totalCount: item.seasonTotal,
@@ -86,24 +83,15 @@ export function continueItemOf(
 
 export function thisWeekItemOf(item: ComingUpItem): ThisWeekItemAnswer {
   const text = ticketText(item);
-  const metaParts: Array<readonly ['date' | 'seasons' | 'genres', string]> = [
-    ['date', ticketDate(item.date)],
-  ];
-  if (text.note) {
-    metaParts.push(['seasons', text.note]);
-  }
   return {
     airDate: item.date,
-    backdrop: '',
     code: text.badge,
     color: '',
     episode: item.episode,
-    ...factsOf(...metaParts),
-    isFinale: text.kind === 'finale',
+    facts: factsOf(['date', ticketDate(item.date)], ['seasons', text.note])
+      .facts,
     kind: text.kind,
     label: text.label ?? '',
-    logo: '',
-    logoRatio: null,
     note: text.note,
     onWatchlist: item.onWatchlist,
     poster: item.posterImage,

@@ -14,7 +14,6 @@ export const plexStatusOf = (
   after: null,
   at: state === 'on' ? lastReceivedAt : null,
   dot: passDot(state, { need: state === 'broken', running: false }),
-  strong: state === 'on',
   text: STATUS_TEXT[state],
 });
 

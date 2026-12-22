@@ -54,7 +54,6 @@ export function providerOf(
         kind: where.kind,
         label: where.text,
         logo: where.logo,
-        name: where.name,
       }
     : null;
 }
@@ -186,7 +185,6 @@ function remoteOf(
         });
         return {
           disabled: model.disabled,
-          finaleDate: facts.binge.date,
           label: model.label,
           latched: model.checked,
           meta: model.meta,

@@ -23,7 +23,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         /// yesterday"; nil from a server before it (`lastWatchedLine`).
         public var lastWatchedLabel: String?
         public var logo: String
-        public var logoRatio: Double?
         public var poster: String
         /// An In progress row's synced watch of the last week: when it came
         /// in (epoch ms), worded on the app's clock (`recentSyncLine`); nil
@@ -36,8 +35,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var season: Int
         public var seasonDone: Int
         public var seriesId: Int
-        public var slug: String
-        public var still: String
         public var timeLeftMinutes: Int?
         public var title: String
         public var totalCount: Int
@@ -47,8 +44,8 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         private enum CodingKeys: String, CodingKey {
             case airedCount, airedPercent, allOutOn, backdrop, backdropColor
             case code, dripFact, episode, episodeTitle, facts, hasMoreAiredSeasons, lastWatchedAt
-            case lastWatchedCode, lastWatchedLabel, logo, logoRatio, poster, recentSyncAt, recentSyncService, runtime, season, seasonDone
-            case seriesId, slug, still, timeLeftMinutes, title, totalCount
+            case lastWatchedCode, lastWatchedLabel, logo, poster, recentSyncAt, recentSyncService, runtime, season, seasonDone
+            case seriesId, timeLeftMinutes, title, totalCount
             case toWatch, watchedCount
         }
 
@@ -71,7 +68,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             recentSyncAt = try c.decodeIfPresent(Double.self, forKey: .recentSyncAt)
             recentSyncService = try c.decodeIfPresent(String.self, forKey: .recentSyncService)
             logo = try c.decode(String.self, forKey: .logo)
-            logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
             poster = try c.decode(String.self, forKey: .poster)
             runtime = try c.decode(Double.self, forKey: .runtime)
             season = try c.decode(Int.self, forKey: .season)
@@ -79,8 +75,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             totalCount = try c.decode(Int.self, forKey: .totalCount)
             seasonDone = try c.decode(Int.self, forKey: .seasonDone)
             seriesId = try c.decode(Int.self, forKey: .seriesId)
-            slug = try c.decode(String.self, forKey: .slug)
-            still = try c.decode(String.self, forKey: .still)
             toWatch = try c.decode(Int.self, forKey: .toWatch)
             timeLeftMinutes = try c.decodeIfPresent(Int.self, forKey: .timeLeftMinutes)
             title = try c.decode(String.self, forKey: .title)
@@ -161,17 +155,12 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
         public var id: String { "\(seriesId)-\(season)-\(episode)" }
         public var airDate: String
-        public var backdrop: String
         public var code: String?
         public var color: String
         public var episode: Int
         public var facts: [String]
-        public var isFinale: Bool
         public var kind: Kind
         public var label: String
-        public var logo: String
-        public var logoRatio: Double?
-        public var meta: [Series.MetaFact]
         public var note: String?
         public var onWatchlist: Bool
         public var poster: String
@@ -190,25 +179,20 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case airDate, backdrop, code, color, episode, facts, isFinale, kind
-            case label, logo, logoRatio, meta, note, onWatchlist, poster
+            case airDate, code, color, episode, facts, kind
+            case label, note, onWatchlist, poster
             case provider, season, seriesId, title, waiting
         }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             airDate = try c.decode(String.self, forKey: .airDate)
-            backdrop = try c.decode(String.self, forKey: .backdrop)
             code = try c.decodeIfPresent(String.self, forKey: .code)
             color = try c.decode(String.self, forKey: .color)
             episode = try c.decode(Int.self, forKey: .episode)
             facts = try c.decode([String].self, forKey: .facts)
-            isFinale = try c.decode(Bool.self, forKey: .isFinale)
             kind = try c.decode(Kind.self, forKey: .kind)
             label = try c.decode(String.self, forKey: .label)
-            logo = try c.decode(String.self, forKey: .logo)
-            logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
-            meta = try c.decode([Series.MetaFact].self, forKey: .meta)
             note = try c.decodeIfPresent(String.self, forKey: .note)
             onWatchlist = try c.decode(Bool.self, forKey: .onWatchlist)
             poster = try c.decode(String.self, forKey: .poster)
@@ -222,13 +206,11 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     public struct BecauseYouWatched: Decodable, Sendable, Equatable {
         public var items: [Home.Tile]
-        public var sourceTitle: String
         public var subtitle: String
         public var title: String
     }
 
     public struct MoreGenre: Decodable, Sendable, Equatable {
-        public var genreName: String
         public var items: [Home.Tile]
         public var subtitle: String
         public var title: String
@@ -272,7 +254,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             public var reason: String
             public var reasonKind: ReasonKind?
             public var title: String
-            public var year: String
         }
 
         public var items: [Pick]
@@ -286,7 +267,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// Continue watching's read failed: the row's failed card in its
     /// place, never "nothing in progress".
     public var continueWatchingFailed: Bool
-    public var day: String
     public var hiddenIds: [Int]
     public var ifYouLiked: IfYouLiked?
     public var inProgressIds: [Int]
@@ -313,16 +293,13 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// The row's heading, in the server's words only; nil when this build
     /// can't read it, and then there is no This week row.
     public var thisWeekHead: ThisWeekHead?
-    /// The Up to date part of `watchedIds` (the rest is Finished): the web's
-    /// five states for a series' mark pair.
-    public var upToDateIds: [Int]
     public var watchedIds: [Int]
     public var watchlistIds: [Int]
 
     private enum CodingKeys: String, CodingKey {
-        case becauseYouWatched, continueWatching, continueWatchingFailed, day, hiddenIds
+        case becauseYouWatched, continueWatching, continueWatchingFailed, hiddenIds
         case ifYouLiked, inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, syncStrip, thisWeek
-        case thisWeekFailed, thisWeekHead, upToDateIds, watchedIds, watchlistIds
+        case thisWeekFailed, thisWeekHead, watchedIds, watchlistIds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -330,7 +307,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         // The id lists drive every viewer-specific control, so they stay
         // strict; every row is its own part (`section`), so one this build
         // can't read hides that row, never the whole personal Home.
-        day = try c.decode(String.self, forKey: .day)
         hiddenIds = try c.decode([Int].self, forKey: .hiddenIds)
         watchedIds = try c.decode([Int].self, forKey: .watchedIds)
         watchlistIds = try c.decode([Int].self, forKey: .watchlistIds)
@@ -355,7 +331,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             thisWeek = []
             thisWeekFailed = false
         }
-        upToDateIds = c.section([Int].self, forKey: .upToDateIds) ?? []
     }
 
     /// "This week for you" and the line beside it (`thisWeekHead`); kept in

@@ -109,7 +109,6 @@ describe('GET /api/app/discover', () => {
       false,
       true,
     ]);
-    expect(cells.at(-1)?.grow).toBeNull();
     expect(cells[3]?.tile.target).toEqual({
       kind: 'duration',
       slug: 'long-haul',
@@ -159,10 +158,7 @@ describe('GET /api/app/discover', () => {
   it('pairs Country and Language, each with its index apart from its doors', async () => {
     const body = await hub();
     const halves = sectionOf(body, 'where').where ?? [];
-    expect(halves.map(({ icon, title }) => [title, icon])).toEqual([
-      ['Country', 'globe'],
-      ['Language', 'language'],
-    ]);
+    expect(halves.map(({ title }) => title)).toEqual(['Country', 'Language']);
     expect(halves[0]?.all).toEqual({
       label: 'All countries',
       target: { kind: 'country', slug: null },

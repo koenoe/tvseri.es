@@ -40,7 +40,6 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
     /// Number of regular aired seasons when known; nil when unknown.
     public var seasons: Int?
     public var seriesId: Int
-    public var slug: String
     public var state: WelcomeState?
     /// Under the title: the service it streams on, or the release year on search results.
     public var subline: String?
@@ -54,7 +53,6 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
         premiere: String? = nil,
         seasons: Int? = nil,
         seriesId: Int,
-        slug: String,
         state: WelcomeState? = nil,
         subline: String? = nil,
         title: String
@@ -64,14 +62,13 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
         self.premiere = premiere
         self.seasons = seasons
         self.seriesId = seriesId
-        self.slug = slug
         self.state = state
         self.subline = subline
         self.title = title
     }
 
     private enum CodingKeys: String, CodingKey {
-        case backdropColor, poster, premiere, seasons, seriesId, slug, state, subline, title
+        case backdropColor, poster, premiere, seasons, seriesId, state, subline, title
     }
 
     public init(from decoder: any Decoder) throws {
@@ -81,7 +78,6 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
         premiere = c.section(String.self, forKey: .premiere)
         seasons = c.section(Int.self, forKey: .seasons)
         seriesId = try c.decode(Int.self, forKey: .seriesId)
-        slug = try c.decode(String.self, forKey: .slug)
         // A state this build can't read shows the tile unpicked, never drops it.
         state = c.section(WelcomeState.self, forKey: .state)
         subline = c.section(String.self, forKey: .subline)
@@ -95,14 +91,12 @@ public struct WelcomeTop: Decodable, Sendable, Equatable {
     public var backdropColor: String?
     /// "Today’s top series" or "Today’s top on your services"
     public var label: String
-    public var seriesId: Int
     public var title: String
 
-    public init(backdrop: String, backdropColor: String?, label: String, seriesId: Int, title: String) {
+    public init(backdrop: String, backdropColor: String?, label: String, title: String) {
         self.backdrop = backdrop
         self.backdropColor = backdropColor
         self.label = label
-        self.seriesId = seriesId
         self.title = title
     }
 }

@@ -44,8 +44,6 @@ function mapOwnerRow(
     username: row.username,
     watching: row.watching
       ? {
-          seriesId: row.watching.seriesId,
-          slug: row.watching.slug,
           title: row.watching.title,
         }
       : null,
@@ -64,8 +62,6 @@ function mapVisitorRow(
     username: row.username,
     watching: row.watching
       ? {
-          seriesId: row.watching.seriesId,
-          slug: row.watching.slug,
           title: row.watching.title,
         }
       : null,
@@ -150,15 +146,11 @@ export async function answerProfileCircle(
       accessToken: viewer.accessToken,
     });
     return {
-      capped: circle.capped,
       copy: ownerCopy(circle),
-      followerCount: circle.followerCount,
       followingCount: circle.followingCount,
       isOwner: true,
-      kind: 'owner',
       ownerFollowers: circle.followers.map(mapOwnerRow),
       ownerFollowing: circle.following.map(mapOwnerRow),
-      username: user.username,
       visitorFollowers: null,
       visitorFollowing: null,
     };
@@ -184,15 +176,11 @@ export async function answerProfileCircle(
       : { followers: followerCount, following: followingCount };
 
   return {
-    capped: false,
     copy: visitorCircleCopy(user.username, counts),
-    followerCount: followerCount ?? followersPage.items.length,
     followingCount: followingCount ?? followingPage.items.length,
     isOwner: false,
-    kind: 'visitor',
     ownerFollowers: [],
     ownerFollowing: [],
-    username: user.username,
     visitorFollowers: {
       items: followersPage.items.map(mapVisitorRow),
       nextCursor: followersPage.nextCursor,

@@ -23,7 +23,6 @@ export const GET = publicAppRoute(
       throw new ApiError(503, 'Unavailable');
     }
     return {
-      label: view?.selfLabel ?? '',
       rows: (view?.self ?? []).map(appShowRow),
     };
   },

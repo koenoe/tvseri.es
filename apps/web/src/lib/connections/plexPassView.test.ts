@@ -19,7 +19,6 @@ describe('plexStatusOf', () => {
       after: null,
       at: AT,
       dot: 'receiving',
-      strong: true,
       text: 'Receiving · last scrobble ',
     });
     expect(plexStatusOf('wait', null)).toMatchObject({
@@ -30,7 +29,6 @@ describe('plexStatusOf', () => {
     expect(plexStatusOf('paused', AT)).toMatchObject({
       at: null,
       dot: 'paused',
-      strong: false,
     });
     // A refused URL needs the member: the danger dot, no moment
     expect(plexStatusOf('broken', AT)).toMatchObject({
@@ -105,7 +103,6 @@ describe('Plex’s head', () => {
       after: null,
       at: AT,
       dot: 'receiving',
-      strong: true,
       text: 'Last play ',
     });
     const said = (['wait', 'paused', 'broken', 'none'] as const).map((state) =>

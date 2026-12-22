@@ -23,25 +23,9 @@ struct LibraryHistoryPage: View {
                         session: session,
                         toast: presenter.toast,
                         onOpenRemote: { row, frame in
-                            presenter.openRemote(
-                                seriesID: row.seriesId,
-                                title: row.title,
-                                poster: row.poster,
-                                color: row.backdropColor,
-                                frame: frame,
-                                model: model
-                            )
+                            presenter.openRemote(Self.tile(row), frame: frame, model: model)
                         },
-                        onOpenHistory: { row in
-                            presenter.openHistory(
-                                seriesID: row.seriesId,
-                                title: row.title,
-                                poster: row.poster,
-                                backdrop: "",
-                                color: row.backdropColor,
-                                model: model
-                            )
-                        }
+                        onOpenHistory: { presenter.openHistory(Self.tile($0), model: model) }
                     )
                 }
                 // A pick's diary opens at its top once it lands, as the
@@ -67,6 +51,10 @@ struct LibraryHistoryPage: View {
     }
 
     private static let top = "library-history-top"
+
+    private static func tile(_ row: ProfileHistory.Row) -> SeriesMenuTile {
+        SeriesMenuTile(id: row.seriesId, title: row.title, poster: row.poster, color: row.backdropColor)
+    }
 
     /// "Netflix sync · 39 episodes" while Came from filters, else the total.
     static func summary(_ history: ProfileHistory) -> String {

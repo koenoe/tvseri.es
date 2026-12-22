@@ -24,36 +24,18 @@ final class ProfilePresenter {
     }
 
     /// The series' Remote; `frame` anchors the open-wide popover.
-    func openRemote(
-        seriesID: Int,
-        title: String,
-        poster: String,
-        backdrop: String = "",
-        color: String = "",
-        frame: CGRect = .zero,
-        model: AppModel
-    ) {
-        let page = SeriesPage(id: seriesID, region: session.region, model: model)
-        let fallback = Self.placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
+    func openRemote(_ tile: SeriesMenuTile, frame: CGRect = .zero, model: AppModel) {
+        let page = SeriesPage(id: tile.id, region: session.region, model: model)
+        let fallback = Self.placeholderSeries(tile)
         Task { await page.load() }
         presentation.open(.series(.remote(SeriesOverlayTarget(page: page, fallbackSeries: fallback, anchorFrame: frame))))
     }
 
     /// A series' watch history by its id (a lane's or a History row's).
-    func openHistory(
-        seriesID: Int,
-        title: String,
-        poster: String,
-        backdrop: String,
-        color: String,
-        model: AppModel
-    ) {
-        let page = SeriesPage(id: seriesID, region: session.region, model: model)
+    func openHistory(_ tile: SeriesMenuTile, model: AppModel) {
+        let page = SeriesPage(id: tile.id, region: session.region, model: model)
         Task { await page.load() }
-        openHistory(
-            page: page,
-            series: Self.placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
-        )
+        openHistory(page: page, series: Self.placeholderSeries(tile))
     }
 
     /// A series' watch history from the Remote: it takes the Remote's place.
@@ -66,17 +48,11 @@ final class ProfilePresenter {
         open(.calendarDay(ProfileCalendarDayTarget(date: date, anchorFrame: frame)))
     }
 
-    private static func placeholderSeries(
-        id: Int,
-        title: String,
-        poster: String,
-        backdrop: String,
-        color: String
-    ) -> Series {
-        var series = Series.placeholder(ground: color, id: id)
-        series.title = title
-        series.art.poster = poster
-        series.art.backdrop = backdrop
+    private static func placeholderSeries(_ tile: SeriesMenuTile) -> Series {
+        var series = Series.placeholder(ground: tile.color, id: tile.id)
+        series.title = tile.title
+        series.art.poster = tile.poster
+        series.art.backdrop = tile.backdrop
         return series
     }
 }
@@ -110,14 +86,7 @@ private struct ProfilePresenterHost: ViewModifier {
             // A long-press menu's Open Remote, from the pages and the
             // overlays alike (a calendar day's tickets).
             .environment(\.openSeriesRemote) { tile in
-                presenter.openRemote(
-                    seriesID: tile.id,
-                    title: tile.title,
-                    poster: tile.poster,
-                    backdrop: tile.backdrop,
-                    color: tile.color,
-                    model: model
-                )
+                presenter.openRemote(tile, model: model)
             }
     }
 }

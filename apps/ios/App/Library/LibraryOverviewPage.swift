@@ -25,12 +25,8 @@ struct LibraryOverviewPage: View {
                 toast: presenter.toast,
                 onSelectSection: onSelectSection,
                 onOpenLibrary: onOpenLibrary,
-                onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
-                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
-                },
-                onOpenHistory: { seriesID, title, poster, backdrop, color in
-                    presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
-                }
+                onOpenRemote: { presenter.openRemote($0, frame: $1, model: model) },
+                onOpenHistory: { presenter.openHistory($0, model: model) }
             )
             // Room under the bar for the first block's head (owner, 11 Dec:
             // Up next sat tight under the identity pill); open wide beside

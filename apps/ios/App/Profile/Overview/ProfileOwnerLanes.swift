@@ -16,8 +16,8 @@ struct ProfileOwnerLanes: View {
     let sectionGap: CGFloat
     var onAllInProgress: () -> Void = {}
     var onOpenCalendar: () -> Void = {}
-    var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
-    var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
+    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
+    var onOpenHistory: (SeriesMenuTile) -> Void = { _ in }
     var onRetry: () async -> Void = {}
 
     var body: some View {

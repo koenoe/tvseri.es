@@ -8,7 +8,7 @@ struct ProfileOutNowLane: View {
     @Bindable var session: ProfileSession
     let outNow: ProfileOverview.OutNow
     let toast: ToastCenter
-    var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
 
     @Environment(AppModel.self) private var model
     @State private var expanded = false
@@ -150,7 +150,7 @@ struct ProfileOutNowLane: View {
                 }
 
                 MoreCircleButton(diameter: MoreCircleButton.compactDiameter, accessibilityLabel: "More actions for \(item.title)") { frame in
-                    onOpenRemote(item.seriesId, item.title, item.poster, "", item.backdropColor, frame)
+                    onOpenRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame)
                 }
             }
         }

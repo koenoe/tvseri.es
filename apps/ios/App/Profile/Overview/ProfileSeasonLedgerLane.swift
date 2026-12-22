@@ -10,7 +10,7 @@ struct ProfileSeasonLedgerLane: View {
     let ledger: ProfileOverview.SeasonLedger
     let isDayZero: Bool
     let toast: ToastCenter
-    var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
+    var onOpenHistory: (SeriesMenuTile) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     /// Each row's Undo, as its write's answer worded it.
@@ -120,7 +120,7 @@ struct ProfileSeasonLedgerLane: View {
 
                             if extraCount > 0 {
                                 Button("+\(extraCount) more") {
-                                    onOpenHistory(active.seriesId, active.title, active.poster, "", "")
+                                    onOpenHistory(SeriesMenuTile(id: active.seriesId, title: active.title, poster: active.poster))
                                 }
                                 .kitFont(.meta)
                                 .foregroundStyle(.white.opacity(0.6))

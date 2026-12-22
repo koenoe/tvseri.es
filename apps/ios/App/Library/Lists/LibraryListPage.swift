@@ -45,13 +45,7 @@ struct LibraryListPage: View {
                     shelf: shelf,
                     toast: presenter.toast,
                     onOpenRemote: { tile, frame in
-                        presenter.openRemote(
-                            seriesID: tile.id,
-                            title: tile.title,
-                            poster: tile.poster,
-                            frame: frame,
-                            model: model
-                        )
+                        presenter.openRemote(SeriesMenuTile(id: tile.id, title: tile.title, poster: tile.poster), frame: frame, model: model)
                     }
                 )
             }

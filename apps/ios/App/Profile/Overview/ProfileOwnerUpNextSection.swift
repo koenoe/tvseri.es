@@ -7,7 +7,7 @@ import SwiftUI
 /// when empty, or the empty-state canvas.
 struct ProfileOwnerUpNextSection: View {
     let upNext: ProfileOverview.UpNext
-    var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
     /// An empty Watching shelf shows the pick alone, under its own card (the
     /// web's `UpNextPick`).
     var showsHead = true
@@ -39,16 +39,7 @@ struct ProfileOwnerUpNextSection: View {
                 UpNextCardView(
                     item: item,
                     source: "profile-up-next",
-                    onOpenRemote: { continueItem, frame in
-                        onOpenRemote(
-                            continueItem.seriesId,
-                            continueItem.title,
-                            continueItem.poster,
-                            continueItem.backdrop,
-                            continueItem.backdropColor,
-                            frame
-                        )
-                    }
+                    onOpenRemote: { onOpenRemote(SeriesMenuTile($0), $1) }
                 )
             } else if let pick = activePick {
                 borrowedPickCard(pick, height: heroHeight)

@@ -8,7 +8,7 @@ import SwiftUI
 struct ProfileFromCircleSection: View {
     let circle: ProfileOverview.Circle
     let isDayZero: Bool
-    var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
 
     @Environment(\.windowSafeWidth) private var windowSafeWidth
     @Environment(\.redactionReasons) private var redaction
@@ -175,7 +175,7 @@ struct ProfileFromCircleSection: View {
             .seriesZoomSource(route)
 
             MoreCircleButton(accessibilityLabel: "More actions for \(pick.title)") { frame in
-                onOpenRemote(pick.seriesId, pick.title, "", pick.backdrop, pick.backdropColor, frame)
+                onOpenRemote(SeriesMenuTile(id: pick.seriesId, title: pick.title, backdrop: pick.backdrop, color: pick.backdropColor), frame)
             }
             .padding(Spacing.s16)
         }

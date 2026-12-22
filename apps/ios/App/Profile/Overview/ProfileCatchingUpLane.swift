@@ -9,7 +9,7 @@ struct ProfileCatchingUpLane: View {
     let catchingUp: ProfileOverview.CatchingUp
     let isDayZero: Bool
     let toast: ToastCenter
-    var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
 
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(AppModel.self) private var model
@@ -87,7 +87,7 @@ struct ProfileCatchingUpLane: View {
                     .buttonStyle(TileButton())
 
                     MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
-                        onOpenRemote(item.seriesId, item.title, item.poster, "", item.backdropColor, frame)
+                        onOpenRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame)
                     }
                 }
 

@@ -16,8 +16,8 @@ struct ProfileOverviewView: View {
     let toast: ToastCenter
     var onSelectSection: (LibraryDestination) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
-    var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
-    var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
+    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
+    var onOpenHistory: (SeriesMenuTile) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide

@@ -55,22 +55,13 @@ final class ShellTab {
 
     /// Signed out, Settings goes with the session, and what came over it.
     func leaveSettings() {
-        if let settings { pop(to: settings.depth) }
+        if let settings, path.count > settings.depth { path.removeLast(path.count - settings.depth) }
     }
 
-    /// The tab tapped again: Home's and Discover's stacks go back to their
-    /// root, as the system's do; your Library's page column loses Settings
-    /// and what came with a member's Library, and keeps your own place below.
+    /// The tab tapped again. The system pops the stack to its root too; a
+    /// level left on the path would come back a moment later.
     func popToRoot() {
-        if library == nil {
-            path = NavigationPath()
-        } else if let depth = [members.firstDepth, settings?.depth].compactMap(\.self).min() {
-            pop(to: depth)
-        }
-    }
-
-    private func pop(to depth: Int) {
-        if path.count > depth { path.removeLast(path.count - depth) }
+        path = NavigationPath()
     }
 }
 

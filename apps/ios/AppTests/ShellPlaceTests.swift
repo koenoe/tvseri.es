@@ -223,6 +223,10 @@ extension WindowSuites {
             ShellTabs.select("Library", in: shell.window)
             await SnapshotWindow.settle()
             #expect(library.path.isEmpty, "your Library kept \(library.path.count) pages")
+            // And stays there: a level left on the path came back a third of a
+            // second after the system had popped it.
+            await SnapshotWindow.frames(90)
+            #expect(shell.depth == 1, "your Library went back to \(shell.depth) pages")
         }
 
         // MARK: - What it costs

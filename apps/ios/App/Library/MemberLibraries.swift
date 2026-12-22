@@ -5,8 +5,7 @@ import SwiftUI
 /// a member's profile is the one Library (owner, 10 Dec), pushed as any
 /// other page, its two columns laid out in the page itself
 /// (`LibraryColumns`, as yours). This keeps which
-/// levels of the path are theirs, so a reselected tab pops them and the tab
-/// can tell whether one covers it.
+/// levels of the path are theirs.
 @MainActor
 @Observable
 final class MemberLibraries {
@@ -81,9 +80,6 @@ final class MemberLibraries {
     func pathChanged(count: Int) {
         entries.removeAll { $0.depth >= count }
     }
-
-    /// The levels from the first member up: what a reselected tab pops.
-    var firstDepth: Int? { entries.first?.depth }
 
     private func isOnTop(_ username: String, count: Int) -> Bool {
         guard let top = entries.last, top.username == username else { return false }

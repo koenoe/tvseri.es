@@ -49,6 +49,16 @@ const CHECK_TYPES: Step = {
 const KNIP: Step = { argv: ['pnpm', 'knip'], name: 'knip' };
 const TEST: Step = { argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' };
 
+/**
+ * The app's Core decodes every file under `contract/`, which the web's own
+ * tests rewrite: ios.yml runs these after the push (16 Dec: a plan's new
+ * name on the server broke them there).
+ */
+const CORE_TEST: Step = {
+  argv: ['swift', 'test', '--package-path', 'apps/ios/Core'],
+  name: 'Core tests',
+};
+
 /** Drawn as CI's runners draw them (e2e-suite.yml) */
 const CLASSIC_SCROLLBARS = { E2E_CLASSIC_SCROLLBARS: '1' };
 
@@ -60,7 +70,8 @@ const CLASSIC_SCROLLBARS = { E2E_CLASSIC_SCROLLBARS: '1' };
 const GATE_TEST: Step = { ...TEST, env: { VITEST_MAX_WORKERS: '4' } };
 
 /**
- * What goes to main (`agents:gate`): the checks, the whole Playwright suite,
+ * What goes to main (`agents:gate`): the checks, the iOS app's Core tests,
+ * the whole Playwright suite,
  * and the placeholder specs again as slow as a macOS runner, where parity
  * races show (e2e/README.md). The suite's `next build` is the checks' web
  * build, with its own TypeScript pass. The slow pass runs after the suite,
@@ -71,6 +82,7 @@ const GATE_TEST: Step = { ...TEST, env: { VITEST_MAX_WORKERS: '4' } };
 export const gatePhases = (): readonly Phase[] => [
   // No build beside the tests here, so they share the first phase
   [LINT, CHECK_TYPES, KNIP, GATE_TEST],
+  [CORE_TEST],
   [
     {
       argv: ['pnpm', 'agents:e2e'],

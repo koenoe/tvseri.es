@@ -35,12 +35,13 @@ describe('checkPhases', () => {
 describe('gatePhases', () => {
   const steps = () => gatePhases().flat();
 
-  it('runs the checks, then the suite, the sign-in pages, then the slow placeholder pass', () => {
+  it('runs the checks, the iOS Core tests, then the suite, the sign-in pages, then the slow placeholder pass', () => {
     expect(steps().map((s) => s.name)).toEqual([
       'format-and-lint',
       'check-types',
       'knip',
       'test',
+      'Core tests',
       'e2e',
       'auth e2e',
       'e2e slow placeholders',

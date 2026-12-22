@@ -38,7 +38,7 @@ pnpm agents:heavy -- pnpm exec playwright test   # prefer agents:e2e for the web
 pnpm agents:heavy --status
 pnpm agents:checks            # format-and-lint + check-types + knip at once, then test, then web build
 pnpm agents:checks --quick    # format-and-lint, then types and tests of packages changed since the base branch (`main`; `AGENTS_BASE` overrides it)
-pnpm agents:gate              # what goes to main: format-and-lint + check-types + knip, test, the whole e2e suite, the auth service's suite, then the placeholder specs slowed
+pnpm agents:gate              # what goes to main: format-and-lint + check-types + knip, test, the iOS app's Core tests, the whole e2e suite, the auth service's suite, then the placeholder specs slowed
 ```
 
 - A machine-wide counting semaphore: `slots` jobs at a time (default 1, `heavy/config.json`; `AGENTS_HEAVY_SLOTS` overrides per call). Waiters queue FIFO and see their position and who holds the slots.

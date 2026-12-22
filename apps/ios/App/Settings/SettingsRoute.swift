@@ -30,33 +30,6 @@ extension SettingsPlace: nonisolated Hashable {
     nonisolated func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
-/// Which level of each tab's stack is Settings: one a tab at most, on top of
-/// what it was opened from. Held by the shell, read when something is pressed.
-@MainActor
-final class SettingsLevels {
-    private var levels: [AppTab: (place: SettingsPlace, depth: Int)] = [:]
-
-    /// Pushes Settings on `tab`'s stack; the one already on top goes there
-    /// instead (the passkey offer's Add a passkey, pressed over Settings)
-    func open(_ navigation: SettingsNavigation, on tab: AppTab, path: Binding<NavigationPath>, toast: ToastCenter) {
-        if let level = levels[tab], path.wrappedValue.count == level.depth + 1 {
-            level.place.navigation = navigation
-            return
-        }
-        let place = SettingsPlace(navigation: navigation, toast: toast)
-        levels[tab] = (place, path.wrappedValue.count)
-        path.wrappedValue.append(SettingsRoute(place: place))
-    }
-
-    /// The path changed (Back, a swipe): forgets the level it no longer has
-    func pathChanged(on tab: AppTab, count: Int) {
-        if let level = levels[tab], level.depth >= count { levels[tab] = nil }
-    }
-
-    /// What a reselected tab pops down to
-    func depth(on tab: AppTab) -> Int? { levels[tab]?.depth }
-}
-
 extension View {
     /// Makes a tab's stack push Settings: on its root, beside
     /// `seriesNavigation()`

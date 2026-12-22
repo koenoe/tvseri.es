@@ -44,25 +44,23 @@ extension WindowSuites {
         /// One Settings a tab: asked for again on top it goes there; under a
         /// page of its own, or once left, a new one opens
         @Test func aTabHasOneSettingsOnTop() {
-            let levels = SettingsLevels()
-            var stack = NavigationPath([1])
-            let path = Binding { stack } set: { stack = $0 }
+            let place = ShellTab(.home)
+            place.path = NavigationPath([1])
             func open(_ section: SettingsSection?) {
                 var navigation = SettingsNavigation()
                 if let section { navigation.open(section) }
-                levels.open(navigation, on: .home, path: path, toast: ToastCenter())
-                levels.pathChanged(on: .home, count: stack.count)
+                place.openSettings(navigation, toast: ToastCenter())
+                place.depthChanged(to: place.path.count)
             }
             open(nil)
             open(.passkeys)
-            #expect(stack.count == 2)
-            #expect(levels.depth(on: .home) == 1)
-            #expect(levels.depth(on: .library) == nil)
-            stack.removeLast()
-            levels.pathChanged(on: .home, count: stack.count)
-            #expect(levels.depth(on: .home) == nil)
+            #expect(place.path.count == 2)
+            #expect(place.settingsDepth == 1)
+            place.path.removeLast()
+            place.depthChanged(to: place.path.count)
+            #expect(place.settingsDepth == nil)
             open(nil)
-            #expect(stack.count == 2)
+            #expect(place.path.count == 2)
         }
     }
 }

@@ -13,20 +13,13 @@ struct ShellView: View {
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
-    @State private var library: LibraryNavigation
+    /// Where each tab is.
+    @State private var places: ShellPlaces
     @State private var signInSceneIndex = SceneDeck.next(.signIn, count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
     @State private var overlays: OverlayPresenter<ShellSheet>
-    /// Which tabs have Settings on their stack (`SettingsRoute`).
-    @State private var settings = SettingsLevels()
     @State private var search: SearchState
-    @State private var homePath = NavigationPath()
-    @State private var discoverPath = NavigationPath()
-    /// Each tab's members' Libraries on its stack (`MemberLibraries`).
-    @State private var homeMembers = MemberLibraries()
-    @State private var discoverMembers = MemberLibraries()
-    @State private var libraryMembers = MemberLibraries()
     @State private var tabInsets = ShellTabInsets()
     /// Bumped after each tap on the Search circle. The tap moves the
     /// system's tab controller onto Search's empty tab while `tab` stays
@@ -46,7 +39,7 @@ struct ShellView: View {
         overlays: OverlayPresenter<ShellSheet>? = nil
     ) {
         _tab = State(initialValue: initialTab)
-        _library = State(initialValue: library ?? LibraryNavigation(selection: initialLibrary))
+        _places = State(initialValue: ShellPlaces(navigation: library ?? LibraryNavigation(selection: initialLibrary)))
         _search = State(initialValue: search ?? SearchState())
         _overlays = State(initialValue: overlays ?? OverlayPresenter())
     }
@@ -58,74 +51,46 @@ struct ShellView: View {
         let _ = searchTabTaps
         ZStack {
             TabView(selection: tabSelection) {
+                // Three tabs in full, never a loop over the places: a tab's
+                // state lives by its spot in this list.
                 Tab(value: AppTab.home) {
-                    HomeRoot(
-                        path: $homePath,
-                        onOpenLibrary: { openLibrary($0) },
-                        onOpenHistory: { source in
-                            library.showHistory(from: source)
-                            search.close()
-                            tab = .library
-                        }
-                    )
-                    .memberLibraries(homeMembers, path: $homePath)
-                    .environment(\.tabOnShow, tab == .home)
-                    .ignoresSafeArea(.keyboard)
-                    .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                        guard tab == .home else { return }
-                        updateTabInsets(insets)
+                    root(of: places.home) { path in
+                        HomeRoot(
+                            path: path,
+                            onOpenLibrary: { openLibrary($0) },
+                            onOpenHistory: { source in
+                                library.showHistory(from: source)
+                                search.close()
+                                tab = .library
+                            }
+                        )
                     }
                 } label: {
-                    Label(tab: .tabHome, glyph: AppTab.home.glyph, bold: bold)
+                    label(.home)
                 }
                 Tab(value: AppTab.discover) {
-                    DiscoverRoot(path: $discoverPath)
-                        .memberLibraries(discoverMembers, path: $discoverPath)
-                        .environment(\.tabOnShow, tab == .discover)
-                        .ignoresSafeArea(.keyboard)
-                        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                            guard tab == .discover else { return }
-                            updateTabInsets(insets)
-                        }
+                    root(of: places.discover) { DiscoverRoot(path: $0) }
                 } label: {
-                    Label(tab: .tabDiscover, glyph: AppTab.discover.glyph, bold: bold)
+                    label(.discover)
                 }
                 Tab(value: AppTab.library) {
-                    LibraryRoot(
-                        navigation: library,
-                        signInSceneIndex: signInSceneIndex,
-                        onKeepBrowsing: {
-                            selectTab(.home)
-                        }
-                    )
-                    .memberLibraries(libraryMembers, path: $library.path)
-                    // A tab's toolbar items exist only while it's on show
-                    // (`tabToolbar`): Search keeps the tab under it on show.
-                    .environment(\.tabOnShow, tab == .library)
-                    .ignoresSafeArea(.keyboard)
-                    .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                        guard tab == .library else { return }
-                        updateTabInsets(insets)
+                    root(of: places.library) { _ in
+                        LibraryRoot(
+                            navigation: library,
+                            signInSceneIndex: signInSceneIndex,
+                            onKeepBrowsing: { selectTab(.home) }
+                        )
                     }
                 } label: {
-                    Label(tab: .tabLibrary, glyph: AppTab.library.glyph, bold: bold)
+                    label(.library)
                 }
-                if #available(iOS 27.0, *) {
-                    Tab(value: AppTab.search, role: .prominent) {
-                        Color.clear
-                    } label: {
-                        Label(tab: .tabSearch, glyph: AppTab.search.glyph, bold: bold)
-                    }
-                    // What `SearchTabInterceptor` knows it by.
-                    .customizationID(SearchTabInterceptor.searchTabID)
-                } else {
-                    Tab(value: AppTab.search, role: .search) {
-                        Color.clear
-                    } label: {
-                        Label(tab: .tabSearch, glyph: AppTab.search.glyph, bold: bold)
-                    }
-                    .customizationID(SearchTabInterceptor.searchTabID)
+                Tab(value: AppTab.search, role: AppTab.searchRole) {
+                    Color.clear
+                } label: {
+                    label(.search)
                 }
+                // What `SearchTabInterceptor` knows it by.
+                .customizationID(SearchTabInterceptor.searchTabID)
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -222,7 +187,8 @@ struct ShellView: View {
                 overlays.close()
                 welcomePresentation = nil
                 library.popToRoot()
-                leaveSettings()
+                places.home.leaveSettings()
+                places.discover.leaveSettings()
                 signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
             }
         }
@@ -232,18 +198,11 @@ struct ShellView: View {
             guard due, welcomePresentation == nil else { return }
             openWelcome(at: nil)
         }
-        .onChange(of: homePath.count) { _, depth in
-            settings.pathChanged(on: .home, count: depth)
-            search.handleStackChange(tab: .home, depth: depth, model: model)
-        }
-        .onChange(of: discoverPath.count) { _, depth in
-            settings.pathChanged(on: .discover, count: depth)
-            search.handleStackChange(tab: .discover, depth: depth, model: model)
-        }
-        .onChange(of: library.path.count) { _, depth in
-            settings.pathChanged(on: .library, count: depth)
-            search.handleStackChange(tab: .library, depth: depth, model: model)
-        }
+        // From over the tabs: one that isn't on show changes too (signing out
+        // takes Settings off all of them).
+        .onChange(of: places.home.path.count) { stackChanged(places.home, depth: $1) }
+        .onChange(of: places.discover.path.count) { stackChanged(places.discover, depth: $1) }
+        .onChange(of: places.library.path.count) { stackChanged(places.library, depth: $1) }
         // As the web's sign-in error page: Try again starts over.
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {
             Button(role: .cancel) {} label: { Text(verbatim: "OK") }
@@ -252,6 +211,32 @@ struct ShellView: View {
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
         }
+    }
+
+    private var library: LibraryNavigation { places.navigation }
+
+    /// A tab's root with what every tab's needs from the shell.
+    private func root(of place: ShellTab, @ViewBuilder content: (Binding<NavigationPath>) -> some View) -> some View {
+        let path = Bindable(place).path
+        return content(path)
+            .memberLibraries(place.members, path: path)
+            // A tab's toolbar items exist only while it's on show
+            // (`tabToolbar`): Search keeps the tab under it on show.
+            .environment(\.tabOnShow, tab == place.tab)
+            .ignoresSafeArea(.keyboard)
+            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+                guard tab == place.tab else { return }
+                updateTabInsets(insets)
+            }
+    }
+
+    private func stackChanged(_ place: ShellTab, depth: Int) {
+        place.depthChanged(to: depth)
+        search.handleStackChange(tab: place.tab, depth: depth, model: model)
+    }
+
+    private func label(_ tab: AppTab) -> some View {
+        Label(tab: tab.title, glyph: tab.glyph, bold: legibility == .bold)
     }
 
     private var searchOverlay: some View {
@@ -330,54 +315,16 @@ struct ShellView: View {
         if next != tab && next == .library && model.phase != .signedIn {
             signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
         }
-        if next == tab { popToRoot(next) }
+        if next == tab { places[next].popToRoot() }
         tab = next
-    }
-
-    private func members(for tab: AppTab) -> MemberLibraries {
-        switch tab {
-        case .home, .search: homeMembers
-        case .discover: discoverMembers
-        case .library: libraryMembers
-        }
-    }
-
-    private func path(for tab: AppTab) -> Binding<NavigationPath> {
-        switch tab {
-        case .home, .search: $homePath
-        case .discover: $discoverPath
-        case .library: $library.path
-        }
-    }
-
-    /// A reselected tab: Home's and Discover's stacks go back to their root,
-    /// as the system's do; your Library's page column loses Settings and what
-    /// came with a member's Library, and keeps your own place below it.
-    private func popToRoot(_ tab: AppTab) {
-        let path = path(for: tab)
-        if tab == .library {
-            guard let depth = [libraryMembers.firstDepth, settings.depth(on: tab)].compactMap(\.self).min(), path.wrappedValue.count > depth else { return }
-            path.wrappedValue.removeLast(path.wrappedValue.count - depth)
-        } else {
-            path.wrappedValue = NavigationPath()
-        }
     }
 
     /// A member from Search, pushed on the tab it covered; Back to it
     /// brings Search back with its query, as a series result's does.
     private func openMember(_ username: String) {
-        let path = path(for: tab)
-        search.leave(for: tab == .search ? .home : tab, priorDepth: path.wrappedValue.count)
-        members(for: tab).open(username, signedIn: model.phase == .signedIn, on: path)
-    }
-
-    /// Signed out, Settings goes with the session, on every tab.
-    private func leaveSettings() {
-        for tab in [AppTab.home, .discover] {
-            let path = path(for: tab)
-            guard let depth = settings.depth(on: tab), path.wrappedValue.count > depth else { continue }
-            path.wrappedValue.removeLast(path.wrappedValue.count - depth)
-        }
+        let place = places[tab]
+        search.leave(for: place.tab, priorDepth: place.path.count)
+        place.openMember(username, signedIn: model.phase == .signedIn)
     }
 
     private func openLibrary(_ destination: LibraryDestination) {
@@ -389,7 +336,7 @@ struct ShellView: View {
     /// A person from Search, pushed on the tab it covered.
     private func pushFromSearch(_ route: some Hashable) {
         search.close()
-        path(for: tab).wrappedValue.append(route)
+        places[tab].path.append(route)
     }
 
     /// Settings on the stack of the tab on show, from its list or at
@@ -405,7 +352,7 @@ struct ShellView: View {
         } else if let section {
             navigation.open(section)
         }
-        settings.open(navigation, on: tab, path: path(for: tab), toast: shellToast)
+        places[tab].openSettings(navigation, toast: shellToast)
     }
 
     /// The Welcome cover, from its opening or at one of Finish setting up's steps.
@@ -460,12 +407,10 @@ struct ShellView: View {
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {
         let route = SeriesRoute(id: id, source: "search", hasAired: hasAired, zoom: false)
-        let path = path(for: tab)
-        search.recordOpened(id: id, title: title, poster: poster, year: year, from: tab == .search ? .home : tab, priorDepth: path.wrappedValue.count)
-        path.wrappedValue.append(route)
+        let place = places[tab]
+        search.recordOpened(id: id, title: title, poster: poster, year: year, from: place.tab, priorDepth: place.path.count)
+        place.path.append(route)
     }
-
-    private var bold: Bool { legibility == .bold }
 
     private var showsSignInError: Binding<Bool> {
         Binding { model.signInError != nil } set: { if !$0 { model.dismissSignInError() } }

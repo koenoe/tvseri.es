@@ -408,6 +408,8 @@ for (const width of [390, 1440]) {
       await expect(ghost).toBeVisible();
       expect((await ghost.boundingBox())?.height, service).toBeGreaterThan(72);
     }
+    // Brought in streams in by itself and, on a phone, pushes what is under it
+    await expect(page.locator('[data-slot="brought-in"]')).toBeVisible();
     const ghosts = await boxesOf(page);
     await releaseHeld('alex');
     await expect(page.locator('[inert] > [data-wallet-pass]')).toHaveCount(0);

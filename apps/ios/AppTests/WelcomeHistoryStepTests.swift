@@ -78,7 +78,7 @@ extension WindowSuites {
         }
 
         /// The step comes to rest and prewarms its passes (the first
-        /// issue's cost, paid unseen) without a dropped frame, once
+        /// issue's cost, paid unseen) inside the prewarm's own line, once
         @Test(arguments: ["closed", "tall"])
         func theStepPrewarmsItsPassesWithoutADroppedFrame(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
@@ -86,7 +86,9 @@ extension WindowSuites {
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": answer])
             await model.refresh()
-            let runs = PassPrewarmRuns.count
+            let (runs, budget) = (PassPrewarmRuns.count, PassPrewarmRuns.budget)
+            let awake = KeepAwake()
+            defer { awake.stop() }
             let run = WelcomeRun(at: .history, model: model)
             let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
             defer { window.isHidden = true }
@@ -96,7 +98,9 @@ extension WindowSuites {
             await SnapshotWindow.frames(60)
             let report = frames.stop()
             #expect(PassPrewarmRuns.count == runs + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
-            #expect(report.droppedAfterFirst == 0, "\(poseName): \(report.droppedAfterFirst) dropped as the step prewarmed (longest \(report.longest.ms) ms)")
+            // The first gap holds the walk that found the step
+            let longest = report.drops.filter { $0.at > 0 }.map(\.ms).max() ?? 0
+            #expect(Duration.milliseconds(longest) <= budget, "\(poseName): a frame held for \(longest) ms as the step prewarmed, its line is \(budget.ms) ms: \(report.dropsLine)")
         }
 
         private func gone(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> Bool {

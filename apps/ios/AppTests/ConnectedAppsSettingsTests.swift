@@ -76,7 +76,7 @@ extension WindowSuites {
             let awake = KeepAwake()
             defer { awake.stop() }
             _ = await SnapshotWindow.settle()
-            let (runs, finished) = (PassPrewarmRuns.count, PassPrewarmRuns.finished)
+            let (runs, finished, budget) = (PassPrewarmRuns.count, PassPrewarmRuns.finished, PassPrewarmRuns.budget)
             let tap = ContinuousClock.now
             _ = row.accessibilityActivate()
             // The tap's own frame makes the page (40 to 50 ms, 22 Dec) before
@@ -95,8 +95,7 @@ extension WindowSuites {
             #expect(push.frames > 15, "\(poseName): the prewarm started \(push.frames) frames into the push")
             #expect(push.dropped == 0, "\(poseName): \(push.dropped) dropped pushing in: \(push.dropsLine)")
             #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
-            let budget = finished == 0 ? Self.firstPrewarmBudget : Self.prewarmBudget
-            #expect(prewarm.longest <= budget, "\(poseName): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms)")
+            #expect(prewarm.longest <= budget, "\(poseName): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms) ms")
         }
 
         /// The prewarm's unseen Netflix pass never reaches VoiceOver beside
@@ -716,13 +715,6 @@ extension WindowSuites {
 
         /// Settings' sidebar toggle: the tap's own main-thread work
         static let collapseTapBudget = Duration.milliseconds(15)
-
-        /// The passes' prewarm at rest, where nothing moves (`passPrewarm`):
-        /// the process's first holds one frame for 57 to 73 ms (Debug,
-        /// simulator, five cold runs, 22 Dec), what it is there to pay; any
-        /// after it stays inside a frame. A rise past either line fails
-        static let firstPrewarmBudget = Duration.milliseconds(100)
-        static let prewarmBudget = Duration.milliseconds(25)
 
         // MARK: Helpers
 

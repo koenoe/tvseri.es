@@ -187,7 +187,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         _ = await SnapshotWindow.frames(until: { flight.settled == id && !flight.isBusy }, limit: 180)
         _ = await SnapshotWindow.settle()
         page["cards"] = cards.filter { $0["id"] as? String != id }
-        page["wallet"] = ["front": NSNull(), "order": ids.filter { $0 != id }] as [String: Any]
+        page["wallet"] = ["order": ids.filter { $0 != id }] as [String: Any]
         book[Self.list] = try PassFramesTests.text(page)
         let words = try #require(JSONDecoder().decode(ConnectionCard.self, from: Data(PassFramesTests.text(cards[5]).utf8)).disconnect)
         _ = try #require(await self.words(window) { $0 == words.label }, "no Disconnect").accessibilityActivate()
@@ -465,7 +465,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
     func theLastEntryLeavesACalmEnd(_ refused: Bool) async throws {
         var live = try Live(review: 1)
         let id = live.ids[0]
-        live.page["wallet"] = ["front": NSNull(), "order": live.ids]
+        live.page["wallet"] = ["order": live.ids]
         var detail = try #require(try JSONSerialization.jsonObject(with: Data(live.detail.utf8)) as? [String: Any])
         var review = try #require(detail["review"] as? [String: Any])
         var groups = review["groups"] as? [[String: Any]] ?? []

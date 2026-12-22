@@ -313,7 +313,7 @@ describe('GET /api/app/me/connections', () => {
       surface: 'connected',
       sync: { last: { at: LAST_SYNC, prefix: 'Last sync ', style: 'at' } },
     });
-    expect(body.wallet).toEqual({ front: 'netflix', order: ['netflix'] });
+    expect(body.wallet).toEqual({ order: ['netflix'] });
     await expectContract('connections', 'linked', body);
   });
 
@@ -489,7 +489,6 @@ describe('GET /api/app/me/connections', () => {
     expect(card.lastWatched).toMatchObject({
       at: { at: newest.watchedAt, prefix: '', style: 'day-first' },
       code: 'S01E02',
-      episode: 2,
       episodeTitle: 'System',
       heading: 'Last watched',
       seriesId: 136315,
@@ -560,12 +559,10 @@ describe('GET /api/app/me/connections', () => {
       at: { at: latest.watchedAt, prefix: '', style: 'day-first' },
       backdrop: null,
       code: null,
-      episode: null,
       episodeTitle: 'Woe’s Hollow',
       heading: 'Last watched',
       logo: null,
       poster: null,
-      season: null,
       seriesId: null,
       title: 'Severance',
     });

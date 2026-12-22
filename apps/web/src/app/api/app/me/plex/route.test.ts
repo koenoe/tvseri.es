@@ -101,7 +101,6 @@ describe('GET /api/app/me/plex', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.activity).toMatchObject({
-      latestCount: 2,
       words: { latest: 'Latest Plex marks' },
     });
     await expectContract('plex', 'live', body);

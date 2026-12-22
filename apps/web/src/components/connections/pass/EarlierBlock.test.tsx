@@ -44,7 +44,6 @@ const MARKS = [
 ];
 
 const activity = {
-  latestCount: MARKS.length,
   marks: MARKS,
   words: { earlier: 'Earlier', latest: 'Latest' },
 } as Activity;

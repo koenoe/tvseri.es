@@ -189,8 +189,6 @@
     "overflow": "12 more weren’t kept: the list was full",
     "title": "To review",
     "words": {
-      "count": "{n} entry the sync couldn’t settle · fix them here, or skip",
-      "counts": "{n} entries the sync couldn’t settle · fix them here, or skip",
       "item": "{n} entry",
       "items": "{n} entries",
       "markWatched": "Mark watched",

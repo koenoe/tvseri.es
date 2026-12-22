@@ -141,15 +141,12 @@ const AppPassLastWatchedSchema = v.strictObject({
   backdrop: v.nullable(v.string()),
   /** "S01E03"; null where the service named no episode */
   code: v.nullable(v.string()),
-  /** With `season`, the episode `code` words; null with no code */
-  episode: v.nullable(v.number()),
   episodeTitle: v.nullable(v.string()),
   /** The overline: "Last watched", "Last scrobble" */
   heading: v.string(),
   /** Its logo (TMDB's title treatment) on that picture; null: `title` written */
   logo: v.nullable(v.string()),
   poster: v.nullable(v.string()),
-  season: v.nullable(v.number()),
   seriesId: v.nullable(v.number()),
   title: v.string(),
 });
@@ -468,11 +465,9 @@ const AppHowItWorksSchema = v.strictObject({
 
 /**
  * The stack (`passes-spec` §1.2): the linked passes in the member's own order,
- * the one Streaming services has, Plex after them, and the one in front, the
- * newest activity
+ * the one Streaming services has, Plex after them
  */
 const AppWalletSchema = v.strictObject({
-  front: v.nullable(v.string()),
   order: v.array(v.string()),
 });
 
@@ -591,13 +586,11 @@ const AppConnectionMarkSchema = v.strictObject({
 });
 
 /**
- * A live pass's marks for its page's Latest list, the first `latestCount`
- * of them (the pass's face carries the last watched and the week). The
- * phone buckets `marks` into the seven days ending today on its own
+ * A live pass's marks for its page (the pass's face carries the last
+ * watched and the week). The phone buckets `marks` into the seven days ending today on its own
  * calendar (`contract/rules/week-bars/`).
  */
 const AppConnectionActivitySchema = v.strictObject({
-  latestCount: v.pipe(v.number(), v.integer(), v.minValue(1)),
   /** Newest first, each once: the latest, then the rest of the last 8 days */
   marks: v.pipe(v.array(AppConnectionMarkSchema), v.minLength(1)),
   words: v.strictObject({
@@ -712,11 +705,6 @@ export const AppWelcomeHistorySchema = v.strictObject({
     mediaServer: v.strictObject({ note: v.string(), title: v.string() }),
     streaming: v.strictObject({ title: v.string() }),
   }),
-  /**
-   * The card that opens on its own: one just linked, waiting for its first
-   * sync. Settings opens none on its own
-   */
-  opens: v.nullable(ConnectionServiceSchema),
   plex: v.nullable(AppPlexCardSchema),
   /** Cards shown before More */
   shown: v.pipe(v.number(), v.integer(), v.minValue(1)),

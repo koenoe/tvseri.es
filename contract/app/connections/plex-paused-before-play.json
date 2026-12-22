@@ -946,7 +946,6 @@
   "summary": "Plex paused",
   "summaryAt": null,
   "wallet": {
-    "front": "plex",
     "order": [
       "plex"
     ]

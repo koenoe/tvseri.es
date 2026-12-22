@@ -46,9 +46,7 @@ const MODULES = {
   'lib/connections/services/lit': () =>
     import('@/lib/connections/services/lit'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
-  'lib/connections/wallet': () => import('@/lib/connections/wallet'),
-  'lib/connections/welcomeNeedingYou': () =>
-    import('@/lib/connections/welcomeNeedingYou'),
+  'lib/connections/walletOrder': () => import('@/lib/connections/walletOrder'),
   'lib/countries': () => import('@/lib/countries'),
   'lib/discover/country/dotMap/grid': () =>
     import('@/lib/discover/country/dotMap/grid'),

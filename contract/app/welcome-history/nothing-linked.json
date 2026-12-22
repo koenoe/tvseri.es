@@ -463,7 +463,6 @@
       "title": "Streaming services"
     }
   },
-  "opens": null,
   "plex": {
     "actions": null,
     "colours": {
@@ -541,7 +540,6 @@
   "shown": 3,
   "unconnectable": "Now TV can’t be connected yet. Mark what you watch there by hand in the steps before.",
   "wallet": {
-    "front": null,
     "order": []
   },
   "words": {

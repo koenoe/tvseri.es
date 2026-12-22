@@ -964,7 +964,6 @@
   "summary": "Netflix · first sync to start",
   "summaryAt": null,
   "wallet": {
-    "front": "netflix",
     "order": [
       "netflix"
     ]

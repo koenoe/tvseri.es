@@ -18,7 +18,6 @@ const linked = (
 
 const PLEX = { createdAt: new Date(0).toISOString(), lastReceivedAt: null };
 
-// The stack's own rule is walletOf's (wallet.test.ts): here, the rows beside it
 describe('walletOrder', () => {
   it('stacks the linked services in the page order; the rest, in it too, are rows', () => {
     expect(

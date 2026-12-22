@@ -5,7 +5,6 @@
     "count": 10,
     "items": [
       {
-        "airDate": "2026-11-06",
         "airedCount": 1,
         "airedPercent": 25,
         "allOutOn": null,
@@ -44,11 +43,6 @@
         "lastWatchedLabel": "Last watched S02E01 yesterday",
         "logo": "https://assets.test/img/ep_bear_logo.png",
         "logoRatio": null,
-        "nextToAir": {
-          "airDate": "2026-11-17",
-          "episode": 3,
-          "season": 2
-        },
         "poster": "https://assets.test/img/ds_penguin_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -65,7 +59,6 @@
         "watchedCount": 1
       },
       {
-        "airDate": "2026-11-10",
         "airedCount": 1,
         "airedPercent": 12.5,
         "allOutOn": null,
@@ -104,11 +97,6 @@
         "lastWatchedLabel": "Last watched S04E01 Nov 4",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": {
-          "airDate": "2026-11-17",
-          "episode": 3,
-          "season": 4
-        },
         "poster": "https://assets.test/img/ds_outlander_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -125,7 +113,6 @@
         "watchedCount": 1
       },
       {
-        "airDate": "2026-10-12",
         "airedCount": 5,
         "airedPercent": 100,
         "allOutOn": null,
@@ -164,7 +151,6 @@
         "lastWatchedLabel": "Last watched S02E05 Fri",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": null,
         "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -181,7 +167,6 @@
         "watchedCount": 5
       },
       {
-        "airDate": "2026-10-02",
         "airedCount": 4,
         "airedPercent": 100,
         "allOutOn": null,
@@ -220,11 +205,6 @@
         "lastWatchedLabel": "Last watched S05E04 Oct 30",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": {
-          "airDate": "2026-11-17",
-          "episode": 1,
-          "season": 6
-        },
         "poster": "https://assets.test/img/ds_wire_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -241,7 +221,6 @@
         "watchedCount": 4
       },
       {
-        "airDate": "2026-10-22",
         "airedCount": 1,
         "airedPercent": 100,
         "allOutOn": null,
@@ -280,7 +259,6 @@
         "lastWatchedLabel": "Last watched S01E01 Oct 28",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": null,
         "poster": "https://assets.test/img/ds_dark_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -297,7 +275,6 @@
         "watchedCount": 1
       },
       {
-        "airDate": "2026-10-21",
         "airedCount": 2,
         "airedPercent": 100,
         "allOutOn": null,
@@ -336,7 +313,6 @@
         "lastWatchedLabel": "Last watched S02E02 Oct 22",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": null,
         "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -353,7 +329,6 @@
         "watchedCount": 2
       },
       {
-        "airDate": "2026-10-20",
         "airedCount": 3,
         "airedPercent": 100,
         "allOutOn": null,
@@ -392,7 +367,6 @@
         "lastWatchedLabel": "Last watched S03E03 Oct 16",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": null,
         "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -409,7 +383,6 @@
         "watchedCount": 3
       },
       {
-        "airDate": "2026-10-19",
         "airedCount": 4,
         "airedPercent": 100,
         "allOutOn": null,
@@ -448,7 +421,6 @@
         "lastWatchedLabel": "Last watched S01E04 Oct 10",
         "logo": "",
         "logoRatio": null,
-        "nextToAir": null,
         "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
         "recentSyncAt": null,
         "recentSyncService": null,
@@ -542,253 +514,6 @@
     990018
   ],
   "moreGenre": null,
-  "pickOne": [
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Sherlock.svg",
-      "color": "",
-      "facts": [
-        "2010",
-        "4 seasons",
-        "Crime"
-      ],
-      "hasAired": true,
-      "id": 100029,
-      "label": "",
-      "line": "Ended: 4 seasons, 13 episodes",
-      "logo": "https://stub.test/img/logo/Sherlock.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2010"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "4 seasons"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Crime"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Sherlock.svg",
-      "title": "Sherlock"
-    },
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Game%20of%20Thrones.svg",
-      "color": "",
-      "facts": [
-        "2011",
-        "8 seasons",
-        "Sci-Fi & Fantasy"
-      ],
-      "hasAired": true,
-      "id": 100033,
-      "label": "",
-      "line": "Ended: 8 seasons, 73 episodes",
-      "logo": "https://stub.test/img/logo/Game%20of%20Thrones.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2011"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "8 seasons"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Sci-Fi & Fantasy"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
-      "title": "Game of Thrones"
-    },
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Breaking%20Bad.svg",
-      "color": "",
-      "facts": [
-        "2008",
-        "5 seasons",
-        "Crime"
-      ],
-      "hasAired": true,
-      "id": 1396,
-      "label": "",
-      "line": "Ended: 5 seasons, 62 episodes",
-      "logo": "https://stub.test/img/logo/Breaking%20Bad.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2008"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "5 seasons"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Crime"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
-      "title": "Breaking Bad"
-    },
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
-      "color": "",
-      "facts": [
-        "2023",
-        "2 seasons",
-        "Animation"
-      ],
-      "hasAired": true,
-      "id": 100099,
-      "label": "",
-      "line": "2 seasons, 38 episodes",
-      "logo": "https://stub.test/img/logo/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2023"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "2 seasons"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Animation"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
-      "title": "Frieren: Beyond Journey’s End"
-    },
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Better%20Call%20Saul.svg",
-      "color": "",
-      "facts": [
-        "2015",
-        "6 seasons",
-        "Crime"
-      ],
-      "hasAired": true,
-      "id": 100001,
-      "label": "",
-      "line": "Ended: 6 seasons, 63 episodes",
-      "logo": "https://stub.test/img/logo/Better%20Call%20Saul.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2015"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "6 seasons"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Crime"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
-      "title": "Better Call Saul"
-    },
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Monster.svg",
-      "color": "",
-      "facts": [
-        "2004",
-        "1 season",
-        "Animation"
-      ],
-      "hasAired": true,
-      "id": 100005,
-      "label": "",
-      "line": "Complete: 74 episodes",
-      "logo": "https://stub.test/img/logo/Monster.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2004"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "1 season"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Animation"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Monster.svg",
-      "title": "Monster"
-    },
-    {
-      "airDate": "",
-      "backdrop": "https://stub.test/img/backdrop/Reply%201988.svg",
-      "color": "",
-      "facts": [
-        "2015",
-        "1 season",
-        "Comedy"
-      ],
-      "hasAired": true,
-      "id": 100071,
-      "label": "",
-      "line": "Complete: 20 episodes",
-      "logo": "https://stub.test/img/logo/Reply%201988.svg",
-      "logoRatio": null,
-      "meta": [
-        {
-          "icon": "calendar",
-          "kind": "date",
-          "text": "2015"
-        },
-        {
-          "icon": "season",
-          "kind": "seasons",
-          "text": "1 season"
-        },
-        {
-          "icon": "tag",
-          "kind": "genres",
-          "text": "Comedy"
-        }
-      ],
-      "poster": "https://stub.test/img/poster/Reply%201988.svg",
-      "title": "Reply 1988"
-    }
-  ],
   "sections": [
     {
       "failed": false,

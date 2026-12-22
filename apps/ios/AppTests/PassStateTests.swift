@@ -63,7 +63,7 @@ extension WindowSuites {
             let linked = cards.filter { $0["state"] as? String != "none" }.compactMap { $0["id"] as? String }
             page["cards"] = cards
             if let plex { page["plex"] = try PassFramesTests.json("connections/\(plex).json")["plex"] }
-            page["wallet"] = ["front": NSNull(), "order": linked] as [String: Any]
+            page["wallet"] = ["order": linked] as [String: Any]
             return try PassFramesTests.text(page)
         }
 

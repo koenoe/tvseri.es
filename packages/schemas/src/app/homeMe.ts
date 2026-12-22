@@ -146,7 +146,6 @@ export const AppHomeMeSchema = v.strictObject({
       title: v.string(),
     }),
   ),
-  pickOne: v.nullable(v.array(AppHomeTileSchema)),
   /**
    * Home's sections as the viewer's own plan draws them, in the page's
    * order, to stand in for `/home`'s: their finished and watchlisted series

@@ -13,8 +13,6 @@ import { cardOf } from '@/lib/connections/passCard';
 import type { PassReads } from '@/lib/connections/passReads';
 import { plexCardAnswer } from '@/lib/connections/plexPass';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
-import { factsOf } from '@/lib/connections/serviceState';
-import { welcomeNeedingYou } from '@/lib/connections/welcomeNeedingYou';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { historyFoot } from '@/lib/welcome/historyFoot';
 import { unconnectableLine } from '@/lib/welcome/unconnectable';
@@ -71,7 +69,6 @@ export function welcomeHistoryAnswer({
   const linked = new Map(summaries.map((one) => [one.service, one]));
   const order = openServices(welcomeOrder(picked), closed, linked);
   const past = order.length - copy.shown;
-  const opens = welcomeNeedingYou(order, (id) => factsOf(linked.get(id)));
   const cards = order.map((id) =>
     cardOf(id, linked.get(id), role, reads.passes[id], {
       notThisShow: notThisShow[id],
@@ -85,7 +82,6 @@ export function welcomeHistoryAnswer({
         : null,
     foot: historyFoot(cards, plex?.connected ?? false),
     groups: GROUPS,
-    opens: opens === '' ? null : opens,
     plex: plex && plexCardAnswer(plex, reads.plex),
     shown: copy.shown,
     unconnectable: unconnectableLine(picked),

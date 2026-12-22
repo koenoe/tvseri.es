@@ -49,7 +49,6 @@ export function continueItemOf(
 ): ContinueItemAnswer {
   const done = item.seasonDone ?? item.seasonWatched;
   return {
-    airDate: item.airDate ?? '',
     airedCount: done,
     airedPercent: airedPercent(item),
     allOutOn: item.allOutOn ?? null,
@@ -68,13 +67,6 @@ export function continueItemOf(
     lastWatchedLabel: lastWatchedLabel(item, now),
     logo: art?.titleTreatmentImage ?? '',
     logoRatio: null,
-    nextToAir: item.nextToAir
-      ? {
-          airDate: item.nextToAir.airDate,
-          episode: item.nextToAir.episode,
-          season: item.nextToAir.season,
-        }
-      : null,
     poster: item.posterImage,
     recentSyncAt: recentSyncAtOf(item, now),
     recentSyncService: recentSyncService(item, now),

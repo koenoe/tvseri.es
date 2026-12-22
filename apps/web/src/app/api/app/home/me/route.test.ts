@@ -41,7 +41,6 @@ describe('GET /api/app/home/me', () => {
     expect(Array.isArray(body.watchlistIds)).toBe(true);
     expect(Array.isArray(body.hiddenIds)).toBe(true);
     expect(Array.isArray(body.startedIds)).toBe(true);
-    expect(body.pickOne === null || Array.isArray(body.pickOne)).toBe(true);
     await expectContract('home-me', 'member', body);
   });
 

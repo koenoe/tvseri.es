@@ -135,7 +135,6 @@ export function toAppSeason({
     focus:
       focus?.kind === 'focus'
         ? {
-            description: focus.item.episode.description ?? '',
             episode: toTile(focus.item),
             left: focusContext(focus, seasonNumber),
           }

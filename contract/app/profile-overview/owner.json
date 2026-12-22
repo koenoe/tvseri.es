@@ -1173,7 +1173,6 @@
       "borrowedPicks": [],
       "items": [
         {
-          "airDate": "2026-11-07",
           "airedCount": 1,
           "airedPercent": 25,
           "allOutOn": null,
@@ -1212,11 +1211,6 @@
           "lastWatchedLabel": "Last watched S02E01 yesterday",
           "logo": "https://assets.test/img/ep_bear_logo.png",
           "logoRatio": null,
-          "nextToAir": {
-            "airDate": "2026-11-18",
-            "episode": 3,
-            "season": 2
-          },
           "poster": "https://assets.test/img/ds_penguin_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1233,7 +1227,6 @@
           "watchedCount": 1
         },
         {
-          "airDate": "2026-11-11",
           "airedCount": 1,
           "airedPercent": 12.5,
           "allOutOn": null,
@@ -1272,11 +1265,6 @@
           "lastWatchedLabel": "Last watched S04E01 Nov 5",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": {
-            "airDate": "2026-11-18",
-            "episode": 3,
-            "season": 4
-          },
           "poster": "https://assets.test/img/ds_outlander_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1293,7 +1281,6 @@
           "watchedCount": 1
         },
         {
-          "airDate": "2026-10-13",
           "airedCount": 5,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1332,7 +1319,6 @@
           "lastWatchedLabel": "Last watched S02E05 Sat",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1349,7 +1335,6 @@
           "watchedCount": 5
         },
         {
-          "airDate": "2026-10-03",
           "airedCount": 4,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1388,11 +1373,6 @@
           "lastWatchedLabel": "Last watched S05E04 Oct 31",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": {
-            "airDate": "2026-11-18",
-            "episode": 1,
-            "season": 6
-          },
           "poster": "https://assets.test/img/ds_wire_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1409,7 +1389,6 @@
           "watchedCount": 4
         },
         {
-          "airDate": "2026-10-23",
           "airedCount": 1,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1448,7 +1427,6 @@
           "lastWatchedLabel": "Last watched S01E01 Oct 29",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_dark_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1465,7 +1443,6 @@
           "watchedCount": 1
         },
         {
-          "airDate": "2026-10-22",
           "airedCount": 2,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1504,7 +1481,6 @@
           "lastWatchedLabel": "Last watched S02E02 Oct 23",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1521,7 +1497,6 @@
           "watchedCount": 2
         },
         {
-          "airDate": "2026-10-21",
           "airedCount": 3,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1560,7 +1535,6 @@
           "lastWatchedLabel": "Last watched S03E03 Oct 17",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1577,7 +1551,6 @@
           "watchedCount": 3
         },
         {
-          "airDate": "2026-10-20",
           "airedCount": 4,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1616,7 +1589,6 @@
           "lastWatchedLabel": "Last watched S01E04 Oct 11",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1633,7 +1605,6 @@
           "watchedCount": 4
         },
         {
-          "airDate": "2026-10-19",
           "airedCount": 5,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1672,7 +1643,6 @@
           "lastWatchedLabel": "Last watched S02E05 Oct 5",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_dark_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,
@@ -1689,7 +1659,6 @@
           "watchedCount": 5
         },
         {
-          "airDate": "2026-10-18",
           "airedCount": 6,
           "airedPercent": 100,
           "allOutOn": null,
@@ -1728,7 +1697,6 @@
           "lastWatchedLabel": "Last watched S03E06 Sep 29",
           "logo": "",
           "logoRatio": null,
-          "nextToAir": null,
           "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
           "recentSyncAt": null,
           "recentSyncService": null,

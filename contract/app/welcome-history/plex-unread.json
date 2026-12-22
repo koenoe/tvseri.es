@@ -474,12 +474,10 @@
       "title": "Streaming services"
     }
   },
-  "opens": null,
   "plex": null,
   "shown": 3,
   "unconnectable": null,
   "wallet": {
-    "front": "netflix",
     "order": [
       "netflix"
     ]

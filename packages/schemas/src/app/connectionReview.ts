@@ -170,10 +170,6 @@ export const AppConnectionReviewSchema = v.strictObject({
   /** "To review" */
   title: v.string(),
   words: v.strictObject({
-    /** "{n} entry the sync couldn’t settle · fix them here, or skip": one */
-    count: v.string(),
-    /** The same, any other count */
-    counts: v.string(),
     /** An item's count: "{n} entry" */
     item: v.string(),
     /** "{n} entries" */

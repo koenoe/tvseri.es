@@ -25,7 +25,6 @@ nonisolated enum DemoWelcomeData {
       },
       "history": {
         "body": "Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.",
-        "onProfile": "On your profile so far · {n}",
         "shown": 3,
         "title": "Bring in the rest"
       },

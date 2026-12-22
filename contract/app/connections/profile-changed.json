@@ -921,7 +921,6 @@
   "summary": "Netflix needs you",
   "summaryAt": null,
   "wallet": {
-    "front": "netflix",
     "order": [
       "netflix"
     ]

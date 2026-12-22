@@ -322,7 +322,6 @@ nonisolated enum DemoProfileData {
           "items": [
             {
               "facts": [{"highlight":false,"icon":"clock","kind":"runtime","text":"32m","wideOnly":false},{"highlight":true,"icon":"onAir","kind":"latest","text":"Latest episode","wideOnly":true}],
-              "airDate": "2024-06-27",
               "airedCount": 10,
               "airedPercent": 100,
               "allOutOn": null,
@@ -337,7 +336,6 @@ nonisolated enum DemoProfileData {
               "lastWatchedCode": "S03E04",
               "logo": "",
               "logoRatio": null,
-              "nextToAir": null,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
               "runtime": 32,
               "season": 3,

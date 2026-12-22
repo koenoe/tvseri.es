@@ -42,12 +42,6 @@ export const AppProfileRelationKindSchema = v.picklist([
   'watchlist',
 ]);
 
-const AppContinueNextToAirSchema = v.strictObject({
-  airDate: v.string(),
-  episode: v.number(),
-  season: v.number(),
-});
-
 /**
  * One fact of an Up next card's facts line, worded and ordered by the
  * server (`ownerFacts`): "Aired Oct 2026", "58m", "Latest episode", "Next
@@ -64,8 +58,6 @@ export const AppUpNextFactSchema = v.strictObject({
 });
 
 export const AppContinueItemSchema = v.strictObject({
-  /** `YYYY-MM-DD` of this next episode's air date, '' if unknown */
-  airDate: v.string(),
   airedCount: v.number(),
   /** Where airing stops in the season, 0-100 (100 when all aired) */
   airedPercent: v.number(),
@@ -94,7 +86,6 @@ export const AppContinueItemSchema = v.strictObject({
   lastWatchedLabel: v.nullable(v.string()),
   logo: v.string(),
   logoRatio: v.nullable(v.number()),
-  nextToAir: v.nullable(AppContinueNextToAirSchema),
   poster: v.string(),
   /**
    * An In progress row's synced watch of the last week: when it came in.

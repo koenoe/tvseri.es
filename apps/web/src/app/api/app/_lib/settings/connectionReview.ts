@@ -216,8 +216,6 @@ const countWords = (count: number, words: string) =>
   words.replace(String(count), N);
 
 const REVIEW_ANSWER_WORDS: AppConnectionReview['words'] = {
-  count: countWords(1, `${ITEM_COUNT.entries(1)} ${REVIEW_WORDS.settleTail}`),
-  counts: countWords(2, `${ITEM_COUNT.entries(2)} ${REVIEW_WORDS.settleTail}`),
   item: countWords(1, ITEM_COUNT.entries(1)),
   items: countWords(2, ITEM_COUNT.entries(2)),
   markWatched: REVIEW_WORDS.markWatched,

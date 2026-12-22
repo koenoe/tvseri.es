@@ -75,7 +75,7 @@ extension WindowSuites {
             let run = try #require((page["cards"] as? [[String: Any]])?.compactMap { $0["sync"] as? [String: Any] }.first)
             whole["plex"] = try PassFramesTests.json("connections/plex-receiving.json")["plex"]
             let linked = (whole["cards"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
-            whole["wallet"] = ["front": NSNull(), "order": linked + ["plex"]]
+            whole["wallet"] = ["order": linked + ["plex"]]
             page = [:]
             whole["cards"] = (whole["cards"] as? [[String: Any]])?.map { card in
                 var card = card

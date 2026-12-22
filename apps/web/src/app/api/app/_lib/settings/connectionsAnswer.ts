@@ -25,7 +25,7 @@ import { PLEX_WORDS } from '@/lib/connections/plexWords';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import { factsOf } from '@/lib/connections/serviceState';
 import { connectedService } from '@/lib/connections/services';
-import { walletOf } from '@/lib/connections/wallet';
+import { walletIds } from '@/lib/connections/walletOrder';
 import { linkFailureText } from '@/lib/extension/extension';
 /**
  * Connected apps for the native app: the web page's rules (`ServiceCards`,
@@ -57,24 +57,14 @@ const GROUPS: AppConnectedApps['groups'] = {
   streaming: { title: CONNECTIONS_COPY.groups.streaming },
 };
 
-/**
- * The stack (`walletOf`): the linked services in the page's order, and Plex
- * while linked
- */
+/** The stack (`walletIds`): the linked services in the page's order, and Plex */
 export const walletAnswer = (
   order: ReadonlyArray<ConnectionService>,
-  linked: ReadonlyMap<ConnectionService, ConnectionSummary>,
+  linked: Readonly<{ has: (service: ConnectionService) => boolean }>,
   plex: WebhookStatus | null,
-): AppConnectedApps['wallet'] => {
-  const wallet = walletOf(
-    order.flatMap((id) => {
-      const summary = linked.get(id);
-      return summary ? [[id, summary] as const] : [];
-    }),
-    plex?.connected ? plex : null,
-  );
-  return { front: wallet.front, order: [...wallet.order] };
-};
+): AppConnectedApps['wallet'] => ({
+  order: walletIds(order, (id) => linked.has(id), plex?.connected ?? false),
+});
 
 /**
  * The services the app offers, in their order: one closed for now

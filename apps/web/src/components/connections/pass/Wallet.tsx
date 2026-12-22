@@ -29,7 +29,7 @@ import {
 
 /**
  * The passes (`DESIGN.md`, Connected apps), in Streaming services' order
- * (`walletOf`): each head 72 below the one before, the last one whole. Press a
+ * (`walletIds`): each head 72 below the one before, the last one whole. Press a
  * pass and that pass opens; go back and it returns to its own place.
  * Nothing is ever reordered. `passFlight` moves them; the address says which
  * is open (`?app=`), so Back, Forward, a reload and a link all work, and

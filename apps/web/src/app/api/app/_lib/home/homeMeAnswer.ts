@@ -54,7 +54,7 @@ import { setupFor } from '@/lib/welcome/viewerSetup';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
-import { appSections, pickTile } from './homeSections';
+import { appSections } from './homeSections';
 import { appSyncNoteOf } from './homeSyncNote';
 import { loadAppSyncStrip } from './homeSyncStrip';
 import { factsOf, tile } from './homeTile';
@@ -221,20 +221,14 @@ export async function answerHomeMe(
     thisWeek: Promise.resolve(thisWeek.map((item) => item.seriesId)),
   });
 
-  const [
-    plannedBecause,
-    plannedToySlot,
-    plannedMoreGenre,
-    plannedPick,
-    planned,
-  ] = await Promise.all([
-    plan.becauseYouWatched.catch(() => null),
-    plan.toy.catch(() => null),
-    plan.moreGenre.catch(() => null),
-    plan.pick.catch(() => null),
-    // the shared rows as this viewer's plan draws them, as `/home` words them
-    resolveHome(plan),
-  ]);
+  const [plannedBecause, plannedToySlot, plannedMoreGenre, planned] =
+    await Promise.all([
+      plan.becauseYouWatched.catch(() => null),
+      plan.toy.catch(() => null),
+      plan.moreGenre.catch(() => null),
+      // the shared rows as this viewer's plan draws them, as `/home` words them
+      resolveHome(plan),
+    ]);
 
   const plannedLiked =
     !isUnavailable(plannedToySlot) && plannedToySlot?.kind === 'if-you-liked'
@@ -341,11 +335,6 @@ export async function answerHomeMe(
         }
       : null;
 
-  const pickOne: AppHomeMe['pickOne'] =
-    plannedPick && !isUnavailable(plannedPick) && plannedPick.length > 0
-      ? plannedPick.map((series) => pickTile(series, day))
-      : null;
-
   const spotlightLines: Record<string, string> = {};
   if (spotlightRaw?.lines) {
     for (const [id, line] of Object.entries(spotlightRaw.lines)) {
@@ -383,7 +372,6 @@ export async function answerHomeMe(
     ifYouLiked,
     inProgressIds,
     moreGenre,
-    pickOne,
     sections: [...appSections(planned, day, true)],
     setup,
     spotlightLines,

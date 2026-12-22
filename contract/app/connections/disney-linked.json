@@ -935,7 +935,6 @@
   "summary": "Disney+ connected",
   "summaryAt": null,
   "wallet": {
-    "front": "disney",
     "order": [
       "disney"
     ]

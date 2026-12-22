@@ -178,7 +178,6 @@ describe('GET /api/app/welcome/history', () => {
     expect(body.unconnectable).toBe(
       'Now TV can’t be connected yet. Mark what you watch there by hand in the steps before.',
     );
-    expect(body.opens).toBeNull();
     expect(body.plex).toMatchObject({ state: 'none' });
     expect(body.foot).toEqual({
       label: 'Skip to Home',
@@ -188,14 +187,13 @@ describe('GET /api/app/welcome/history', () => {
     await expectContract('welcome-history', 'nothing-linked', body);
   });
 
-  it('opens a service just linked, waiting for its first sync', async () => {
+  it('lays out a service just linked, waiting for its first sync', async () => {
     pick([provider(CONNECTION_PROVIDERS.netflix)]);
     answer({
       links: [summary('netflix')],
       statuses: { netflix: status([]) },
     });
     const body = await (await read()).json();
-    expect(body.opens).toBe('netflix');
     // How far back and Sync now are on its card
     expect(body.cards[0].scope?.words.title).toBe('How far back');
     expect(body.unconnectable).toBeNull();
@@ -237,7 +235,6 @@ describe('GET /api/app/welcome/history', () => {
         '/me/connections/prime',
       ]),
     );
-    expect(body.opens).toBeNull();
     // Nothing left to press: Go to Home leads
     expect(body.foot).toEqual({
       label: 'Go to Home',
@@ -247,7 +244,6 @@ describe('GET /api/app/welcome/history', () => {
     expect(body.cards[0].lastWatched).toMatchObject({ seriesId: 136315 });
     // The stack: the services' own order, though Prime Video was linked first
     expect(body.wallet).toEqual({
-      front: 'netflix',
       order: ['netflix', 'prime'],
     });
     expect(body.cards.slice(0, 2).map(({ id }: { id: string }) => id)).toEqual([

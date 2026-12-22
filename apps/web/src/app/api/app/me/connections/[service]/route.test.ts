@@ -235,7 +235,6 @@ describe('GET /api/app/me/connections/:service', () => {
     const body = await (await detail()).json();
     expect(body.latest).toBeNull();
     expect(body.activity).toMatchObject({
-      latestCount: 2,
       words: { latest: 'Latest Netflix marks' },
     });
     expect(
@@ -296,7 +295,7 @@ describe('GET /api/app/me/connections/:service', () => {
       }),
     );
     const body = await (await detail()).json();
-    expect(body.activity).toMatchObject({ latestCount: 1 });
+    expect(body.activity.marks).toHaveLength(1);
     await expectContract('connection-detail', 'stopped', body);
   });
 
@@ -341,8 +340,6 @@ describe('GET /api/app/me/connections/:service', () => {
       overflow: '12 more weren’t kept: the list was full',
       title: 'To review',
       words: {
-        count: '{n} entry the sync couldn’t settle · fix them here, or skip',
-        counts: '{n} entries the sync couldn’t settle · fix them here, or skip',
         item: '{n} entry',
         items: '{n} entries',
         search: {

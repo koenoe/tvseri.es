@@ -49,7 +49,7 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
         cards.first { $0.id == id }?.colours ?? (id == "plex" ? plex?.colours : nil)
     }
 
-    /// The passes' stack (the server's `walletOf`): `cards` keep the order
+    /// The passes' stack (the server's `walletIds`): `cards` keep the order
     /// Streaming services shares, so the stack's own order rides apart
     public struct Wallet: Decodable, Sendable, Equatable {
         /// The linked passes, Plex's `plex` included, in the member's order

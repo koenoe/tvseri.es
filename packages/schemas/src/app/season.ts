@@ -46,8 +46,6 @@ export const AppSeasonSchema = v.strictObject({
   /** Next up, with what is left in the season ("6 left in Season 3 · 3h 46m") */
   focus: v.nullable(
     v.strictObject({
-      /** The overview, two lines on the tile */
-      description: v.string(),
       episode: AppEpisodeTileSchema,
       left: v.string(),
     }),

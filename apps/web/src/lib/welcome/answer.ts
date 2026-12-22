@@ -71,7 +71,6 @@ export function welcomeAnswer({
     history: {
       // the app connects in place, as the web's step in Chromium
       body: copy.history.body,
-      onProfile: copy.history.onProfile,
       shown: copy.history.shown,
       title: copy.history.title,
     },

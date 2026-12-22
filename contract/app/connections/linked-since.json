@@ -917,7 +917,6 @@
   "summary": "Netflix connected",
   "summaryAt": null,
   "wallet": {
-    "front": "netflix",
     "order": [
       "netflix"
     ]

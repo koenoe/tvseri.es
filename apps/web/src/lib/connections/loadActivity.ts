@@ -46,7 +46,6 @@ export async function loadActivity(
     ),
   );
   return {
-    latestCount: recent.length,
     marks: marks.map((mark) => ({
       at: { at: mark.watchedAt, prefix: '', style: 'day-first' },
       code: episodeCode(mark),

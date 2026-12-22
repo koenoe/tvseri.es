@@ -1,35 +1,42 @@
 import type { ConnectionService, ConnectionStatus } from '@tvseri.es/schemas';
 
 import type { AppBrand } from './services';
-import { type WalletFacts, type WalletPlexFacts, walletOf } from './wallet';
 
 /**
- * The web's wallet: the order the app's answers carry too (`walletOf`), and the
- * services not linked as rows beside it, in the page's order (Plex not
- * linked has its own section)
+ * The stack (`passes-spec` §1.2), one rule for the app's answers and the
+ * web: the linked services in the order given, the member's own as Streaming
+ * services has it (owner, 1 and 18 Dec: one order for both pages), and Plex,
+ * which isn't a streaming service, after them.
+ */
+export const walletIds = (
+  order: ReadonlyArray<ConnectionService>,
+  isLinked: (service: ConnectionService) => boolean,
+  plexLinked: boolean,
+): AppBrand[] => [
+  ...order.filter(isLinked),
+  ...(plexLinked ? ['plex' as const] : []),
+];
+
+/**
+ * The web's wallet: the stack, and the services not linked as rows beside
+ * it, in the page's order (Plex not linked has its own section)
  */
 export function walletOrder(
   order: ReadonlyArray<ConnectionService>,
   statuses: Readonly<
     Partial<
-      Record<
-        ConnectionService,
-        (WalletFacts & Pick<ConnectionStatus, 'connected'>) | null
-      >
+      Record<ConnectionService, Pick<ConnectionStatus, 'connected'> | null>
     >
   >,
   /** Plex while linked; null while not, or unread */
-  plex: WalletPlexFacts | null = null,
+  plex: object | null = null,
 ): Readonly<{
   ids: ReadonlyArray<AppBrand>;
   rows: ReadonlyArray<ConnectionService>;
 }> {
-  const linked = order.flatMap((id) => {
-    const status = statuses[id];
-    return status?.connected ? [[id, status] as const] : [];
-  });
+  const isLinked = (id: ConnectionService) => statuses[id]?.connected === true;
   return {
-    ids: walletOf(linked, plex).order,
-    rows: order.filter((id) => statuses[id]?.connected !== true),
+    ids: walletIds(order, isLinked, plex !== null),
+    rows: order.filter((id) => !isLinked(id)),
   };
 }

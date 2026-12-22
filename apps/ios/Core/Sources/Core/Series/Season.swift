@@ -36,7 +36,7 @@ public struct Season: Decodable, Sendable, Equatable {
         }
     }
 
-    /// The answer's own `description` is the tile's, so only the tile is read.
+    /// Next up; its overview is the tile's.
     public struct Focus: Decodable, Sendable, Equatable {
         public var episode: EpisodeTile
         /// "6 left in Season 3 · 3h 46m".

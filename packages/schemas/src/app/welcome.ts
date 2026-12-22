@@ -228,8 +228,6 @@ export const AppWelcomeSchema = v.strictObject({
   /** The connect step's head; its cards are their own read (`AppWelcomeHistory`) */
   history: v.strictObject({
     ...AppHeadSchema.entries,
-    /** "On your profile so far · {n}": the rail of what the steps picked */
-    onProfile: v.string(),
     /** Streaming services shown before "More services", in the connect order */
     shown: v.pipe(v.number(), v.integer(), v.minValue(1)),
   }),

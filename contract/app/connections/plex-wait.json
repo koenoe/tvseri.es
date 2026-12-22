@@ -946,7 +946,6 @@
   "summary": "Plex waiting",
   "summaryAt": null,
   "wallet": {
-    "front": "plex",
     "order": [
       "plex"
     ]

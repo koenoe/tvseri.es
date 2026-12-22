@@ -182,7 +182,6 @@ export const AppHomeMeSchema = v.strictObject({
    * words come from `/me/series-states`
    */
   upToDateIds: v.array(v.number()),
-  versusLine: v.nullable(v.string()),
   /** Series ids caught up on: Finished and Up to date together (`upToDateIds` tells them apart) */
   watchedIds: v.array(v.number()),
   watchlistIds: v.array(v.number()),

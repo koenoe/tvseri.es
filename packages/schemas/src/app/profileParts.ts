@@ -82,7 +82,6 @@ export const AppContinueItemSchema = v.strictObject({
   /** The card's facts line, in order */
   facts: v.array(AppUpNextFactSchema),
   hasMoreAiredSeasons: v.boolean(),
-  isLatest: v.boolean(),
   /** Epoch ms of the most recent watched episode; null if none */
   lastWatchedAt: v.nullable(v.number()),
   /** "S02E01" of the most recent watched episode; null if none */
@@ -95,9 +94,6 @@ export const AppContinueItemSchema = v.strictObject({
   lastWatchedLabel: v.nullable(v.string()),
   logo: v.string(),
   logoRatio: v.nullable(v.number()),
-  /** `YYYY-MM-DD` of next airing episode if known, '' otherwise */
-  nextAirDate: v.string(),
-  nextSeasonTba: v.boolean(),
   nextToAir: v.nullable(AppContinueNextToAirSchema),
   poster: v.string(),
   /**
@@ -117,7 +113,6 @@ export const AppContinueItemSchema = v.strictObject({
   season: v.number(),
   /** Done in the season (watched or skipped) */
   seasonDone: v.number(),
-  seasonFinale: v.boolean(),
   seriesId: v.number(),
   slug: v.string(),
   still: v.string(),

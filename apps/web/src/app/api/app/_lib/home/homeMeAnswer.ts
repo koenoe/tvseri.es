@@ -41,7 +41,6 @@ import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { spotlightLineText } from '@/lib/home/spotlightLineText';
 import { planSyncNote } from '@/lib/home/syncNote';
 import { thisWeekOf } from '@/lib/home/thisWeek';
-import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
@@ -398,7 +397,6 @@ export async function answerHomeMe(
       title: HOME_TITLE['this-week'],
     },
     upToDateIds: [...(library?.upToDate ?? [])],
-    versusLine: VERSUS_LINE.signedIn,
     watchedIds,
     watchlistIds,
   };

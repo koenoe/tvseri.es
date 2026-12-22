@@ -63,14 +63,11 @@ export function continueItemOf(
     hasMoreAiredSeasons:
       (item.allOutSeasons ?? []).some((s) => s > item.season) ||
       (item.nextToAir !== null && item.nextToAir.season > item.season),
-    isLatest: item.isLatest,
     lastWatchedAt: item.lastWatchedAt,
     lastWatchedCode: item.lastWatchedCode,
     lastWatchedLabel: lastWatchedLabel(item, now),
     logo: art?.titleTreatmentImage ?? '',
     logoRatio: null,
-    nextAirDate: item.nextToAir?.airDate ?? '',
-    nextSeasonTba: item.nextSeasonTba,
     nextToAir: item.nextToAir
       ? {
           airDate: item.nextToAir.airDate,
@@ -84,7 +81,6 @@ export function continueItemOf(
     runtime: item.runtime ?? 0,
     season: item.season,
     seasonDone: done,
-    seasonFinale: item.seasonFinale,
     seriesId: item.seriesId,
     slug: item.slug,
     still: '',

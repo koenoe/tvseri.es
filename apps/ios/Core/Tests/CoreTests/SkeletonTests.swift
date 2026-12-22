@@ -57,7 +57,7 @@ struct SkeletonTests {
 
     /// Decoding skips what it can't read (`Lossy`, `section`), so a key a
     /// model asks for and a skeleton lacks leaves an empty place, not an
-    /// error. Every list item and
+    /// error (16 Dec: Home's lost Finish setting up). Every list item and
     /// every blank word of the JSON is in what it decodes to.
     @Test func noSkeletonLosesAPart() throws {
         typealias Profile = ProfilePlaceholders
@@ -85,15 +85,8 @@ struct SkeletonTests {
             let read = Parts(decoded: skeleton.decoded)
             // A fact without linked parts reads as one plain part.
             let derived = (skeleton.decoded as? Series)?.information.count ?? 0
-            func check() {
-                #expect(read.items == written.items + derived, "\(skeleton.name): its lists lost or gained items")
-                #expect(written.words.subtracting(read.words) == [], "\(skeleton.name): words that no longer decode")
-            }
-            if skeleton.json == Placeholders.homeMe {
-                withKnownIssue("Finish setting up has no `services`, so its skeleton isn't drawn") { check() }
-            } else {
-                check()
-            }
+            #expect(read.items == written.items + derived, "\(skeleton.name): its lists lost or gained items")
+            #expect(written.words.subtracting(read.words) == [], "\(skeleton.name): words that no longer decode")
         }
     }
 

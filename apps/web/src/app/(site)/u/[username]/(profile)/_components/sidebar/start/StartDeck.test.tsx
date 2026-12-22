@@ -43,6 +43,15 @@ describe('StartDeck', () => {
     expect(screen.queryByRole('link', { name: 'The Bear' })).toBeNull();
   });
 
+  it('names a network without a logo', () => {
+    const [first] = CARDS;
+    const cards = [
+      { ...first, provider: { logo: null, name: 'Channel 9' } },
+    ] as ReadonlyArray<StartCard>;
+    render(<StartDeck badge={null} cards={cards} mode="pick" />);
+    expect(screen.getByText('Channel 9')).toBeTruthy();
+  });
+
   it('moves the links to the next pick after Not now', () => {
     render(<StartDeck badge={null} cards={CARDS} mode="pick" />);
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));

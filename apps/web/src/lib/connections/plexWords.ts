@@ -22,7 +22,7 @@ export const PLEX_WORDS = {
     none: 'Not connected',
     on: 'Last play ',
     paused: 'Paused',
-    wait: 'Waiting for its first play',
+    wait: 'Waiting for the first scrobble',
   },
   newUrl: {
     confirm: 'Create a new URL',

@@ -3,7 +3,7 @@ import 'server-only';
 import type { ListItemWithFacts } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
-import { cardOfSeries } from '@/lib/profile/cardOfSeries';
+import { cardNetwork, cardOfSeries } from '@/lib/profile/cardOfSeries';
 import type { StartCard } from '@/lib/profile/startCards';
 import {
   borrowedDeck,
@@ -48,19 +48,14 @@ async function watchlistCards(
   items: ReadonlyArray<ListItemWithFacts>,
 ): Promise<ReadonlyArray<StartCard>> {
   const series = await savedSeries(items, loadSeriesOrNull);
-  return items.map((item, index) => {
-    const network = series[index]?.network;
-    return {
-      ...savedWords(item),
-      id: item.id,
-      poster: item.posterImage,
-      provider: network?.logo
-        ? { logo: network.logo, name: network.name }
-        : null,
-      slug: item.slug,
-      title: item.title,
-    };
-  });
+  return items.map((item, index) => ({
+    ...savedWords(item),
+    id: item.id,
+    poster: item.posterImage,
+    provider: cardNetwork(series[index]),
+    slug: item.slug,
+    title: item.title,
+  }));
 }
 
 /** Series the people you follow finished */
@@ -76,7 +71,8 @@ async function circleCards(
 
 /**
  * The deck: the owner's watchlist once it holds three shows, else shows the
- * people they follow finished, else Popular this week. A borrowed deck
+ * people they follow finished, else Popular this week (also when the owner
+ * has all of the finished ones already). A borrowed deck
  * (circle, trending) never repeats a show Up next borrowed nor one already
  * in the library (watching, finished, saved: it is something new).
  */
@@ -94,8 +90,9 @@ export async function loadStartDeck(profile: Profile): Promise<StartDeck> {
   const taken = new Set([...upNext, ...watchlist.map((item) => item.id)]);
   const borrowed = (cards: ReadonlyArray<StartCard>) =>
     borrowedDeck(cards, taken, library);
-  if (circle.length > 0) {
-    return { cards: borrowed(circle), source: 'circle' };
+  const finished = borrowed(circle);
+  if (finished.length > 0) {
+    return { cards: finished, source: 'circle' };
   }
   return { cards: borrowed(await loadTrendingCards()), source: 'trending' };
 }

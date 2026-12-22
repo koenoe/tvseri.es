@@ -769,7 +769,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     expect(card).toMatchObject({
       create: null,
       state: 'wait',
-      status: { dot: 'wait', text: 'Waiting for its first play' },
+      status: { dot: 'wait', text: 'Waiting for the first scrobble' },
       url: {
         mask: '••••••••••••••••••••••••',
         prefix: 'https://www.tvseri.es/api/webhooks/scrobble/plex?token=',

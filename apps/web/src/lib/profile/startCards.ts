@@ -5,8 +5,8 @@ export type StartCard = Readonly<{
   slug: string;
   title: string;
   poster: string;
-  /** The network's logo and name (what TMDB calls the show's network), when known */
-  provider: Readonly<{ logo: string; name: string }> | null;
+  /** The network's logo and name (what TMDB calls the show's network), when known; some have no logo */
+  provider: Readonly<{ logo: string | null; name: string }> | null;
   /** "1 season out" */
   seasons: string;
   /** "Returning", "Ended" */

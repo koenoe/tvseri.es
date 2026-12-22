@@ -52,16 +52,30 @@ beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2026, 10, 12, 12), toFake: ['Date'] });
 });
 
+const OWNED = {
+  favorites: [],
+  inProgress: [],
+  watched: CIRCLE.map((pick) => pick.show.id),
+  watchlist: [],
+};
+
 it.each([
-  ['Popular this week', []],
-  ['their circle', CIRCLE],
-])('offers what the app does from %s', async (_, picks) => {
+  ['Popular this week', [], null, 'trending'],
+  ['their circle', CIRCLE, null, 'circle'],
+  ['Popular this week, having seen all of theirs', CIRCLE, OWNED, 'trending'],
+])('offers what the app does from %s', async (_, picks, library, source) => {
   const stub = await stubApiFetch();
-  vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) =>
-    new URL(String(input)).pathname === '/me/circle'
-      ? Promise.resolve(Response.json({ followingCount: picks.length, picks }))
-      : stub(input, init),
-  );
+  vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) => {
+    const { pathname } = new URL(String(input));
+    if (pathname === '/me/circle') {
+      return Promise.resolve(
+        Response.json({ followingCount: picks.length, picks }),
+      );
+    }
+    return library && pathname === '/me/library-ids'
+      ? Promise.resolve(Response.json(library))
+      : stub(input, init);
+  });
   const accessToken = stubToken(nina.id);
   const res = await GET(
     new NextRequest('https://www.tvseri.es/api/app/u/nina/overview', {
@@ -103,13 +117,21 @@ it.each([
 
   const deck = await loadStartDeck(profile);
   expect(deck.cards.length).toBeGreaterThan(0);
-  expect(owner?.pickOne.source).toBe(deck.source);
+  expect(deck.source).toBe(source);
+  expect(owner?.pickOne.source).toBe(source);
   expect(
-    owner?.pickOne.cards.map((card) => [card.seriesId, card.metaLine]),
+    owner?.pickOne.cards.map((card) => [
+      card.seriesId,
+      card.metaLine,
+      card.networkLogo,
+      card.networkName,
+    ]),
   ).toEqual(
     deck.cards.map((card) => [
       card.id,
       [card.seasons, card.status].filter(Boolean).join(' · '),
+      card.provider?.logo ?? null,
+      card.provider?.name ?? null,
     ]),
   );
 });

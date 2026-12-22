@@ -58,7 +58,7 @@ describe('plexPassView', () => {
     expect(plexPassView(facts({ lastReceivedAt: null }))).toMatchObject({
       settled: false,
       state: 'wait',
-      status: { at: null, text: 'Waiting for its first play' },
+      status: { at: null, text: 'Waiting for the first scrobble' },
       zone: 'setup',
     });
   });
@@ -109,7 +109,7 @@ describe('Plex’s head', () => {
       plexHeadOf(state, AT),
     );
     expect(said.map(({ at, dot, text }) => [at, dot, text])).toEqual([
-      [null, 'wait', 'Waiting for its first play'],
+      [null, 'wait', 'Waiting for the first scrobble'],
       [null, 'paused', 'Paused'],
       [null, 'need', 'URL not working'],
       [null, 'none', 'Not connected'],

@@ -46,6 +46,35 @@ const POSTER_LINK = 'absolute inset-0 z-6 rounded-14';
  */
 const TITLE_LINK = 'min-w-0 truncate rounded-4';
 
+/**
+ * The network before the title. Its wordmark is wide: drawn white a little
+ * taller than the title's capitals and standing on its baseline (as on
+ * Discover's tiles), never squeezed into a square. Without a logo it is the
+ * name on a chip, as in the app: 18 tall, inside the title's line.
+ */
+function NetworkMark({
+  logo,
+  name,
+}: Readonly<NonNullable<StartCard['provider']>>) {
+  return logo ? (
+    <NetworkWordmark
+      alt={name}
+      className="h-[1.3cap] w-auto max-w-16 shrink-0"
+      height={32}
+      sizes="64px"
+      src={logo}
+      width={128}
+    />
+  ) : (
+    <span
+      className="max-w-28 shrink-0 truncate rounded-6 bg-white/12 px-1.5 text-caption leading-4.5 font-semibold text-white/92"
+      title={name}
+    >
+      {name}
+    </span>
+  );
+}
+
 function Face({
   card,
   dealt,
@@ -61,19 +90,7 @@ function Face({
     >
       {/* one line, so dealing another card never changes the card's height */}
       <span className="flex max-w-full items-baseline gap-2.5 text-body font-semibold">
-        {card.provider ? (
-          // the network's wordmark is wide: drawn white a little taller than
-          // the title's capitals and standing on its baseline (as on
-          // Discover's tiles), never squeezed into a square
-          <NetworkWordmark
-            alt={card.provider.name}
-            className="h-[1.3cap] w-auto max-w-16 shrink-0"
-            height={32}
-            sizes="64px"
-            src={card.provider.logo}
-            width={128}
-          />
-        ) : null}
+        {card.provider ? <NetworkMark {...card.provider} /> : null}
         <TileLink
           className={TITLE_LINK}
           data-deck-link

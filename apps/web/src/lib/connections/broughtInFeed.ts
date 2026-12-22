@@ -14,7 +14,7 @@ import { PLEX_APP_COLOURS } from '@/lib/connections/services/plexColours';
 import { loadHistoryPage } from '@/lib/profile/pages';
 
 /** A page's rows: the panel shows a screen or two of them */
-const PAGE = 40;
+export const BROUGHT_IN_PAGE = 40;
 
 export const BROUGHT_IN_WORDS = {
   empty: 'What your services bring in shows here, newest first.',
@@ -51,7 +51,7 @@ export async function loadBroughtInFeed({
     accessToken,
     cursor,
     from: 'services',
-    limit: PAGE,
+    limit: BROUGHT_IN_PAGE,
     userId,
   });
   const items = page.items.flatMap((item) => {

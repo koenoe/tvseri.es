@@ -5,7 +5,10 @@ import {
   TextLine,
 } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
-import { BROUGHT_IN_WORDS } from '@/lib/connections/broughtInFeed';
+import {
+  BROUGHT_IN_PAGE,
+  BROUGHT_IN_WORDS,
+} from '@/lib/connections/broughtInFeed';
 
 import {
   BROUGHT_IN_DAY,
@@ -22,9 +25,22 @@ const ROW = cn(
 /** Each ghost row's title, a step shorter down the list */
 const TITLES = ['w-28', 'w-36', 'w-24'] as const;
 
-function GhostRow({ title }: Readonly<{ title: string }>) {
+/**
+ * Beside the passes three rows are enough. In one column the rest of the
+ * page is under the list, so a whole page of rows holds it where it lands.
+ */
+const ROWS = Array.from({ length: BROUGHT_IN_PAGE }, (_, index) => ({
+  className: cn(ROW, index >= TITLES.length && 'xl:hidden'),
+  key: `row-${index}`,
+  title: TITLES[index % TITLES.length] ?? TITLES[0],
+}));
+
+function GhostRow({
+  className,
+  title,
+}: Readonly<{ className: string; title: string }>) {
   return (
-    <div className={ROW}>
+    <div className={className}>
       <Ghost className="h-10 w-0.75 rounded-2" />
       <Ghost className="h-13.5 w-9 rounded-6" />
       <span className="flex min-w-0 flex-col">
@@ -40,7 +56,7 @@ function GhostRow({ title }: Readonly<{ title: string }>) {
 }
 
 /**
- * Brought in before the feed: its head (the same words), a day and three
+ * Brought in before the feed: its head (the same words), a day and its
  * rows, row for row
  */
 export default function BroughtInGhost() {
@@ -50,8 +66,8 @@ export default function BroughtInGhost() {
       <div>
         <TextGhost className={BROUGHT_IN_DAY}>Today</TextGhost>
         <div className={BROUGHT_IN_FEED}>
-          {TITLES.map((title) => (
-            <GhostRow key={title} title={title} />
+          {ROWS.map(({ className, key, title }) => (
+            <GhostRow className={className} key={key} title={title} />
           ))}
         </div>
       </div>

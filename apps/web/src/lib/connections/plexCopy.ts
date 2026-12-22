@@ -1,5 +1,6 @@
 import { appErrorText } from '@/lib/connections/appState';
 import type { PlexState } from '@/lib/connections/plexState';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 
 /**
  * The status line under "Plex". "Receiving" is followed by the last
@@ -10,7 +11,7 @@ export const STATUS_TEXT: Readonly<Record<PlexState, string>> = {
   none: 'Not connected',
   on: 'Receiving · last scrobble ',
   paused: 'Paused · Plex plays aren’t marked',
-  wait: 'Waiting for the first scrobble',
+  wait: PLEX_WORDS.head.wait,
 };
 
 export const plexSteps = (hasUrl: boolean): ReadonlyArray<string> => [

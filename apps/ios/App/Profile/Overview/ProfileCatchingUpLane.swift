@@ -14,6 +14,7 @@ struct ProfileCatchingUpLane: View {
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.today) private var today
 
     @State private var expanded = false
 
@@ -222,21 +223,21 @@ struct ProfileCatchingUpLane: View {
             if runway.kind == .outNow {
                 HStack(spacing: 10) {
                     // `font-medium text-cyan` in the row's `MetaRow`: meta.
-                    Text(runway.label)
+                    Text(runway.label ?? "")
                         .kitFont(.meta, weight: .medium)
                         .foregroundStyle(.ghostless(.cyan))
                     if !runway.date.isEmpty {
-                        MetaItem(text: "Premiered \(runway.date)", glyph: .calendar13)
+                        MetaItem(text: runway.date, glyph: .calendar13)
                     }
                 }
             } else {
-                let isUrgent = (runway.daysToGo ?? 99) <= 1
-                let dateColor: Color = isUrgent ? .pinkLight : .white.opacity(0.6)
+                let daysToGo = RelativeDate.daysTo(airDate: runway.airDate, now: today) ?? 0
+                let dateColor: Color = daysToGo <= 1 ? .pinkLight : .white.opacity(0.6)
                 HStack(spacing: 10) {
                     if !runway.date.isEmpty {
                         MetaItem(text: runway.date, glyph: .calendar13, color: dateColor)
                     }
-                    MetaItem(text: runway.label, glyph: .variantHourglass14)
+                    MetaItem(text: RelativeDate.premiereLine(daysToGo: daysToGo), glyph: .variantHourglass14)
                 }
             }
         }

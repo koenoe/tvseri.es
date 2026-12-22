@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "at": 1794436800000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "S02E03 · BBC iPlayer, last night",
+      "row": "BBC iPlayer, last night",
+      "service": "BBC iPlayer"
+    },
+    {
+      "at": 1794436800000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "Last watched S02E03 yesterday",
+      "row": null,
+      "service": null
+    },
+    {
+      "at": 1794470400000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "S02E03 · Netflix, today",
+      "row": "Netflix, today",
+      "service": "Netflix"
+    },
+    {
+      "at": 1794254400000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "S02E03 · Prime Video, Mon",
+      "row": "Prime Video, Mon",
+      "service": "Prime Video"
+    },
+    {
+      "at": 1793880000001,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "S02E03 · Netflix, Nov 5",
+      "row": "Netflix, Nov 5",
+      "service": "Netflix"
+    },
+    {
+      "at": 1793880000000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "S02E03 · Netflix, Nov 5",
+      "row": null,
+      "service": "Netflix"
+    },
+    {
+      "at": 1751745600000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "S02E03 · Netflix, Jul 5, 2025",
+      "row": null,
+      "service": "Netflix"
+    },
+    {
+      "at": 1751745600000,
+      "code": "S02E03",
+      "now": 1794484800000,
+      "pill": "Last watched S02E03 Jul 5, 2025",
+      "row": null,
+      "service": null
+    },
+    {
+      "at": null,
+      "code": null,
+      "now": 1794484800000,
+      "pill": null,
+      "row": null,
+      "service": null
+    }
+  ],
+  "description": "The last watched episode on Continue watching. pill, the Up next card's: \"{code} · {service}, {syncedWhen}\" for a watch a sync brought, else \"Last watched {code} {formatWhen, lower case}\". row, an In progress row's: \"{service}, {syncedWhen}\" for a synced watch less than seven days old. Null: nothing drawn. at and now are epoch ms.",
+  "rule": "lastWatched"
+}

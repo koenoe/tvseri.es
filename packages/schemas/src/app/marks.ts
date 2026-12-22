@@ -148,6 +148,8 @@ export const AppSeriesMarkResultSchema = v.strictObject({
   placement: v.nullable(
     v.strictObject({
       counts: LibraryCountsSchema,
+      /** The card's `lastWatchedService` for that Up next; null when it has none */
+      lastWatchedService: v.nullable(v.string()),
       series: SeriesAfterWriteSchema,
       /**
        * The Continue watching card's facts line for the series' Up next

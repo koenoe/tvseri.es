@@ -179,10 +179,13 @@ public struct ProfileOverview: Sendable, Equatable {
             case unknown
         }
 
+        /// The premiere's day, `YYYY-MM-DD`.
+        public var airDate: String
+        /// "Wed Nov 18"; "Premiered Sun Nov 15" once it's out.
         public var date: String
-        public var daysToGo: Int?
         public var kind: Kind
-        public var label: String
+        /// "S06 out now"; nil before that (`RelativeDate.premiereLine`).
+        public var label: String?
     }
 
     public struct CatchingUpItem: Decodable, Sendable, Equatable, Identifiable {
@@ -216,7 +219,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var id: String { "\(seriesId)-\(date)" }
         public var backdropColor: String
         public var date: String
-        public var daysToGo: Int
         public var kind: Kind
         public var label: String
         public var poster: String

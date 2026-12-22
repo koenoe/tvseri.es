@@ -28,7 +28,7 @@ extension HomeViewer {
         switch entry.upNext {
         case .unknown: break
         case .none: drawn = nil
-        case let .item(upNext, facts): drawn = SeriesMutations.placing(upNext, facts: facts, on: card)
+        case let .item(upNext, facts, service): drawn = SeriesMutations.placing(upNext, facts: facts, service: service, on: card)
         }
         for command in entry.pendingCommands {
             drawn = drawn.flatMap { SeriesMutations.applying(command, to: $0) }

@@ -3,7 +3,6 @@
     {
       "allHeld": false,
       "date": "2026-11-12",
-      "daysToGo": 0,
       "episodeCount": 2,
       "hasFinale": false,
       "hasPremiere": false,
@@ -38,7 +37,6 @@
     {
       "allHeld": false,
       "date": "2026-11-14",
-      "daysToGo": 2,
       "episodeCount": 1,
       "hasFinale": false,
       "hasPremiere": true,
@@ -61,7 +59,6 @@
     {
       "allHeld": false,
       "date": "2026-11-18",
-      "daysToGo": 6,
       "episodeCount": 7,
       "hasFinale": false,
       "hasPremiere": true,
@@ -96,7 +93,6 @@
     {
       "allHeld": true,
       "date": "2026-11-19",
-      "daysToGo": 7,
       "episodeCount": 1,
       "hasFinale": false,
       "hasPremiere": false,
@@ -119,7 +115,6 @@
     {
       "allHeld": true,
       "date": "2026-11-26",
-      "daysToGo": 14,
       "episodeCount": 1,
       "hasFinale": false,
       "hasPremiere": false,
@@ -142,7 +137,6 @@
     {
       "allHeld": false,
       "date": "2026-12-02",
-      "daysToGo": 20,
       "episodeCount": 1,
       "hasFinale": true,
       "hasPremiere": false,
@@ -165,7 +159,6 @@
     {
       "allHeld": false,
       "date": "2027-01-10",
-      "daysToGo": 59,
       "episodeCount": 1,
       "hasFinale": false,
       "hasPremiere": true,
@@ -188,7 +181,6 @@
     {
       "allHeld": false,
       "date": "2027-01-18",
-      "daysToGo": 67,
       "episodeCount": 1,
       "hasFinale": false,
       "hasPremiere": true,

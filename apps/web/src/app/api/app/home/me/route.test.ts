@@ -283,7 +283,7 @@ describe('GET /api/app/home/me', () => {
       connectedApp: null,
       history: { from: 'bbc-sync' },
       parts: [
-        { at: null, kind: 'text', text: 'Last night' },
+        { at: now - 4 * 3_600_000, kind: 'night', text: '' },
         { at: null, kind: 'sep', text: ' · ' },
         { at: null, kind: 'strong', text: '1 episode' },
         { at: null, kind: 'text', text: ' from BBC iPlayer' },
@@ -291,18 +291,21 @@ describe('GET /api/app/home/me', () => {
       tone: 'calm',
     });
     const [card, synced, marked] = body.continueWatching.items;
-    expect(card.lastWatchedLabel).toBe('S01E01 · BBC iPlayer, last night');
-    // The row's line is the app's to word on its own clock: the service and
-    // the instant, never "Sun", which tomorrow's paint would get wrong
-    expect(synced).toMatchObject({
-      recentSyncAt: now - 3 * 86_400_000,
-      recentSyncService: 'Netflix',
+    // the episode, the service and the instant: the day is the app's to word
+    // on its own clock, as tomorrow's paint of this answer would get it wrong
+    expect(card).toMatchObject({
+      lastWatchedAt: dayAgo,
+      lastWatchedCode: 'S01E01',
+      lastWatchedService: 'BBC iPlayer',
     });
-    // marked here: the pill says when, the row says nothing
-    expect(marked.lastWatchedLabel).toBe('Last watched S01E01 yesterday');
+    expect(synced).toMatchObject({
+      lastWatchedAt: now - 3 * 86_400_000,
+      lastWatchedService: 'Netflix',
+    });
+    // marked here: no service
     expect(marked).toMatchObject({
-      recentSyncAt: null,
-      recentSyncService: null,
+      lastWatchedAt: dayAgo,
+      lastWatchedService: null,
     });
     await expectContract('home-me', 'member-synced', body);
   });

@@ -8,7 +8,7 @@ import { checkGlyph, chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import type { PassVars } from '@/lib/connections/passVars';
-import type { SyncNotePart } from '@/lib/home/syncNoteWords';
+import type { WordsPart } from '@/lib/home/syncNoteWords';
 import { countTail, type SyncStripPlan } from '@/lib/home/syncStrip';
 
 import { SYNC_STRIP_BOX, SYNC_STRIP_LINE_2 } from './continueLayout';
@@ -20,12 +20,12 @@ type Props = Readonly<{
   count: number;
   href: string;
   kind: SyncStripPlan['kind'];
-  line: ReadonlyArray<SyncNotePart>;
+  line: ReadonlyArray<WordsPart>;
   posters: ReadonlyArray<SyncStripPoster>;
   service: ConnectionService;
   /** The run while it runs, for the cards' poll; null once done */
   sync: ConnectionStatus['sync'];
-  title: ReadonlyArray<SyncNotePart>;
+  title: ReadonlyArray<WordsPart>;
   vars: PassVars;
 }>;
 
@@ -72,10 +72,7 @@ const LEAD: Readonly<Record<SyncStripPlan['kind'], ReactNode>> = {
 };
 
 /** The server's words, in the strip's type; the count rolls where a part starts with it */
-function partOf(part: SyncNotePart, index: number, count: number): ReactNode {
-  if (part.kind === 'clock') {
-    return null;
-  }
+function partOf(part: WordsPart, index: number, count: number): ReactNode {
   if (part.kind === 'sep') {
     // the dot is decoration; the spaces around it stay text, so a screen
     // reader still hears two words, not one

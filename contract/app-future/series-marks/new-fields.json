@@ -12,6 +12,7 @@
       "watching": 1,
       "watchlist": 1
     },
+    "lastWatchedService": null,
     "series": {
       "factsKnown": true,
       "inProgress": true,

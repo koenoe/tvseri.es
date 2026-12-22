@@ -7,9 +7,8 @@ import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import {
   airedPercent,
   FACT_LOOK,
-  lastWatchedLabel,
+  lastWatchedService,
   ownerFacts,
-  recentSyncService,
 } from '@/components/up-next/upNextCopy';
 import { ticketDate } from '@/lib/home/premiereFormat';
 import { bingeRowFact } from '@/lib/profile/upNextWait';
@@ -34,13 +33,6 @@ export const upNextFactsOf = (
     wideOnly: FACT_LOOK[fact.kind].wideOnly,
   }));
 
-/**
- * When the row's synced watch came in, while the row names its service: the
- * app words the day itself, as the answer may be painted again tomorrow
- */
-const recentSyncAtOf = (item: UpNextItem, now: number): number | null =>
-  recentSyncService(item, now) === null ? null : item.lastWatchedAt;
-
 export function continueItemOf(
   item: UpNextItem,
   now: number,
@@ -64,11 +56,9 @@ export function continueItemOf(
       (item.nextToAir !== null && item.nextToAir.season > item.season),
     lastWatchedAt: item.lastWatchedAt,
     lastWatchedCode: item.lastWatchedCode,
-    lastWatchedLabel: lastWatchedLabel(item, now),
+    lastWatchedService: lastWatchedService(item),
     logo: art?.titleTreatmentImage ?? '',
     poster: item.posterImage,
-    recentSyncAt: recentSyncAtOf(item, now),
-    recentSyncService: recentSyncService(item, now),
     runtime: item.runtime ?? 0,
     season: item.season,
     seasonDone: done,

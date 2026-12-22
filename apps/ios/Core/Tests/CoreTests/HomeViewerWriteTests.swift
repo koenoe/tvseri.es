@@ -49,6 +49,8 @@ struct HomeViewerWriteTests {
             items[0]["seasonDone"] = 4
             items[0]["airedCount"] = 4
             items[0]["toWatch"] = 6
+            items[0]["lastWatchedCode"] = "S03E04"
+            items[0]["lastWatchedService"] = "Netflix"
             lane["items"] = items
             object["continueWatching"] = lane
         }
@@ -86,6 +88,8 @@ struct HomeViewerWriteTests {
         let drawn = viewer.homeMe?.continueWatching?.items.first { $0.seriesId == Self.series }
         #expect(drawn?.code == "S03E06")
         #expect(drawn?.watchedCount == 5)
+        // Its last watch is this one, no sync's.
+        #expect(drawn?.lastWatchedLine(now: .now) == "Last watched S03E05 today")
 
         await backend.answer(try Fixture.markResult("mark-episodes"))
         _ = await press.value
@@ -93,6 +97,7 @@ struct HomeViewerWriteTests {
         #expect(placed?.code == "S03E06")
         #expect(placed?.toWatch == 5)
         #expect(placed?.lastWatchedCode == "S03E05")
+        #expect(placed?.lastWatchedService == nil)
         // The card's art stays Home's.
         #expect(placed?.backdrop == "https://assets.test/img/ep_bear_bd.jpg")
         #expect(viewer.inProgressIds.contains(Self.series))

@@ -121,8 +121,8 @@ extension WindowSuites {
         func aRowsSyncedLineDropsItsDayRatherThanCutOff(_ service: String, _ daysAgo: Double, _ drawn: String) async throws {
             var data = try Self.data(series: 3, longTitle: false)
             for index in data.items.indices.dropFirst() {
-                data.items[index].recentSyncAt = Self.daysAgo(daysAgo)
-                data.items[index].recentSyncService = service
+                data.items[index].lastWatchedAt = Self.daysAgo(daysAgo)
+                data.items[index].lastWatchedService = service
             }
             let line = try #require(data.items[1].recentSyncLine(now: Self.today))
             #expect(line == (daysAgo == 1 ? "\(service), last night" : "\(service), Sun"))
@@ -161,7 +161,7 @@ extension WindowSuites {
         @Test func aLongNoteTruncatesInsteadOfWrapping() async throws {
             var long = Self.note
             long.parts = [
-                .init(kind: .text, text: "Last night"),
+                .init(kind: .night, text: "", at: Self.daysAgo(0.5)),
                 .init(kind: .sep, text: " · "),
                 .init(kind: .strong, text: "12 episodes"),
                 .init(kind: .text, text: " from Netflix, Prime Video, BBC iPlayer, Disney+, HBO Max and Apple TV+"),
@@ -201,7 +201,7 @@ extension WindowSuites {
         static let note = HomeMe.SyncNote(
             tone: .calm,
             parts: [
-                .init(kind: .text, text: "Last night"),
+                .init(kind: .night, text: "", at: daysAgo(0.5)),
                 .init(kind: .sep, text: " · "),
                 .init(kind: .strong, text: "1 episode"),
                 .init(kind: .text, text: " from BBC iPlayer"),
@@ -209,14 +209,14 @@ extension WindowSuites {
             destination: .history(from: .bbcSync)
         )
 
-        /// The server's last watched words: the card's pill and one row's
-        /// sync line (row 3 of the lane shows it in place of the episode).
+        /// Synced watches: the card's pill and one row's line (row 3 of the
+        /// lane shows it in place of the episode).
         static func synced(_ data: HomeMe.ContinueWatching) -> HomeMe.ContinueWatching {
             var data = data
-            data.items[0].lastWatchedLabel = "S01E03 · BBC iPlayer, last night"
-            if data.items.count > 1 {
-                data.items[1].recentSyncAt = daysAgo(3)
-                data.items[1].recentSyncService = "BBC iPlayer"
+            for (index, days) in [(0, 1.0), (1, 3.0)] where index < data.items.count {
+                data.items[index].lastWatchedAt = daysAgo(days)
+                data.items[index].lastWatchedCode = "S01E03"
+                data.items[index].lastWatchedService = "BBC iPlayer"
             }
             return data
         }

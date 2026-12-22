@@ -192,6 +192,7 @@ describe('planSyncNote', () => {
       kind: 'synced-and-review',
       reviewTotal: 1,
       serviceNames: 'Netflix and Prime Video',
+      syncedAt: NOW - 4 * 60 * 60 * 1000,
       tone: 'calm',
       writtenTotal: 8,
     });
@@ -212,6 +213,7 @@ describe('planSyncNote', () => {
       href: '/u/koen/history?from=bbc-sync',
       kind: 'synced',
       serviceNames: 'BBC iPlayer',
+      syncedAt: NOW - 4 * 60 * 60 * 1000,
       tone: 'calm',
       writtenTotal: 1,
     });
@@ -231,6 +233,7 @@ describe('planSyncNote', () => {
       href: '/u/koen/history',
       kind: 'synced',
       serviceNames: 'Netflix and Prime Video',
+      syncedAt: NOW - 4 * 60 * 60 * 1000,
       tone: 'calm',
       writtenTotal: 8,
     });

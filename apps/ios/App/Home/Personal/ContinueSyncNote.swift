@@ -15,6 +15,7 @@ struct ContinueSyncNote: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.today) private var today
 
     var body: some View {
         let need = note.tone == .need
@@ -35,7 +36,7 @@ struct ContinueSyncNote: View {
         }
         .buttonStyle(SyncNoteButtonStyle())
         .padding(.vertical, -6)
-        .accessibilityLabel(note.text(in: .current))
+        .accessibilityLabel(note.text(in: .current, now: today))
         .accessibilityAddTraits(.isLink)
         .recordsSnapshotFrame("continue-sync")
     }
@@ -43,7 +44,7 @@ struct ContinueSyncNote: View {
     /// The parts as one string with their own looks: the line truncates
     /// as one label, as the web's `truncate` span.
     private var words: AttributedString {
-        note.parts.attributed(typeSize: typeSize, legibility: legibility)
+        note.parts.attributed(typeSize: typeSize, legibility: legibility, now: today)
     }
 }
 
@@ -82,10 +83,10 @@ extension [HomeMe.SyncNote.Part] {
     /// Server parts as one line: strong ones white in 600 at `size`, the
     /// separators quieter, the clock on the device's (the sync note, Home's
     /// first-sync strip)
-    func attributed(size: CGFloat = 14, typeSize: DynamicTypeSize, legibility: LegibilityWeight?) -> AttributedString {
+    func attributed(size: CGFloat = 14, typeSize: DynamicTypeSize, legibility: LegibilityWeight?, now: Date) -> AttributedString {
         var line = AttributedString()
         for part in self {
-            var run = AttributedString(part.words(in: .current))
+            var run = AttributedString(part.words(in: .current, now: now))
             switch part.kind {
             case .strong:
                 run.foregroundColor = .white
@@ -99,7 +100,7 @@ extension [HomeMe.SyncNote.Part] {
                 ))
             case .sep:
                 run.foregroundColor = .white.opacity(0.4)
-            case .text, .clock, .unknown:
+            case .text, .clock, .night, .unknown:
                 break
             }
             line += run

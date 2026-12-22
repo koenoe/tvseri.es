@@ -26,22 +26,15 @@ export const catchingUpLane = (
       overflowCount: plan.more.wide,
       poster: item.posterImage,
       runtimeText: formatRuntime(item.runtimeMinutes),
-      runway: rv
-        ? rv.kind === 'out'
+      runway:
+        item.runway && rv
           ? {
+              airDate: item.runway.date,
               date: rv.date,
-              daysToGo: null,
-              kind: 'out-now' as const,
-              label: `${rv.chip} out now`,
+              kind: rv.kind === 'out' ? 'out-now' : 'upcoming',
+              label: rv.kind === 'out' ? `${rv.chip} out now` : null,
             }
-          : {
-              date: rv.date,
-              daysToGo:
-                item.runway?.state === 'upcoming' ? item.runway.daysToGo : null,
-              kind: 'upcoming' as const,
-              label: rv.countdown,
-            }
-        : null,
+          : null,
       season: firstChip?.season ?? 1,
       seriesId: item.seriesId,
       title: item.title,

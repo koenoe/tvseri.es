@@ -104,8 +104,8 @@ nonisolated enum DemoProfileData {
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
               "runtimeText": "3h 10m",
               "runway": {
-                "date": "Thu",
-                "daysToGo": 3,
+                "airDate": "2026-12-03",
+                "date": "Premiered Thu",
                 "kind": "out-now",
                 "label": "Out now"
               },
@@ -142,7 +142,6 @@ nonisolated enum DemoProfileData {
             {
               "backdropColor": "#282818",
               "date": "2027-02-01",
-              "daysToGo": 55,
               "kind": "returning",
               "label": "In 8 weeks",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
@@ -1064,7 +1063,6 @@ nonisolated enum DemoProfileData {
         {
           "allHeld": false,
           "date": "2026-12-04",
-          "daysToGo": -4,
           "episodeCount": 4,
           "hasFinale": false,
           "hasPremiere": true,
@@ -1103,7 +1101,6 @@ nonisolated enum DemoProfileData {
         {
           "allHeld": true,
           "date": "2026-12-08",
-          "daysToGo": 0,
           "episodeCount": 1,
           "hasFinale": false,
           "hasPremiere": false,
@@ -1128,7 +1125,6 @@ nonisolated enum DemoProfileData {
         {
           "allHeld": false,
           "date": "2026-12-10",
-          "daysToGo": 2,
           "episodeCount": 1,
           "hasFinale": false,
           "hasPremiere": true,
@@ -1153,7 +1149,6 @@ nonisolated enum DemoProfileData {
         {
           "allHeld": false,
           "date": "2026-12-14",
-          "daysToGo": 6,
           "episodeCount": 2,
           "hasFinale": true,
           "hasPremiere": false,

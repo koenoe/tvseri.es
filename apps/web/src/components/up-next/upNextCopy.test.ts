@@ -10,7 +10,6 @@ import {
   ownerFacts,
   progressLabel,
   recentSyncLabel,
-  recentSyncService,
   watchedPercent,
 } from './upNextCopy';
 
@@ -317,25 +316,6 @@ describe('lastWatchedSyncLabel & lastWatchedLabel', () => {
         'Last watched S02E01 yesterday',
       );
     }
-  });
-});
-
-describe('recentSyncService: the row line’s short form', () => {
-  const synced = { ...base, lastWatchedSource: 'prime-sync' } as const;
-
-  // "Prime Video, Mon" didn't fit a Duo row open wide: the row draws the
-  // service alone rather than a cut-off day (16 Dec)
-  it('is the service alone whenever the row has a line', () => {
-    expect(recentSyncService(synced, NOW)).toBe('Prime Video');
-    expect(recentSyncLabel(synced, NOW)).toBe('Prime Video, last night');
-  });
-
-  it('is null whenever the line is', () => {
-    const old = { ...synced, lastWatchedAt: NOW - 7 * 86_400_000 };
-    expect(recentSyncService(old, NOW)).toBeNull();
-    expect(
-      recentSyncService({ ...base, lastWatchedSource: 'here' }, NOW),
-    ).toBeNull();
   });
 });
 

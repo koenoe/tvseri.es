@@ -18,19 +18,12 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var hasMoreAiredSeasons: Bool
         public var lastWatchedAt: Double?
         public var lastWatchedCode: String?
-        /// The card's pill, worded by the server as the web's card words it:
-        /// "S02E03 · BBC iPlayer, last night", "Last watched S02E03
-        /// yesterday"; nil from a server before it (`lastWatchedLine`).
-        public var lastWatchedLabel: String?
+        /// The service whose sync brought that watch ("Prime Video"), also
+        /// an In progress row's line where the day doesn't fit; nil for any
+        /// other watch.
+        public var lastWatchedService: String?
         public var logo: String
         public var poster: String
-        /// An In progress row's synced watch of the last week: when it came
-        /// in (epoch ms), worded on the app's clock (`recentSyncLine`); nil
-        /// without one.
-        public var recentSyncAt: Double?
-        /// That watch's service ("Prime Video"), also the line's short form
-        /// for a row too narrow for the day; nil without one.
-        public var recentSyncService: String?
         public var runtime: Double
         public var season: Int
         public var seasonDone: Int
@@ -44,7 +37,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         private enum CodingKeys: String, CodingKey {
             case airedCount, airedPercent, allOutOn, backdrop, backdropColor
             case code, dripFact, episode, episodeTitle, facts, hasMoreAiredSeasons, lastWatchedAt
-            case lastWatchedCode, lastWatchedLabel, logo, poster, recentSyncAt, recentSyncService, runtime, season, seasonDone
+            case lastWatchedCode, lastWatchedService, logo, poster, runtime, season, seasonDone
             case seriesId, timeLeftMinutes, title, totalCount
             case toWatch, watchedCount
         }
@@ -64,9 +57,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             hasMoreAiredSeasons = try c.decode(Bool.self, forKey: .hasMoreAiredSeasons)
             lastWatchedAt = try c.decodeIfPresent(Double.self, forKey: .lastWatchedAt)
             lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
-            lastWatchedLabel = try c.decodeIfPresent(String.self, forKey: .lastWatchedLabel)
-            recentSyncAt = try c.decodeIfPresent(Double.self, forKey: .recentSyncAt)
-            recentSyncService = try c.decodeIfPresent(String.self, forKey: .recentSyncService)
+            lastWatchedService = try c.decodeIfPresent(String.self, forKey: .lastWatchedService)
             logo = try c.decode(String.self, forKey: .logo)
             poster = try c.decode(String.self, forKey: .poster)
             runtime = try c.decode(Double.self, forKey: .runtime)
@@ -80,24 +71,27 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             title = try c.decode(String.self, forKey: .title)
         }
 
-        /// The card's pill: the server's words; an answer from before them
-        /// says "Last watched S02E01 yesterday", as the web does for a watch
-        /// no sync brought. Nil with nothing watched yet.
+        /// The card's pill (`contract/rules/relative-date/lastWatched`):
+        /// "S02E03 · BBC iPlayer, last night" for a watch a sync brought,
+        /// "Last watched S02E03 yesterday" for any other. Nil with nothing
+        /// watched yet.
         public func lastWatchedLine(now: Date) -> String? {
-            if let lastWatchedLabel, !lastWatchedLabel.isEmpty { return lastWatchedLabel }
-            guard let lastWatchedAt, let lastWatchedCode, !lastWatchedCode.isEmpty else { return nil }
-            let when = RelativeDate.when(Date(timeIntervalSince1970: lastWatchedAt / 1000), now: now, capital: false)
-            return "Last watched \(lastWatchedCode) \(when)"
+            guard let lastWatchedAt, let lastWatchedCode else { return nil }
+            let date = Date(timeIntervalSince1970: lastWatchedAt / 1000)
+            guard let lastWatchedService else {
+                return "Last watched \(lastWatchedCode) \(RelativeDate.when(date, now: now, capital: false))"
+            }
+            return "\(lastWatchedCode) · \(lastWatchedService), \(RelativeDate.syncedWhen(date, now: now))"
         }
 
-        /// An In progress row's line, as the web's `recentSyncLabel` words
-        /// it: the service, then the day by `syncedWhen` ("BBC iPlayer, last
-        /// night", "Prime Video, Mon"). Nil without a synced watch of the
+        /// An In progress row's line (the same rule): "BBC iPlayer, last
+        /// night", "Prime Video, Mon". Nil without a synced watch of the
         /// last week.
         public func recentSyncLine(now: Date) -> String? {
-            guard let recentSyncAt, let recentSyncService, !recentSyncService.isEmpty else { return nil }
-            let when = RelativeDate.syncedWhen(Date(timeIntervalSince1970: recentSyncAt / 1000), now: now)
-            return "\(recentSyncService), \(when)"
+            guard let lastWatchedAt, let lastWatchedService else { return nil }
+            let date = Date(timeIntervalSince1970: lastWatchedAt / 1000)
+            guard now.timeIntervalSince(date) < 7 * 86_400 else { return nil }
+            return "\(lastWatchedService), \(RelativeDate.syncedWhen(date, now: now))"
         }
 
         /// The facts a line this wide draws: a phone's leaves out the

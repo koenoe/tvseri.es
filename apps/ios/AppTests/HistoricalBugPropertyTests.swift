@@ -328,7 +328,6 @@ struct HistoricalBugPropertyTests {
         {
           "allHeld": false,
           "date": "2026-12-04",
-          "daysToGo": -4,
           "episodeCount": 5,
           "hasFinale": true,
           "hasPremiere": true,

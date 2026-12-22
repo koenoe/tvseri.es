@@ -163,7 +163,9 @@ export async function ContinueWatchingSlot() {
       </>
     );
   }
-  const syncNoteNode = syncNote ? <SyncNoteLink note={syncNote} /> : null;
+  const syncNoteNode = syncNote ? (
+    <SyncNoteLink note={syncNote} now={now} />
+  ) : null;
   return (
     <ContinueWatching
       count={data.count}

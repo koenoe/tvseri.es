@@ -21,14 +21,16 @@ const AppIfYouLikedItemSchema = v.strictObject({
 
 /**
  * One piece of the sync note's line, as the web words it (`syncNoteParts`):
- * plain words, the bold ones, the quiet " · " between them, or the time a
- * quiet sync ran (`clock`: `at`, written on the reader's own clock)
+ * plain words, the bold ones, the quiet " · " between them, the time a quiet
+ * sync ran (`clock`: `at`, written on the reader's own clock) or when the
+ * episodes came in (`night`: `at`, worded by
+ * `contract/rules/relative-date/syncedNight`)
  */
 const AppSyncNotePartSchema = v.strictObject({
-  /** Epoch ms for `clock`; null otherwise */
+  /** Epoch ms for `clock` and `night`; null otherwise */
   at: v.nullable(v.number()),
-  kind: v.picklist(['clock', 'sep', 'strong', 'text']),
-  /** '' for `clock` */
+  kind: v.picklist(['clock', 'night', 'sep', 'strong', 'text']),
+  /** '' for `clock` and `night` */
   text: v.string(),
 });
 

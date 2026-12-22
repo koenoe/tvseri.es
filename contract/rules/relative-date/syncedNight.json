@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "at": 1794460320000,
+      "expected": "Last night",
+      "now": 1794484800000
+    },
+    {
+      "at": 1794436800000,
+      "expected": "Last night",
+      "now": 1794484800000
+    },
+    {
+      "at": 1794398400000,
+      "expected": "Last night",
+      "now": 1794484800000
+    },
+    {
+      "at": 1794398399999,
+      "expected": "Yesterday",
+      "now": 1794484800000
+    },
+    {
+      "at": 1794287520000,
+      "expected": "Tue",
+      "now": 1794484800000
+    },
+    {
+      "at": 1793509920000,
+      "expected": "Nov 1",
+      "now": 1794484800000
+    }
+  ],
+  "description": "The sync note's \"Last night\": for the 24 hours after the sync, then formatWhen (an answer kept that long). at and now are epoch ms.",
+  "rule": "syncedNight"
+}

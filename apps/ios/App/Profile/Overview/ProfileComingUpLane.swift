@@ -9,6 +9,7 @@ struct ProfileComingUpLane: View {
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.today) private var today
     @State private var expanded = false
 
     var body: some View {
@@ -79,7 +80,8 @@ struct ProfileComingUpLane: View {
         let accentColor: Color = item.kind == .binge ? .cyan : .pinkLight
         let trackColor: Color = item.kind == .binge ? .cyan : .pink
         let fraction = max(0.12, min(1, item.progressFraction))
-        let daysText = item.daysToGo == 1 ? "1 day to go" : "\(item.daysToGo) days to go"
+        let days = max(0, RelativeDate.daysTo(airDate: item.date, now: today) ?? 0)
+        let daysText = days == 1 ? "1 day to go" : "\(days) days to go"
 
         return NavigationLink(value: route) {
             ProfileLaneRow {

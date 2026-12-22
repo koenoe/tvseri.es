@@ -9,6 +9,7 @@ import {
 } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
+import { lastWatchedService } from '@/components/up-next/upNextCopy';
 import { nextEpisode, parseCode } from '@/lib/marking/progress';
 import { fetchSeriesStatusAndState } from '@/lib/marking/server/api';
 import { sameRecord } from '@/lib/marking/state';
@@ -128,6 +129,9 @@ export async function answerMark({
       state && placed
         ? {
             counts: state.counts,
+            lastWatchedService: placed.upNext
+              ? lastWatchedService(placed.upNext)
+              : null,
             series: placed,
             upNextFacts: placed.upNext
               ? upNextFactsOf(placed.upNext, now)

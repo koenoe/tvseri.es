@@ -12,11 +12,6 @@ struct ScheduleTicketView: View {
     let season: Int
     let episode: Int?
     let airDate: String
-    /// The answer's count (a calendar day's); nil with `countsFromToday`.
-    let daysToGo: Int?
-    /// A This week ticket counts from the app's UTC day (`\.today`), so a
-    /// page left open past midnight moves on.
-    private var countsFromToday = false
     let code: String?
     let label: String
     let note: String?
@@ -40,8 +35,6 @@ struct ScheduleTicketView: View {
         self.season = item.season
         self.episode = nil
         self.airDate = item.airDate
-        self.daysToGo = nil
-        self.countsFromToday = true
         self.code = item.code
         self.label = item.label
         self.note = item.note
@@ -70,7 +63,6 @@ struct ScheduleTicketView: View {
         self.season = ticket.season
         self.episode = ticket.episode
         self.airDate = day.date
-        self.daysToGo = day.daysToGo
         self.code = ticket.code
         self.label = ticket.label
         self.note = ticket.note
@@ -96,7 +88,8 @@ struct ScheduleTicketView: View {
     @Environment(\.today) private var today
 
     var body: some View {
-        let daysToGo = countsFromToday ? RelativeDate.daysTo(airDate: airDate, now: today) : daysToGo
+        // From the app's day, so a page left open past midnight moves on.
+        let daysToGo = RelativeDate.daysTo(airDate: airDate, now: today)
         let isPast = (daysToGo ?? 0) < 0
         let countdown = daysToGo.flatMap { $0 >= 0 ? RelativeDate.countdownOf(daysToGo: $0) : nil }
         let stubKind: TicketStub.Kind = if isFinale {

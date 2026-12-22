@@ -68,7 +68,7 @@ const row = (
       first={null}
       items={items}
       now={NOW}
-      syncNote={syncNote ? <SyncNoteLink note={syncNote} /> : null}
+      syncNote={syncNote ? <SyncNoteLink note={syncNote} now={NOW} /> : null}
       username="nina"
     />
   </MarkingProvider>
@@ -197,6 +197,7 @@ describe('Continue watching’s sync note and synced lane meta', () => {
         kind: 'synced-and-review',
         reviewTotal: 1,
         serviceNames: 'Netflix and Prime Video',
+        syncedAt: NOW,
         tone: 'calm',
         writtenTotal: 8,
       }),
@@ -216,6 +217,7 @@ describe('Continue watching’s sync note and synced lane meta', () => {
         href: '/u/nina/history?from=netflix-sync',
         kind: 'synced',
         serviceNames: 'Netflix',
+        syncedAt: NOW,
         tone: 'calm',
         writtenTotal: 2,
       }),

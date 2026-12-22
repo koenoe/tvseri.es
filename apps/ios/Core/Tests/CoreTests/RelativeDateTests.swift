@@ -17,10 +17,20 @@ struct RelativeDateTests {
         let now: Double
     }
 
-    private struct SyncedWhenCase: Decodable {
+    /// `syncedWhen` and `syncedNight`
+    private struct SyncedCase: Decodable {
         let at: Double
         let expected: String
         let now: Double
+    }
+
+    private struct LastWatchedCase: Decodable {
+        let at: Double?
+        let code: String?
+        let now: Double
+        let pill: String?
+        let row: String?
+        let service: String?
     }
 
     private struct MomentCase: Decodable {
@@ -47,6 +57,11 @@ struct RelativeDateTests {
         let expected: Expected
     }
 
+    private struct PremiereCase: Decodable {
+        let daysToGo: Int
+        let expected: String
+    }
+
     private struct MemberSinceCase: Decodable {
         let createdAt: String
         let expected: String?
@@ -68,10 +83,27 @@ struct RelativeDateTests {
     }
 
     @Test func syncedWhenMatchesTheWeb() throws {
-        let cases = try cases("syncedWhen", as: SyncedWhenCase.self)
+        let cases = try cases("syncedWhen", as: SyncedCase.self)
         #expect(!cases.isEmpty)
         for c in cases {
             #expect(RelativeDate.syncedWhen(date(c.at), now: date(c.now)) == c.expected, "at \(c.at), now \(c.now)")
+        }
+    }
+
+    @Test func syncedNightMatchesTheWeb() throws {
+        for c in try cases("syncedNight", as: SyncedCase.self) {
+            #expect(RelativeDate.syncedNight(date(c.at), now: date(c.now)) == c.expected, "at \(c.at), now \(c.now)")
+        }
+    }
+
+    @Test func aContinueCardsLastWatchedLinesMatchTheWeb() throws {
+        var item = try #require(HomeMe.placeholderFull.continueWatching?.items.first)
+        for c in try cases("lastWatched", as: LastWatchedCase.self) {
+            item.lastWatchedAt = c.at
+            item.lastWatchedCode = c.code
+            item.lastWatchedService = c.service
+            #expect(item.lastWatchedLine(now: date(c.now)) == c.pill)
+            #expect(item.recentSyncLine(now: date(c.now)) == c.row)
         }
     }
 
@@ -92,6 +124,12 @@ struct RelativeDateTests {
         for c in try cases("countdownOf", as: CountdownOfCase.self) {
             let countdown = RelativeDate.countdownOf(daysToGo: c.daysToGo)
             #expect(countdown.count == c.expected.count && countdown.unit.rawValue == c.expected.unit, "\(c.daysToGo) days")
+        }
+    }
+
+    @Test func premiereLineMatchesTheWeb() throws {
+        for c in try cases("premiereLine", as: PremiereCase.self) {
+            #expect(RelativeDate.premiereLine(daysToGo: c.daysToGo) == c.expected)
         }
     }
 

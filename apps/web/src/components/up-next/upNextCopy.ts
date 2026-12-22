@@ -123,18 +123,25 @@ export function syncedWhen(at: number, now: number): string {
   return when === 'yesterday' ? 'last night' : when;
 }
 
+/** The service whose sync brought the last watch ("BBC iPlayer"); null for any other watch */
+export function lastWatchedService(
+  item: Pick<UpNextItem, 'lastWatchedSource'>,
+): string | null {
+  const service = item.lastWatchedSource
+    ? serviceOfSource(item.lastWatchedSource)
+    : null;
+  return service === null ? null : APP_NAMES[service];
+}
+
 /** "BBC iPlayer, last night": the service a synced watch came from, and when */
 function syncedWhenLabel(
   item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedSource'>,
   now: number,
 ): string | null {
-  const service = item.lastWatchedSource
-    ? serviceOfSource(item.lastWatchedSource)
-    : null;
-  if (item.lastWatchedAt === null || service === null) {
-    return null;
-  }
-  return `${APP_NAMES[service]}, ${syncedWhen(item.lastWatchedAt, now)}`;
+  const service = lastWatchedService(item);
+  return item.lastWatchedAt === null || service === null
+    ? null
+    : `${service}, ${syncedWhen(item.lastWatchedAt, now)}`;
 }
 
 /**
@@ -167,22 +174,6 @@ export function recentSyncLabel(
   return item.lastWatchedAt !== null &&
     now - item.lastWatchedAt < RECENT_SYNC_TILE_MS
     ? syncedWhenLabel(item, now)
-    : null;
-}
-
-/**
- * The row line's short form, the service alone ("Prime Video"): a row too
- * narrow for `recentSyncLabel` draws this instead, never a cut-off day
- */
-export function recentSyncService(
-  item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedSource'>,
-  now: number,
-): string | null {
-  const service = item.lastWatchedSource
-    ? serviceOfSource(item.lastWatchedSource)
-    : null;
-  return service !== null && recentSyncLabel(item, now) !== null
-    ? APP_NAMES[service]
     : null;
 }
 

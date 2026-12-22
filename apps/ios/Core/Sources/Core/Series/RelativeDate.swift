@@ -61,6 +61,12 @@ public enum RelativeDate {
         return words == "yesterday" ? "last night" : words
     }
 
+    /// `syncedNight`: when the sync note's episodes came in, "Last night" for
+    /// 24 hours, then `when`: an answer kept that long says its day.
+    public static func syncedNight(_ date: Date, now: Date) -> String {
+        now.timeIntervalSince(date) <= 86_400 ? "Last night" : when(date, now: now)
+    }
+
     /// `formatMoment`: a moment in its answer's style, the day and the
     /// 24-hour clock in the viewer's own zone. `at` "today at 21:14", "Nov 8
     /// at 21:05" (a status line); `day` the day alone, "today", "Oct 2";
@@ -119,6 +125,15 @@ public enum RelativeDate {
         case ..<14: Countdown(count: days, unit: .day)
         case ..<91: Countdown(count: Int((Double(days) / 7).rounded()), unit: .week)
         default: Countdown(count: Int((Double(days) / 30.44).rounded()), unit: .month)
+        }
+    }
+
+    /// `premiereLine`: "6 days to the premiere"; a day past is today.
+    public static func premiereLine(daysToGo days: Int) -> String {
+        switch days {
+        case ...0: "The premiere is today"
+        case 1: "1 day to the premiere"
+        default: "\(days) days to the premiere"
         }
     }
 

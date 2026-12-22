@@ -5,7 +5,7 @@ import { APP_NAMES } from '@/components/brand/appNames';
 import { isSyncing } from '@/lib/connections/syncState';
 
 import { orderConnections } from './connectionOrder';
-import type { SyncNotePart } from './syncNoteWords';
+import type { WordsPart } from './syncNoteWords';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -73,11 +73,11 @@ export function planSyncStrip({
 
 /** The strip's two lines: the service and where its first sync stands, then what it brought in */
 export function syncStripParts(plan: SyncStripPlan): Readonly<{
-  line: ReadonlyArray<SyncNotePart>;
-  title: ReadonlyArray<SyncNotePart>;
+  line: ReadonlyArray<WordsPart>;
+  title: ReadonlyArray<WordsPart>;
 }> {
   const name = APP_NAMES[plan.service];
-  const episodes: SyncNotePart = {
+  const episodes: WordsPart = {
     kind: 'strong',
     text: plural(plan.count, 'episode'),
   };

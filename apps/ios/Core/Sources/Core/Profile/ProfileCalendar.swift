@@ -52,7 +52,6 @@ public struct ProfileCalendar: Decodable, Sendable, Equatable {
         public var id: String { date }
         public var allHeld: Bool
         public var date: String
-        public var daysToGo: Int
         public var episodeCount: Int
         public var hasFinale: Bool
         public var hasPremiere: Bool

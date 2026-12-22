@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { HomeSyncNote } from './syncNote';
 import { syncNoteParts } from './syncNoteWords';
 
+const AT = Date.UTC(2026, 11, 8, 5, 12);
 const SEP = { kind: 'sep', text: ' · ' } as const;
 const text = (value: string) => ({ kind: 'text', text: value }) as const;
 const strong = (value: string) => ({ kind: 'strong', text: value }) as const;
@@ -11,6 +12,7 @@ const synced = (writtenTotal: number, serviceNames: string): HomeSyncNote => ({
   href: '/u/koen/history?from=bbc-sync',
   kind: 'synced',
   serviceNames,
+  syncedAt: AT,
   tone: 'calm',
   writtenTotal,
 });
@@ -18,13 +20,13 @@ const synced = (writtenTotal: number, serviceNames: string): HomeSyncNote => ({
 describe('syncNoteParts: the words of Continue watching’s sync note', () => {
   it('says last night’s episodes, one or many, and where they came from', () => {
     expect(syncNoteParts(synced(1, 'BBC iPlayer'))).toEqual([
-      text('Last night'),
+      { at: AT, kind: 'night' },
       SEP,
       strong('1 episode'),
       text(' from BBC iPlayer'),
     ]);
     expect(syncNoteParts(synced(8, 'Netflix and Prime Video'))).toEqual([
-      text('Last night'),
+      { at: AT, kind: 'night' },
       SEP,
       strong('8 episodes'),
       text(' from Netflix and Prime Video'),
@@ -38,11 +40,12 @@ describe('syncNoteParts: the words of Continue watching’s sync note', () => {
         kind: 'synced-and-review',
         reviewTotal: 1234,
         serviceNames: 'Netflix',
+        syncedAt: AT,
         tone: 'calm',
         writtenTotal: 6,
       }),
     ).toEqual([
-      text('Last night'),
+      { at: AT, kind: 'night' },
       SEP,
       strong('6 episodes'),
       text(' from Netflix'),

@@ -136,10 +136,13 @@ const AppProfileCatchingUpChipSchema = v.strictObject({
 });
 
 const AppProfileCatchingUpRunwaySchema = v.strictObject({
+  /** The premiere, `YYYY-MM-DD`: the app counts the days to it */
+  airDate: v.string(),
+  /** "Wed Nov 18"; "Premiered Sun Nov 15" once it's out */
   date: v.string(),
-  daysToGo: v.nullable(v.number()),
   kind: v.picklist(['out-now', 'upcoming']),
-  label: v.string(),
+  /** "S06 out now"; null before that */
+  label: v.nullable(v.string()),
 });
 
 const AppProfileCatchingUpItemSchema = v.strictObject({
@@ -161,7 +164,6 @@ const AppProfileCatchingUpItemSchema = v.strictObject({
 const AppProfileComingUpLaterItemSchema = v.strictObject({
   backdropColor: v.string(),
   date: v.string(),
-  daysToGo: v.number(),
   kind: v.picklist(['binge', 'returning']),
   label: v.string(),
   poster: v.string(),

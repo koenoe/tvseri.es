@@ -8,7 +8,11 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import type { HomeSyncNote } from '@/lib/home/syncNote';
-import { type SyncNotePart, syncNoteParts } from '@/lib/home/syncNoteWords';
+import {
+  type SyncNotePart,
+  syncedNight,
+  syncNoteParts,
+} from '@/lib/home/syncNoteWords';
 import { SYNC_NOTE_BOX, SYNC_NOTE_ICON } from './continueLayout';
 import SyncClock from './SyncClock';
 
@@ -24,10 +28,12 @@ const TONE_NEED = 'text-white hover:bg-white/6';
 const TONE_CALM = 'text-white/60 hover:bg-white/6 hover:text-white/90';
 
 /** The shared words (`syncNoteParts`), in the link's type */
-function partOf(part: SyncNotePart, index: number): ReactNode {
+function partOf(part: SyncNotePart, index: number, now: number): ReactNode {
   switch (part.kind) {
     case 'clock':
       return <SyncClock at={part.at} key={index} />;
+    case 'night':
+      return syncedNight(part.at, now);
     case 'sep':
       return (
         // contrast-exempt: decorative middle-dot separator (aria-hidden)
@@ -53,13 +59,17 @@ function partOf(part: SyncNotePart, index: number): ReactNode {
  */
 export default function SyncNoteLink({
   note,
+  now,
 }: Readonly<{
   note: HomeSyncNote;
+  now: number;
 }>) {
   const isNeed = note.tone === 'need';
   const linkClass = cn(BASE, isNeed ? TONE_NEED : TONE_CALM);
   const leadingGlyph = isNeed ? warningGlyph : refreshGlyph;
-  const label = syncNoteParts(note).map(partOf);
+  const label = syncNoteParts(note).map((part, index) =>
+    partOf(part, index, now),
+  );
 
   return (
     <Link className={linkClass} data-slot="sync-note" href={note.href}>

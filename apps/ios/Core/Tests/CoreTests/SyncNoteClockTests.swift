@@ -8,7 +8,7 @@ struct SyncNoteClockTests {
     private static let utc = TimeZone.gmt
 
     private static func clock(at seconds: Double, in zone: TimeZone = utc) -> String {
-        HomeMe.SyncNote.Part(kind: .clock, text: "", at: seconds * 1000).words(in: zone)
+        HomeMe.SyncNote.Part(kind: .clock, text: "", at: seconds * 1000).words(in: zone, now: .now)
     }
 
     @Test(arguments: [
@@ -29,7 +29,7 @@ struct SyncNoteClockTests {
     }
 
     @Test func otherPartsKeepTheirWordsAndAClockWithoutATimeHasNone() {
-        #expect(HomeMe.SyncNote.Part(kind: .text, text: "Last night").words(in: Self.utc) == "Last night")
-        #expect(HomeMe.SyncNote.Part(kind: .clock, text: "").words(in: Self.utc) == "")
+        #expect(HomeMe.SyncNote.Part(kind: .text, text: "nothing new").words(in: Self.utc, now: .now) == "nothing new")
+        #expect(HomeMe.SyncNote.Part(kind: .clock, text: "").words(in: Self.utc, now: .now) == "")
     }
 }

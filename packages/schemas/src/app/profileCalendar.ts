@@ -35,7 +35,6 @@ const AppCalendarTicketSchema = v.strictObject({
 const AppCalendarDaySchema = v.strictObject({
   allHeld: v.boolean(),
   date: v.string(),
-  daysToGo: v.number(),
   episodeCount: v.number(),
   hasFinale: v.boolean(),
   hasPremiere: v.boolean(),

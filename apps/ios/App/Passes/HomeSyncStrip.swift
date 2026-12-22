@@ -12,6 +12,7 @@ struct HomeSyncStrip: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.today) private var today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width: CGFloat = 0
 
@@ -29,7 +30,7 @@ struct HomeSyncStrip: View {
                     // leaves the strip its 116, larger type makes it taller
                     HStack(alignment: .top, spacing: Spacing.s8) {
                         mark.frame(height: lineBox)
-                        Text(strip.title.attributed(typeSize: typeSize, legibility: legibility))
+                        Text(strip.title.attributed(typeSize: typeSize, legibility: legibility, now: today))
                             .kitFont(.bodySm, lineHeight: 18)
                             .foregroundStyle(.white.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
@@ -44,7 +45,7 @@ struct HomeSyncStrip: View {
                     .frame(minHeight: 36)
                     secondLine {
                         if !strip.posters.isEmpty { posters(ground: look.ground) }
-                        Text(strip.line.attributed(typeSize: typeSize, legibility: legibility))
+                        Text(strip.line.attributed(typeSize: typeSize, legibility: legibility, now: today))
                             .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)

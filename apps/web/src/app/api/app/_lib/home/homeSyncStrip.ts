@@ -4,14 +4,14 @@ import type { AppHomeMe, ConnectionSummary } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 
 import { loadSyncStrip } from '@/lib/home/loadSyncStrip';
-import type { SyncNotePart } from '@/lib/home/syncNoteWords';
+import type { WordsPart } from '@/lib/home/syncNoteWords';
 
 type AppSyncStrip = NonNullable<AppHomeMe['syncStrip']>;
 
-const partOf = (part: SyncNotePart): AppSyncStrip['title'][number] =>
-  part.kind === 'clock'
-    ? { at: part.at, kind: 'clock', text: '' }
-    : { at: null, kind: part.kind, text: part.text };
+const partOf = (part: WordsPart): AppSyncStrip['title'][number] => ({
+  at: null,
+  ...part,
+});
 
 /** Home's first-sync strip (`loadSyncStrip`, the web's too), in the app's answer */
 export async function loadAppSyncStrip(

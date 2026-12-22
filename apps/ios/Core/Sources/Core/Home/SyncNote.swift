@@ -5,7 +5,7 @@ extension HomeMe {
     /// and worded by the server as the web's title row (`planSyncNote`,
     /// `syncNoteWords`): "Last night · 1 episode from BBC iPlayer", what is
     /// left to review, or a service that needs the viewer. The app joins the
-    /// parts and writes the clock; it words nothing.
+    /// parts, and words only the two that depend on now or on the zone.
     public struct SyncNote: Decodable, Sendable, Equatable {
         public enum Tone: String, OpenEnum {
             /// White, the warning glyph: a service needs the viewer.
@@ -15,12 +15,12 @@ extension HomeMe {
 
         public struct Part: Decodable, Sendable, Equatable {
             public enum Kind: String, OpenEnum {
-                case text, strong, sep, clock, unknown
+                case text, strong, sep, clock, night, unknown
             }
 
             public var kind: Kind
             public var text: String
-            /// Epoch ms of a `clock` part.
+            /// Epoch ms of a `clock` or `night` part.
             public var at: Double?
 
             public init(kind: Kind, text: String, at: Double? = nil) {
@@ -29,22 +29,16 @@ extension HomeMe {
                 self.at = at
             }
 
-            /// The part's words: a clock on the device's own clock ("05:12",
-            /// 24-hour, as the web's `formatClock`).
-            public func words(in zone: TimeZone) -> String {
-                guard kind == .clock else { return text }
-                guard let at else { return "" }
-                var calendar = Calendar(identifier: .gregorian)
-                calendar.timeZone = zone
-                // Verbatim and POSIX: the web's fixed "05:12", never the
-                // locale's own clock (12-hour, other digits).
-                let clock = Date.VerbatimFormatStyle(
-                    format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
-                    locale: Locale(identifier: "en_US_POSIX"),
-                    timeZone: zone,
-                    calendar: calendar
-                )
-                return Date(timeIntervalSince1970: at / 1000).formatted(clock)
+            /// The part's words: a clock in `zone` ("05:12"), a night by its
+            /// day ("Last night").
+            public func words(in zone: TimeZone, now: Date) -> String {
+                guard let at else { return text }
+                let date = Date(timeIntervalSince1970: at / 1000)
+                return switch kind {
+                case .clock: RelativeDate.clock(date, timeZone: zone)
+                case .night: RelativeDate.syncedNight(date, now: now)
+                case .text, .strong, .sep, .unknown: text
+                }
             }
         }
 
@@ -94,8 +88,8 @@ extension HomeMe {
         }
 
         /// The note as one line, the clock in `zone`.
-        public func text(in zone: TimeZone) -> String {
-            parts.map { $0.words(in: zone) }.joined()
+        public func text(in zone: TimeZone, now: Date) -> String {
+            parts.map { $0.words(in: zone, now: now) }.joined()
         }
     }
 }

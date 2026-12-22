@@ -3,7 +3,12 @@ import type { ConnectionUnresolved } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { isFirstSignIn } from '@/auth/firstSignIn';
-import { syncedWhen } from '@/components/up-next/upNextCopy';
+import {
+  lastWatchedLabel,
+  lastWatchedService,
+  recentSyncLabel,
+  syncedWhen,
+} from '@/components/up-next/upNextCopy';
 import { formatMoment, type MomentStyle } from '@/lib/connections/relativeTime';
 import {
   withClosed,
@@ -14,7 +19,9 @@ import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
 import { countdownOf } from '@/lib/format/countdown';
 import { zonedDayKey } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
+import { syncedNight } from '@/lib/home/syncNoteWords';
 import { memberSince } from '@/lib/profile/memberSince';
+import { premiereLine } from '@/lib/profile/runway';
 import { formatCountdown } from '@/lib/series/episodes/format';
 import { welcomeStanding, welcomeTileWords } from '@/lib/welcome/standing';
 
@@ -147,6 +154,60 @@ describe('contract/rules/relative-date', () => {
     );
   });
 
+  it('lastWatched: a Continue watching card’s pill and row, from the watch’s parts', async () => {
+    const table = [
+      [at('2026-11-11T22:40:00Z'), 'bbc-sync', NOW],
+      [at('2026-11-11T22:40:00Z'), 'here', NOW],
+      [at('2026-11-12T08:00:00Z'), 'netflix-sync', NOW],
+      [at('2026-11-09T20:00:00Z'), 'prime-sync', NOW],
+      // the row says nothing of a sync a week old; the pill still names it
+      [NOW - 7 * 86_400_000 + 1, 'netflix-sync', NOW],
+      [NOW - 7 * 86_400_000, 'netflix-sync', NOW],
+      [at('2025-07-05T20:00:00Z'), 'netflix-sync', NOW],
+      [at('2025-07-05T20:00:00Z'), undefined, NOW],
+      [null, undefined, NOW],
+    ] as const;
+    await expectRule(
+      'lastWatched',
+      'The last watched episode on Continue watching. pill, the Up next card\'s: "{code} · {service}, {syncedWhen}" for a watch a sync brought, else "Last watched {code} {formatWhen, lower case}". row, an In progress row\'s: "{service}, {syncedWhen}" for a synced watch less than seven days old. Null: nothing drawn. at and now are epoch ms.',
+      table.map(([when, source, now]) => {
+        const item = {
+          lastWatchedAt: when,
+          lastWatchedCode: when === null ? null : 'S02E03',
+          lastWatchedSource: source,
+        };
+        return {
+          at: when,
+          code: item.lastWatchedCode,
+          now,
+          pill: lastWatchedLabel(item, now),
+          row: recentSyncLabel(item, now),
+          service: lastWatchedService(item),
+        };
+      }),
+    );
+  });
+
+  it('syncedNight: when the sync note’s episodes came in', async () => {
+    const table: ReadonlyArray<readonly [number, number]> = [
+      [at('2026-11-12T05:12:00Z'), NOW],
+      [at('2026-11-11T22:40:00Z'), NOW],
+      [NOW - 86_400_000, NOW],
+      [NOW - 86_400_000 - 1, NOW],
+      [at('2026-11-10T05:12:00Z'), NOW],
+      [at('2026-11-01T05:12:00Z'), NOW],
+    ];
+    await expectRule(
+      'syncedNight',
+      'The sync note\'s "Last night": for the 24 hours after the sync, then formatWhen (an answer kept that long). at and now are epoch ms.',
+      table.map(([when, now]) => ({
+        at: when,
+        expected: syncedNight(when, now),
+        now,
+      })),
+    );
+  });
+
   it('formatCountdown: an upcoming episode’s air day against today', async () => {
     const table: ReadonlyArray<readonly [string, number | null]> = [
       ['2026-11-12', NOW],
@@ -166,6 +227,17 @@ describe('contract/rules/relative-date', () => {
         airDate,
         expected: formatCountdown(airDate, { now }),
         now,
+      })),
+    );
+  });
+
+  it('premiereLine: how far off a caught-up series’ premiere is', async () => {
+    await expectRule(
+      'premiereLine',
+      "A Catching up row's premiere, from the whole UTC days to its date.",
+      [0, 1, 6, 30].map((daysToGo) => ({
+        daysToGo,
+        expected: premiereLine(daysToGo),
       })),
     );
   });

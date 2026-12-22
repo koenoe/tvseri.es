@@ -78,26 +78,13 @@ export const AppContinueItemSchema = v.strictObject({
   /** "S02E01" of the most recent watched episode; null if none */
   lastWatchedCode: v.nullable(v.string()),
   /**
-   * The card's pill, worded by the web's `lastWatchedLabel`: "S02E03 · BBC
-   * iPlayer, last night" for a synced watch, "Last watched S02E03 yesterday"
-   * otherwise; null if none
+   * The service whose sync brought that watch ("Prime Video"); null for any
+   * other. The app words the card's pill and an In progress row's line from
+   * the three by `contract/rules/relative-date/lastWatched`
    */
-  lastWatchedLabel: v.nullable(v.string()),
+  lastWatchedService: v.nullable(v.string()),
   logo: v.string(),
   poster: v.string(),
-  /**
-   * An In progress row's synced watch of the last week: when it came in.
-   * The app words the line on its own clock, "{recentSyncService},
-   * {syncedWhen(at)}" ("BBC iPlayer, last night") by
-   * `contract/rules/relative-date/syncedWhen`; null with `recentSyncService`
-   */
-  recentSyncAt: v.nullable(v.number()),
-  /**
-   * The service of that synced watch ("Prime Video"), and the line's short
-   * form, for a row too narrow for the whole line; null when the row has no
-   * synced watch of the last week
-   */
-  recentSyncService: v.nullable(v.string()),
   runtime: v.number(),
   season: v.number(),
   /** Done in the season (watched or skipped) */

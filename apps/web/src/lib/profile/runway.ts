@@ -221,6 +221,15 @@ export type RunwayView = Readonly<
   | { kind: 'out'; chip: string; chipTitle: string; hint: string; date: string }
 >;
 
+/**
+ * How far off a caught-up series' premiere is: "6 days to the premiere". A
+ * rule the native app ports (`contract/rules/relative-date/premiereLine`).
+ */
+export const premiereLine = (daysToGo: number): string =>
+  daysToGo === 0
+    ? 'The premiere is today'
+    : `${plural(daysToGo, 'day')} to the premiere`;
+
 export function runwayView(item: CatchingUpItem): RunwayView | null {
   const runway = item.runway;
   if (!runway) {
@@ -241,10 +250,7 @@ export function runwayView(item: CatchingUpItem): RunwayView | null {
   return {
     chip,
     chipTitle: seasonPremieresText(runway.season, day),
-    countdown:
-      days === 0
-        ? 'The premiere is today'
-        : `${plural(days, 'day')} to the premiere`,
+    countdown: premiereLine(days),
     date: day,
     hint: `${chip} premieres ${day}`,
     kind: 'upcoming',

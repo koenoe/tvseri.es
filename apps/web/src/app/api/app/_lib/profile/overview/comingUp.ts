@@ -1,7 +1,6 @@
 import 'server-only';
 
 import type { Overview } from '@tvseri.es/schemas';
-import { todayUtc } from '@tvseri.es/utils';
 import { laterRows } from '@/lib/profile/later';
 import { nothingAhead } from '@/lib/profile/tickets';
 import { thisWeekItemOf } from '../../home/itemMappers';
@@ -12,16 +11,11 @@ export function comingUpLane(
   overview: Overview,
   now: number,
 ): OwnerLane<'comingUp'> {
-  const today = todayUtc(now);
   const waitingFor = overview.waitingFor ?? { items: [] };
   const heldLater = overview.heldLater ?? [];
   const later = laterRows(waitingFor.items, heldLater, now).map((row) => ({
     backdropColor: '',
     date: row.date,
-    daysToGo: Math.max(
-      0,
-      Math.round((Date.parse(row.date) - Date.parse(today)) / 86400000),
-    ),
     kind: (row.tone === 'cyan' ? 'binge' : 'returning') as
       | 'binge'
       | 'returning',

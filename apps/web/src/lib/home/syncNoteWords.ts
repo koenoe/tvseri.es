@@ -1,15 +1,26 @@
 import { formatGrouped, plural } from '@tvseri.es/utils';
 
-import type { HomeSyncNote, SyncProblemKind } from './syncNote';
+import { formatWhen } from '@/lib/format/when';
+
+import {
+  type HomeSyncNote,
+  RECENT_SYNC_MS,
+  type SyncProblemKind,
+} from './syncNote';
+
+/** Plain words, the bold ones, or the quiet " · " between them */
+export type WordsPart = Readonly<{
+  kind: 'sep' | 'strong' | 'text';
+  text: string;
+}>;
 
 /**
- * One piece of the sync note's line: plain words, the bold ones, the quiet
- * " · " between them, or the time a quiet sync ran (on the viewer's own
- * clock, so the reader formats it)
+ * One piece of the sync note's line: words, the time a quiet sync ran (on the viewer's own clock,
+ * so the reader formats it) or when the episodes came in (`syncedNight`)
  */
 export type SyncNotePart =
-  | Readonly<{ kind: 'sep' | 'strong' | 'text'; text: string }>
-  | Readonly<{ at: number; kind: 'clock' }>;
+  | WordsPart
+  | Readonly<{ at: number; kind: 'clock' | 'night' }>;
 
 const SEP: SyncNotePart = { kind: 'sep', text: ' · ' };
 const text = (value: string): SyncNotePart => ({ kind: 'text', text: value });
@@ -39,6 +50,14 @@ const APP_ACTION: Readonly<Partial<Record<SyncProblemKind, string>>> = {
 };
 
 /**
+ * "Last night" for as long as the note is planned for; the day after that,
+ * which only the native app gets to say, from an answer it kept. A rule it
+ * ports (`contract/rules/relative-date/syncedNight`).
+ */
+export const syncedNight = (at: number, now: number): string =>
+  now - at <= RECENT_SYNC_MS ? 'Last night' : formatWhen(at, now);
+
+/**
  * The words of Continue watching's sync note ("Last night · 1 episode from
  * BBC iPlayer"), shared by the web's link (`SyncNoteLink`) and the app's
  * answer, so both say the same.
@@ -65,7 +84,7 @@ export function syncNoteParts(
       ];
     case 'synced-and-review':
       return [
-        text('Last night'),
+        { at: note.syncedAt, kind: 'night' },
         SEP,
         strong(plural(note.writtenTotal, 'episode')),
         text(` from ${note.serviceNames}`),
@@ -74,7 +93,7 @@ export function syncNoteParts(
       ];
     case 'synced':
       return [
-        text('Last night'),
+        { at: note.syncedAt, kind: 'night' },
         SEP,
         strong(plural(note.writtenTotal, 'episode')),
         text(` from ${note.serviceNames}`),

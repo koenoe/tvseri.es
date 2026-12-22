@@ -38,9 +38,9 @@ export function appSyncNoteOf(note: HomeSyncNote): AppSyncNote {
     connectedApp: toHistory ? null : connectedAppOf(note.href),
     history: toHistory ? { from: historyFromOf(note.href) } : null,
     parts: syncNoteParts(note, 'app').map((part) =>
-      part.kind === 'clock'
-        ? { at: part.at, kind: 'clock', text: '' }
-        : { at: null, kind: part.kind, text: part.text },
+      'at' in part
+        ? { at: part.at, kind: part.kind, text: '' }
+        : { at: null, ...part },
     ),
     tone: note.tone,
   };

@@ -85,7 +85,6 @@ export async function answerProfileCalendar(
       return {
         allHeld: day.tickets.length > 0 && day.tickets.every((t) => t.held),
         date: day.date,
-        daysToGo: day.daysToGo,
         episodeCount: m?.episodes ?? 0,
         hasFinale: day.tickets.some(
           (t) => !t.held && t.kind === 'season-finale',

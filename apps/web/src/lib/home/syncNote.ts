@@ -39,6 +39,7 @@ export type HomeSyncNote =
       kind: 'synced-and-review';
       reviewTotal: number;
       serviceNames: string;
+      syncedAt: number;
       tone: 'calm';
       writtenTotal: number;
     }>
@@ -46,6 +47,7 @@ export type HomeSyncNote =
       href: string;
       kind: 'synced';
       serviceNames: string;
+      syncedAt: number;
       tone: 'calm';
       writtenTotal: number;
     }>
@@ -89,6 +91,10 @@ const didSyncRecently = (connection: ConnectionSummary, now: number) =>
   !connection.sync.stalled &&
   connection.sync.finishedAt !== null &&
   now - connection.sync.finishedAt <= RECENT_SYNC_MS;
+
+/** When the last of them finished */
+const lastFinished = (list: ReadonlyArray<ConnectionSummary>) =>
+  Math.max(...list.map(({ sync }) => sync?.finishedAt ?? 0));
 
 const namesList = (list: ReadonlyArray<ConnectionSummary>) =>
   andList(list.map(({ service }) => APP_NAMES[service]));
@@ -168,6 +174,7 @@ export function planSyncNote({
       kind: 'synced-and-review',
       reviewTotal,
       serviceNames: namesList(wroteRecently),
+      syncedAt: lastFinished(wroteRecently),
       tone: 'calm',
       writtenTotal,
     };
@@ -180,6 +187,7 @@ export function planSyncNote({
       href: single ? `${historyHref}?from=${single.service}-sync` : historyHref,
       kind: 'synced',
       serviceNames: namesList(wroteRecently),
+      syncedAt: lastFinished(wroteRecently),
       tone: 'calm',
       writtenTotal,
     };
@@ -200,13 +208,10 @@ export function planSyncNote({
       !isManualSync(connection.service) && didSyncRecently(connection, now),
   );
   if (recentAutomatic.length > 0) {
-    const syncedAt = Math.max(
-      ...recentAutomatic.map((connection) => connection.sync?.finishedAt ?? 0),
-    );
     return {
       href: profilePath(username, 'history'),
       kind: 'nothing-new',
-      syncedAt,
+      syncedAt: lastFinished(recentAutomatic),
       tone: 'calm',
     };
   }

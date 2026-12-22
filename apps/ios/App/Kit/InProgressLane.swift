@@ -112,7 +112,7 @@ struct InProgressLane: View {
                                 // cut-off "Prime Video, M…" (owner, 16 Dec).
                                 ViewThatFits(in: .horizontal) {
                                     syncLine(recent, frame: "lane-sync-full")
-                                    if let service = item.recentSyncService, !service.isEmpty {
+                                    if let service = item.lastWatchedService {
                                         syncLine(service, frame: "lane-sync-short")
                                     }
                                 }

@@ -40,6 +40,8 @@ public struct SeriesMarkResult: Decodable, Sendable, Equatable {
 /// Where the series sits after the write (`WriteState` for one series).
 public struct SeriesPlacement: Decodable, Sendable, Equatable {
     public var counts: ProfileLibrary.Counts
+    /// The card's `lastWatchedService` for the Up next after the write.
+    public var lastWatchedService: String?
     public var series: Series
     /// The Continue watching card's facts line for the Up next after the
     /// write, as `/home/me` words it; nil when it has none.
@@ -82,7 +84,7 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case counts, series, upNextFacts
+        case counts, lastWatchedService, series, upNextFacts
     }
 
     private struct CountsAnswer: Decodable {
@@ -107,6 +109,7 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
             watching: n.watching,
             watchlist: n.watchlist
         )
+        lastWatchedService = try c.decodeIfPresent(String.self, forKey: .lastWatchedService)
         series = try c.decode(Series.self, forKey: .series)
         upNextFacts = c.section([UpNextFact].self, forKey: .upNextFacts)
     }

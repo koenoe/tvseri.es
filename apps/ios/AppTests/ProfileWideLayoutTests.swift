@@ -291,6 +291,35 @@ extension WindowSuites {
             }
         }
 
+        /// The answer's date says "Premiered" itself; a season still to come
+        /// counts from the app's day.
+        @Test func aCatchingUpRowSaysWhenItsNextSeasonPremieres() async throws {
+            var lane = try #require(try JSONDecoder().decode(ProfileOverview.self, from: Data(TestPictures.answer("profile-overview/owner").utf8)).owner?.catchingUp)
+            let next = try #require(lane.items.firstIndex { $0.runway != nil })
+            lane.items = [lane.items[next]]
+            let premiere = try #require(lane.items[0].runway?.airDate)
+            let dayBefore = try Date(premiere, strategy: .iso8601.year().month().day()).addingTimeInterval(-86_400)
+            #expect(try await Self.words(lane, today: dayBefore).contains("1 day to the premiere"))
+
+            lane.items[0].runway?.kind = .outNow
+            lane.items[0].runway?.date = "Premiered Wed Nov 18"
+            let words = try await Self.words(lane, today: dayBefore)
+            #expect(words.contains("Premiered Wed Nov 18") && !words.contains("Premiered Premiered"), "\(words)")
+        }
+
+        private static func words(_ lane: ProfileOverview.CatchingUp, today: Date) async throws -> String {
+            let root = NavigationStack {
+                ProfileCatchingUpLane(catchingUp: lane, isDayZero: false, toast: ToastCenter())
+            }
+            .environment(DemoServices.model(.signedIn))
+            .environment(\.today, today)
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(20)
+            return AccessibilityTree.swipeOrder(in: window).joined(separator: " | ")
+        }
+
         private func draw(_ owner: ProfileOverview.Owner, loading: Bool, name: String) async throws {
             for pose in SnapshotWindow.all {
                 let model = DemoServices.model(.signedIn)

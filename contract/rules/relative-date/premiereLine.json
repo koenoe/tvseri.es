@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "daysToGo": 0,
+      "expected": "The premiere is today"
+    },
+    {
+      "daysToGo": 1,
+      "expected": "1 day to the premiere"
+    },
+    {
+      "daysToGo": 6,
+      "expected": "6 days to the premiere"
+    },
+    {
+      "daysToGo": 30,
+      "expected": "30 days to the premiere"
+    }
+  ],
+  "description": "A Catching up row's premiere, from the whole UTC days to its date.",
+  "rule": "premiereLine"
+}

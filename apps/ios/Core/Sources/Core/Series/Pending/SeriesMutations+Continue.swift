@@ -36,7 +36,7 @@ extension SeriesMutations {
 
     /// The card the server's Up next answers for it: its progress and facts
     /// line, the art its own.
-    public static func placing(_ upNext: UpNext, facts: [UpNextFact]?, on item: HomeMe.ContinueItem) -> HomeMe.ContinueItem {
+    public static func placing(_ upNext: UpNext, facts: [UpNextFact]?, service: String?, on item: HomeMe.ContinueItem) -> HomeMe.ContinueItem {
         var card = item
         if let facts { card.facts = facts }
         let done = upNext.seasonDone ?? upNext.seasonWatched
@@ -49,6 +49,7 @@ extension SeriesMutations {
             || (upNext.nextToAir.map { $0.season > upNext.season } ?? false)
         card.lastWatchedAt = upNext.lastWatchedAt
         card.lastWatchedCode = upNext.lastWatchedCode
+        card.lastWatchedService = service
         card.runtime = upNext.runtime ?? 0
         card.season = upNext.season
         card.seasonDone = done
@@ -90,6 +91,7 @@ extension SeriesMutations {
         if !isSkip {
             item.lastWatchedCode = markedCode ?? previousCode
             item.lastWatchedAt = now.timeIntervalSince1970 * 1000
+            item.lastWatchedService = nil
         }
         item.episode += count
         item.code = Episode.Ref.formatCode(season: item.season, episode: item.episode)

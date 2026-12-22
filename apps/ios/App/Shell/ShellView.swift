@@ -240,31 +240,8 @@ struct ShellView: View {
     }
 
     private var searchOverlay: some View {
-        SearchOverlay(
-            search: search,
-            leadingBarInset: tabInsets.leading,
-            trailingBarInset: tabInsets.trailing,
-            topSafeInset: tabInsets.top,
-            bottomSafeInset: tabInsets.bottom,
-            onOpenYou: {
-                withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
-                    openLibrary(.overview)
-                }
-            },
-            onOpenMember: { username in
-                withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
-                    openMember(username)
-                }
-            },
-            onOpenPerson: { route in
-                withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
-                    pushFromSearch(route)
-                }
-            }
-        ) { id, title, poster, year, hasAired in
-            openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
-        }
-        .environment(\.toastCenter, shellToast)
+        SearchOverlay(search: search, insets: tabInsets, onOpen: openFromSearch)
+            .environment(\.toastCenter, shellToast)
     }
 
     private var signInForms: SignInForms {
@@ -319,24 +296,10 @@ struct ShellView: View {
         tab = next
     }
 
-    /// A member from Search, pushed on the tab it covered; Back to it
-    /// brings Search back with its query, as a series result's does.
-    private func openMember(_ username: String) {
-        let place = places[tab]
-        search.leave(for: place.tab, priorDepth: place.path.count)
-        place.openMember(username, signedIn: model.phase == .signedIn)
-    }
-
     private func openLibrary(_ destination: LibraryDestination) {
         library.select(destination)
         search.close()
         tab = .library
-    }
-
-    /// A person from Search, pushed on the tab it covered.
-    private func pushFromSearch(_ route: some Hashable) {
-        search.close()
-        places[tab].path.append(route)
     }
 
     /// Settings on the stack of the tab on show, from its list or at
@@ -405,11 +368,30 @@ struct ShellView: View {
         }
     }
 
-    private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {
-        let route = SeriesRoute(id: id, source: "search", hasAired: hasAired, zoom: false)
+    /// A result, pushed on the tab Search covers. Back to it from a series or
+    /// a member's Library brings Search back with its query.
+    private func openFromSearch(_ target: SearchTarget) {
         let place = places[tab]
-        search.recordOpened(id: id, title: title, poster: poster, year: year, from: place.tab, priorDepth: place.path.count)
-        place.path.append(route)
+        let motion = SearchState.motion(reduceMotion: reduceMotion)
+        switch target {
+        case let .series(id, title, poster, year, hasAired):
+            search.recordOpened(id: id, title: title, poster: poster, year: year, from: place.tab, priorDepth: place.path.count)
+            place.path.append(SeriesRoute(id: id, source: "search", hasAired: hasAired, zoom: false))
+        case let .person(route):
+            withAnimation(motion) {
+                search.close()
+                place.path.append(route)
+            }
+        case let .member(username):
+            withAnimation(motion) {
+                if model.me?.username.caseInsensitiveCompare(username) == .orderedSame {
+                    openLibrary(.overview)
+                } else {
+                    search.leave(for: place.tab, priorDepth: place.path.count)
+                    place.openMember(username, signedIn: model.phase == .signedIn)
+                }
+            }
+        }
     }
 
     private var showsSignInError: Binding<Bool> {

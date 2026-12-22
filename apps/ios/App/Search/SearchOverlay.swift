@@ -80,17 +80,10 @@ nonisolated struct SearchOverlayLayout: Equatable {
 ///   cells with known-for.
 struct SearchOverlay: View {
     @Bindable var search: SearchState
-    /// Measured leading/trailing insets of the Duo's vertical tab bar (0 held tall),
-    /// applied once with container horizontal safe areas ignored so they are
-    /// never double-counted.
-    var leadingBarInset: CGFloat = 0
-    var trailingBarInset: CGFloat = 0
-    var topSafeInset: CGFloat = 0
-    var bottomSafeInset: CGFloat = 0
-    var onOpenYou: () -> Void = {}
-    var onOpenMember: (String) -> Void = { _ in }
-    var onOpenPerson: (PersonRoute) -> Void = { _ in }
-    let onOpenSeries: (Int, String, String, String, Bool) -> Void
+    /// The tab's insets on show, applied once with container horizontal safe
+    /// areas ignored so they are never double-counted.
+    var insets = ShellTabInsets()
+    let onOpen: (SearchTarget) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -103,21 +96,9 @@ struct SearchOverlay: View {
     @State private var dragOffset: CGFloat = 0
     @State private var fallbackWindowInsets: EdgeInsets = EdgeInsets()
 
-    /// Return opens the first result as drawn (the web's Enter).
-    private func open(_ top: SearchSession.Top) {
+    private func open(_ target: SearchTarget) {
         fieldFocused = false
-        switch top {
-        case let .series(first):
-            onOpenSeries(first.id, first.title, first.poster, first.year, first.inferredHasAired())
-        case let .person(person):
-            onOpenPerson(PersonRoute(id: person.id, name: person.name))
-        case let .member(member):
-            if model.me?.username.caseInsensitiveCompare(member.username) == .orderedSame {
-                onOpenYou()
-            } else {
-                onOpenMember(member.username)
-            }
-        }
+        onOpen(target)
     }
 
     var body: some View {
@@ -157,16 +138,16 @@ struct SearchOverlay: View {
     }
 
     private func didOpen() {
-        if let insets = UIApplication.shared.activeKeyWindow?.safeAreaInsets {
+        if let window = UIApplication.shared.activeKeyWindow?.safeAreaInsets {
             fallbackWindowInsets = EdgeInsets(
-                top: insets.top,
-                leading: insets.left,
-                bottom: insets.bottom,
-                trailing: insets.right
+                top: window.top,
+                leading: window.left,
+                bottom: window.bottom,
+                trailing: window.right
             )
         }
         search.syncAuthScope(signedIn: model.phase == .signedIn)
-        search.session.onEnterAheadMatch = { open($0) }
+        search.session.onEnterAheadMatch = { open(SearchTarget($0)) }
         guard search.shouldFocusOnOpen else { return }
         // Back reopens Search as the stack pops: the card shows at once, the
         // keyboard waits for the pop to end.
@@ -203,8 +184,8 @@ struct SearchOverlay: View {
             pose: pose,
             kitWide: kitWide,
             leadingPane: leadingPane,
-            leadingBarInset: leadingBarInset,
-            trailingBarInset: trailingBarInset,
+            leadingBarInset: insets.leading,
+            trailingBarInset: insets.trailing,
             tabBarAtFoot: pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
         )
 
@@ -252,22 +233,7 @@ struct SearchOverlay: View {
                 SearchResultsBody(
                     search: search,
                     desktopLayout: pose == .tall,
-                    onOpenYou: {
-                        fieldFocused = false
-                        onOpenYou()
-                    },
-                    onOpenMember: { username in
-                        fieldFocused = false
-                        onOpenMember(username)
-                    },
-                    onOpenPerson: { route in
-                        fieldFocused = false
-                        onOpenPerson(route)
-                    },
-                    onOpenSeries: { id, title, poster, year, hasAired in
-                        fieldFocused = false
-                        onOpenSeries(id, title, poster, year, hasAired)
-                    },
+                    onOpen: open,
                     onRetry: { search.retry(model: model) }
                 )
             }
@@ -327,8 +293,9 @@ struct SearchOverlay: View {
                 .submitLabel(.search)
                 .focused($fieldFocused)
                 .onSubmit {
+                    // Return opens the first result as drawn (the web's Enter).
                     if let first = search.topResult {
-                        open(first)
+                        open(SearchTarget(first))
                     } else {
                         search.submitImmediately(model: model, openTopOnArrive: true)
                         fieldFocused = false
@@ -393,10 +360,10 @@ struct SearchOverlay: View {
 
     private var effectiveSafeArea: EdgeInsets {
         EdgeInsets(
-            top: topSafeInset > 0 ? topSafeInset : fallbackWindowInsets.top,
-            leading: leadingBarInset,
-            bottom: bottomSafeInset > 0 ? bottomSafeInset : fallbackWindowInsets.bottom,
-            trailing: trailingBarInset
+            top: insets.top > 0 ? insets.top : fallbackWindowInsets.top,
+            leading: insets.leading,
+            bottom: insets.bottom > 0 ? insets.bottom : fallbackWindowInsets.bottom,
+            trailing: insets.trailing
         )
     }
 

@@ -9,10 +9,7 @@ import SwiftUI
 struct SearchResultsBody: View {
     let search: SearchState
     let desktopLayout: Bool
-    var onOpenYou: () -> Void = {}
-    var onOpenMember: (String) -> Void = { _ in }
-    var onOpenPerson: (PersonRoute) -> Void = { _ in }
-    let onOpenSeries: (Int, String, String, String, Bool) -> Void
+    let onOpen: (SearchTarget) -> Void
     let onRetry: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -102,7 +99,7 @@ struct SearchResultsBody: View {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                 ForEach(search.recent) { item in
                     Button {
-                        onOpenSeries(item.id, item.title, item.poster, item.year, true)
+                        onOpen(.series(id: item.id, title: item.title, poster: item.poster, year: item.year, hasAired: true))
                     } label: {
                         HStack(spacing: Spacing.s12) {
                             searchThumb(item.poster)
@@ -153,19 +150,12 @@ struct SearchResultsBody: View {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                 ForEach(items) { member in
                     let isSelf = model.me?.username.caseInsensitiveCompare(member.username) == .orderedSame
-                    if isSelf {
-                        Button(action: onOpenYou) {
-                            memberChipLabel(username: member.username, isSelf: true)
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        Button {
-                            onOpenMember(member.username)
-                        } label: {
-                            memberChipLabel(username: member.username, isSelf: false)
-                        }
-                        .buttonStyle(.plain)
+                    Button {
+                        onOpen(.member(member.username))
+                    } label: {
+                        memberChipLabel(username: member.username, isSelf: isSelf)
                     }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -221,7 +211,7 @@ struct SearchResultsBody: View {
             LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s24) {
                 ForEach(shown) { item in
                     Button {
-                        onOpenSeries(item.id, item.title, item.poster, item.year, item.inferredHasAired())
+                        onOpen(.series(item))
                     } label: {
                         SearchSeriesCell(
                             item: item,
@@ -252,14 +242,14 @@ struct SearchResultsBody: View {
                 let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
                 LazyVGrid(columns: columns, alignment: .center, spacing: Spacing.s24) {
                     ForEach(items) { person in
-                        SearchPersonCell(person: person, desktop: true, onOpen: onOpenPerson)
+                        SearchPersonCell(person: person, desktop: true) { onOpen(.person(person)) }
                     }
                 }
             } else {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: Spacing.s12) {
                         ForEach(items) { person in
-                            SearchPersonCell(person: person, desktop: false, onOpen: onOpenPerson)
+                            SearchPersonCell(person: person, desktop: false) { onOpen(.person(person)) }
                                 .frame(width: 96)
                         }
                     }
@@ -466,12 +456,10 @@ private struct SearchSeriesCell: View {
 private struct SearchPersonCell: View {
     let person: SearchResults.PersonResult
     let desktop: Bool
-    let onOpen: (PersonRoute) -> Void
+    let onOpen: () -> Void
 
     var body: some View {
-        Button {
-            onOpen(PersonRoute(id: person.id, name: person.name))
-        } label: {
+        Button(action: onOpen) {
             cell.contentShape(.rect)
         }
         .buttonStyle(TileButton())

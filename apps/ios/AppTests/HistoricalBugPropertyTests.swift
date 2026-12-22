@@ -679,14 +679,12 @@ extension WindowSuites {
                 Color(.ground).ignoresSafeArea()
                 SearchOverlay(
                     search: search,
-                    trailingBarInset: trailingBarInset,
                     // The Duo's closed and open-wide windows have no top
                     // inset: the clock tops the vertical bar. A top inset
                     // here would read as an upright iPhone, whose tab bar
                     // is at the foot (Pose.tabBarAtFoot).
-                    topSafeInset: 0,
-                    bottomSafeInset: 34,
-                    onOpenSeries: { _, _, _, _, _ in }
+                    insets: ShellTabInsets(trailing: trailingBarInset, top: 0, bottom: 34),
+                    onOpen: { _ in }
                 )
             }
             .environment(model)

@@ -34,7 +34,7 @@ extension WindowSuites {
                     search.submitImmediately(model: model)
                     await search.session.settle()
                 }
-                let root = SearchOverlay(search: search, onOpenSeries: { _, _, _, _, _ in })
+                let root = SearchOverlay(search: search, onOpen: { _ in })
                     .environment(model)
                 let window = try SnapshotWindow.show(root, in: pose)
                 defer { window.isHidden = true }

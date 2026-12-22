@@ -1,4 +1,3 @@
-import Core
 import Foundation
 
 extension ConnectedApps {
@@ -9,7 +8,7 @@ extension ConnectedApps {
     /// held the first frames). The title's line and How it works are the answer's own
     /// words, shown at once; the page's tests hold them to the contract.
     @MainActor
-    static func placeholder(passes: Int) -> ConnectedApps {
+    public static func placeholder(passes: Int) -> ConnectedApps {
         if let made = made[passes] { return made }
         let page = make(passes: passes)
         made[passes] = page
@@ -36,7 +35,7 @@ extension ConnectedApps {
 
     /// How many services the stack most likely holds: as Streaming
     /// services' rows, read beside this answer, know them; three until then
-    static func likelyPasses(_ sync: ServicesSync?) -> Int {
+    public static func likelyPasses(_ sync: ServicesSync?) -> Int {
         guard let sync else { return 3 }
         return Set(sync.rows.filter { $0.manage != nil }.map(\.card)).count
     }
@@ -49,7 +48,7 @@ extension ConnectionDetail.Activity {
     /// Marks without a picture, for an opened pass's list until its detail
     /// is in: on the days its card's week tells, so the day headings stand
     /// where they will; five at least, three rows and Show more
-    static func placeholder(week: PassWeek?) -> Self {
+    public static func placeholder(week: PassWeek?) -> Self {
         let told = (week?.marks ?? []).sorted(by: >)
         let times = told + Array(repeating: told.last ?? 946_684_800_000, count: max(0, 5 - told.count))
         let marks = times.enumerated().map { index, at in
@@ -63,7 +62,7 @@ extension ConnectionDetail {
     /// What the card already tells of its detail: To review with its count,
     /// the marks before the episode it shows, the titles its
     /// syncs won't match
-    static func placeholder(of card: ConnectionCard) -> ConnectionDetail {
+    public static func placeholder(of card: ConnectionCard) -> ConnectionDetail {
         let review = #"{"count":\#(card.review),"groups":[],"nextCursor":null,"order":[],"overflow":null,"title":"To review","words":{"count":"","item":"","items":"","markWatched":"","search":{"failed":"","found":"","none":"","placeholder":"","searching":""},"searchManually":"","showMore":"","showNext":"","skip":"","skipAll":""}}"#
         let wrong = #"{"items":[],"lede":"Titles that later syncs won’t match to these series.","title":"Wrong series","words":{"forget":""}}"#
         var detail = try! JSONDecoder().decode(ConnectionDetail.self, from: Data(#"{"activity":null,"latest":null,"notThisShow":\#(card.notThisShow > 0 ? wrong : "null"),"review":\#(card.review > 0 ? review : "null")}"#.utf8))

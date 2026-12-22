@@ -107,7 +107,7 @@ extension WindowSuites {
         /// is a link named by its series' title.
         @Test func everyLibraryTilesPosterIsALinkNamedByItsTitle() async throws {
             AccessibilityTree.enable()
-            let library: ProfileLibrary = ProfilePlaceholders.decode(DemoProfileData.libraryOwner)
+            let library = try JSONDecoder().decode(ProfileLibrary.self, from: Data(DemoProfileData.libraryOwner.utf8))
             for tile in library.items.prefix(6) {
                 let view = NavigationStack {
                     ProfileLibraryTile(

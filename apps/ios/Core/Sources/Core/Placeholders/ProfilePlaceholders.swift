@@ -1,4 +1,3 @@
-import Core
 import Foundation
 
 /// What each Profile tab shows before its first answer: its real components
@@ -10,13 +9,13 @@ import Foundation
 /// the owner's answer, someone else's the visitor's. Your Watching shelf
 /// reserves its Status pill, as a member with a series waiting has it.
 extension ProfileOverview {
-    static func placeholder(owner: Bool) -> ProfileOverview {
+    public static func placeholder(owner: Bool) -> ProfileOverview {
         owner ? ProfilePlaceholders.overviewOwner : ProfilePlaceholders.overviewVisitor
     }
 }
 
 extension ProfileLibrary {
-    static func placeholder(owner: Bool) -> ProfileLibrary {
+    public static func placeholder(owner: Bool) -> ProfileLibrary {
         owner ? ProfilePlaceholders.libraryOwner : ProfilePlaceholders.libraryVisitor
     }
 
@@ -24,7 +23,7 @@ extension ProfileLibrary {
     /// many tiles as the shelf last held (`lastKnownCount`, the counts the
     /// last answer carried; at least one, at most the placeholder's page),
     /// as `CircleRowHint` keeps a row's last-known box.
-    static func placeholder(owner: Bool, shelf: Shelf, lastKnownCount: Int?) -> ProfileLibrary {
+    public static func placeholder(owner: Bool, shelf: Shelf, lastKnownCount: Int?) -> ProfileLibrary {
         var library = placeholder(owner: owner)
         library.shelf = shelf
         if let lastKnownCount {
@@ -34,29 +33,29 @@ extension ProfileLibrary {
         return library
     }
 
-    static func ghostTiles(lastKnownCount: Int, page: Int) -> Int {
+    public static func ghostTiles(lastKnownCount: Int, page: Int) -> Int {
         min(max(lastKnownCount, 1), page)
     }
 }
 
 extension ProfileCircle {
-    static func placeholder(owner: Bool) -> ProfileCircle {
+    public static func placeholder(owner: Bool) -> ProfileCircle {
         owner ? ProfilePlaceholders.circleOwner : ProfilePlaceholders.circleVisitor
     }
 }
 
 extension ProfileHistory {
-    static let placeholder: ProfileHistory = ProfilePlaceholders.decode(ProfilePlaceholders.Answer.history)
+    public static let placeholder: ProfileHistory = Placeholders.decode(ProfilePlaceholders.Answer.history)
 }
 
 extension ProfileStats {
-    static let placeholder: ProfileStats = ProfilePlaceholders.decode(ProfilePlaceholders.Answer.stats)
+    public static let placeholder: ProfileStats = Placeholders.decode(ProfilePlaceholders.Answer.stats)
 }
 
 extension ProfileCalendar {
     /// This month's grid (its weeks are the loaded month's) with one day of
     /// tickets today, so the month draws as a month with episodes does.
-    static func placeholder(today: Date = .now) -> ProfileCalendar {
+    public static func placeholder(today: Date = .now) -> ProfileCalendar {
         let calendar = Calendar(identifier: .gregorian)
         let now = calendar.dateComponents([.year, .month, .day], from: today)
         let next = calendar.dateComponents([.year, .month], from: calendar.date(byAdding: .month, value: 1, to: today) ?? today)
@@ -67,37 +66,17 @@ extension ProfileCalendar {
             .replacing("__TODAY__", with: day)
             .replacing("__MONTH__", with: month)
             .replacing("__NEXT__", with: nextMonth)
-            .replacing("__FROM__", with: "\(month)-01")
-            .replacing("__TO__", with: "\(nextMonth)-28")
-        return ProfilePlaceholders.decode(json)
-    }
-}
-
-extension ProfileSession {
-    /// The profile is the signed-in member's own: its placeholders are the owner's.
-    @MainActor func isOwnProfile(model: AppModel) -> Bool {
-        guard let me = model.me?.username else { return false }
-        return me.caseInsensitiveCompare(username) == .orderedSame
+        return Placeholders.decode(json)
     }
 }
 
 enum ProfilePlaceholders {
-    static let overviewOwner: ProfileOverview = decode(Answer.overviewOwner)
-    static let overviewVisitor: ProfileOverview = decode(Answer.overviewVisitor)
-    static let libraryOwner: ProfileLibrary = decode(Answer.libraryOwner)
-    static let libraryVisitor: ProfileLibrary = decode(Answer.libraryVisitor)
-    static let circleOwner: ProfileCircle = decode(Answer.circleOwner)
-    static let circleVisitor: ProfileCircle = decode(Answer.circleVisitor)
-
-    static func decode<Value: Decodable>(_ json: String) -> Value {
-        do {
-            return try JSONDecoder().decode(Value.self, from: Data(json.utf8))
-        } catch {
-            // Fixed text in the app: a broken one is a build mistake, which
-            // ProfileViewsTests catches before it ships.
-            fatalError("Profile placeholder doesn’t decode as \(Value.self): \(error)")
-        }
-    }
+    static let overviewOwner: ProfileOverview = Placeholders.decode(Answer.overviewOwner)
+    static let overviewVisitor: ProfileOverview = Placeholders.decode(Answer.overviewVisitor)
+    static let libraryOwner: ProfileLibrary = Placeholders.decode(Answer.libraryOwner)
+    static let libraryVisitor: ProfileLibrary = Placeholders.decode(Answer.libraryVisitor)
+    static let circleOwner: ProfileCircle = Placeholders.decode(Answer.circleOwner)
+    static let circleVisitor: ProfileCircle = Placeholders.decode(Answer.circleVisitor)
 
     enum Answer {
         static let overviewOwner = #"""

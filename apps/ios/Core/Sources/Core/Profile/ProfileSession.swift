@@ -508,3 +508,11 @@ public final class ProfileSession {
         return true
     }
 }
+
+extension ProfileSession {
+    /// The profile is the signed-in member's own: its placeholders are the owner's.
+    public func isOwnProfile(model: AppModel) -> Bool {
+        guard let me = model.me?.username else { return false }
+        return me.caseInsensitiveCompare(username) == .orderedSame
+    }
+}

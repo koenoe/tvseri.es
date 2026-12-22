@@ -130,13 +130,13 @@ extension WindowSuites {
         /// (`column`: the Library's, narrower than the window): the row's
         /// frame and the cards it drew, first to last.
         private func circlePicks(in pose: SnapshotWindow.Pose, column: CGFloat? = nil) async throws -> (row: CGRect, cards: [CGRect]) {
-            let circle: ProfileOverview.Circle = ProfilePlaceholders.decode(#"""
+            let circle = try JSONDecoder().decode(ProfileOverview.Circle.self, from: Data(#"""
             {"followingCount": 8, "picks": [
               {"backdrop": "", "backdropColor": "", "logo": "", "logoRatio": null, "people": [], "reason": "A favourite of both your closest matches.", "seasonsEpisodes": "5 seasons, 84 episodes", "seriesId": 9101, "slug": "", "title": "Arrested Development", "year": "2003–2019"},
               {"backdrop": "", "backdropColor": "", "logo": "", "logoRatio": null, "people": [], "reason": "Both your closest matches finished it.", "seasonsEpisodes": "1 season, 7 episodes", "seriesId": 9102, "slug": "", "title": "Midnight Mass", "year": "2021"},
               {"backdrop": "", "backdropColor": "", "logo": "", "logoRatio": null, "people": [], "reason": "A favourite of someone you follow.", "seasonsEpisodes": "3 seasons, 14 episodes", "seriesId": 9103, "slug": "", "title": "Squid Game", "year": "2021–2025"}
             ]}
-            """#)
+            """#.utf8))
             let section = ProfileFromCircleSection(circle: circle, isDayZero: false)
                 .padding(.vertical, Spacing.s32)
             // The page's margin outside the column, as a page gives it
@@ -240,7 +240,7 @@ extension WindowSuites {
         private static let leadingLanes: Set = ["almostDone", "seasonLedger", "paused"]
 
         @Test func everyLaneTheAnswerCarriesIsDrawn() async throws {
-            let overview: ProfileOverview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+            let overview = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
             let owner = try #require(overview.owner)
             #expect(owner.almostDone != nil && owner.seasonLedger != nil && owner.paused != nil)
             #expect(owner.outNow != nil && owner.catchingUp != nil && owner.comingUp != nil && owner.circle != nil)
@@ -257,9 +257,9 @@ extension WindowSuites {
         /// more (10 Dec: the stack came out 10 pt wider, 24 as its ghost).
         @Test(arguments: [false, true])
         func eachTrailingLaneFitsTheClosedColumn(_ loading: Bool) async throws {
-            let answer: ProfileOverview = loading
+            let answer: ProfileOverview = try loading
                 ? ProfileOverview.placeholder(owner: true)
-                : ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+                : JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
             let owner = try #require(answer.owner)
             let outNow = try #require(owner.outNow)
             let catchingUp = try #require(owner.catchingUp)

@@ -12,7 +12,7 @@ extension WindowSuites {
     @MainActor
     struct LaneWordsWindowTests {
         @Test func aGapRowsAnswersKeepTheirWordsAtEveryLaneWidth() async throws {
-            let overview: ProfileOverview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+            let overview = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
             let ledger = try #require(overview.owner?.seasonLedger, "the demo owner has no season ledger")
             AccessibilityTree.enable()
             let ideal = [

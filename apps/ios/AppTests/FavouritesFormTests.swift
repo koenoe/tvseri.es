@@ -78,9 +78,9 @@ extension WindowSuites {
         /// Draws the section open wide in a column `column` wide (nil: the
         /// whole window), and returns the slices' frames and its height.
         private func draw(column: CGFloat?, loading: Bool, name: String) async throws -> ([CGRect], CGFloat) {
-            let overview: ProfileOverview = loading
+            let overview: ProfileOverview = try loading
                 ? ProfileOverview.placeholder(owner: true)
-                : ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+                : JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
             let favourites = try #require(overview.favourites)
             let model = DemoServices.model(.signedIn)
             let section = ProfileFavouritesSection(
@@ -155,7 +155,7 @@ extension WindowSuites {
         }
 
         @Test func favouritesHeldTall() async throws {
-            let overview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner) as ProfileOverview
+            let overview = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
             let favourites = try #require(overview.favourites)
             let section = ProfileFavouritesSection(
                 favourites: favourites,

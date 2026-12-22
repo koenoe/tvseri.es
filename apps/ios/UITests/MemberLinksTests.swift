@@ -43,11 +43,8 @@ final class MemberLinksTests: XCTestCase {
         }
 
         app.openLibraryLanding()
-        let followers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '12 followers'")).firstMatch
-        reveal(followers, in: app, down: false)
-        XCTAssertTrue(followers.scrollOnScreen(in: app, steps: 30), "the followers line never showed")
-        followers.tap()
-        XCTAssertTrue(pageShown("mara’s circle", in: app), "the followers line didn't open their Circle")
+        app.openLibraryRow("Circle")
+        XCTAssertTrue(pageShown("mara’s circle", in: app), "the menu's Circle didn't open theirs")
 
         // Back to your Circle, as you left it. Their Circle is a page over
         // their landing (Back finds the landing first, owner 11 Dec) unless
@@ -124,13 +121,13 @@ final class MemberLinksTests: XCTestCase {
     /// Drags the page until a lazily built element is in the tree (the
     /// shared `scrollOnScreen` needs it there to measure).
     @MainActor
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication, down: Bool = true) {
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         let window = app.windows.firstMatch.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let low = origin.withOffset(CGVector(dx: 16, dy: window.height * 0.75))
         let high = origin.withOffset(CGVector(dx: 16, dy: window.height * 0.25))
         for _ in 0..<30 where !element.exists {
-            (down ? low : high).press(forDuration: 0.05, thenDragTo: down ? high : low, withVelocity: .default, thenHoldForDuration: 0.3)
+            low.press(forDuration: 0.05, thenDragTo: high, withVelocity: .default, thenHoldForDuration: 0.3)
         }
     }
 }

@@ -16,25 +16,19 @@ import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
 import { readWatchingNowMany } from '@/lib/watchingNow';
 
 /**
- * The owner's Circle: everyone you follow, ranked by taste
- * match, then the people who follow you that you don't follow back. One
- * library read per person (two Queries of their Lists partition) for the
- * level, shared count and the proof line's titles; what they are watching
- * is their Up next's first series, read as the follow lists read it
- * (`readWatchingNowMany`).
+ * The owner's Circle: everyone you follow, ranked by taste match, then
+ * everyone who follows you, newest first. Someone who is both is the same
+ * row in both lists, read once. One library read per person (two Queries of
+ * their Lists partition) for the level, shared count and the proof line's
+ * titles; what they are watching is their Up next's first series, read as
+ * the follow lists read it (`readWatchingNowMany`).
  */
 
-/** Rows at most (following first); more is `capped` */
+/** Rows at most in each list, the most recent; more is `capped` */
 const CIRCLE_PEOPLE_CAP = 100;
 
 const LIBRARY_CONCURRENCY = 10;
 const PROOF_SHOWS = 3;
-
-type Person = Readonly<{
-  user: FollowUser;
-  following: boolean;
-  followsYou: boolean;
-}>;
 
 const titleOf = (
   id: number,
@@ -50,16 +44,16 @@ const titleOf = (
 };
 
 const toRow = (
-  person: Person,
+  user: FollowUser,
+  relation: Pick<CircleRow, 'following' | 'followsYou'>,
   viewer: Readonly<{ ids: TasteIds; entries: ReadonlyArray<LibraryEntry> }>,
   entries: ReadonlyArray<LibraryEntry>,
   watching: WatchingNow | null,
 ): CircleRow & Readonly<{ score: number }> => {
   const taste = computeTaste(viewer.ids, toLibraryIds(entries));
   return {
-    following: person.following,
-    followsYou: person.followsYou,
-    id: person.user.id,
+    ...relation,
+    id: user.id,
     match: {
       level: taste.level,
       sharedCount: taste.sharedCount,
@@ -70,7 +64,7 @@ const toRow = (
       })),
     },
     score: taste.score,
-    username: person.user.username,
+    username: user.username,
     watching,
   };
 };
@@ -97,47 +91,43 @@ export const getCirclePeople = async (
   // Both lists are read whole up to the cap, so they answer each other
   const followerIds = new Set(followers.items.map((user) => user.id));
   const followingIds = new Set(following.items.map((user) => user.id));
-  const people: Person[] = [
-    ...following.items.map((user) => ({
-      following: true,
-      followsYou: followerIds.has(user.id),
-      user,
-    })),
-    ...followers.items
-      .filter((user) => !followingIds.has(user.id))
-      .map((user) => ({ following: false, followsYou: true, user })),
+  const people = [
+    ...following.items,
+    ...followers.items.filter((user) => !followingIds.has(user.id)),
   ];
-  const listed = people.slice(0, CIRCLE_PEOPLE_CAP);
 
   const limit = createLimiter(LIBRARY_CONCURRENCY);
   const [libraries, watching] = await Promise.all([
-    Promise.all(
-      listed.map((person) => limit(() => readLibrary(person.user.id))),
-    ),
+    Promise.all(people.map((user) => limit(() => readLibrary(user.id)))),
     readWatchingNowMany(
-      listed.map((person) => person.user.id),
+      people.map((user) => user.id),
       Date.now(),
     ),
   ]);
   const self = { entries: own.entries, ids: toLibraryIds(own.entries) };
-  const rows = listed.map((person, index) =>
-    toRow(
-      person,
-      self,
-      libraries[index]?.entries ?? [],
-      watching.get(person.user.id) ?? null,
-    ),
+  const rows = new Map(
+    people.map((user, index) => [
+      user.id,
+      toRow(
+        user,
+        {
+          following: followingIds.has(user.id),
+          followsYou: followerIds.has(user.id),
+        },
+        self,
+        libraries[index]?.entries ?? [],
+        watching.get(user.id) ?? null,
+      ),
+    ]),
   );
+  const rowsOf = (users: ReadonlyArray<FollowUser>) =>
+    users.flatMap((user) => rows.get(user.id) ?? []);
 
   return {
-    capped:
-      following.nextCursor !== null ||
-      followers.nextCursor !== null ||
-      people.length > listed.length,
+    capped: following.nextCursor !== null || followers.nextCursor !== null,
     followerCount: Math.max(viewer.followerCount ?? 0, followers.items.length),
-    followers: rows.filter((row) => !row.following).map(withoutScore),
-    following: rows
-      .filter((row) => row.following)
+    followers: rowsOf(followers.items).map(withoutScore),
+    following: rowsOf(following.items)
       .sort((a, b) =>
         byClosestMatch(
           { ...a, level: a.match.level },

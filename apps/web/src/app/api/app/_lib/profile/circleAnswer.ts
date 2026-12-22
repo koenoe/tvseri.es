@@ -26,11 +26,11 @@ import { optionalProfileRead, requireAppProfile } from './profileUser';
 
 type Copy = AppProfileCircle['copy'];
 
-/** "Follows you" on a mutual follow in your following list: the followers' heading says it there */
+/** `tags`: under "Follows you" none, its heading says it */
 function mapOwnerRow(
   row: CircleRow,
+  tags: ReadonlyArray<string>,
 ): AppProfileCircle['ownerFollowing'][number] {
-  const mutual = row.followsYou && row.following;
   return {
     following: row.following,
     followsYou: row.followsYou,
@@ -40,7 +40,7 @@ function mapOwnerRow(
     proofLine: proofLine(row.match),
     sharedCount: row.match.sharedCount,
     sharedLine: sharedSeries(row.match.sharedCount),
-    tags: mutual ? [CIRCLE_COPY.followsYou] : [],
+    tags: [...tags],
     username: row.username,
     watching: row.watching
       ? {
@@ -71,7 +71,7 @@ function mapVisitorRow(
 /**
  * Your own Circle's words: following nobody, no "closest taste first" line
  * and no match key, and one calm card that counts who already follows you;
- * nobody to follow back, that section goes
+ * no followers, that section goes
  */
 function ownerCopy(circle: CirclePeople): Copy {
   const nobody = circle.following.length === 0;
@@ -85,7 +85,7 @@ function ownerCopy(circle: CirclePeople): Copy {
     followers:
       circle.followers.length > 0
         ? {
-            count: circle.followers.length,
+            count: circle.followerCount,
             empty: null,
             title: CIRCLE_COPY.followsYou,
           }
@@ -149,8 +149,10 @@ export async function answerProfileCircle(
       copy: ownerCopy(circle),
       followingCount: circle.followingCount,
       isOwner: true,
-      ownerFollowers: circle.followers.map(mapOwnerRow),
-      ownerFollowing: circle.following.map(mapOwnerRow),
+      ownerFollowers: circle.followers.map((row) => mapOwnerRow(row, [])),
+      ownerFollowing: circle.following.map((row) =>
+        mapOwnerRow(row, row.followsYou ? [CIRCLE_COPY.followsYou] : []),
+      ),
       visitorFollowers: null,
       visitorFollowing: null,
     };

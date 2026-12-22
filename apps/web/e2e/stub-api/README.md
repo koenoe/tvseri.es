@@ -85,7 +85,7 @@ curl -H 'x-api-key: stub' -H "Authorization: Bearer $A" localhost:4116/me/librar
 | Route | Stub |
 | --- | --- |
 | `GET /user/:id/library`, `/user/:id/library/:shelf` | every profile person, every shelf for any signed-in viewer; 401 signed out, 400 for a bad query (the shared Valibot schema) |
-| `GET /me/circle/people` | alex: 8 follows (leo and rumi only on the Circle routes, see `social.ts`) (juno super, tamsin very high, oskar high, bea medium, leo low, rumi very low and nothing in progress, ivo and wren no level; oskar's latest show is stopped), noor and sam to follow back; the heavy profile: 100 rows, `capped` |
+| `GET /me/circle/people` | alex: 8 follows (leo and rumi only on the Circle routes, see `social.ts`) (juno super, tamsin very high, oskar high, bea medium, leo low, rumi very low and nothing in progress, ivo and wren no level; oskar's latest show is stopped), juno, wren, noor and sam as followers, the last two to follow back; the heavy profile: 100 rows, `capped` |
 | `?include=watching` on `/user/:id/followers|following` | `watching` per row; 400 above `limit=24` |
 | `GET /user/:id/watched` | `start_date` + `end_date` (both, inclusive), `sort_direction`, offset cursor; every item's `source` (`fixtures/user-profile/sources.ts`); `from=<WatchSource>` keeps one source, and a filtered range's first page adds `newer`/`older` |
 | `GET /user/:id/watched/sources` | Came from's counts per source, `unknown` = dated items nothing names + undated |

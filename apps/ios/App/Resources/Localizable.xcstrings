@@ -1693,6 +1693,18 @@
         }
       }
     },
+    "searchMembersSignIn": {
+      "comment": "Search overlay, an @handle typed signed out, above Sign in; the web's MEMBERS_SIGN_IN.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can find members when you’re signed in."
+          }
+        }
+      }
+    },
     "searchPeople": {
       "comment": "Search results section overline.",
       "extractionState": "manual",

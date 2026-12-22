@@ -41,6 +41,8 @@ export type SearchView = Omit<SearchResultsView, 'best'> &
   Readonly<{
     best: SearchResultsView['best'] | 'members';
     members?: ReadonlyArray<MemberMatch>;
+    /** An `@` query, signed out: members are found signed in only */
+    needsSignIn?: true;
   }>;
 export type SearchShow = SearchView['series'][number];
 export type SearchPersonView = SearchView['people'][number];

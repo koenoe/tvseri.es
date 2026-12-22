@@ -4,14 +4,14 @@
     "counts": "8 following · 6 followers",
     "description": "The people you follow, closest taste first. A row opens their profile.",
     "followers": {
-      "count": 2,
+      "count": 6,
       "empty": null,
       "title": "Follows you"
     },
     "following": {
       "count": 8,
       "empty": {
-        "line": "Follow someone from their profile; the two people below already follow you.",
+        "line": "Follow someone from their profile; the four people below already follow you.",
         "title": "You don’t follow anyone yet"
       },
       "title": "You follow"
@@ -50,6 +50,34 @@
       "tags": [],
       "username": "noor",
       "watching": null
+    },
+    {
+      "following": true,
+      "followsYou": true,
+      "id": "01STUBWREN0000000000000000",
+      "level": null,
+      "levelWord": null,
+      "proofLine": "Not enough shared yet: 2 series",
+      "sharedCount": 2,
+      "sharedLine": "2 shared series",
+      "tags": [],
+      "username": "wren",
+      "watching": null
+    },
+    {
+      "following": true,
+      "followsYou": true,
+      "id": "01STUBJUNO0000000000000000",
+      "level": "super",
+      "levelWord": "Super match",
+      "proofLine": "You both like The Pitt and watch Severance",
+      "sharedCount": 34,
+      "sharedLine": "34 shared series",
+      "tags": [],
+      "username": "juno",
+      "watching": {
+        "title": "Haikyu!!"
+      }
     }
   ],
   "ownerFollowing": [

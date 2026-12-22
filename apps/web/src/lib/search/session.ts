@@ -83,7 +83,7 @@ export type SessionView = Readonly<{
    * `ghosts`: the first query is stalled, so static ghost rows stand in for
    * the recents; nothing to mark or open until it lands
    */
-  mode: 'error' | 'ghosts' | 'none' | 'recents' | 'results';
+  mode: 'error' | 'ghosts' | 'none' | 'recents' | 'results' | 'sign-in';
   sections: ReadonlyArray<SearchSection>;
   selected: number;
   /** What was typed for what is shown, trimmed (“Nothing for …”) */
@@ -138,7 +138,11 @@ export function sessionView(
   const cells = sections.flatMap((section) => section.cells);
   return {
     cells,
-    mode: cells.length ? 'results' : 'none',
+    mode: state.results.needsSignIn
+      ? 'sign-in'
+      : cells.length
+        ? 'results'
+        : 'none',
     sections,
     selected: cells.length
       ? Math.min(Math.max(state.selected, 0), cells.length - 1)

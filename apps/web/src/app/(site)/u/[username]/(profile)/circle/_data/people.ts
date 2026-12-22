@@ -10,7 +10,7 @@ import { type Profile, withToken } from '../../_data/profile';
 
 /**
  * Your own Circle (`GET /me/circle/people`): everyone you follow with the
- * match, ranked, and who follows you that you don't follow back. One call,
+ * match, ranked, and everyone who follows you. One call,
  * never cached (it is yours). A failure throws to the page's `Hole`.
  */
 export function loadCirclePeople(profile: Profile): Promise<CirclePeople> {

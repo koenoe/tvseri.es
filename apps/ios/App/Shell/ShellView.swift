@@ -222,6 +222,8 @@ struct ShellView: View {
     private var searchOverlay: some View {
         SearchOverlay(search: search, insets: tabInsets, onOpen: openFromSearch)
             .environment(\.toastCenter, shellToast)
+            // It sits over what the shell gives its screens.
+            .environment(\.signInActions, signInActions)
     }
 
     private var signInForms: SignInForms {

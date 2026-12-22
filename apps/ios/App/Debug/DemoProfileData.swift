@@ -1533,12 +1533,12 @@ nonisolated enum DemoProfileData {
       "capped": false,
       "copy": {
         "capped": null,
-        "counts": "3 following · 1 follower",
+        "counts": "3 following · 2 followers",
         "description": "The people you follow, closest taste first. A row opens their profile.",
-        "followers": { "count": 1, "empty": null, "title": "Follows you" },
+        "followers": { "count": 2, "empty": null, "title": "Follows you" },
         "following": {
           "count": 3,
-          "empty": { "line": "Follow someone from their profile; the person below already follows you.", "title": "You don’t follow anyone yet" },
+          "empty": { "line": "Follow someone from their profile; the two people below already follow you.", "title": "You don’t follow anyone yet" },
           "title": "You follow"
         },
         "matchKey": {
@@ -1564,6 +1564,19 @@ nonisolated enum DemoProfileData {
           "tags": [],
           "username": "sam",
           "watching": { "seriesId": 95396, "slug": "severance", "title": "Severance" }
+        },
+        {
+          "following": true,
+          "followsYou": true,
+          "id": "01STUBMARA0000000000000000",
+          "level": "super",
+          "levelWord": "Super match",
+          "proofLine": "You both like Severance and watch The Bear",
+          "sharedCount": 24,
+          "sharedLine": "24 shared series",
+          "tags": [],
+          "username": "mara",
+          "watching": { "seriesId": 136315, "slug": "the-bear", "title": "The Bear" }
         }
       ],
       "ownerFollowing": [

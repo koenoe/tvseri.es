@@ -99,6 +99,44 @@ struct SearchSessionTests {
         #expect(announcement == "1 member")
     }
 
+    /// Signed out, "Nothing for “@koen”" read as if nobody had that handle.
+    @Test(arguments: ["@k", "@koen"])
+    func handleQueryWhenSignedOutAsksForASignInAndRequestsNothing(_ query: String) async throws {
+        let h = Harness()
+        let model = h.model()
+        let session = makeSession(defaults: h.defaults)
+        session.updateQuery(query, model: model)
+        await session.settle()
+
+        #expect(session.asksSignIn)
+        #expect(!session.showsRecents)
+        #expect(session.results == nil)
+        session.submitImmediately(model: model, openTopOnArrive: true)
+        await session.settle()
+        #expect(await h.server.requests.filter { $0.url?.path().hasPrefix("/api/app/search") == true }.isEmpty)
+
+        session.updateQuery("", model: model)
+        #expect(!session.asksSignIn)
+    }
+
+    /// They may have signed up, or changed their handle, since.
+    @Test func aHandleNobodyHadIsAskedAgain() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (200, [:], Data(#"{"members":[]}"#.utf8)) }
+        let model = h.model()
+        let session = makeSession(defaults: h.defaults)
+        session.updateQuery("@koen", model: model)
+        await session.settle()
+        #expect(session.results?.status == "Nothing for “@koen”")
+
+        session.clear()
+        await h.server.answerAPI { _ in (200, [:], Data(#"{"members":[{"id":"u1","username":"koen"}]}"#.utf8)) }
+        session.updateQuery("@koen", model: model)
+        await session.settle()
+        #expect(session.members.map(\.username) == ["koen"])
+    }
+
     @Test func recentSeriesAreScopedByAuthStateAndMemberRecentsClearIndependently() {
         let h = Harness()
         let session = makeSession(defaults: h.defaults)

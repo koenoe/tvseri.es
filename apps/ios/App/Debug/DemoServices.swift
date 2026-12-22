@@ -521,7 +521,7 @@ private struct DemoTransport: HTTPTransport {
             .queryItems?.first { $0.name == "q" }?.value ?? ""
         let handle = query.hasPrefix("@") ? String(query.dropFirst()).lowercased() : ""
         let members = ["alex", "nina", "mara"].filter { $0 == handle }.map { ["id": "01STUB\($0.uppercased())", "username": $0] }
-        let answer: [String: Any] = ["members": members, "watchedIds": []]
+        let answer: [String: Any] = ["members": members]
         return (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
     }
 

@@ -38,10 +38,10 @@ const juno: CircleRow = {
   watching: null,
 };
 
-const renderRow = (row: CircleRow) =>
+const renderRow = (row: CircleRow, tagged = true) =>
   render(
     <ul>
-      <OwnerPersonRow row={row} />
+      <OwnerPersonRow row={row} tagged={tagged} />
     </ul>,
   );
 
@@ -109,10 +109,10 @@ describe('a row on your own Circle', () => {
     expect(screen.queryByText('Follows you')).toBeNull();
   });
 
-  it('leaves the tag off a follower you don’t follow back: their section says it', () => {
-    renderRow({ ...rowan, following: false, followsYou: true });
+  it('leaves the tag off under Follows you: the heading says it', () => {
+    renderRow(rowan, false);
     expect(screen.queryByText('Follows you')).toBeNull();
-    expect(screen.getByRole('button').textContent).toBe('Follow back');
+    expect(screen.getByRole('button').textContent).toBe('Following');
   });
 });
 

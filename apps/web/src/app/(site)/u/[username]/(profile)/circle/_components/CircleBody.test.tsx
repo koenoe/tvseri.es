@@ -42,12 +42,20 @@ const names = (list: HTMLElement) =>
     .map((link) => link.textContent);
 
 describe('your own Circle', () => {
-  it('lists who you follow in the API’s order, then who to follow back', () => {
+  it('lists who you follow in the API’s order, then who follows you', () => {
     render(
       <OwnerCircle
         people={people({
-          followers: [row('wren', { following: false, followsYou: true })],
-          following: [row('rowan'), row('avery'), row('quinn')],
+          followerCount: 2,
+          followers: [
+            row('wren', { following: false, followsYou: true }),
+            row('rowan', { followsYou: true }),
+          ],
+          following: [
+            row('rowan', { followsYou: true }),
+            row('avery'),
+            row('quinn'),
+          ],
         })}
       />,
     );
@@ -55,10 +63,16 @@ describe('your own Circle', () => {
     expect(names(following)).toEqual(['rowan', 'avery', 'quinn']);
     expect(following.textContent).toContain('8');
     const followers = screen.getByRole('region', { name: 'Follows you' });
-    expect(names(followers)).toEqual(['wren']);
-    expect(within(followers).getByRole('button').textContent).toBe(
-      'Follow back',
-    );
+    expect(names(followers)).toEqual(['wren', 'rowan']);
+    expect(followers.textContent).toContain('2');
+    expect(
+      within(followers)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Follow back', 'Following']);
+    // the heading says it there; the tag is for a row under You follow
+    expect(within(followers).getAllByText('Follows you')).toHaveLength(1);
+    expect(within(following).getAllByText('Follows you')).toHaveLength(2);
   });
 
   it('following nobody: one calm card, then the two who follow you', () => {
@@ -101,7 +115,7 @@ describe('your own Circle', () => {
     expect(screen.queryByRole('region', { name: 'Follows you' })).toBeNull();
   });
 
-  it('drops Follows you when everyone who follows you is followed back', () => {
+  it('drops Follows you when nobody follows you', () => {
     render(<OwnerCircle people={people({ following: [row('rowan')] })} />);
     expect(screen.queryByRole('region', { name: 'Follows you' })).toBeNull();
     expect(

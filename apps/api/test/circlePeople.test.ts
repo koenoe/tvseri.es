@@ -88,7 +88,7 @@ const circle = async (as = ME) => {
 };
 
 describe('GET /me/circle/people', () => {
-  it('ranks follows by match, no level last; followers not followed back after', async () => {
+  it('ranks follows by match, no level last; then everyone who follows you, newest first', async () => {
     setup();
     const people = await circle();
     expect(people.following.map((row) => row.username)).toEqual([
@@ -120,8 +120,13 @@ describe('GET /me/circle/people', () => {
     expect(people.following[1]?.watching).toBeNull();
     expect(
       people.followers.map((row) => [row.username, row.following]),
-    ).toEqual([['fan', false]]);
-    expect(people.followers[0]?.followsYou).toBe(true);
+    ).toEqual([
+      ['fan', false],
+      ['close', true],
+    ]);
+    expect(people.followers.every((row) => row.followsYou)).toBe(true);
+    // the same person, the same row in both lists
+    expect(people.followers[1]).toEqual(people.following[0]);
     expect(people.capped).toBe(false);
     expect(people.followingCount).toBe(5);
     expect(people.followerCount).toBe(2);
@@ -139,6 +144,20 @@ describe('GET /me/circle/people', () => {
       level: match.level,
       sharedCount: match.sharedCount,
     });
+  });
+
+  it('lists your followers when you follow every one of them back', async () => {
+    seedUser({ followerCount: 2, followingCount: 2, id: ME });
+    for (const [index, name] of ['close', 'fan'].entries()) {
+      person(name);
+      seedFollow(ME, id(name), 1000 + index);
+      seedFollow(id(name), ME, 2000 + index);
+    }
+    const people = await circle();
+    expect(people.followers.map((row) => row.username)).toEqual([
+      'fan',
+      'close',
+    ]);
   });
 
   it('follows nobody: empty lists, the counts kept', async () => {
@@ -161,7 +180,7 @@ describe('GET /me/circle/people', () => {
     expect(fan.following[0]?.followsYou).toBe(false);
   });
 
-  it('caps at 100 rows, following first', async () => {
+  it('caps each list at 100 rows, the most recent: following many leaves the followers in', async () => {
     seedUser({ id: ME });
     for (let index = 0; index < 105; index++) {
       const name = `p${String(index).padStart(3, '0')}`;
@@ -172,7 +191,7 @@ describe('GET /me/circle/people', () => {
     seedFollow(id('fan'), ME, 5000);
     const people = await circle();
     expect(people.following).toHaveLength(100);
-    expect(people.followers).toEqual([]);
+    expect(people.followers.map((row) => row.username)).toEqual(['fan']);
     expect(people.capped).toBe(true);
     // the most recent follows
     expect(people.following.some((row) => row.username === 'p104')).toBe(true);

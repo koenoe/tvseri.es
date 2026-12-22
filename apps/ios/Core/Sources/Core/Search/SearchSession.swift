@@ -57,7 +57,7 @@ public final class SearchSession {
     /// `cachedQueries`, so a long session's typing doesn't pile up.
     @ObservationIgnored private var cache = LRUCache<String, SearchResults>(capacity: SearchSession.cachedQueries)
     @ObservationIgnored private var memberCache = LRUCache<String, [SearchMe.MemberResult]>(capacity: SearchSession.cachedQueries)
-    @ObservationIgnored private var signedInScope = false
+    private var signedInScope = false
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let debounce: Duration
     @ObservationIgnored private let ghostDelay: Duration
@@ -122,11 +122,18 @@ public final class SearchSession {
         Self.normalizedKey(query).isEmpty
     }
 
+    /// An `@` query signed out: members are found signed in only, so Search
+    /// says that and asks nothing, never "Nothing for …" (the web's
+    /// `needsSignIn`).
+    public var asksSignIn: Bool {
+        !signedInScope && Self.normalizedKey(query).hasPrefix("@")
+    }
+
     /// Keeps Recent visible while typing until either results arrive or the
     /// ghost timer switches to ghosts (`SearchBody.tsx` no-collapse rule).
     public var showsRecents: Bool {
         if effectiveQueryEmpty { return true }
-        return !isShowingGhosts && results == nil && members.isEmpty && failedQuery == nil
+        return !asksSignIn && !isShowingGhosts && results == nil && members.isEmpty && failedQuery == nil
     }
 
     /// True when `key` is a valid `@handle` lookup (starts with `@` followed by
@@ -200,7 +207,7 @@ public final class SearchSession {
         if enterAheadKey != nil && enterAheadKey != key {
             enterAheadKey = nil
         }
-        guard !key.isEmpty else {
+        guard !key.isEmpty, !asksSignIn else {
             resetResults()
             return
         }
@@ -230,7 +237,7 @@ public final class SearchSession {
     public func submitImmediately(model: AppModel, openTopOnArrive: Bool = false) {
         syncAuthScope(signedIn: model.phase == .signedIn)
         let key = Self.normalizedKey(query)
-        guard !key.isEmpty else { return }
+        guard !key.isEmpty, !asksSignIn else { return }
         if openTopOnArrive {
             if let ready = topResult {
                 onEnterAheadMatch?(ready)
@@ -320,7 +327,7 @@ public final class SearchSession {
                 people: [],
                 query: key,
                 series: [],
-                status: cachedMembers.isEmpty ? "Nothing for “\(displayQuery)”" : nil
+                status: nil
             )
             results = answer
             isShowingGhosts = false
@@ -383,7 +390,11 @@ public final class SearchSession {
                     self.inFlightKey = nil
                     self.finishRequestTimers()
                     self.members = meAnswer.members
-                    self.memberCache.set(meAnswer.members, for: key)
+                    // Nobody has this handle yet: they may the next time it
+                    // is typed, so only a member found is kept.
+                    if !meAnswer.members.isEmpty {
+                        self.memberCache.set(meAnswer.members, for: key)
+                    }
                     let answer = SearchResults(
                         first: .series,
                         people: [],

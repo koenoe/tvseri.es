@@ -12,12 +12,13 @@ const FOLLOWERS_LIST = `${LIST} mt-4`;
 
 /**
  * Following nobody is one calm card with Find people, as on From your circle;
- * with nobody to follow back that section goes (no dead ends).
+ * with no followers that section goes (no dead ends).
  */
 export default function OwnerCircle({
   people,
 }: Readonly<{ people: CirclePeople }>) {
-  const { capped, followers, following, followingCount } = people;
+  const { capped, followerCount, followers, following, followingCount } =
+    people;
   const followNobodySub = followNobodyLine(followers.length);
   return (
     <div className="flex flex-col gap-8">
@@ -39,21 +40,30 @@ export default function OwnerCircle({
           <ul className={FOLLOWING_LIST}>
             {following.map((row, index) => {
               const first = index === 0;
-              return <OwnerPersonRow first={first} key={row.id} row={row} />;
+              return (
+                <OwnerPersonRow first={first} key={row.id} row={row} tagged />
+              );
             })}
           </ul>
         )}
       </CircleSection>
       {followers.length > 0 ? (
         <CircleSection
-          count={followers.length}
+          count={followerCount}
           id="circle-followers"
           title={CIRCLE_COPY.followsYou}
         >
           <ul className={FOLLOWERS_LIST}>
             {followers.map((row, index) => {
               const first = index === 0 && following.length === 0;
-              return <OwnerPersonRow first={first} key={row.id} row={row} />;
+              return (
+                <OwnerPersonRow
+                  first={first}
+                  key={row.id}
+                  row={row}
+                  tagged={false}
+                />
+              );
             })}
           </ul>
         </CircleSection>

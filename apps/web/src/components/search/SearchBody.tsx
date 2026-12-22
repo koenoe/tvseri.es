@@ -2,7 +2,11 @@ import { plural } from '@tvseri.es/utils';
 import { type MouseEvent, memo } from 'react';
 
 import cn from '@/lib/cn';
-import type { SearchCell, SearchLayout } from '@/lib/search/sections';
+import {
+  MEMBERS_SIGN_IN,
+  type SearchCell,
+  type SearchLayout,
+} from '@/lib/search/sections';
 import type { SessionView } from '@/lib/search/session';
 
 import GhostResults from './GhostResults';
@@ -30,6 +34,9 @@ function announce(view: SessionView) {
   }
   if (view.mode === 'error') {
     return 'Search didn’t load';
+  }
+  if (view.mode === 'sign-in') {
+    return MEMBERS_SIGN_IN;
   }
   if (view.mode !== 'results') {
     return '';

@@ -19,10 +19,15 @@ const TAG_BY_BUTTON = 'ml-auto md:hidden';
 export default function OwnerPersonRow({
   first,
   row,
-}: Readonly<{ first?: boolean; row: CircleRow }>) {
+  tagged,
+}: Readonly<{
+  first?: boolean;
+  row: CircleRow;
+  /** Say that they follow you: off under "Follows you", whose heading does */
+  tagged: boolean;
+}>) {
   const { level, sharedCount } = row.match;
-  // in the "Follows you" section the heading says it
-  const mutual = row.followsYou && row.following;
+  const followsYou = tagged && row.followsYou;
   const line = (
     <LevelLine level={level}>
       <span className="min-w-0 truncate">{proofLine(row.match)}</span>
@@ -31,7 +36,7 @@ export default function OwnerPersonRow({
   const fact = (
     <>
       <SharedCount count={sharedCount} />
-      {mutual ? (
+      {followsYou ? (
         <Badge className={TAG_BESIDE_NAME} variant="relation">
           {CIRCLE_COPY.followsYou}
         </Badge>
@@ -47,7 +52,7 @@ export default function OwnerPersonRow({
         userId={row.id}
         username={row.username}
       />
-      {mutual ? (
+      {followsYou ? (
         <Badge className={TAG_BY_BUTTON} variant="relation">
           {CIRCLE_COPY.followsYou}
         </Badge>

@@ -194,3 +194,22 @@ describe('SearchBody: a member found by their handle', () => {
     expect(screen.getByText('1 member')).toBeTruthy();
   });
 });
+
+describe('an @handle, signed out', () => {
+  it('says members need a sign-in and offers it, never “Nothing for”', () => {
+    draw({
+      query: '@juno',
+      requested: '@juno',
+      results: { ...NOTHING, needsSignIn: true },
+      shown: '@juno',
+      status: 'ready',
+    });
+    expect(
+      screen.getAllByText(/You can find members when you’re signed in/),
+    ).not.toHaveLength(0);
+    expect(
+      screen.getByRole('link', { name: 'Sign in' }).getAttribute('href'),
+    ).toContain('/api/auth/login');
+    expect(screen.queryByText(/Nothing for/)).toBeNull();
+  });
+});

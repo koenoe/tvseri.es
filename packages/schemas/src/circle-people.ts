@@ -69,11 +69,11 @@ export type CircleRow = v.InferOutput<typeof CircleRowSchema>;
 
 /** `GET /me/circle/people` */
 export const CirclePeopleSchema = v.object({
-  /** Rows were left out: more than 100 people (following first) */
+  /** Rows were left out: more than 100 people in a list */
   capped: v.boolean(),
   /** The user's counters (at least the rows read) */
   followerCount: v.number(),
-  /** People who follow you that you don't follow back, newest follow first ("Follow back") */
+  /** Everyone who follows you, newest follow first; someone you follow too is in both lists */
   followers: v.array(CircleRowSchema),
   /** Best match first (score, then username); "No level yet" last */
   following: v.array(CircleRowSchema),

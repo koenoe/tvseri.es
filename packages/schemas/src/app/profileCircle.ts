@@ -16,7 +16,7 @@ const AppCirclePersonRowSchema = v.strictObject({
   sharedCount: v.number(),
   /** "34 shared series", the count beside the level */
   sharedLine: v.string(),
-  /** The row's tags ("Follows you" on a mutual follow you follow), [] for none */
+  /** The row's tags ("Follows you", under You follow only), [] for none */
   tags: v.array(v.string()),
   username: v.string(),
   watching: v.nullable(AppCircleWatchingNowSchema),
@@ -65,7 +65,7 @@ export const AppProfileCircleSchema = v.strictObject({
     counts: v.nullable(v.string()),
     /** The line under the title; null for none (your own, following nobody) */
     description: v.nullable(v.string()),
-    /** null: the section is left out (your own, nobody to follow back) */
+    /** null: the section is left out (your own, with no followers) */
     followers: v.nullable(AppCircleListCopySchema),
     following: AppCircleListCopySchema,
     /** How a match is made: your own Circle while you follow someone; null otherwise */

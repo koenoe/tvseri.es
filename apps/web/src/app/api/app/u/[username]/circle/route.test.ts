@@ -52,12 +52,12 @@ describe('GET /api/app/u/[username]/circle', () => {
       counts: '8 following · 6 followers',
       description:
         'The people you follow, closest taste first. A row opens their profile.',
-      // the followers you don't follow back: the mutual ones are tagged above
-      followers: { count: 2, empty: null, title: 'Follows you' },
+      // everyone who follows you, also those you follow back
+      followers: { count: 6, empty: null, title: 'Follows you' },
       following: {
         count: 8,
         empty: {
-          line: 'Follow someone from their profile; the two people below already follow you.',
+          line: 'Follow someone from their profile; the four people below already follow you.',
           title: 'You don’t follow anyone yet',
         },
         title: 'You follow',
@@ -78,6 +78,7 @@ describe('GET /api/app/u/[username]/circle', () => {
       tags: ['Follows you'],
     });
     expect(row('ownerFollowing', 'tamsin').tags).toEqual([]);
+    expect(row('ownerFollowers', 'juno').tags).toEqual([]);
     expect(row('ownerFollowers', 'sam').tags).toEqual([]);
   });
 
@@ -103,7 +104,7 @@ describe('GET /api/app/u/[username]/circle', () => {
       following: {
         count: 0,
         empty: {
-          line: 'Follow someone from their profile; the two people below already follow you.',
+          line: 'Follow someone from their profile; the four people below already follow you.',
           title: 'You don’t follow anyone yet',
         },
       },

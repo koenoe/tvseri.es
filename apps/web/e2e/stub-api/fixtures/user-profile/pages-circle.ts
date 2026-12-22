@@ -13,7 +13,8 @@ import { follows, followsOf, followsWritten, match } from './social.ts';
  * alex follows eight people, one per level (juno super, tamsin very high,
  * oskar high, bea medium, leo low, rumi very low) and two with no level yet
  * (ivo, wren); oskar's latest show is stopped, rumi watches nothing. noor
- * and sam follow alex and aren't followed back. (Accounts pending deletion
+ * and sam follow alex and aren't followed back; the others who follow alex
+ * are in both lists. (Accounts pending deletion
  * are left out by the API; the stub has none.) The heavy profile follows
  * past the 100-row cap (`capped`).
  */
@@ -106,10 +107,7 @@ export const circlePeople = (viewer: PersonName): CirclePeople => {
     .map((name) => rowOf(viewer, name))
     .sort(byMatch);
   // newest follow first: the follow list is in the order the follows were made
-  const followerRows = followers
-    .filter((name) => !follows(viewer, name, CIRCLE))
-    .reverse()
-    .map((name) => rowOf(viewer, name));
+  const followerRows = followers.reverse().map((name) => rowOf(viewer, name));
   // after the viewer follows or unfollows here, their following count is
   // what the list holds (the API's counter follows its stream a moment later)
   const written = followsWritten();

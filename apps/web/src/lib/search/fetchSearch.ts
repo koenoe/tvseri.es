@@ -6,10 +6,18 @@ import type { SearchView } from './searchView';
 /** Answers kept per query while the page lives: going back a keystroke is instant. */
 const MAX_CACHED = 50;
 
+/** Signed out, an `@` query: nobody was looked up, so never "Nothing for …" */
+const NEEDS_SIGN_IN: SearchView = {
+  best: 'members',
+  needsSignIn: true,
+  people: [],
+  series: [],
+};
+
 type Options = Readonly<{
   /**
    * Whether to look up a member by handle (signed in), read when a query
-   * is sent. Without it (or signed out) only `/api/search` is asked.
+   * is sent. Without it only `/api/search` is asked.
    */
   members?: () => boolean;
 }>;
@@ -44,7 +52,8 @@ async function lookUpMember(
  * handle (`MemberHandleSchema`) asks only for the member with exactly that
  * handle, instead of the search. Any other query asks only `/api/search`:
  * search is the hottest typing path, so a bare word never costs a lookup.
- * A failed lookup is a failed search (the error row).
+ * A failed lookup is a failed search (the error row). Signed out, an `@`
+ * query asks for a sign-in (`needsSignIn`) and requests nothing.
  */
 export function createSearchClient({ members }: Options = {}) {
   const answers = new Map<string, SearchView>();
@@ -53,11 +62,13 @@ export function createSearchClient({ members }: Options = {}) {
     getJson<SearchView>(`/api/search?q=${encodeURIComponent(key)}`, signal);
 
   async function answer(key: string, signal: AbortSignal): Promise<SearchView> {
-    if (
-      !key.startsWith('@') ||
-      !members?.() ||
-      !v.is(MemberHandleSchema, key)
-    ) {
+    if (!members || !key.startsWith('@')) {
+      return search(key, signal);
+    }
+    if (!members()) {
+      return NEEDS_SIGN_IN;
+    }
+    if (!v.is(MemberHandleSchema, key)) {
       return search(key, signal);
     }
     return {
@@ -74,6 +85,10 @@ export function createSearchClient({ members }: Options = {}) {
   ): Promise<SearchView> {
     const results = await answer(key, signal);
     answers.delete(key);
+    // nobody has this handle yet: they may the next time it is typed
+    if (results.best === 'members' && !results.members?.length) {
+      return results;
+    }
     answers.set(key, results);
     if (answers.size > MAX_CACHED) {
       const oldest = answers.keys().next().value;

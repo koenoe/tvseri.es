@@ -129,13 +129,28 @@ describe('fetchSearch with the member lookup (signed in)', () => {
     },
   );
 
-  it('signed out: no lookup, no extra request, even for an @ query', async () => {
-    answer({ member: JUNO });
-    const { fetchSearch } = createSearchClient({ members: () => false });
+  // Signed out, "Nothing for “@juno-tv”" read as if nobody had that handle
+  it.each(['@j', '@juno-tv'])(
+    'signed out, %j asks for a sign-in and requests nothing',
+    async (key) => {
+      answer({ member: JUNO });
+      const { fetchSearch } = createSearchClient({ members: () => false });
 
-    await expect(
-      fetchSearch('@juno-tv', new AbortController().signal),
-    ).resolves.toEqual(BRE);
-    expect(urls()).toEqual(['/api/search?q=%40juno-tv']);
+      await expect(
+        fetchSearch(key, new AbortController().signal),
+      ).resolves.toMatchObject({ needsSignIn: true, people: [], series: [] });
+      expect(urls()).toEqual([]);
+    },
+  );
+
+  it('asks again for a handle nobody had: they may have it by now', async () => {
+    answer({ member: null });
+    const { cached, fetchSearch } = createSearchClient({ members: () => true });
+    await fetchSearch('@juno-tv', new AbortController().signal);
+    expect(cached('@juno-tv')).toBeUndefined();
+
+    answer({ member: JUNO });
+    await fetchSearch('@juno-tv', new AbortController().signal);
+    expect(cached('@juno-tv')?.members).toEqual([JUNO]);
   });
 });

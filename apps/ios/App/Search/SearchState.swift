@@ -48,6 +48,7 @@ final class SearchState {
     var failedQuery: String? { session.failedQuery }
     var recent: [SearchRecentSeries] { session.recent }
     var showsRecents: Bool { session.showsRecents }
+    var asksSignIn: Bool { session.asksSignIn }
     var topResult: SearchSession.Top? { session.topResult }
 
     // MARK: - Presentation & navigation lifecycle

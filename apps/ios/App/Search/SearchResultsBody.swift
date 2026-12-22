@@ -14,6 +14,7 @@ struct SearchResultsBody: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.signInActions) private var signInActions
 
     var body: some View {
         ScrollView {
@@ -22,6 +23,8 @@ struct SearchResultsBody: View {
                     errorLine(query: failed)
                         .opacity(search.isStale ? 0.5 : 1)
                         .animation(.easeOut(duration: 0.18), value: search.isStale)
+                } else if search.asksSignIn {
+                    signInLine
                 } else if search.showsRecents {
                     recentSection
                 } else if search.isShowingGhosts {
@@ -373,15 +376,33 @@ struct SearchResultsBody: View {
     }
 
     private func errorLine(query: String) -> some View {
-        IconLine(.warning20, size: 15, font: .bodySm, gap: Spacing.s12 - Spacing.s2, iconStyle: AnyShapeStyle(Color.rkW64)) {
+        actionLine(.warning20, String(localized: .searchFailed(query))) {
+            // The one Try again, as a word on the white surface.
+            TryAgainButton(.word, retry: onRetry)
+        }
+    }
+
+    private var signInLine: some View {
+        actionLine(.user13, String(localized: .searchMembersSignIn)) {
+            Button { signInActions.ask() } label: {
+                Text(.signIn)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// A sentence and, under it, what to do about it.
+    private func actionLine(_ glyph: Glyph, _ line: String, @ViewBuilder action: () -> some View) -> some View {
+        IconLine(glyph, size: 15, font: .bodySm, gap: Spacing.s12 - Spacing.s2, iconStyle: AnyShapeStyle(Color.rkW64)) {
             VStack(alignment: .leading, spacing: Spacing.s6) {
-                Text(String(localized: .searchFailed(query)))
+                Text(line)
                     .kitFont(.bodySm)
                     .foregroundStyle(Color.rkW64)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
-                // The one Try again, as a word on the white surface.
-                TryAgainButton(.word, retry: onRetry)
+                action()
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(Color.rkText)
                     .frame(minWidth: 44, alignment: .leading)

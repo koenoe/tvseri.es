@@ -70,7 +70,13 @@ test.describe('your own Circle', () => {
     await expect(page.getByText('9 following · 6 followers')).toBeVisible();
     // the page's refresh moves sam among the people you follow
     await expect(rowNames(page, 'You follow')).toContainText(['sam']);
-    await expect(rowNames(page, 'Follows you')).toHaveText(['noor']);
+    // and keeps them among your followers, in the same place
+    await expect(rowNames(page, 'Follows you')).toHaveText([
+      'sam',
+      'noor',
+      'wren',
+      'juno',
+    ]);
     await expect(page.getByText('9 following · 6 followers')).toBeVisible();
     await person(page, 'tamsin').getByRole('link').click();
     await page.waitForURL('**/u/tamsin');

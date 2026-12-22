@@ -41,6 +41,9 @@ export type SearchSection = Readonly<{
 /** The status line when a search finds nothing: "Nothing for “zzz”" */
 export const nothingFor = (query: string): string => `Nothing for “${query}”`;
 
+/** An `@` query, signed out; the app says the same (`searchMembersSignIn`) */
+export const MEMBERS_SIGN_IN = 'You can find members when you’re signed in.';
+
 /** 8 posters (two rows of four); 6 on a phone (two rows of three). */
 export const MAX_SHOWS: Readonly<Record<SearchLayout, number>> = {
   desktop: 8,

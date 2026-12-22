@@ -135,6 +135,11 @@ struct SearchOverlay: View {
                 search.updateQuery(next, model: model)
             }
         }
+        .onChange(of: search.asksSignIn) { _, asks in
+            if asks {
+                AccessibilityNotification.Announcement(String(localized: .searchMembersSignIn)).post()
+            }
+        }
     }
 
     private func didOpen() {
@@ -268,7 +273,7 @@ struct SearchOverlay: View {
         if search.showsRecents {
             return !search.recent.isEmpty
         }
-        return search.isShowingGhosts || search.results != nil || !search.members.isEmpty || search.failedQuery != nil
+        return search.asksSignIn || search.isShowingGhosts || search.results != nil || !search.members.isEmpty || search.failedQuery != nil
     }
 
     /// Bottom bar (64 pt): 44 pt pill search field + 44 pt Close circle.

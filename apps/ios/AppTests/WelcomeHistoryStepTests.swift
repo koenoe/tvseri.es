@@ -77,8 +77,9 @@ extension WindowSuites {
             }
         }
 
-        /// The step comes to rest and prewarms its passes (the first
-        /// issue's cost, paid unseen) inside the prewarm's own line, once
+        /// The step comes to rest without a dropped frame, then prewarms its
+        /// passes (the first issue's cost, paid unseen) inside the prewarm's
+        /// own line, once
         @Test(arguments: ["closed", "tall"])
         func theStepPrewarmsItsPassesWithoutADroppedFrame(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
@@ -86,7 +87,7 @@ extension WindowSuites {
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": answer])
             await model.refresh()
-            let (runs, budget) = (PassPrewarmRuns.count, PassPrewarmRuns.budget)
+            let (runs, finished, budget) = (PassPrewarmRuns.count, PassPrewarmRuns.finished, PassPrewarmRuns.budget)
             let awake = KeepAwake()
             defer { awake.stop() }
             let run = WelcomeRun(at: .history, model: model)
@@ -94,13 +95,19 @@ extension WindowSuites {
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             #expect(await element(in: window) { $0 == history.foot.label } != nil, "\(poseName): the step never showed")
-            let frames = FrameGaps()
-            await SnapshotWindow.frames(60)
-            let report = frames.stop()
-            #expect(PassPrewarmRuns.count == runs + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
-            // The first gap holds the walk that found the step
-            let longest = report.drops.filter { $0.at > 0 }.map(\.ms).max() ?? 0
-            #expect(Duration.milliseconds(longest) <= budget, "\(poseName): a frame held for \(longest) ms as the step prewarmed, its line is \(budget.ms) ms: \(report.dropsLine)")
+            // The step coming to rest, then its prewarm. The first gap holds
+            // the walk that found the step
+            let coming = FrameGaps()
+            await SnapshotWindow.frames(until: { PassPrewarmRuns.count > runs }, limit: 120)
+            let step = coming.stop()
+            let unseen = FrameGaps()
+            await SnapshotWindow.frames(until: { PassPrewarmRuns.finished > finished }, limit: 120)
+            let prewarm = unseen.stop()
+            Measures.record("welcome history \(poseName): \(step.frames) frames to rest, drops [\(step.dropsLine)]; the prewarm at rest: \(prewarm.frames) frames, longest \(prewarm.longest.ms) ms at \(prewarm.longestAt)")
+            #expect(step.frames > 5, "\(poseName): the prewarm started \(step.frames) frames after the step showed")
+            #expect(step.droppedAfterFirst == 0, "\(poseName): \(step.droppedAfterFirst) dropped as the step came to rest: \(step.dropsLine)")
+            #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
+            #expect(prewarm.longest <= budget, "\(poseName): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms) ms")
         }
 
         private func gone(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> Bool {

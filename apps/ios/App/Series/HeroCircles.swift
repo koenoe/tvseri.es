@@ -18,11 +18,8 @@ struct HeroCircles: View {
     var locked: Bool = false
     /// A whole-series press is writing: the eye takes no second press until it lands.
     var wholeSeriesBusy: Bool = false
-    var onToggleWholeSeries: (() -> Void)? = nil
-    var onToggleFavourite: (() -> Void)? = nil
-    var onToggleWatchlist: (() -> Void)? = nil
+    var presses: SeriesPresses? = nil
     var onEditHistory: (() -> Void)? = nil
-    var onMarkWholeUndated: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
@@ -62,14 +59,14 @@ struct HeroCircles: View {
                             signInActions.ask()
                         } else {
                             watchTapTick += 1
-                            onToggleWholeSeries?()
+                            presses?.toggleWholeSeries()
                         }
                     }
                     .sensoryFeedback(.success, trigger: watchTapTick)
                     .modifier(WholeSeriesEyeContextMenu(
                         enabled: signedIn && hasAired && !isDisabled,
-                        onMarkUndated: onMarkWholeUndated,
-                        onEditHistory: onEditHistory
+                        onMarkUndated: { presses?.markWholeSeriesUndated() },
+                        onEditHistory: { onEditHistory?() }
                     ))
 
                     circle(
@@ -83,7 +80,7 @@ struct HeroCircles: View {
                             signInActions.ask()
                         } else {
                             favTapTick += 1
-                            onToggleFavourite?()
+                            presses?.toggleFavourite()
                         }
                     }
                     .sensoryFeedback(.selection, trigger: favTapTick)
@@ -99,7 +96,7 @@ struct HeroCircles: View {
                             signInActions.ask()
                         } else {
                             watchlistTapTick += 1
-                            onToggleWatchlist?()
+                            presses?.toggleWatchlist()
                         }
                     }
                     .sensoryFeedback(.selection, trigger: watchlistTapTick)
@@ -180,22 +177,18 @@ struct HeroCircles: View {
 
 private struct WholeSeriesEyeContextMenu: ViewModifier {
     let enabled: Bool
-    let onMarkUndated: (() -> Void)?
-    let onEditHistory: (() -> Void)?
+    let onMarkUndated: () -> Void
+    let onEditHistory: () -> Void
 
     func body(content: Content) -> some View {
-        if enabled, onMarkUndated != nil || onEditHistory != nil {
+        if enabled {
             content.contextMenu {
-                if let onMarkUndated {
-                    // One line at the default size: the when is the second.
-                    Button(action: onMarkUndated) {
-                        Label("Mark whole series", systemImage: "eye.circle")
-                        Text(verbatim: "I don’t remember when")
-                    }
+                // One line at the default size: the when is the second.
+                Button(action: onMarkUndated) {
+                    Label("Mark whole series", systemImage: "eye.circle")
+                    Text(verbatim: "I don’t remember when")
                 }
-                if let onEditHistory {
-                    Button("Edit watch history", systemImage: "clock.arrow.circlepath", action: onEditHistory)
-                }
+                Button("Edit watch history", systemImage: "clock.arrow.circlepath", action: onEditHistory)
             }
         } else {
             content

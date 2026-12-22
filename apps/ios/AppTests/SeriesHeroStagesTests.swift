@@ -115,7 +115,7 @@ extension WindowSuites {
             me.circle = try Self.circle("partway")
             let live = Live(Stage(name: "gaps", series: series, me: me, loading: false))
             SnapshotFrames.frames = [:]
-            let host = Host(live: live, firstScreen: pose.size.height, onOpenCircle: {}).environment(model)
+            let host = Host(live: live, firstScreen: pose.size.height, showsCircle: true).environment(model)
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
             live.pass += 1
@@ -297,7 +297,7 @@ extension WindowSuites {
         private struct Host: View {
             let live: Live
             let firstScreen: CGFloat
-            var onOpenCircle: (() -> Void)? = nil
+            var showsCircle = false
             @State private var synopsis: SynopsisColumn?
 
             var body: some View {
@@ -311,8 +311,7 @@ extension WindowSuites {
                         synopsisColumn: $synopsis,
                         loading: stage.loading,
                         promptHint: .hide,
-                        onReadMore: {},
-                        onOpenCircle: onOpenCircle
+                        onOpenSheet: showsCircle ? { _ in } : nil
                     )
                     .snapshotFramePrefix(live.prefix)
                 }

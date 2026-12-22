@@ -12,15 +12,7 @@ struct SeriesBody: View {
     let series: Series
     let episodes: Namespace.ID
     let onOpenSheet: (SeriesSheet) -> Void
-    var onMarkEpisode: MarkEpisode? = nil
-    var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
-    var onPromptStarting: (() -> Void)? = nil
-    var onPromptFinished: (() -> Void)? = nil
-    var onPromptNotNow: (() -> Void)? = nil
-    var onToggleWholeSeries: (() -> Void)? = nil
-    var onToggleFavourite: (() -> Void)? = nil
-    var onToggleWatchlist: (() -> Void)? = nil
-    var onMarkWholeUndated: (() -> Void)? = nil
+    var presses: SeriesPresses? = nil
     var episodeMenuActions: EpisodeMenuActions? = nil
     var meOverride: SeriesMe? = nil
     /// The synopsis sheet's column, measured by the hero.
@@ -61,20 +53,9 @@ struct SeriesBody: View {
                     synopsisColumn: $synopsisColumn,
                     loading: loading,
                     promptHint: promptHint,
-                    onReadMore: { onOpenSheet(.storyline) },
-                    onRetryMe: {
-                        await page?.retryMe()
-                    },
-                    onOpenCircle: { onOpenSheet(.circle) },
-                    onOpenHistory: { onOpenSheet(.history(season: nil)) },
-                    onOpenUpTo: { onOpenSheet(.upTo) },
-                    onPromptStarting: onPromptStarting,
-                    onPromptFinished: onPromptFinished,
-                    onPromptNotNow: onPromptNotNow,
-                    onToggleWholeSeries: onToggleWholeSeries,
-                    onToggleFavourite: onToggleFavourite,
-                    onToggleWatchlist: onToggleWatchlist,
-                    onMarkWholeUndated: onMarkWholeUndated
+                    onOpenSheet: onOpenSheet,
+                    onRetryMe: { await page?.retryMe() },
+                    presses: presses
                 )
                 .recordsSnapshotFrame("hero")
                 // The boards' next screen: Created by, 32/36 under it the cast
@@ -101,8 +82,8 @@ struct SeriesBody: View {
                                 episodes: episodes,
                                 seasonPopoverOpen: $seasonPopoverOpen,
                                 onEpisode: { ref in onOpenSheet(.episode(ref)) },
-                                onMarkEpisode: onMarkEpisode,
-                                onPaintSeasonRun: onPaintSeasonRun,
+                                onMarkEpisode: presses.map { presses in { presses.toggleEpisodeTile($0, touch: $1) } },
+                                onPaintSeasonRun: presses.map { presses in { presses.paintSeasonRun($0, unmark: $1) } },
                                 onOpenSeasonPanel: { onOpenSheet(.season) }
                             )
                             .environment(\.episodeMenuActions, episodeMenuActions)

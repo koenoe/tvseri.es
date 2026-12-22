@@ -19,18 +19,9 @@ struct SeriesHero: View {
     @Binding var synopsisColumn: SynopsisColumn?
     var loading = false
     var promptHint: PromptHint = .show
-    let onReadMore: () -> Void
+    var onOpenSheet: ((SeriesSheet) -> Void)? = nil
     var onRetryMe: (() async -> Void)? = nil
-    var onOpenCircle: (() -> Void)? = nil
-    var onOpenHistory: (() -> Void)? = nil
-    var onOpenUpTo: (() -> Void)? = nil
-    var onPromptStarting: (() -> Void)? = nil
-    var onPromptFinished: (() -> Void)? = nil
-    var onPromptNotNow: (() -> Void)? = nil
-    var onToggleWholeSeries: (() -> Void)? = nil
-    var onToggleFavourite: (() -> Void)? = nil
-    var onToggleWatchlist: (() -> Void)? = nil
-    var onMarkWholeUndated: (() -> Void)? = nil
+    var presses: SeriesPresses? = nil
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
@@ -48,18 +39,9 @@ struct SeriesHero: View {
                 loading: loading,
                 promptHint: promptHint,
                 synopsisColumn: $synopsisColumn,
-                onReadMore: onReadMore,
+                onOpenSheet: onOpenSheet,
                 onRetryMe: onRetryMe,
-                onOpenCircle: onOpenCircle,
-                onOpenHistory: onOpenHistory,
-                onOpenUpTo: onOpenUpTo,
-                onPromptStarting: onPromptStarting,
-                onPromptFinished: onPromptFinished,
-                onPromptNotNow: onPromptNotNow,
-                onToggleWholeSeries: onToggleWholeSeries,
-                onToggleFavourite: onToggleFavourite,
-                onToggleWatchlist: onToggleWatchlist,
-                onMarkWholeUndated: onMarkWholeUndated
+                presses: presses
             )
             .placeholderState(loading)
         }
@@ -119,21 +101,12 @@ private struct HeroBlock: View {
     let loading: Bool
     let promptHint: PromptHint
     @Binding var synopsisColumn: SynopsisColumn?
-    let onReadMore: () -> Void
+    let onOpenSheet: ((SeriesSheet) -> Void)?
     let onRetryMe: (() async -> Void)?
+    let presses: SeriesPresses?
     /// The progress read is being tried again; it has been, once.
     @State private var meRetrying = false
     @State private var meRetried = false
-    let onOpenCircle: (() -> Void)?
-    let onOpenHistory: (() -> Void)?
-    let onOpenUpTo: (() -> Void)?
-    let onPromptStarting: (() -> Void)?
-    let onPromptFinished: (() -> Void)?
-    let onPromptNotNow: (() -> Void)?
-    let onToggleWholeSeries: (() -> Void)?
-    let onToggleFavourite: (() -> Void)?
-    let onToggleWatchlist: (() -> Void)?
-    let onMarkWholeUndated: (() -> Void)?
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -210,7 +183,7 @@ private struct HeroBlock: View {
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if signedIn, let progress = me?.progress {
                 ProgressLine(signedOut: series.progress, signedIn: progress) {
-                    onOpenHistory?()
+                    onOpenSheet?(.history(season: nil))
                 }
                 .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
@@ -226,7 +199,7 @@ private struct HeroBlock: View {
             } else if !series.progress.facts.isEmpty {
                 ProgressLine(signedOut: series.progress, signedIn: nil) {
                     if signedIn {
-                        onOpenHistory?()
+                        onOpenSheet?(.history(season: nil))
                     }
                 }
                 .recordsSnapshotFrame("hero-progress")
@@ -241,7 +214,7 @@ private struct HeroBlock: View {
                 me: me,
                 inCard: showsPromptCard || (promptState == .ghost && !promptGone),
                 topPadding: blockTop,
-                onOpenCircle: onOpenCircle
+                onOpenCircle: opens(.circle)
             )
             .frame(maxWidth: promptWidth, alignment: .leading)
 
@@ -261,17 +234,17 @@ private struct HeroBlock: View {
                         me: me,
                         topPadding: blockTop,
                         forceVisible: !promptShown,
-                        onStarting: { collapsePrompt { onPromptStarting?() } },
-                        onUpTo: onOpenUpTo,
-                        onFinished: { collapsePrompt { onPromptFinished?() } },
+                        onStarting: { collapsePrompt { presses?.answerFirstTracking() } },
+                        onUpTo: opens(.upTo),
+                        onFinished: { collapsePrompt { presses?.finishWholeSeriesUnknown() } },
                         onNotNow: {
                             if model.phase == .signedIn {
-                                collapsePrompt { onPromptNotNow?() }
+                                collapsePrompt { presses?.answerFirstTracking() }
                             } else {
                                 collapsePrompt { dismissVisitorPrompt() }
                             }
                         },
-                        onOpenCircle: onOpenCircle
+                        onOpenCircle: opens(.circle)
                     )
                 }
                 .frame(maxWidth: promptWidth, alignment: .leading)
@@ -281,7 +254,7 @@ private struct HeroBlock: View {
             }
 
             if !series.description.isEmpty {
-                HeroDescription(text: series.description, onReadMore: onReadMore)
+                HeroDescription(text: series.description) { onOpenSheet?(.storyline) }
                     .recordsSnapshotFrame("hero-description")
                     .padding(.top, blockTop)
                     .frame(maxWidth: descriptionWidth, alignment: .leading)
@@ -314,6 +287,10 @@ private struct HeroBlock: View {
         }
     }
 
+    private func opens(_ sheet: SeriesSheet) -> (() -> Void)? {
+        onOpenSheet.map { open in { open(sheet) } }
+    }
+
     /// The answer's write runs at once; the card folds away (`FoldAway`).
     private func collapsePrompt(_ action: @escaping () -> Void) {
         guard !promptLeaving, !promptGone else { return }
@@ -344,11 +321,8 @@ private struct HeroBlock: View {
                 loading: model.phase == .signedIn && me == nil && !meFailed,
                 locked: model.phase == .signedIn && meFailed && me == nil,
                 wholeSeriesBusy: wholeSeriesBusy,
-                onToggleWholeSeries: onToggleWholeSeries,
-                onToggleFavourite: onToggleFavourite,
-                onToggleWatchlist: onToggleWatchlist,
-                onEditHistory: onOpenHistory,
-                onMarkWholeUndated: onMarkWholeUndated
+                presses: presses,
+                onEditHistory: opens(.history(season: nil))
             )
         }
     }

@@ -103,9 +103,6 @@ private struct SeriesContent: View {
             .onChange(of: id) { _, _ in
                 latchedPromptHint = computePromptHint()
             }
-            .onChange(of: model.phase) { _, _ in
-                latchedPromptHint = computePromptHint()
-            }
             // Scrolling inside an overlay never pops the page.
             .background {
                 NavigationPopLock(locked: presentation.inPageTarget != nil)
@@ -140,6 +137,7 @@ private struct SeriesContent: View {
             // the person is pushed on this page's stack.
             .opensPeople(closed: presentation.activeTarget == nil) { presentation.close() }
             .onChange(of: model.phase) { _, _ in
+                latchedPromptHint = computePromptHint()
                 guard let page else { return }
                 Task { await page.reloadForPhaseChange() }
             }
@@ -214,7 +212,7 @@ private struct SeriesContent: View {
             let liveSeries = page?.series ?? cachedSeries
             let loading = liveSeries == nil
             let series = liveSeries ?? .placeholder(ground: groundHint, backdrop: backdropHint, id: id)
-            let resolvedMe = page?.me ?? model.seriesStore.entry(id).me ?? model.cached(.seriesMe(id, region: region))
+            let resolvedMe = knownMe
             let locked = model.phase == .signedIn && (page?.meFailed ?? false) && resolvedMe == nil
             let episodeActions = page.map { activePage in
                 EpisodeMenuActions(
@@ -244,9 +242,14 @@ private struct SeriesContent: View {
         }
     }
 
+    /// The viewer's part, from the page or what's in memory before it's read.
+    private var knownMe: SeriesMe? {
+        page?.me ?? model.seriesStore.entry(id).me ?? model.cached(.seriesMe(id, region: region))
+    }
+
     private func computePromptHint() -> PromptHint {
         let signedIn = model.phase == .signedIn
-        let cachedMe = signedIn ? (page?.me ?? model.seriesStore.entry(id).me ?? model.cached(.seriesMe(id, region: region))) : nil
+        let cachedMe = signedIn ? knownMe : nil
         let isDismissed = PromptVisibility.isDismissed(id, in: visitorDismissed)
         return PromptVisibility.initialHint(
             signedIn: signedIn,

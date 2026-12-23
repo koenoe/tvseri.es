@@ -56,7 +56,6 @@ import {
 import { landingPathFor } from '@/lib/routing/landingPath';
 
 import { landingTarget } from '../discover/targets';
-import { appBinge } from './homeBinge';
 import { factsOf, showTile } from './homeTile';
 
 /**
@@ -70,6 +69,7 @@ type ToyParts = Omit<AppHomeToy, 'kind' | 'label'>;
 
 const NO_FEATURE: FeatureParts = {
   archive: null,
+  // the Binge calculator's, which older app builds still decode
   binge: null,
   countdown: null,
   didYouKnow: null,
@@ -138,7 +138,7 @@ function stills({
   };
 }
 
-function featureParts(feature: Feature, day: string): FeatureParts | null {
+function featureParts(feature: Feature): FeatureParts | null {
   switch (feature.kind) {
     case 'archive':
       return {
@@ -149,10 +149,6 @@ function featureParts(feature: Feature, day: string): FeatureParts | null {
           why: archiveWhy(feature),
         },
       };
-    case 'binge': {
-      const part = appBinge(feature, day);
-      return part ? { ...NO_FEATURE, binge: part } : null;
-    }
     case 'countdown': {
       const part = countdown(feature);
       return part ? { ...NO_FEATURE, countdown: part } : null;
@@ -166,15 +162,9 @@ function featureParts(feature: Feature, day: string): FeatureParts | null {
   }
 }
 
-/**
- * Today's feature as the app draws it, for `day` (the Binge calculator's
- * tonight); null when the web draws nothing
- */
-export function appFeature(
-  feature: Feature,
-  day: string,
-): AppHomeFeature | null {
-  const parts = featureParts(feature, day);
+/** Today's feature as the app draws it; null when the web draws nothing */
+export function appFeature(feature: Feature): AppHomeFeature | null {
+  const parts = featureParts(feature);
   if (!parts) {
     return null;
   }

@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import Page from '@/components/background/Page';
 
 import HomeView from '../../_home/HomeView';
+import BingeWallPreview from './_parts/BingeWallPreview';
 import DayBanner from './_parts/DayBanner';
 import FeaturePreview from './_parts/FeaturePreview';
 import PersonalPreview from './_parts/PersonalPreview';
@@ -88,6 +89,7 @@ async function Preview({
         <SpotlightPreview />
         <PersonalPreview />
         <PickPremieresPreview />
+        <BingeWallPreview />
         <FeaturePreview />
         <ToyPreview />
       </div>

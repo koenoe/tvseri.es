@@ -1,5 +1,6 @@
 import type {
   BecauseYouWatched,
+  BingeWall,
   ConnectedPath,
   Feature,
   LibraryIds,
@@ -162,8 +163,6 @@ const featureIds = (feature: Feature | null): number[] => {
       return [feature.series.id];
     case 'countdown':
       return seriesIds(feature.premieres);
-    case 'binge':
-      return seriesIds(feature.shows);
     case 'did-you-know':
       return seriesIds(feature.facts);
     default:
@@ -489,38 +488,6 @@ describe('planHome, signed in', () => {
       ).pick.then((pick) => idsOf(listed(pick))),
     ).resolves.toEqual([31, 33, 34, 35, 36, 37, 38]));
 
-  it('the Binge calculator leaves out what the viewer finished or has on their watchlist, keeps one in progress', async () => {
-    const binge = (id: number) => ({
-      episodeRuntime: 50,
-      numberOfEpisodes: 8,
-      seasons: [8],
-      series: show(id),
-      totalMinutes: 400,
-    });
-    const rows = planHome(
-      sharedSources({
-        feature: {
-          episodeRuntime: 50,
-          kind: 'binge',
-          numberOfEpisodes: 8,
-          series: show(91),
-          shows: [binge(91), binge(92), binge(93), binge(94)],
-          totalMinutes: 400,
-        },
-      }),
-      viewerSources({
-        library: {
-          ...NO_LIBRARY,
-          inProgress: [93],
-          watched: [91],
-          watchlist: [92],
-        },
-      }),
-    );
-    const feature = await rows.feature;
-    expect(!isUnavailable(feature) && featureIds(feature)).toEqual([93, 94]);
-  });
-
   it('keeps the viewer’s own shows in New this week and Premieres: a new season is the news', async () => {
     const rows = planHome(
       sharedSources(),
@@ -599,6 +566,29 @@ describe('planHome, signed in', () => {
       moreGenre: new Promise<never>(() => {}),
     });
     expect(listed(await rows.topPicks)).toHaveLength(20);
+  });
+
+  it('the viewer’s own rows never wait for their part of What to binge, and draw none of its series', async () => {
+    let answer = (_: ReadonlyArray<BingeWall>) => {};
+    const theirs = new Promise<ReadonlyArray<BingeWall>>((resolve) => {
+      answer = resolve;
+    });
+    const rows = planHome(sharedSources(), {
+      ...viewerSources({ becauseYouWatched: picks(900, 201, 211, 214, 215) }),
+      bingeWall: theirs,
+    });
+    const drawn = seriesIds((await rows.becauseYouWatched)?.items ?? []);
+    expect(drawn).toEqual([215]);
+    // 211 moves to another of their walls: 215, next on the weekend's list,
+    // is on the page already
+    answer([
+      testWall('tonight', [211], 'watchlist'),
+      testWall('weekend', [401], 'watchlist'),
+    ]);
+    expect(await wallsOf(rows)).toEqual({
+      tonight: [[211, 'watchlist'], 201, 202],
+      weekend: [[401, 'watchlist'], 212, 213, 214],
+    });
   });
 
   it('Connected by starts from the viewer’s own show, leaving out a path whose end is in their lists (never for the show on the way)', async () => {

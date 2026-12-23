@@ -1,5 +1,4 @@
 import type {
-  BingeShow,
   DidYouKnowFact,
   Episode,
   Feature,
@@ -14,85 +13,11 @@ import { notFound, ok, type StubRoute } from './routes.ts';
 
 /**
  * The feature of the day, one per kind (Mon 9 = stills, Tue 10 = archive,
- * Wed 11 = Did you know; no day plans the Binge calculator or, before its
- * premiere is 3 days away, the Countdown).
+ * Wed 11 = Did you know; no day plans the Countdown before its premiere is
+ * 3 days away).
  */
 
 const lastEpisode = (runtime: number) => ({ runtime }) as Episode;
-
-const bingeShow = (
-  input: Readonly<{
-    id: number;
-    poster: string;
-    runtime: number;
-    seasons: ReadonlyArray<number>;
-    title: string;
-    year: string;
-  }>,
-): BingeShow => {
-  const numberOfEpisodes = input.seasons.reduce((sum, n) => sum + n, 0);
-  return {
-    episodeRuntime: input.runtime,
-    numberOfEpisodes,
-    seasons: input.seasons,
-    series: series({
-      id: input.id,
-      numberOfEpisodes,
-      poster: input.poster,
-      seasons: input.seasons.length,
-      title: input.title,
-      year: input.year,
-    }),
-    totalMinutes: numberOfEpisodes * input.runtime,
-  };
-};
-
-const BINGE_SHOWS: ReadonlyArray<BingeShow> = [
-  bingeShow({
-    id: 70523,
-    poster: 'ds_dark_p.jpg',
-    runtime: 52,
-    seasons: [10, 8, 8],
-    title: 'Dark',
-    year: '2017',
-  }),
-  bingeShow({
-    id: 1438,
-    poster: 'ds_wire_p.jpg',
-    runtime: 58,
-    seasons: [13, 12, 12, 13, 10],
-    title: 'The Wire',
-    year: '2002',
-  }),
-  bingeShow({
-    id: 60574,
-    poster: 'ds_peaky_p.jpg',
-    // a mean, as the API sends it: not always whole minutes
-    runtime: 57.83,
-    seasons: [6, 6, 6, 6, 6, 6],
-    title: 'Peaky Blinders',
-    year: '2013',
-  }),
-  bingeShow({
-    id: 67070,
-    poster: 'ds_fleabag_p.jpg',
-    runtime: 27,
-    seasons: [6, 6],
-    title: 'Fleabag',
-    year: '2016',
-  }),
-];
-
-const DARK = BINGE_SHOWS[0] as BingeShow;
-
-const BINGE_FEATURE: Feature = {
-  episodeRuntime: DARK.episodeRuntime,
-  kind: 'binge',
-  numberOfEpisodes: DARK.numberOfEpisodes,
-  series: DARK.series,
-  shows: BINGE_SHOWS,
-  totalMinutes: DARK.totalMinutes,
-};
 
 const STILL_TITLES = ['Beef', 'Pasta', 'Sundae', 'Honeydew', 'Pop', 'Fishes'];
 
@@ -232,7 +157,6 @@ const COUNTDOWN_FEATURE: Feature = {
 /** Every kind, by the name the stub state uses (`state.feature`) */
 export const FEATURES: Readonly<Record<string, Feature>> = {
   archive: ARCHIVE_FEATURE,
-  binge: BINGE_FEATURE,
   countdown: COUNTDOWN_FEATURE,
   'did-you-know': DID_YOU_KNOW_FEATURE,
   stills: STILLS_FEATURE,

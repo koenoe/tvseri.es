@@ -1,5 +1,3 @@
-import { gzipSync } from 'node:zlib';
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_TODAY } from '../../../../../e2e/fixtures/home/base.ts';
@@ -39,7 +37,6 @@ type Tile = Readonly<{ logo: string; logoRatio: number | null }>;
 
 const FEATURE_KINDS = [
   'archive',
-  'binge',
   'countdown',
   'did-you-know',
   'stills',
@@ -49,7 +46,6 @@ const TOY_KINDS = ['connected-by', 'versus', 'whats-on', 'where-set'] as const;
 /** Each kind's own part of its section's feature or toy */
 const PART: Readonly<Record<string, string>> = {
   archive: 'archive',
-  binge: 'binge',
   'connected-by': 'connectedBy',
   countdown: 'countdown',
   'did-you-know': 'didYouKnow',
@@ -330,49 +326,6 @@ describe('GET /api/app/home', () => {
       ]),
       title: expect.stringMatching(/, season \d+ in stills$/),
     });
-  });
-
-  it('plans the Binge calculator’s every pace from the answer’s day, and stays small', async () => {
-    plannedKinds({ feature: 'binge' });
-    const text = await (await home(null)).text();
-    const { sections } = JSON.parse(text) as {
-      sections: ReadonlyArray<{ feature: Json | null; kind: string }>;
-    };
-    const binge = sections.find((section) => section.kind === 'feature')
-      ?.feature?.binge as {
-      choices: ReadonlyArray<{
-        open: string;
-        plans: ReadonlyArray<{
-          line: string[];
-          nights: string;
-          perNight: number;
-        }>;
-      }>;
-      words: Json;
-    };
-    expect(binge.words).toMatchObject({
-      defaults: { nights: 'every', perNight: 2 },
-      tonight: 'Tonight',
-    });
-    for (const choice of binge.choices) {
-      expect(choice.open).toMatch(/^Open /);
-      expect(
-        new Set(choice.plans.map((plan) => `${plan.perNight} ${plan.nights}`))
-          .size,
-      ).toBe(12);
-    }
-    const [first] = binge.choices;
-    expect(first?.plans[0]).toMatchObject({
-      line: [
-        expect.stringMatching(/ a night$/),
-        'every night',
-        expect.any(String),
-      ],
-      nights: 'every',
-      perNight: 1,
-    });
-    // every plan rides along: still a few KB over the wire
-    expect(gzipSync(text).length).toBeLessThan(16_000);
   });
 
   it('carries each toy’s control words, as the web’s cards word them', async () => {

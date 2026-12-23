@@ -4,7 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
-import { getFeatureSlot, getToySlot } from '@/lib/home/loaders';
+import { getFeatureSlot, getSharedRows, getToySlot } from '@/lib/home/loaders';
 import type { HomeSlot } from '@/lib/home/order';
 import { NewThisWeekSkeleton } from './new-this-week/NewThisWeekRow';
 import {
@@ -17,6 +17,7 @@ import {
 import PickGhost from './pick/PickGhost';
 import { PremieresSkeleton } from './premieres/PremieresRow';
 import {
+  BingeWallSection,
   FeatureSection,
   HIDDEN_GEMS_GLYPH,
   HiddenGemsSection,
@@ -29,6 +30,7 @@ import {
 } from './Sections';
 import {
   BecauseYouWatchedSkeleton,
+  BingeWallSkeleton,
   CONTINUE_RESERVE,
   ContinueSkeleton,
   FeatureSkeleton,
@@ -60,6 +62,22 @@ async function FeatureSlot({ day }: DayProps) {
       title={HOME_TITLE.feature}
     >
       <FeatureSection day={day} placeholder={placeholder} />
+    </GuardedSection>
+  );
+}
+
+/** Laid out as everyone's wall is (the same cached read) */
+async function BingeWallSlot({ day }: DayProps) {
+  const { bingeWall } = await getSharedRows(day);
+  const placeholder = <BingeWallSkeleton day={day} walls={bingeWall} />;
+  return (
+    <GuardedSection
+      fallback={placeholder}
+      id="binge-wall"
+      placeholder={placeholder}
+      title={HOME_TITLE['binge-wall']}
+    >
+      <BingeWallSection day={day} placeholder={placeholder} />
     </GuardedSection>
   );
 }
@@ -117,8 +135,7 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <BecauseYouWatchedSection day={day} />
       </GuardedSection>
     ),
-    // Planned, and in the app's answer; the page doesn't draw it yet
-    'binge-wall': null,
+    'binge-wall': <BingeWallSlot day={day} />,
     // Finish setting up in its own hole, so its read doesn't hold Continue
     // watching back; it draws nothing when closed, so no gap is left
     'continue-watching': (

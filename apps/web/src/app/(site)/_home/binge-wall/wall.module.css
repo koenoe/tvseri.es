@@ -1,0 +1,238 @@
+/*
+ * What to binge's zoom, drawn from one number: `--wall-z`, the wall in view
+ * (0 the shortest), whole at rest and between two while it moves. A longer
+ * wall holds the next shorter one in its bottom left corner, so going from one
+ * to the other is one picture scaling: every wall is scaled from that corner,
+ * by how far it is from the one in view on a log scale, and clipped to the
+ * place it takes in the next. All in CSS, so the server's HTML is the wall as
+ * it stands and a move costs no script per frame.
+ */
+
+/* Registered, so they compute once on the section and `--wall-z` can move */
+@property --wall-z {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --wall-q {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --wall-l {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --wall-s {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* The section: `--last`, the longest wall's number, and the nests (`placeWalls`) */
+.zoom {
+  --w1: var(--pw1, 1);
+  --h1: var(--ph1, 1);
+  --w2: var(--pw2, 1);
+  --h2: var(--ph2, 1);
+  --w3: var(--pw3, 1);
+  --h3: var(--ph3, 1);
+  /* how much smaller each wall is in the next, as a log */
+  --d1: log(max(var(--w1), var(--h1)));
+  --d2: log(max(var(--w2), var(--h2)));
+  --d3: log(max(var(--w3), var(--h3)));
+  /* within the ends; past them (`--wall-z` alone) the wall gives a little */
+  --wall-q: clamp(0, var(--wall-z), var(--last));
+  --wall-l: calc(
+    clamp(0, var(--wall-q), 1) * var(--d1) +
+    clamp(0, var(--wall-q) - 1, 1) * var(--d2) +
+    clamp(0, var(--wall-q) - 2, 1) * var(--d3) - 0.6 *
+    (var(--wall-z) - var(--wall-q))
+  );
+}
+
+@media (width >= 40rem) {
+  .zoom {
+    --w1: var(--tw1, 1);
+    --h1: var(--th1, 1);
+    --w2: var(--tw2, 1);
+    --h2: var(--th2, 1);
+    --w3: var(--tw3, 1);
+    --h3: var(--th3, 1);
+  }
+}
+
+@media (width >= 56rem) {
+  .zoom {
+    --w1: var(--ww1, 1);
+    --h1: var(--wh1, 1);
+    --w2: var(--ww2, 1);
+    --h2: var(--wh2, 1);
+    --w3: var(--ww3, 1);
+    --h3: var(--wh3, 1);
+  }
+}
+
+/* Each wall's number, its log and its place in the next one */
+.level0 {
+  --level: 0;
+  --log: 0;
+  --nest-w: var(--w1);
+  --nest-h: var(--h1);
+}
+
+.level1 {
+  --level: 1;
+  --log: var(--d1);
+  --nest-w: var(--w2);
+  --nest-h: var(--h2);
+}
+
+.level2 {
+  --level: 2;
+  --log: calc(var(--d1) + var(--d2));
+  --nest-w: var(--w3);
+  --nest-h: var(--h3);
+}
+
+.level3 {
+  --level: 3;
+  --log: calc(var(--d1) + var(--d2) + var(--d3));
+  --nest-w: 1;
+  --nest-h: 1;
+}
+
+/* A wall: 2px round every picture, the same drawn 2px and corners at every scale */
+.layer {
+  --wall-s: exp(var(--wall-l) - var(--log));
+  --nested: clamp(0, var(--wall-q) - var(--level), 1);
+  --edge: calc(2px / var(--wall-s) * var(--nested));
+  --nest: max(var(--nest-w), var(--nest-h));
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--wall-s));
+  transform-origin: 0 100%;
+  clip-path: inset(
+    calc((1 - var(--nest-h) / var(--nest)) * var(--nested) * 100% + var(--edge))
+    calc((1 - var(--nest-w) / var(--nest)) * var(--nested) * 100% + var(--edge))
+    var(--edge) var(--edge) round
+    calc(10px / var(--wall-s) * var(--nested))
+  );
+}
+
+/* The words belong to the wall in view: gone a third of the way out of it */
+.words {
+  opacity: clamp(
+    0,
+    1 -
+    max(
+      (var(--wall-q) - var(--level)) *
+      3,
+      (var(--level) - var(--wall-q)) *
+      1.6
+    ),
+    1
+  );
+}
+
+.tile {
+  position: absolute;
+  inset: var(--p);
+  margin: 2px;
+}
+
+@media (width >= 40rem) {
+  .tile {
+    inset: var(--t);
+  }
+}
+
+@media (width >= 56rem) {
+  .tile {
+    inset: var(--w);
+  }
+}
+
+/* The shorter wall's name over it, in this wall's own scale (`level…`: this wall's) */
+.corner,
+.nest {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--own-w) * 100% - 4px);
+  height: calc(var(--own-h) * 100% - 4px);
+  margin: 2px;
+}
+
+.nest {
+  --wall-s: exp(var(--wall-l) - var(--log));
+  transform: scale(var(--wall-s));
+  /* the wall's corner, 2px off */
+  transform-origin: -2px calc(100% + 2px);
+  opacity: clamp(
+    0,
+    1 -
+    max(
+      var(--wall-q) -
+      var(--level),
+      var(--level) -
+      var(--wall-q)
+    ) *
+    3,
+    1
+  );
+}
+
+.nest1 {
+  --own-w: var(--w1);
+  --own-h: var(--h1);
+}
+
+.nest2 {
+  --own-w: var(--w2);
+  --own-h: var(--h2);
+}
+
+.nest3 {
+  --own-w: var(--w3);
+  --own-h: var(--h3);
+}
+
+/* The knob, its middle as far along the rail as the wall is (the slider is a size container; the rail starts 8px in) */
+.knob {
+  transform: translateX(
+    calc(8px - 50% + (100cqw - 16px) * var(--wall-q) / var(--last))
+  );
+}
+
+/*
+ * The opened picture whole, 16:9, covering its part of the wall and cropped as
+ * every tile's is (`TitleArt`'s backdrop: from the middle, 30% down). A box
+ * that covers rather than `object-fit`, so it can start as the tile's crop.
+ */
+.picture {
+  --part: 0.62;
+  --cover: max(100cqw, var(--part) * 100cqh * 16 / 9);
+  position: absolute;
+  top: calc((var(--part) * 100cqh - var(--cover) * 9 / 16) * 0.3);
+  left: calc((100cqw - var(--cover)) * 0.5);
+  width: var(--cover);
+  aspect-ratio: 16 / 9;
+  transform-origin: 0 0;
+}
+
+@media (width >= 40rem) {
+  .picture {
+    --part: 0.8;
+  }
+}
+
+@media (width >= 56rem) {
+  .picture {
+    --part: 1;
+  }
+}

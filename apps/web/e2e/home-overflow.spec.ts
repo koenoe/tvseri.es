@@ -158,8 +158,8 @@ test.describe('home overflow at 360px', () => {
   });
 
   // the preview page itself, where every block and its placeholder sit
-  // one under the other (the Binge and Where are they set? placeholders'
-  // buttons once didn't shrink, 56px past a 360 screen)
+  // one under the other (the Where are they set? placeholder's buttons once
+  // didn't shrink, 56px past a 360 screen)
   test('/dev/home itself', async ({ page }) => {
     await page.goto('/dev/home');
     await expect(page.locator('#toy-ghost-versus')).toBeAttached();

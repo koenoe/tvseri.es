@@ -106,18 +106,6 @@ const SeasonStillSchema = readonlyObject({
   title: v.string(),
 });
 
-const BingeShowSchema = readonlyObject({
-  episodeRuntime: v.number(),
-  /** Aired episodes, the sum of `seasons` */
-  numberOfEpisodes: v.number(),
-  /** Aired episodes per regular season, in season order: [10, 8, 8] */
-  seasons: readonlyArray(v.number()),
-  series: TvSeriesSchema,
-  totalMinutes: v.number(),
-});
-
-export type BingeShow = v.InferOutput<typeof BingeShowSchema>;
-
 /** Where an archive show stands in the all-time top rated list */
 const ArchiveStandingSchema = readonlyObject({
   /** No show in the same bucket is older (by first air year) */
@@ -184,15 +172,6 @@ const FeatureSchema = v.pipe(
        */
       alternates: v.optional(readonlyArray(ArchivePickSchema)),
       kind: v.literal('archive'),
-    }),
-    v.object({
-      episodeRuntime: v.number(),
-      kind: v.literal('binge'),
-      numberOfEpisodes: v.number(),
-      series: TvSeriesSchema,
-      /** The shows to compare (≤ 4), the day's pick (`series`) first */
-      shows: readonlyArray(BingeShowSchema),
-      totalMinutes: v.number(),
     }),
     v.object({
       kind: v.literal('countdown'),

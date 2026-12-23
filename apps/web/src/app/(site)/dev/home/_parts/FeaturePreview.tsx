@@ -1,36 +1,19 @@
-import { bingeChoices } from '@/lib/home/bingeChoices';
-import { FIXTURE_TODAY } from '../../../../../../e2e/fixtures/home/base.ts';
 import { FEATURES } from '../../../../../../e2e/fixtures/home/feature.ts';
 import Feature from '../../../_home/feature/Feature';
 import { FeatureSkeleton } from '../../../_home/Skeletons';
 
 /** Each feature of the day through the dispatcher, in its own `id`, and its placeholder beside the loaded card */
-const KINDS = [
-  'binge',
-  'stills',
-  'archive',
-  'did-you-know',
-  'countdown',
-] as const;
+const KINDS = ['stills', 'archive', 'did-you-know', 'countdown'] as const;
 
-/**
- * What the day draws: the stills the fixture has, the binge show's
- * seasons, else the Countdown's three premieres
- */
+/** What the day draws: the stills the fixture has, else the Countdown's three premieres */
 const ghostCount = (kind: (typeof KINDS)[number]) => {
   const feature = FEATURES[kind];
-  if (feature?.kind === 'stills') {
-    return feature.stills.length;
-  }
-  return feature?.kind === 'binge'
-    ? (bingeChoices(feature)[0]?.seasons.length ?? null)
-    : 3;
+  return feature?.kind === 'stills' ? feature.stills.length : 3;
 };
 
 /**
  * The feature of the day, every kind with the sample data (Mon 9 stills,
- * Tue 10 archive, Wed 11 Did you know, the Countdown). The Binge
- * calculator plans from the sample today (Wed 11 Nov) so its dates match.
+ * Tue 10 archive, Wed 11 Did you know, the Countdown).
  * Then the placeholders of the kinds that carry their label inside or keep
  * room for their longest text: on Home they only show when the API is slow,
  * so their boxes are compared with the loaded card's here
@@ -44,7 +27,7 @@ export default function FeaturePreview() {
         const anchor = `feature-${kind}`;
         return feature ? (
           <div id={anchor} key={kind}>
-            <Feature feature={feature} today={FIXTURE_TODAY} />
+            <Feature feature={feature} />
           </div>
         ) : null;
       })}

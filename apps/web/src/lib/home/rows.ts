@@ -36,13 +36,12 @@ import { endOf, startOf } from './viewerPaths';
  *
  * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
- * places and their library (`_home/data/viewer.ts`): Top Picks, Hidden gems and the
- * Binge calculator leave out what they finished or have on their
- * watchlist; Pick one deals only what they haven't started or finished;
- * Versus and Connected by's ends only what is in none of their lists; What
- * to binge puts theirs first (`bingeWall/compose.ts`); New
- * this week and Premieres keep the viewer's own shows (a new season of a
- * show you watch is the news).
+ * places and their library (`_home/data/viewer.ts`): Top Picks and Hidden
+ * gems leave out what they finished or have on their watchlist; Pick one
+ * deals only what they haven't started or finished; Versus and Connected
+ * by's ends only what is in none of their lists; What to binge puts theirs
+ * first (`bingeWall/compose.ts`); New this week and Premieres keep the
+ * viewer's own shows (a new season of a show you watch is the news).
  */
 
 const ROW_LIMIT = 20;
@@ -116,7 +115,7 @@ export type HomeRows = Readonly<{
 type LeaveOut = (id: number) => boolean;
 
 type Rules = Readonly<{
-  /** Finished or on the watchlist: Top Picks, Hidden gems, the Binge calculator */
+  /** Finished or on the watchlist: Top Picks, Hidden gems */
   page?: LeaveOut;
   /**
    * Pick one deals only shows they haven't started or finished; one on
@@ -214,7 +213,6 @@ function featureRow(
   feature: Feature,
   premieres: ReadonlyArray<Premiere>,
   claimed: Claimed,
-  rules: Rules,
 ): Claim<Feature | null> {
   switch (feature.kind) {
     case 'archive': {
@@ -226,22 +224,6 @@ function featureRow(
       const { alternates = [], kind, ...pick } = feature;
       const row = onePick([pick, ...alternates], claimed);
       return { ...row, shown: row.shown && { ...row.shown, kind } };
-    }
-    case 'binge': {
-      const shows = feature.shows ?? [];
-      const units =
-        shows.length > 0 ? shows : [{ series: feature.series } as const];
-      const row = claimRow(claimed, units, {
-        idsOf: seriesId,
-        leaveOut: rules.page,
-      });
-      const shown =
-        row.shown.length === 0
-          ? null
-          : shows.length > 0
-            ? { ...feature, shows: row.shown as typeof shows }
-            : feature;
-      return { claimed: row.claimed, shown };
     }
     case 'did-you-know': {
       const row = claimRow(claimed, feature.facts, { idsOf: seriesId });
@@ -381,26 +363,45 @@ const withWalls = (
         ...walls.flatMap(({ picks }) => picks.flatMap(seriesId)),
       ]);
 
-/**
- * What to binge: the viewer's own first, then everyone's. With everyone's
- * unavailable, the viewer's own are drawn when they are enough.
- */
-function wallsRow(
+/** Everyone's part of What to binge, and what the member's own is added by */
+type EveryonesWalls = Readonly<{
+  above: Claimed;
+  rules: Rules;
+  walls: ReadonlyArray<BingeWall> | Unavailable;
+}>;
+
+const composeWalls = (
   mine: ReadonlyArray<BingeWall>,
-  read: ReadonlyArray<BingeWall> | Unavailable,
+  shared: ReadonlyArray<BingeWall>,
   claimed: Claimed,
   { saved = () => false, wall: leaveOut = () => false }: Rules,
-): Claim<ReadonlyArray<BingeWall> | Unavailable> {
-  const failed = isUnavailable(read);
-  const walls = composeBingeWalls(mine, failed ? [] : read, {
-    claimed,
-    leaveOut,
-    saved,
-  });
-  return {
-    claimed: withWalls(claimed, walls),
-    shown: failed && walls.length === 0 ? read : walls,
-  };
+) => composeBingeWalls(mine, shared, { claimed, leaveOut, saved });
+
+const everyonesWalls = (
+  read: ReadonlyArray<BingeWall> | Unavailable,
+  above: Claimed,
+  rules: Rules,
+): Claim<EveryonesWalls> => {
+  const walls = isUnavailable(read)
+    ? read
+    : composeWalls([], read, above, rules);
+  return { claimed: withWalls(above, walls), shown: { above, rules, walls } };
+};
+
+/**
+ * What to binge: the viewer's own first, then everyone's, and of everyone's
+ * only what would be up without theirs. So the rows that give way to the
+ * wall know its series before the viewer's own part is read, and never wait
+ * for it. With everyone's unavailable, the viewer's own are drawn when they
+ * are enough.
+ */
+function withOwnWalls(
+  mine: ReadonlyArray<BingeWall>,
+  { above, rules, walls }: EveryonesWalls,
+): ReadonlyArray<BingeWall> | Unavailable {
+  const failed = isUnavailable(walls);
+  const composed = composeWalls(mine, failed ? [] : walls, above, rules);
+  return failed && composed.length === 0 ? walls : composed;
 }
 
 const NONE: Promise<null> = Promise.resolve(null);
@@ -498,16 +499,11 @@ export function planHome(
       showsRow({ leaveOut: rules.page, limit: ROW_LIMIT })(read, c),
   );
   const feature = chain.row(
-    withRules(Promise.all([shared.feature, shared.premieres])),
-    ([[read, premieres], rules], c) =>
+    Promise.all([shared.feature, shared.premieres]),
+    ([read, premieres], c) =>
       unless(read, c, (value) =>
         value
-          ? featureRow(
-              value,
-              isUnavailable(premieres) ? [] : premieres,
-              c,
-              rules,
-            )
+          ? featureRow(value, isUnavailable(premieres) ? [] : premieres, c)
           : { claimed: c, shown: null },
       ),
   );
@@ -542,17 +538,21 @@ export function planHome(
             : { claimed: c, shown: null },
       ),
   );
-  const bingeWall = chain.row(
-    withRules(
-      Promise.all([shared.bingeWall, viewer?.bingeWall.catch(() => []) ?? []]),
-    ),
-    ([[read, mine], rules], c) => wallsRow(mine, read, c, rules),
+  const everyones = chain.row(withRules(shared.bingeWall), ([read, rules], c) =>
+    everyonesWalls(read, c, rules),
   );
+  const bingeWall = Promise.all([
+    viewer?.bingeWall.catch(() => []) ?? [],
+    everyones,
+  ]).then(([mine, walls]) => withOwnWalls(mine, walls));
+  // a section nobody draws must not fail the request
+  bingeWall.catch(() => undefined);
   const personal = viewer
     ? planPersonal(
         viewer,
-        Promise.all([aboveToy, bingeWall.catch(() => [])]).then(
-          ([claimed, walls]) => withWalls(claimed, walls),
+        Promise.all([aboveToy, everyones.catch(() => null)]).then(
+          ([claimed, wall]) =>
+            wall ? withWalls(claimed, wall.walls) : claimed,
         ),
         chain.claimed(),
       )

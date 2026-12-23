@@ -36,7 +36,7 @@ async function RealFeature({
       onNext={onNext}
       today={today}
     >
-      {asked.value ? <Feature feature={asked.value} today={today} /> : null}
+      {asked.value ? <Feature feature={asked.value} /> : null}
     </KindBlock>
   );
 }

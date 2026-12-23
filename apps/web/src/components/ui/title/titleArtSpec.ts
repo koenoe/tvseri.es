@@ -10,11 +10,11 @@ import type { TitleLogoLook } from './TitleTreatment';
  *   frame (More {genre}, New this week's lead at size L, the Premieres
  *   ticket).
  * - **Card**: the logo and a line or two under it (Where are they set?,
- *   Season in stills, Stats' Finished strip, First and last and Biggest
+ *   Season in stills, What to binge's wall, Stats' Finished strip, First and last and Biggest
  *   night, a pass's last watched).
  * - **Feature**: a big card where the logo heads a stack of facts, a reason
  *   or buttons (the Countdown, What's on, the accordion slices, Discover's
- *   spotlight, the circle's pick).
+ *   spotlight, the circle's pick, What to binge's opened picture).
  * - **Hero**: the logo is the heading (the show page at page size, Up next
  *   at card size).
  *
@@ -30,7 +30,7 @@ export type TitleArtVariant = 'card' | 'feature' | 'hero' | 'tile';
 /** The sizes a variant comes in; without one, the first */
 type VariantSize = Readonly<{
   card: 'm' | 'pass';
-  feature: 'm';
+  feature: 'm' | 'opened';
   hero: 'page' | 'card';
   tile: 'm' | 'l';
 }>;
@@ -131,6 +131,23 @@ const SPECS = {
     text: { text: `${WRITTEN} font-display text-title-1` },
   },
   /**
+   * The picture opened on What to binge's wall (an override): the plan's panel
+   * lies under the logo over the whole width, so nothing runs up the left and
+   * the shade is the foot's alone; in one column (below sm) everything shares
+   * the card's middle, the logo and the written title too.
+   */
+  'feature-opened': {
+    backdrop: '',
+    foot: `absolute z-2 flex flex-col items-center gap-4 text-center sm:items-start sm:text-left ${TILE_INSET.big.logo}`,
+    logo: {
+      box: 'relative block h-12 w-50 max-w-full md:h-16 md:w-65',
+      logo: `object-contain object-bottom sm:object-left-bottom ${SHADOW}`,
+      sizes: '(min-width: 768px) 260px, 200px',
+    },
+    shade: [FOOT_SHADE],
+    text: { text: `${WRITTEN} font-display text-title-1` },
+  },
+  /**
    * Up next: the profile's and Home's first card. Its picture, shades and
    * insets are the card's own; the written title fills the logo's 144px box
    * from md (three lines), two lines on a phone.
@@ -200,12 +217,12 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
   switch (kind.variant) {
     case 'card':
       return kind.size === 'pass' ? SPECS['card-pass'] : SPECS.card;
+    case 'feature':
+      return kind.size === 'opened' ? SPECS['feature-opened'] : SPECS.feature;
     case 'hero':
       return kind.size === 'card' ? SPECS['hero-card'] : SPECS['hero-page'];
     case 'tile':
       return kind.size === 'l' ? SPECS['tile-l'] : SPECS.tile;
-    default:
-      return SPECS[kind.variant];
   }
 }
 
@@ -215,7 +232,8 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
  * - `top`: from the top, for words on the picture's top edge (What's on's
  *   channel and network wordmark)
  * - `stack`: on a phone, a deeper foot and a top, for a stack that fills a
- *   tall card (the Countdown's count, mid-card, and its label)
+ *   tall card (the Countdown's count, mid-card, and its label; What to
+ *   binge's plan)
  * - `written`: a title written on a pass's tile, which reaches higher than a
  *   logo: a deeper foot, or from the left on a pass from 500 wide
  */

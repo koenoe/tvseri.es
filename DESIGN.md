@@ -44,6 +44,13 @@ The values live in code. This file says how to use them.
 - What's under a live head is `LiveZone`, its ghost in the same file: the last watched series' picture as a tile with the shared title treatment (`TitleArt`, Card at the pass's size: by the pass's own width, 500), the week at its foot. Passes under another one load their pictures once the browser is idle; opening never waits for one. Nothing else knows what's inside or how high it is.
 - A ghost takes the place and size of what replaces it, in neutral fills, and never promises what may not come. What's known (a title, how it works) shows at once.
 
+## What to binge
+
+- A picture is as big as the time it takes, and the shorter wall lies whole in the corner of the longer one, so tonight, this weekend, this month and this season are one picture zooming. The slider and a pinch move it, a press on the corner zooms in, the keys jump.
+- The server places the walls (`lib/home/bingeWall`) and CSS draws the whole zoom from one number, `--wall-z` (`_home/binge-wall/wall.module.css`). Nothing measures the page, so the first paint is the finished wall.
+- A tile is `TitleArt`'s Card with the hours first under the logo; what they cover drops where the picture is narrow. The opened picture is its Feature: one press on it opens the series, and only Close and the panel's controls lie over that. In one column the whole card shares one middle.
+- A member's own picks come first; everyone's fill the rest. No other row waits for them.
+
 ## Motion
 
 - Reuse the pieces in `components/motion` (fold, swap, roll, flash, glide, page slide) and the easing tokens (`ease-out`, `ease-sheet`). Don't build a second set.

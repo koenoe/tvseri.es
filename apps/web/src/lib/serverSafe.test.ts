@@ -91,12 +91,10 @@ const MODULES = {
   'lib/extension/extensionWords': () =>
     import('@/lib/extension/extensionWords'),
   'lib/home/archiveLine': () => import('@/lib/home/archiveLine'),
-  'lib/home/bingeChoices': () => import('@/lib/home/bingeChoices'),
-  'lib/home/bingeCopy': () => import('@/lib/home/bingeCopy'),
-  'lib/home/bingePlan': () => import('@/lib/home/bingePlan'),
   'lib/home/bingeWall/compose': () => import('@/lib/home/bingeWall/compose'),
   'lib/home/bingeWall/layout': () => import('@/lib/home/bingeWall/layout'),
   'lib/home/bingeWall/nights': () => import('@/lib/home/bingeWall/nights'),
+  'lib/home/bingeWall/places': () => import('@/lib/home/bingeWall/places'),
   'lib/home/bingeWall/words': () => import('@/lib/home/bingeWall/words'),
   'lib/home/connectedByCopy': () => import('@/lib/home/connectedByCopy'),
   'lib/home/connectionOrder': () => import('@/lib/home/connectionOrder'),

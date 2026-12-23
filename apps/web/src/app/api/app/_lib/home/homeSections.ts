@@ -151,7 +151,7 @@ function fillingOf(
       if (isUnavailable(section.data)) {
         return null;
       }
-      const feature = appFeature(section.data, day);
+      const feature = appFeature(section.data);
       return feature ? { feature } : undefined;
     }
     case 'toy': {

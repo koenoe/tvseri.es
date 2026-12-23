@@ -65,7 +65,7 @@ const pick = ({
   };
 };
 
-const WALLS: ReadonlyArray<BingeWall> = [
+export const BINGE_WALLS: ReadonlyArray<BingeWall> = [
   {
     key: 'tonight',
     picks: [
@@ -302,7 +302,7 @@ const ownWalls = (saved: BingePick): ReadonlyArray<BingeWall> => [
 ];
 
 /** Home's member (`library.ts`) */
-const MEMBER_WALLS = ownWalls(
+export const MEMBER_WALLS = ownWalls(
   pick({
     color: '#20303a',
     covers: all(6),
@@ -346,7 +346,9 @@ export const BINGE_WALL_ROUTES: Readonly<Record<string, StubRoute>> = {
   '/home/binge-wall': (url, state) => {
     const date = url.searchParams.get('date') ?? '';
     const walls =
-      isLongTitleDay(date) || state.longTitles ? withLongTitles(WALLS) : WALLS;
+      isLongTitleDay(date) || state.longTitles
+        ? withLongTitles(BINGE_WALLS)
+        : BINGE_WALLS;
     return ok({ date: FIXTURE_TODAY, walls });
   },
   '/me/home/binge-wall': (url, _state, viewer) =>

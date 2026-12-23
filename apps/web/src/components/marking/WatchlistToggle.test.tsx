@@ -23,12 +23,11 @@ const ID = 9;
 
 const renderToggle = async (
   props: Readonly<{
-    label?: string;
     state?: ControlState | null;
     withRead?: boolean;
   }> = {},
 ) => {
-  const { label, state = null, withRead = true } = props;
+  const { state = null, withRead = true } = props;
   const states = withRead
     ? Promise.resolve<ControlStates | null>(state ? { [ID]: state } : null)
     : undefined;
@@ -39,7 +38,6 @@ const renderToggle = async (
         <WatchlistToggle
           className="relative z-3"
           id={ID}
-          label={label}
           states={states}
           title="Dept. Q"
         />
@@ -112,13 +110,13 @@ describe('WatchlistToggle: outlined, two states, one box', () => {
     expect(toggle().textContent).toBe('Watchlist');
   });
 
-  it('no read (Binge): its own label, and "+" until the tab knows the series', async () => {
+  it('no read (Versus): "+" until the tab knows the series', async () => {
     setCookie('__tvseries_user=nina; Path=/');
     const fetch = viewerFetch({ watchlist: [ID] });
     vi.stubGlobal('fetch', fetch);
-    await renderToggle({ label: 'Add to watchlist', withRead: false });
+    await renderToggle({ withRead: false });
     // the library loaded with the show on it: no swap after the paint
     expect(fetch).toHaveBeenCalled();
-    expect(toggle().textContent).toBe('Add to watchlist');
+    expect(toggle().textContent).toBe('Watchlist');
   });
 });

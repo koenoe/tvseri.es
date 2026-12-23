@@ -10,10 +10,12 @@ import {
   SIGNED_IN_PROPS,
   SIGNED_OUT_PROPS,
 } from '@/components/ui/viewer/reveal';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-import type { FeatureSlotKind } from '@/lib/home/loaders';
+import type { TimedWall } from '@/lib/home/bingeWall/places';
+import type { FeatureSlotKind, SharedRows } from '@/lib/home/loaders';
+import BingeWallGhost from './binge-wall/BingeWallGhost';
 import ArchiveGhost from './feature/archive/ArchiveGhost';
-import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
 import ContinueGhost from './personal/ContinueGhost';
@@ -111,7 +113,7 @@ export function FeatureSkeleton({
   count = null,
   kind,
 }: Readonly<{
-  /** the stills, the Countdown's premieres or the binge show's seasons the day draws (`getFeatureSlot`) */
+  /** the stills or the Countdown's premieres the day draws (`getFeatureSlot`) */
   count?: number | null;
   kind: FeatureSlotKind | null;
 }>) {
@@ -122,9 +124,6 @@ export function FeatureSkeleton({
     return <CountdownGhost count={count} />;
   }
   // frame included: each block carries its label, no title above
-  if (kind === 'binge') {
-    return <BingeGhost count={count} />;
-  }
   if (kind === 'archive') {
     return <ArchiveGhost />;
   }
@@ -132,6 +131,50 @@ export function FeatureSkeleton({
     return <StillsGhost count={count} />;
   }
   return <DidYouKnowGhost />;
+}
+
+/** Walls of the usual lengths, for the failed state: that day's couldn't be read */
+const USUAL_WALLS: ReadonlyArray<TimedWall> = [
+  {
+    key: 'tonight',
+    picks: [{ minutes: 240 }, { minutes: 210 }, { minutes: 180 }],
+  },
+  {
+    key: 'weekend',
+    picks: [
+      { minutes: 500 },
+      { minutes: 460 },
+      { minutes: 420 },
+      { minutes: 380 },
+    ],
+  },
+  {
+    key: 'month',
+    picks: [
+      { minutes: 2800 },
+      { minutes: 2500 },
+      { minutes: 2100 },
+      { minutes: 1700 },
+    ],
+  },
+  {
+    key: 'season',
+    picks: [
+      { minutes: 4700 },
+      { minutes: 4300 },
+      { minutes: 4000 },
+      { minutes: 3600 },
+    ],
+  },
+];
+
+/** What to binge, laid out as everyone's is; nothing when there is no wall */
+export function BingeWallSkeleton({
+  day,
+  walls,
+}: Readonly<{ day: string; walls: SharedRows['bingeWall'] }>) {
+  const laidOut = isUnavailable(walls) ? USUAL_WALLS : walls;
+  return <BingeWallGhost day={day} walls={laidOut} />;
 }
 
 /**

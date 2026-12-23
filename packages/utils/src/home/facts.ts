@@ -15,8 +15,8 @@ const runtimeOf = (series: TvSeries) =>
 /**
  * Minutes an episode by a show's length (the series facts' total, each
  * episode's own runtime summed) over its episodes, unrounded: times the
- * episodes it gives that total back, so Binge, Did you know, the Library and
- * Duration all show the same length. Undefined without a total.
+ * episodes it gives that total back, so Did you know, the Library and Duration
+ * all show the same length. Undefined without a total.
  */
 export const minutesPerEpisode = (
   facts:

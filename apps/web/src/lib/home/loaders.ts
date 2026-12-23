@@ -33,7 +33,6 @@ import { untilUtcMidnight } from '@/lib/cache/untilUtcMidnight';
 import { loadTopRatedShows } from '@/lib/series/topRated';
 import { loadTrendingShows } from '@/lib/series/trending';
 
-import { bingeChoices } from './bingeChoices';
 import { apiDate } from './day';
 import { onDay } from './premiereDays';
 import {
@@ -274,7 +273,7 @@ export type FeatureSlotKind = Feature['kind'];
  */
 export async function getFeatureSlot(day: string): Promise<
   Readonly<{
-    /** How many the feature draws where its layout follows the count (stills, Countdown chips, the binge show's seasons) */
+    /** How many the feature draws where its layout follows the count (stills, Countdown chips) */
     count: number | null;
     kind: FeatureSlotKind | null;
   }>
@@ -298,9 +297,6 @@ function slotCount(feature: Feature): number | null {
       return feature.premieres.filter(
         (premiere) => !!premiere.series.backdropImage,
       ).length;
-    case 'binge':
-      // the first show's seasons: its ladder's rows
-      return bingeChoices(feature)[0]?.seasons.length ?? null;
     default:
       return null;
   }

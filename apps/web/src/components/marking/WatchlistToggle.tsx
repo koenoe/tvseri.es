@@ -17,8 +17,7 @@ type Props = ToggleProps &
   Readonly<{
     /**
      * The page's one read (`loadSeriesStates`) where the series may already
-     * be on the viewer's watchlist; none where it never is (Versus) or the
-     * block asks for nothing (Binge)
+     * be on the viewer's watchlist; none where it never is (Versus)
      */
     states?: ControlStatesRead;
   }>;
@@ -52,9 +51,9 @@ function StreamedToggle({
 }
 
 function WatchlistToggleFallback(props: ToggleProps) {
-  const { className, label = 'Watchlist', size = 'sm', ...rest } = props;
+  const { className, size = 'sm', ...rest } = props;
   // the outer row takes the place's classes
-  const inner = { ...rest, label, size };
+  const inner = { ...rest, size };
   const row = cn(ROW, className);
   return (
     <span className={row} data-watchlist-toggle="loading">
@@ -62,7 +61,7 @@ function WatchlistToggleFallback(props: ToggleProps) {
         <WatchlistToggleRow {...inner} streamed={NEW_TO_YOU} />
       </span>
       <span {...SIGNED_IN_PROPS} className="hidden">
-        <WatchlistToggleGhost className={PULSE} label={label} size={size} />
+        <WatchlistToggleGhost className={PULSE} size={size} />
       </span>
     </span>
   );

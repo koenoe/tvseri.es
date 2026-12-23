@@ -25,17 +25,13 @@ import { within } from './within';
 
 /**
  * How long the shared rows wait for the library and Continue watching's
- * shows before they draw without them (unfiltered, nothing claimed), and
- * the toy slot for If you liked before it draws the toy: far under the
- * reads' own 10 s timeout, so a slow read never holds the page behind its
- * placeholders
+ * shows before they draw without them (unfiltered, nothing claimed), the toy
+ * slot for If you liked before it draws the toy, and What to binge for the
+ * viewer's own part before it draws everyone's (nothing waits behind it):
+ * far under the reads' own 10 s timeout, so a slow read never holds the page
+ * behind its placeholders
  */
 const PLAN_WAIT_MS = 3000;
-/**
- * How long What to binge waits for the viewer's own part before it draws
- * everyone's: less than the plan's wait, as If you liked waits behind it
- */
-const BINGE_WALL_WAIT_MS = 2000;
 
 /**
  * A signed-in viewer's Home, planned per request (never in a `use cache`
@@ -65,11 +61,7 @@ const viewerRows = cache(
     );
     return planHome(shared, {
       becauseYouWatched: readBecauseYouWatched(accessToken, day),
-      bingeWall: within(
-        readBingeWalls(accessToken, day),
-        BINGE_WALL_WAIT_MS,
-        [],
-      ),
+      bingeWall: within(readBingeWalls(accessToken, day), PLAN_WAIT_MS, []),
       continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
       ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
       inTime: (plan, fallback) => within(plan, PLAN_WAIT_MS, fallback),

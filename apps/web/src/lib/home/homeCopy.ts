@@ -55,7 +55,6 @@ export const FEATURE_TITLE: Readonly<
   Record<Exclude<Feature['kind'], 'countdown'>, string>
 > = {
   archive: 'From the archive',
-  binge: 'Binge calculator',
   'did-you-know': 'Did you know',
   stills: 'One season in stills',
 };

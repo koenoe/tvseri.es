@@ -4,6 +4,7 @@ import RowError, { SectionError } from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
 import { getSpotlight } from '@/lib/home/loaders';
+import BingeWallView from './binge-wall/BingeWallView';
 import { getHomeControlStates } from './data/controlStates';
 import Feature from './feature/Feature';
 import NewThisWeekRow from './new-this-week/NewThisWeekRow';
@@ -207,6 +208,28 @@ export const PremieresSection = ({ day, placeholder }: PlacedProps) => (
     placeholder={placeholder}
     row="premieres"
     view={PremieresView}
+  />
+);
+
+/** Signed in, their own picks first; under two walls it steps aside */
+function BingeWallsView({ day, placeholder, row }: RowViewProps<'bingeWall'>) {
+  return isUnavailable(row) ? (
+    <SectionError
+      placeholder={placeholder}
+      state="unavailable"
+      title={HOME_TITLE['binge-wall']}
+    />
+  ) : (
+    <BingeWallView day={day} walls={row} />
+  );
+}
+
+export const BingeWallSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="bingeWall"
+    view={BingeWallsView}
   />
 );
 

@@ -13,7 +13,7 @@ import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
  * planned for this viewer (`rows.ts`), so it starts at once instead of after
  * their library and personal reads; whatever the deal or the claims keep is in
  * it. Versus and Connected by only show series in none of the viewer's lists;
- * Binge asks for nothing. Each section starts it and hands the promise to its
+ * What to binge's picks say it themselves (`own`). Each section starts it and hands the promise to its
  * controls; `cache` makes it one read per request.
  */
 export const getHomeControlStates = cache(

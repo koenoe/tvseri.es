@@ -27,8 +27,6 @@ import ToggleSizers from './ToggleSizers';
 export type ToggleProps = Readonly<{
   className?: string;
   id: number;
-  /** the add state's label ("Watchlist"; Binge's "Add to watchlist") */
-  label?: string;
   size?: ButtonSize;
   title: string;
 }>;
@@ -53,7 +51,6 @@ export default function WatchlistToggleRow({
   className,
   fadeIn = false,
   id,
-  label = WATCHLIST,
   size = 'sm',
   streamed,
   title,
@@ -78,12 +75,12 @@ export default function WatchlistToggleRow({
   const row = cn(ROW, fadeIn && LATE_FADE, className);
   const button = cn('w-full', on && ON_FILL);
   const icon = on ? bookmarkGlyph : plusGlyph;
-  const text = on ? ON_WATCHLIST : label;
+  const text = on ? ON_WATCHLIST : WATCHLIST;
   const name = watchlistName(text, on, title);
   const toggleState = on ? 'on' : 'off';
   return (
     <span className={row} data-watchlist-toggle={toggleState}>
-      <ToggleSizers label={label} size={size} />
+      <ToggleSizers size={size} />
       <Button
         aria-label={name}
         className={button}

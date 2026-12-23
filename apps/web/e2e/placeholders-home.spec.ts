@@ -337,7 +337,6 @@ const TOY_KINDS = [
 
 /** The features whose placeholder `/dev/home` draws beside the loaded card */
 const FEATURE_KINDS = [
-  'binge',
   'stills',
   'archive',
   'did-you-know',
@@ -349,8 +348,6 @@ type FeaturePart =
   | 'frame'
   | 'heading'
   | 'headline'
-  | 'hero'
-  | 'ladder'
   | 'open'
   | 'picture'
   | 'stills';
@@ -361,10 +358,8 @@ type FeaturePart =
  * loaded (`#feature-<kind>`) and placeholder (`#feature-ghost-<kind>`).
  * For One season in stills also the card's other parts (its grid: the
  * headline, "Open {series}", then the season picture and the stills); for
- * the Binge calculator the hero, the ladder's panel and the switches (the
- * card's parts after the label and head); for Did you know "Open {series}"
- * (its width follows the title: left out); for Did you know and the
- * countdown the dots opposite the label (`OverlineRow`).
+ * Did you know "Open {series}" (its width follows the title: left out); for
+ * Did you know and the countdown the dots opposite the label (`OverlineRow`).
  */
 const featureBoxes = (kind: string) => {
   const read = (root: string) => {
@@ -414,13 +409,6 @@ const featureBoxes = (kind: string) => {
       // the slide's text block, its text column, "Open {series}" last
       const column = slide?.lastElementChild?.lastElementChild;
       parts.open = { ...box(column?.lastElementChild ?? null), width: 0 };
-    }
-    if (kind === 'binge') {
-      const card = heading?.parentElement?.parentElement;
-      const right = card?.children[2];
-      parts.hero = box(card?.children[1] ?? null);
-      parts.ladder = box(right?.children[0] ?? null);
-      parts.controls = box(right?.children[1] ?? null);
     }
     return parts;
   };

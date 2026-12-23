@@ -175,7 +175,7 @@ describe('getViewerRows (properties)', () => {
         }),
         anAnswer,
         async (reads, shared, bingeWall) => {
-          // What to binge gives up on its own read before If you liked does
+          // What to binge's own read holds nothing else back
           answers = { ...shared, bingeWall };
           likedDay = reads;
           day++;

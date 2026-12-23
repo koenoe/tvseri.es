@@ -9,7 +9,7 @@ const testPick = (id: number, own: BingePick['own']): BingePick => ({
   own,
   series: {
     backdropColor: '#000000',
-    backdropImage: 'b',
+    backdropImage: '/b.jpg',
     genres: [],
     id,
     posterImage: 'p',

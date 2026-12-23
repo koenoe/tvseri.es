@@ -11,13 +11,13 @@ import type { StubRoute } from '../types';
  * ten (with backdrops and logos for the spotlight) also answer
  * `/collection/trending` for the 404's posters. The day's moments
  * switch with `STUB_HOME_FEATURE` / `STUB_HOME_TOY` at start or
- * `POST /__stub/state` `{ "feature": "binge", "toy": "whats-on" }` (send the
+ * `POST /__stub/state` `{ "feature": "stills", "toy": "whats-on" }` (send the
  * `x-api-key: stub` header); `GET` reads it.
  */
 const fromEnv = (name: string) => process.env[name] || undefined;
 
 /**
- * The day's kinds at start: `STUB_HOME_FEATURE` (binge, stills, archive,
+ * The day's kinds at start: `STUB_HOME_FEATURE` (stills, archive,
  * did-you-know, countdown) and `STUB_HOME_TOY` (whats-on, connected-by,
  * where-set) pick one for a whole run, so every kind can be rendered
  * without waiting for its day; unset, the day's rotation decides.

@@ -94,13 +94,6 @@ const stillsPick = (id: number) => ({
   series: show(id),
   stills: [],
 });
-const bingeShow = (id: number) => ({
-  episodeRuntime: 50,
-  numberOfEpisodes: 8,
-  seasons: [8],
-  series: show(id),
-  totalMinutes: 400,
-});
 const FACT_TYPES = ['hours', 'episodes', 'years'] as const;
 
 const featureArb: fc.Arbitrary<Feature | null> = fc.oneof(
@@ -117,16 +110,6 @@ const featureArb: fc.Arbitrary<Feature | null> = fc.oneof(
       ...stillsPick(id),
       alternates: rest.map(stillsPick),
       kind: 'stills',
-    }),
-  ),
-  fc.tuple(anId, uniqueIds(4)).map(
-    ([id, rest]): Feature => ({
-      episodeRuntime: 50,
-      kind: 'binge',
-      numberOfEpisodes: 8,
-      series: show(id),
-      shows: rest.map(bingeShow),
-      totalMinutes: 400,
     }),
   ),
   fc
@@ -389,10 +372,6 @@ const featureIds = (feature: Feature | null): number[] => {
       return [feature.series.id];
     case 'countdown':
       return seriesIds(feature.premieres);
-    case 'binge':
-      return feature.shows.length > 0
-        ? seriesIds(feature.shows)
-        : [feature.series.id];
     case 'did-you-know':
       return seriesIds(feature.facts);
     default:
@@ -633,16 +612,6 @@ describe('planHome (properties)', () => {
               (id) => startedOrDone(id) || has(library.watchlist)(id),
             ),
           ).toEqual([]);
-          const feature = await rows.feature;
-          if (
-            !isUnavailable(feature) &&
-            feature?.kind === 'binge' &&
-            feature.shows.length > 0
-          ) {
-            expect(seriesIds(feature.shows).filter(watchedOrListed)).toEqual(
-              [],
-            );
-          }
           const slot = await rows.toy;
           if (!isUnavailable(slot) && slot?.kind === 'toy') {
             const { toy } = slot;
@@ -1023,9 +992,6 @@ describe('planHome (properties)', () => {
             expect(choices).toContain(featureIds(feature)[0]);
           }
         }
-        if (raw.kind === 'binge' && raw.shows.length === 0 && feature) {
-          expect(feature).toBe(raw);
-        }
         if (raw.kind === 'countdown' && feature?.kind === 'countdown') {
           const chips = feature.premieres;
           expect(chips.length).toBeLessThanOrEqual(raw.premieres.length);
@@ -1168,7 +1134,9 @@ describe('planHome (what a claim changes)', () => {
     ) =>
       data?.source ? free(seriesIds(data.items), above).slice(0, limit) : [];
     await fc.assert(
-      fc.asyncProperty(dayArb, viewerArb, async (day, viewer) => {
+      fc.asyncProperty(dayArb, viewerArb, async (day, anyone) => {
+        // their own part of What to binge moves only the wall (below)
+        const viewer = { ...anyone, bingeWall: [] };
         const { page } = await plan(day, viewer);
         const shared = page.filter(
           (row) => row.name !== 'toy' && !PERSONAL.includes(row.name),
@@ -1209,6 +1177,31 @@ describe('planHome (what a claim changes)', () => {
               ).slice(0, 20)
             : [],
         );
+      }),
+      RUNS,
+    );
+  });
+
+  it('the viewer’s own part of What to binge moves nothing but the wall, and brings none of everyone’s up that wasn’t', async () => {
+    await fc.assert(
+      fc.asyncProperty(dayArb, viewerArb, async (day, viewer) => {
+        const wall = 'binge wall';
+        const [withTheirs, without] = await Promise.all([
+          plan(day, viewer),
+          plan(day, { ...viewer, bingeWall: [] }),
+        ]);
+        const others = (page: ReadonlyArray<Drawn>) =>
+          page.filter(({ name }) => name !== wall);
+        expect(others(withTheirs.page)).toEqual(others(without.page));
+        const theirs = new Set(
+          viewer.bingeWall.flatMap(({ picks }) => seriesIds(picks)),
+        );
+        const drawn = (page: ReadonlyArray<Drawn>) =>
+          page.filter(({ name }) => name === wall).flatMap(({ ids }) => ids);
+        const everyones = drawn(without.page);
+        for (const id of drawn(withTheirs.page)) {
+          expect(theirs.has(id) || everyones.includes(id)).toBe(true);
+        }
       }),
       RUNS,
     );

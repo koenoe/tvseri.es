@@ -25,6 +25,7 @@ export default function StreamedSlot({
   fallback,
   guard,
   name,
+  settled = false,
 }: Readonly<{
   children: ReactNode;
   className?: string;
@@ -35,6 +36,11 @@ export default function StreamedSlot({
    */
   guard?: (slot: ReactNode, placeholder: ReactNode) => ReactNode;
   name?: string;
+  /**
+   * The parent waited for this part's reads already, so it draws with the
+   * parent: a placeholder could only flash, and move what is under it
+   */
+  settled?: boolean;
 }>) {
   const placeholder =
     name === undefined ? (
@@ -50,6 +56,10 @@ export default function StreamedSlot({
         {children}
       </div>
     );
-  const slot = <Suspense fallback={placeholder}>{content}</Suspense>;
+  const slot = settled ? (
+    content
+  ) : (
+    <Suspense fallback={placeholder}>{content}</Suspense>
+  );
   return guard ? guard(slot, placeholder) : slot;
 }

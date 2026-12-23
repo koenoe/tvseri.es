@@ -28,6 +28,8 @@ const LANES: Readonly<
     Readonly<{
       Block: ComponentType<LaneBlockProps>;
       Skeleton: ComponentType;
+      /** waits for more than the overview, which the lanes have already */
+      ownRead?: boolean;
       title: string;
     }>
   >
@@ -44,6 +46,7 @@ const LANES: Readonly<
   },
   'coming-up': {
     Block: ComingUp,
+    ownRead: true,
     Skeleton: ComingUpSkeleton,
     title: 'Coming up',
   },
@@ -51,6 +54,7 @@ const LANES: Readonly<
   paused: { Block: Paused, Skeleton: PausedSkeleton, title: 'Paused' },
   'season-ledger': {
     Block: SeasonLedger,
+    ownRead: true,
     Skeleton: SeasonLedgerSkeleton,
     title: 'Season ledger',
   },
@@ -59,7 +63,7 @@ const LANES: Readonly<
 /**
  * The owner's six blocks over two lanes. Which lane a block stands in follows
  * from how much each has to show (`placeOwnerLanes`), so it is known before any of
- * them draws; each then streams, and fails, in its own hole.
+ * them draws. A block with a read of its own then streams in; each fails alone.
  */
 export default function OwnerLanes({
   profile,
@@ -73,10 +77,12 @@ export default function OwnerLanes({
 
 async function PlacedLanes({ profile }: Readonly<{ profile: Profile }>) {
   const placed = await loadBlocks(profile);
+  const isRead = placed.length > 0;
   const blocks = byName(OWNER_LANES, (name) => {
-    const { Block, Skeleton, title } = LANES[name];
+    const { Block, ownRead, Skeleton, title } = LANES[name];
+    const settled = isRead && !ownRead;
     return (
-      <Hole fallback={<Skeleton />} title={title}>
+      <Hole fallback={<Skeleton />} settled={settled} title={title}>
         <Block profile={profile} />
       </Hole>
     );
@@ -86,7 +92,7 @@ async function PlacedLanes({ profile }: Readonly<{ profile: Profile }>) {
     const { Block } = LANES[name];
     return <Block id={`${name}-end`} profile={profile} />;
   });
-  const placement = placed.length > 0 ? placeOwnerLanes(placed) : OWNER_BUSY;
+  const placement = isRead ? placeOwnerLanes(placed) : OWNER_BUSY;
   return (
     <OwnerLaneColumns blocks={blocks} empty={empty} placement={placement} />
   );

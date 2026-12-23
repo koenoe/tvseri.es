@@ -1,5 +1,4 @@
 import { unstable_rethrow } from 'next/navigation';
-import { Suspense } from 'react';
 
 import type { Profile } from '../../_data/profile';
 import Hole from '../blocks/Hole';
@@ -19,37 +18,46 @@ import {
 } from './lanePlacement';
 import VisitorLaneColumns from './VisitorLaneColumns';
 
-/** A visitor's three blocks, placed by what each has to show, as the owner's are */
-export default function VisitorLanes({
+/**
+ * A visitor's three blocks, placed by what each has to show, as the owner's
+ * are. It waits for that, so the page gives it a boundary (`VisitorOverview`).
+ */
+export default async function VisitorLanes({
   profile,
 }: Readonly<{ profile: Profile }>) {
-  return (
-    <Suspense fallback={<VisitorLanesSkeleton />}>
-      <PlacedLanes profile={profile} />
-    </Suspense>
-  );
-}
-
-async function PlacedLanes({ profile }: Readonly<{ profile: Profile }>) {
   const alone = await loadAlone(profile);
+  // A failed read shows in its own block, which then streams and fails alone
+  const settled = alone !== null;
   const blocks = {
     'also-watching': (
-      <Hole fallback={<AlsoWatchingSkeleton />} title="Also watching">
+      <Hole
+        fallback={<AlsoWatchingSkeleton />}
+        settled={settled}
+        title="Also watching"
+      >
         <AlsoWatching profile={profile} />
       </Hole>
     ),
     'where-your-tastes-split': (
-      <Hole fallback={<TasteSplitSkeleton />} title="Where your tastes split">
+      <Hole
+        fallback={<TasteSplitSkeleton />}
+        settled={settled}
+        title="Where your tastes split"
+      >
         <TasteSplit profile={profile} />
       </Hole>
     ),
     'you-both-watch': (
-      <Hole fallback={<BothWatchSkeleton />} title="You both watch">
+      <Hole
+        fallback={<BothWatchSkeleton />}
+        settled={settled}
+        title="You both watch"
+      >
         <BothWatch profile={profile} />
       </Hole>
     ),
   };
-  return <VisitorLaneColumns alone={alone} blocks={blocks} />;
+  return <VisitorLaneColumns alone={alone ?? VISITOR_BUSY} blocks={blocks} />;
 }
 
 const GHOSTS = {
@@ -74,8 +82,8 @@ export function VisitorLanesSkeleton() {
   return <VisitorLaneColumns alone={VISITOR_BUSY} blocks={GHOSTS} />;
 }
 
-/** The blocks' own reads; when one failed its block shows the error itself */
-async function loadAlone(profile: Profile): Promise<VisitorLane> {
+/** Placed from the blocks' own reads (memoised); null when one failed */
+async function loadAlone(profile: Profile): Promise<VisitorLane | null> {
   try {
     const [{ match, split }, { items }] = await Promise.all([
       loadMatch(profile),
@@ -91,6 +99,6 @@ async function loadAlone(profile: Profile): Promise<VisitorLane> {
     );
   } catch (error) {
     unstable_rethrow(error);
-    return VISITOR_BUSY;
+    return null;
   }
 }

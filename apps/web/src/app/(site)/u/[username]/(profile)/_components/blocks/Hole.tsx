@@ -17,6 +17,7 @@ export default function Hole({
   className,
   fallback,
   look,
+  settled,
   title,
 }: Readonly<{
   children: ReactNode;
@@ -29,6 +30,8 @@ export default function Hole({
   fallback: ReactNode;
   /** a one-or-two-line block: `line`, its failure is one line (`BlockError`) */
   look?: 'card' | 'line';
+  /** its reads are in: no placeholder on the way (`StreamedSlot`) */
+  settled?: boolean;
   title: string;
 }>) {
   const name = bare
@@ -45,6 +48,7 @@ export default function Hole({
       fallback={fallback}
       guard={guard}
       name={name}
+      settled={settled}
     >
       {children}
     </StreamedSlot>

@@ -9,7 +9,7 @@ struct ProfileCirclePersonRow: View {
     let isMe: Bool
     let isFollowing: Bool
     let followsYou: Bool
-    /// The server's tags ("Follows you", "It’s you"), drawn as they come.
+    /// The server's tags on a member's Circle ("Follows you", "It’s you").
     let tags: [String]
     let isBusy: Bool
     /// "34 shared series"; nil where the row has none (a social page's).
@@ -35,7 +35,8 @@ struct ProfileCirclePersonRow: View {
         self.isMe = false
         self.isFollowing = isFollowing
         self.followsYou = ownerRow.followsYou
-        self.tags = ownerRow.tags
+        // The group's title says who follows whom.
+        self.tags = []
         self.isBusy = isBusy
         self.sharedLine = ownerRow.sharedCount > 0 ? ownerRow.sharedLine : nil
         self.level = ownerRow.level

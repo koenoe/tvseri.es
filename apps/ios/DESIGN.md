@@ -444,7 +444,7 @@ From Guide · Chrome.
   | Shelves | Filter (Find, Status, Sort); Select and the bulk bar; ⋯ Remote on tiles | Filter adds Show (All, New to you, You both, with counts); no Select or bulk bar, even while loading; tiles carry the relation pill and + | — |
   | Calendar | your watchlist tag; empty: "Your library" | no watchlist tag; empty: "@mara’s library" | — |
   | History | This week in Jump to; a row's long-press menu | no This week; + and New to you on rows | — |
-  | Circle | No bar action (Find people removed, owner 11 Dec: its user-plus read as Follow and opened Search); You follow, then Follows you with everyone who does, newest first, also those you follow (owner, 22 Dec); match lines and key | "mara’s circle", Filter (Following or Followers), It's you and Follows you tags, Follow (bordered); no Find people | — |
+  | Circle | No bar action (Find people removed, owner 11 Dec: its user-plus read as Follow and opened Search); three groups, You follow each other, You follow, Follows you (newest first), each person in exactly one, and a group with nobody in it goes (owner, 23 Dec); match lines and key | "mara’s circle", Filter (Following or Followers), It's you and Follows you tags, Follow (bordered); no Find people | — |
   | Stats | the year | the same page in the third person, titled "Stats" | public |
 
 - **No profile Share** (owner, 10 Dec): neither yours nor a member's; Share is only a year's in Stats.

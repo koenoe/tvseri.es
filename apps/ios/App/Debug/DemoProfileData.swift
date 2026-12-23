@@ -1535,10 +1535,13 @@ nonisolated enum DemoProfileData {
         "capped": null,
         "counts": "3 following · 2 followers",
         "description": "The people you follow, closest taste first. A row opens their profile.",
-        "followers": { "count": 2, "empty": null, "title": "Follows you" },
+        "followers": null,
         "following": {
           "count": 3,
-          "empty": { "line": "Follow someone from their profile; the two people below already follow you.", "title": "You don’t follow anyone yet" },
+          "empty": {
+            "line": "Follow someone from their profile; the two people below already follow you.",
+            "title": "You don’t follow anyone yet"
+          },
           "title": "You follow"
         },
         "matchKey": {
@@ -1551,73 +1554,84 @@ nonisolated enum DemoProfileData {
       "followingCount": 3,
       "isOwner": true,
       "kind": "owner",
-      "ownerFollowers": [
+      "ownerGroups": [
         {
-          "following": false,
-          "followsYou": true,
-          "id": "01STUBSAM00000000000000000",
-          "level": null,
-          "levelWord": null,
-          "proofLine": "Not enough shared yet: 2 series",
-          "sharedCount": 2,
-          "sharedLine": "2 shared series",
-          "tags": [],
-          "username": "sam",
-          "watching": { "seriesId": 95396, "slug": "severance", "title": "Severance" }
+          "id": "both",
+          "rows": [
+            {
+              "following": true,
+              "followsYou": true,
+              "id": "01STUBMARA0000000000000000",
+              "level": "super",
+              "levelWord": "Super match",
+              "proofLine": "You both like Severance and watch The Bear",
+              "sharedCount": 24,
+              "sharedLine": "24 shared series",
+              "username": "mara",
+              "watching": {
+                "seriesId": 136315,
+                "slug": "the-bear",
+                "title": "The Bear"
+              }
+            }
+          ],
+          "title": "You follow each other"
         },
         {
-          "following": true,
-          "followsYou": true,
-          "id": "01STUBMARA0000000000000000",
-          "level": "super",
-          "levelWord": "Super match",
-          "proofLine": "You both like Severance and watch The Bear",
-          "sharedCount": 24,
-          "sharedLine": "24 shared series",
-          "tags": [],
-          "username": "mara",
-          "watching": { "seriesId": 136315, "slug": "the-bear", "title": "The Bear" }
-        }
-      ],
-      "ownerFollowing": [
-        {
-          "following": true,
-          "followsYou": true,
-          "id": "01STUBMARA0000000000000000",
-          "level": "super",
-          "levelWord": "Super match",
-          "proofLine": "You both like Severance and watch The Bear",
-          "sharedCount": 24,
-          "sharedLine": "24 shared series",
-          "tags": [ "Follows you" ],
-          "username": "mara",
-          "watching": { "seriesId": 136315, "slug": "the-bear", "title": "The Bear" }
+          "id": "following",
+          "rows": [
+            {
+              "following": true,
+              "followsYou": false,
+              "id": "01STUBIVO00000000000000000",
+              "level": "high",
+              "levelWord": "High match",
+              "proofLine": "You both finished Dark and Chernobyl",
+              "sharedCount": 14,
+              "sharedLine": "14 shared series",
+              "username": "ivo",
+              "watching": {
+                "seriesId": 70523,
+                "slug": "dark",
+                "title": "Dark"
+              }
+            },
+            {
+              "following": true,
+              "followsYou": false,
+              "id": "01STUBLENA0000000000000000",
+              "level": "medium",
+              "levelWord": "Medium match",
+              "proofLine": "7 series in common",
+              "sharedCount": 7,
+              "sharedLine": "7 shared series",
+              "username": "lena",
+              "watching": null
+            }
+          ],
+          "title": "You follow"
         },
         {
-          "following": true,
-          "followsYou": false,
-          "id": "01STUBIVO00000000000000000",
-          "level": "high",
-          "levelWord": "High match",
-          "proofLine": "You both finished Dark and Chernobyl",
-          "sharedCount": 14,
-          "sharedLine": "14 shared series",
-          "tags": [],
-          "username": "ivo",
-          "watching": { "seriesId": 70523, "slug": "dark", "title": "Dark" }
-        },
-        {
-          "following": true,
-          "followsYou": false,
-          "id": "01STUBLENA0000000000000000",
-          "level": "medium",
-          "levelWord": "Medium match",
-          "proofLine": "7 series in common",
-          "sharedCount": 7,
-          "sharedLine": "7 shared series",
-          "tags": [],
-          "username": "lena",
-          "watching": null
+          "id": "followers",
+          "rows": [
+            {
+              "following": false,
+              "followsYou": true,
+              "id": "01STUBSAM00000000000000000",
+              "level": null,
+              "levelWord": null,
+              "proofLine": "Not enough shared yet: 2 series",
+              "sharedCount": 2,
+              "sharedLine": "2 shared series",
+              "username": "sam",
+              "watching": {
+                "seriesId": 95396,
+                "slug": "severance",
+                "title": "Severance"
+              }
+            }
+          ],
+          "title": "Follows you"
         }
       ],
       "username": "alex",
@@ -1633,8 +1647,22 @@ nonisolated enum DemoProfileData {
         "capped": null,
         "counts": "1 following · 1 follower",
         "description": "Who mara follows, and who follows them. Your own match with each person is on their profile.",
-        "followers": { "count": 1, "empty": { "line": null, "title": "Nobody follows mara yet" }, "title": "Follows mara" },
-        "following": { "count": 1, "empty": { "line": null, "title": "mara doesn’t follow anyone yet" }, "title": "mara follows" },
+        "followers": {
+          "count": 1,
+          "empty": {
+            "line": null,
+            "title": "Nobody follows mara yet"
+          },
+          "title": "Follows mara"
+        },
+        "following": {
+          "count": 1,
+          "empty": {
+            "line": null,
+            "title": "mara doesn’t follow anyone yet"
+          },
+          "title": "mara follows"
+        },
         "matchKey": null,
         "title": "mara’s circle"
       },
@@ -1642,8 +1670,7 @@ nonisolated enum DemoProfileData {
       "followingCount": 1,
       "isOwner": false,
       "kind": "visitor",
-      "ownerFollowers": [],
-      "ownerFollowing": [],
+      "ownerGroups": [],
       "username": "mara",
       "visitorFollowers": {
         "items": [
@@ -1652,9 +1679,15 @@ nonisolated enum DemoProfileData {
             "isFollower": false,
             "isFollowing": false,
             "isMe": true,
-            "tags": [ "It’s you" ],
+            "tags": [
+              "It’s you"
+            ],
             "username": "alex",
-            "watching": { "seriesId": 136315, "slug": "the-bear", "title": "The Bear" }
+            "watching": {
+              "seriesId": 136315,
+              "slug": "the-bear",
+              "title": "The Bear"
+            }
           }
         ],
         "nextCursor": null
@@ -1668,7 +1701,11 @@ nonisolated enum DemoProfileData {
             "isMe": false,
             "tags": [],
             "username": "ivo",
-            "watching": { "seriesId": 95396, "slug": "severance", "title": "Severance" }
+            "watching": {
+              "seriesId": 95396,
+              "slug": "severance",
+              "title": "Severance"
+            }
           }
         ],
         "nextCursor": null

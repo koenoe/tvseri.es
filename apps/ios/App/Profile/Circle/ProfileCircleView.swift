@@ -60,36 +60,17 @@ struct ProfileCircleView: View {
                     .foregroundStyle(.white.opacity(0.6))
             }
 
-            if circle.ownerFollowing.isEmpty {
-                if let empty = copy.following.empty {
-                    ProfileEmptyState(glyph: .users16, title: empty.title, subtitle: empty.line ?? "")
-                }
-            } else {
-                VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s16) {
-                    listHead(copy.following)
-
-                    LazyVStack(spacing: Spacing.s12) {
-                        ForEach(circle.ownerFollowing) { person in
-                            let liveFollowing = model.profileStore.isFollowing(person.username, fallback: person.following)
-                            ProfileCirclePersonRow(
-                                ownerRow: person,
-                                isFollowing: liveFollowing,
-                                isBusy: model.profileStore.isFollowPending(person.username)
-                            ) {
-                                Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
-                            }
-                            .recordsSnapshotFrame(person.id == circle.ownerFollowing.first?.id ? "circle-row" : "")
-                        }
-                    }
-                }
+            // Nobody you follow, whoever follows you.
+            if !circle.ownerGroups.contains(where: { $0.rows.contains(where: \.following) }), let empty = copy.following.empty {
+                ProfileEmptyState(glyph: .users16, title: empty.title, subtitle: empty.line ?? "")
             }
 
-            if let followers = copy.followers, !circle.ownerFollowers.isEmpty {
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    listHead(followers)
+            ForEach(circle.ownerGroups) { group in
+                VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s16) {
+                    listHead(group.title, count: group.rows.count)
 
                     LazyVStack(spacing: Spacing.s12) {
-                        ForEach(circle.ownerFollowers) { person in
+                        ForEach(group.rows) { person in
                             let liveFollowing = model.profileStore.isFollowing(person.username, fallback: person.following)
                             ProfileCirclePersonRow(
                                 ownerRow: person,
@@ -98,6 +79,7 @@ struct ProfileCircleView: View {
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
+                            .recordsSnapshotFrame(person.id == circle.ownerGroups.first?.rows.first?.id ? "circle-row" : "")
                         }
                     }
                 }
@@ -127,7 +109,7 @@ struct ProfileCircleView: View {
                 // The list shown, headed as yours are (its switch is the
                 // page's Filter).
                 if let list {
-                    listHead(list)
+                    listHead(list.title, count: list.count)
                 }
                 if page.items.isEmpty {
                     if let empty = list?.empty {
@@ -164,12 +146,12 @@ struct ProfileCircleView: View {
         }
     }
 
-    private func listHead(_ list: ProfileCircle.ListCopy) -> some View {
+    private func listHead(_ title: String, count: Int?) -> some View {
         ProfileSectionHead(
-            title: list.title,
+            title: title,
             size: .side,
             trailing: {
-                if let count = list.count {
+                if let count {
                     Text(count.formatted())
                         .kitFont(.bodySm)
                         .monospacedDigit()

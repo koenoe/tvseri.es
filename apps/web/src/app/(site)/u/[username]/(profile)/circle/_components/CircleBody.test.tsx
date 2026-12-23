@@ -42,7 +42,7 @@ const names = (list: HTMLElement) =>
     .map((link) => link.textContent);
 
 describe('your own Circle', () => {
-  it('lists who you follow in the API’s order, then who follows you', () => {
+  it('lists each person once: who follows whom is the heading, never a second row', () => {
     render(
       <OwnerCircle
         people={people({
@@ -59,20 +59,18 @@ describe('your own Circle', () => {
         })}
       />,
     );
-    const following = screen.getByRole('region', { name: 'You follow' });
-    expect(names(following)).toEqual(['rowan', 'avery', 'quinn']);
-    expect(following.textContent).toContain('8');
-    const followers = screen.getByRole('region', { name: 'Follows you' });
-    expect(names(followers)).toEqual(['wren', 'rowan']);
-    expect(followers.textContent).toContain('2');
+    const sections = screen.getAllByRole('region').map((section) => ({
+      names: names(section),
+      title: within(section).getByRole('heading').textContent,
+    }));
+    expect(sections).toEqual([
+      { names: ['rowan'], title: 'You follow each other' },
+      { names: ['avery', 'quinn'], title: 'You follow' },
+      { names: ['wren'], title: 'Follows you' },
+    ]);
     expect(
-      within(followers)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Follow back', 'Following']);
-    // the heading says it there; the tag is for a row under You follow
-    expect(within(followers).getAllByText('Follows you')).toHaveLength(1);
-    expect(within(following).getAllByText('Follows you')).toHaveLength(2);
+      screen.getByRole('button', { name: /follow back/i }).textContent,
+    ).toBe('Follow back');
   });
 
   it('following nobody: one calm card, then the two who follow you', () => {

@@ -145,6 +145,7 @@ const MODULES = {
   'lib/profile/cameFrom': () => import('@/lib/profile/cameFrom'),
   'lib/profile/cardOfSeries': () => import('@/lib/profile/cardOfSeries'),
   'lib/profile/circleCopy': () => import('@/lib/profile/circleCopy'),
+  'lib/profile/circleGroups': () => import('@/lib/profile/circleGroups'),
   'lib/profile/dayZero': () => import('@/lib/profile/dayZero'),
   'lib/profile/diary': () => import('@/lib/profile/diary'),
   'lib/profile/favouriteFacts': () => import('@/lib/profile/favouriteFacts'),

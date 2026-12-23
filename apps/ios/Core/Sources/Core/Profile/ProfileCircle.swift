@@ -45,10 +45,16 @@ public struct ProfileCircle: Decodable, Sendable, Equatable {
         public var sharedCount: Int
         /// "34 shared series", the count beside the level.
         public var sharedLine: String
-        /// "Follows you" on a mutual follow you follow; none for most.
-        public var tags: [String]
         public var username: String
         public var watching: WatchingNow?
+    }
+
+    /// One section of your own Circle; each person is in exactly one.
+    public struct OwnerGroup: Decodable, Sendable, Equatable, Identifiable {
+        public var id: String
+        public var rows: [OwnerRow]
+        /// "You follow each other", "You follow", "Follows you".
+        public var title: String
     }
 
     /// One list of the Circle (who they follow, who follows them), in words.
@@ -63,7 +69,7 @@ public struct ProfileCircle: Decodable, Sendable, Equatable {
         public var count: Int?
         /// What an empty list draws; nil for a list left out instead.
         public var empty: Empty?
-        /// "You follow", "Follows you", "juno follows", "Follows juno".
+        /// "You follow", "juno follows", "Follows juno".
         public var title: String
     }
 
@@ -80,7 +86,7 @@ public struct ProfileCircle: Decodable, Sendable, Equatable {
         public var counts: String?
         /// The line under the title; nil for none.
         public var description: String?
-        /// Nil: the section is left out (your own, nobody to follow back).
+        /// Nil on your own: `ownerGroups` carry their titles.
         public var followers: ListCopy?
         public var following: ListCopy
         /// How a match is made: your own Circle while you follow someone.
@@ -92,8 +98,7 @@ public struct ProfileCircle: Decodable, Sendable, Equatable {
     public var copy: Copy
     public var followingCount: Int
     public var isOwner: Bool
-    public var ownerFollowers: [OwnerRow]
-    public var ownerFollowing: [OwnerRow]
+    public var ownerGroups: [OwnerGroup]
     public var visitorFollowers: ProfileSocialPage?
     public var visitorFollowing: ProfileSocialPage?
 }

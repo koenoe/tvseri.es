@@ -7,12 +7,12 @@ import { expect, type Page, test } from './helpers/test';
 
 const rowNames = (page: Page, section: string) =>
   page
-    .getByRole('region', { name: section })
+    .getByRole('region', { exact: true, name: section })
     .getByRole('listitem')
     .getByRole('link');
 
 const person = (page: Page, username: string, section?: string) =>
-  (section ? page.getByRole('region', { name: section }) : page)
+  (section ? page.getByRole('region', { exact: true, name: section }) : page)
     .getByRole('listitem')
     .filter({ has: page.getByRole('link', { exact: true, name: username }) });
 
@@ -68,15 +68,12 @@ test.describe('your own Circle', () => {
     await sam.getByRole('button', { name: 'Follow back' }).click();
     await expect(sam.getByRole('button', { name: 'Following' })).toBeVisible();
     await expect(page.getByText('9 following · 6 followers')).toBeVisible();
-    // the page's refresh moves sam among the people you follow
-    await expect(rowNames(page, 'You follow')).toContainText(['sam']);
-    // and keeps them among your followers, in the same place
-    await expect(rowNames(page, 'Follows you')).toHaveText([
+    // the page's refresh moves sam to the people you follow each other with,
+    // and nobody is on the page twice
+    await expect(rowNames(page, 'You follow each other')).toContainText([
       'sam',
-      'noor',
-      'wren',
-      'juno',
     ]);
+    await expect(rowNames(page, 'Follows you')).toHaveText(['noor']);
     await expect(page.getByText('9 following · 6 followers')).toBeVisible();
     await person(page, 'tamsin').getByRole('link').click();
     await page.waitForURL('**/u/tamsin');

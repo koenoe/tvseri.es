@@ -75,9 +75,8 @@ extension WindowSuites {
 
         @Test func aCircleRowShowsTheAnswersTagsAndSharedLineAsTheyCome() throws {
             let circle = try JSONDecoder().decode(ProfileCircle.self, from: Data(DemoProfileData.circleOwner.utf8))
-            var mara = try #require(circle.ownerFollowing.first { $0.username == "mara" })
+            var mara = try #require(circle.ownerGroups.flatMap(\.rows).first { $0.username == "mara" })
             let row = ProfileCirclePersonRow(ownerRow: mara, isFollowing: true, isBusy: false) {}
-            #expect(row.tags == ["Follows you"])
             #expect(row.sharedLine == "24 shared series")
 
             // Nothing shared: no line, whatever the words.
@@ -98,7 +97,7 @@ extension WindowSuites {
         @Test(arguments: ["dmbhaggis", "edwardsmith"])
         func aNarrowRowKeepsTheWholeHandleAndDropsTheSharedCount(_ username: String) async throws {
             let circle = try JSONDecoder().decode(ProfileCircle.self, from: Data(DemoProfileData.circleOwner.utf8))
-            var row = try #require(circle.ownerFollowing.first { $0.username == "mara" })
+            var row = try #require(circle.ownerGroups.flatMap(\.rows).first { $0.username == "mara" })
             row.username = username
             row.sharedCount = 60
             row.sharedLine = "60 shared series"

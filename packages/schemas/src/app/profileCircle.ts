@@ -16,8 +16,6 @@ const AppCirclePersonRowSchema = v.strictObject({
   sharedCount: v.number(),
   /** "34 shared series", the count beside the level */
   sharedLine: v.string(),
-  /** The row's tags ("Follows you", under You follow only), [] for none */
-  tags: v.array(v.string()),
   username: v.string(),
   watching: v.nullable(AppCircleWatchingNowSchema),
 });
@@ -51,7 +49,7 @@ const AppCircleListCopySchema = v.strictObject({
       title: v.string(),
     }),
   ),
-  /** "You follow", "Follows you", "juno follows", "Follows juno" */
+  /** "You follow", "juno follows", "Follows juno" */
   title: v.string(),
 });
 
@@ -65,7 +63,7 @@ export const AppProfileCircleSchema = v.strictObject({
     counts: v.nullable(v.string()),
     /** The line under the title; null for none (your own, following nobody) */
     description: v.nullable(v.string()),
-    /** null: the section is left out (your own, with no followers) */
+    /** null on your own: `ownerGroups` carry their titles */
     followers: v.nullable(AppCircleListCopySchema),
     following: AppCircleListCopySchema,
     /** How a match is made: your own Circle while you follow someone; null otherwise */
@@ -80,8 +78,15 @@ export const AppProfileCircleSchema = v.strictObject({
   }),
   followingCount: v.number(),
   isOwner: v.boolean(),
-  ownerFollowers: v.array(AppCirclePersonRowSchema),
-  ownerFollowing: v.array(AppCirclePersonRowSchema),
+  /** Your own Circle's sections, each person in exactly one; [] on someone else's */
+  ownerGroups: v.array(
+    v.strictObject({
+      id: v.string(),
+      rows: v.array(AppCirclePersonRowSchema),
+      /** "You follow each other", "You follow", "Follows you" */
+      title: v.string(),
+    }),
+  ),
   visitorFollowers: v.nullable(AppProfileSocialPageSchema),
   visitorFollowing: v.nullable(AppProfileSocialPageSchema),
 });

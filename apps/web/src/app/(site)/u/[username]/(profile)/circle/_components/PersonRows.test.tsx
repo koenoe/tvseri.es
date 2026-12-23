@@ -38,15 +38,15 @@ const juno: CircleRow = {
   watching: null,
 };
 
-const renderRow = (row: CircleRow, tagged = true) =>
+const renderRow = (row: CircleRow) =>
   render(
     <ul>
-      <OwnerPersonRow row={row} tagged={tagged} />
+      <OwnerPersonRow row={row} />
     </ul>,
   );
 
 describe('a row on your own Circle', () => {
-  it('shows the name, Follows you, the shared count, the level with its reason, what they watch and Following', () => {
+  it('shows the name, the shared count, the level with its reason, what they watch and Following', () => {
     renderRow(rowan);
     const row = screen.getByRole('listitem');
     // the count is words and the meter is a picture beside the level word
@@ -55,8 +55,6 @@ describe('a row on your own Circle', () => {
     expect(
       within(row).getByRole('link', { name: 'rowan' }).getAttribute('href'),
     ).toBe('/u/rowan');
-    // beside the name from md, at the end of the button's row on a phone (one shows)
-    expect(within(row).getAllByText('Follows you')).toHaveLength(2);
     expect(within(row).getByText('Super match')).toBeTruthy();
     expect(
       within(row).getByText('You both like The Pitt and watch Severance'),
@@ -88,31 +86,9 @@ describe('a row on your own Circle', () => {
     expect(within(row).getByText('3 shared series')).toBeTruthy();
   });
 
-  it('moves Follows you to the end of the button’s row on a phone, so the name and level line keep their width', () => {
+  it('has no Follows you tag: the group’s heading says it', () => {
     renderRow(rowan);
-    const name = screen.getByRole('link', { name: 'rowan' });
-    const [besideName, byButton] = screen.getAllByText('Follows you');
-    expect(besideName?.parentElement).toBe(name.parentElement);
-    expect(besideName?.className).toContain('max-md:hidden');
-    const buttonCell = screen.getByRole('button').parentElement;
-    expect(byButton?.parentElement).toBe(buttonCell);
-    expect(buttonCell?.lastElementChild).toBe(byButton);
-    expect(byButton?.className).toContain('ml-auto');
-    expect(byButton?.className).toContain('md:hidden');
-    expect(byButton?.className).not.toContain('max-md:hidden');
-    const levelLine = screen.getByText('Super match').parentElement;
-    expect(levelLine?.textContent).not.toContain('Follows you');
-  });
-
-  it('has no Follows you tag for someone who doesn’t follow you', () => {
-    renderRow({ ...rowan, followsYou: false });
     expect(screen.queryByText('Follows you')).toBeNull();
-  });
-
-  it('leaves the tag off under Follows you: the heading says it', () => {
-    renderRow(rowan, false);
-    expect(screen.queryByText('Follows you')).toBeNull();
-    expect(screen.getByRole('button').textContent).toBe('Following');
   });
 });
 

@@ -135,6 +135,7 @@ export function followNobodyLine(followers: number): string {
 }
 
 export const CIRCLE_COPY = {
+  both: 'You follow each other',
   /** At most 100 rows (`capped`) */
   capped: 'Showing your 100 most recent follows',
   following: 'You follow',

@@ -18,6 +18,7 @@ import {
   relationTags,
   visitorCopy,
 } from '@/lib/profile/circleCopy';
+import { circleGroups } from '@/lib/profile/circleGroups';
 import { readCount } from '@/lib/profile/counts';
 import { loadFollowPage } from '@/lib/profile/pages';
 
@@ -26,11 +27,9 @@ import { optionalProfileRead, requireAppProfile } from './profileUser';
 
 type Copy = AppProfileCircle['copy'];
 
-/** `tags`: under "Follows you" none, its heading says it */
 function mapOwnerRow(
   row: CircleRow,
-  tags: ReadonlyArray<string>,
-): AppProfileCircle['ownerFollowing'][number] {
+): AppProfileCircle['ownerGroups'][number]['rows'][number] {
   return {
     following: row.following,
     followsYou: row.followsYou,
@@ -40,7 +39,6 @@ function mapOwnerRow(
     proofLine: proofLine(row.match),
     sharedCount: row.match.sharedCount,
     sharedLine: sharedSeries(row.match.sharedCount),
-    tags: [...tags],
     username: row.username,
     watching: row.watching
       ? {
@@ -70,8 +68,7 @@ function mapVisitorRow(
 
 /**
  * Your own Circle's words: following nobody, no "closest taste first" line
- * and no match key, and one calm card that counts who already follows you;
- * no followers, that section goes
+ * and no match key, and one calm card that counts who already follows you
  */
 function ownerCopy(circle: CirclePeople): Copy {
   const nobody = circle.following.length === 0;
@@ -82,14 +79,7 @@ function ownerCopy(circle: CirclePeople): Copy {
       following: circle.followingCount,
     }),
     description: nobody ? null : CIRCLE_COPY.ownerDescription,
-    followers:
-      circle.followers.length > 0
-        ? {
-            count: circle.followerCount,
-            empty: null,
-            title: CIRCLE_COPY.followsYou,
-          }
-        : null,
+    followers: null,
     following: {
       count: circle.followingCount,
       empty: {
@@ -149,10 +139,11 @@ export async function answerProfileCircle(
       copy: ownerCopy(circle),
       followingCount: circle.followingCount,
       isOwner: true,
-      ownerFollowers: circle.followers.map((row) => mapOwnerRow(row, [])),
-      ownerFollowing: circle.following.map((row) =>
-        mapOwnerRow(row, row.followsYou ? [CIRCLE_COPY.followsYou] : []),
-      ),
+      ownerGroups: circleGroups(circle).map(({ id, rows, title }) => ({
+        id,
+        rows: rows.map(mapOwnerRow),
+        title,
+      })),
       visitorFollowers: null,
       visitorFollowing: null,
     };
@@ -181,8 +172,7 @@ export async function answerProfileCircle(
     copy: visitorCircleCopy(user.username, counts),
     followingCount: followingCount ?? followingPage.items.length,
     isOwner: false,
-    ownerFollowers: [],
-    ownerFollowing: [],
+    ownerGroups: [],
     visitorFollowers: {
       items: followersPage.items.map(mapVisitorRow),
       nextCursor: followersPage.nextCursor,

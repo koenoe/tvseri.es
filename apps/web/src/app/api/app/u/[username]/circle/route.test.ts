@@ -52,8 +52,7 @@ describe('GET /api/app/u/[username]/circle', () => {
       counts: '8 following · 6 followers',
       description:
         'The people you follow, closest taste first. A row opens their profile.',
-      // everyone who follows you, also those you follow back
-      followers: { count: 6, empty: null, title: 'Follows you' },
+      followers: null,
       following: {
         count: 8,
         empty: {
@@ -68,18 +67,18 @@ describe('GET /api/app/u/[username]/circle', () => {
       },
       title: 'Circle',
     });
-    const row = (list: string, username: string) =>
-      body[list].find(
-        (each: { username: string }) => each.username === username,
-      );
-    // "Follows you" tags a mutual follow in the following list only
-    expect(row('ownerFollowing', 'juno')).toMatchObject({
-      sharedLine: '34 shared series',
-      tags: ['Follows you'],
-    });
-    expect(row('ownerFollowing', 'tamsin').tags).toEqual([]);
-    expect(row('ownerFollowers', 'juno').tags).toEqual([]);
-    expect(row('ownerFollowers', 'sam').tags).toEqual([]);
+    type Group = { rows: ReadonlyArray<{ username: string }>; title: string };
+    expect(
+      body.ownerGroups.map(({ rows, title }: Group) => [
+        title,
+        rows.map((row) => row.username),
+      ]),
+    ).toEqual([
+      ['You follow each other', ['juno', 'wren']],
+      ['You follow', ['tamsin', 'oskar', 'bea', 'leo', 'rumi', 'ivo']],
+      ['Follows you', ['sam', 'noor']],
+    ]);
+    expect(body.ownerGroups[0].rows[0].sharedLine).toBe('34 shared series');
   });
 
   it('following nobody: no description, no match key, the followers counted in words', async () => {

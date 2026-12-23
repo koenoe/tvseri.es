@@ -20,8 +20,7 @@ struct ServerWordsContractTests {
         #expect(copy.following.title == "You follow")
         #expect(copy.following.count == 8)
         #expect(copy.following.empty?.title == "You don’t follow anyone yet")
-        #expect(copy.followers?.title == "Follows you")
-        #expect(copy.followers?.empty == nil)
+        #expect(circle.ownerGroups.map(\.title) == ["You follow each other", "You follow", "Follows you"])
         #expect(copy.matchKey?.title == "How a match is made")
         #expect(copy.capped == nil)
     }
@@ -35,13 +34,19 @@ struct ServerWordsContractTests {
         #expect(circle.copy.matchKey == nil)
     }
 
+    /// Nobody is on your Circle twice (owner, 23 Dec): the people who follow
+    /// you back came again under Follows you.
+    @Test func yourCircleHasEachPersonOnce() throws {
+        let circle = try decode(ProfileCircle.self, "app/profile-circle/owner.json")
+        let people = circle.ownerGroups.flatMap(\.rows).map(\.id)
+        #expect(people.count == 10)
+        #expect(Set(people).count == people.count)
+    }
+
     @Test func circleRowsCarryTheirTagsAndSharedLine() throws {
         let circle = try decode(ProfileCircle.self, "app/profile-circle/owner.json")
-        let first = try #require(circle.ownerFollowing.first)
-        #expect(first.tags == ["Follows you"])
+        let first = try #require(circle.ownerGroups.first?.rows.first)
         #expect(first.sharedLine == "34 shared series")
-        // A follow that isn't mutual carries no tag.
-        #expect(circle.ownerFollowing.filter { !$0.followsYou }.allSatisfy { $0.tags.isEmpty })
 
         let visitor = try decode(ProfileCircle.self, "app/profile-circle/visitor.json")
         let me = try #require(visitor.visitorFollowers?.items.first { $0.isMe })

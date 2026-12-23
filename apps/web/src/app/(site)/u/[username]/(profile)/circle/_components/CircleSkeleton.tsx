@@ -25,7 +25,10 @@ const SECTION_TITLE_BAR = `h-[18px] w-[120px] ${BAR}`;
 /** The header's count while it loads: "8 following · 6 followers" is about this wide */
 const countGhost = <span className={COUNT_BAR} />;
 
-/** Your own Circle: the title, description and first section are static copy */
+/** Its first group's heading depends on who follows whom, so a ghost bar */
+const headingGhost = <span className={SECTION_TITLE_BAR} />;
+
+/** Your own Circle: the title and description are static copy */
 const owner = (
   <>
     <SubpageHeader
@@ -39,7 +42,7 @@ const owner = (
         id="circle-following-ph"
         link={<span className={LINK_BAR} />}
         size="side"
-        title={CIRCLE_COPY.following}
+        title={headingGhost}
       />
       <div className="mt-4 md:mt-5">
         <CircleGhost owner />

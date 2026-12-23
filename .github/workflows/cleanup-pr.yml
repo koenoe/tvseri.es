@@ -8,8 +8,13 @@ name: Cleanup PR Environment
 # retargeted before it closes (a stacked PR) would otherwise keep its stage.
 # A PR that never deployed is cheap: `sst remove` says "Stage not found".
 # By hand, `pr` removes a stage a closed PR left behind.
+#
+# `pull_request_target`, not `pull_request`: GitHub starts no `pull_request`
+# run while a PR conflicts with its base, so one closed that way kept its stage
+# (#1017). It runs with main's secrets, so it must never check out the PR's
+# code: the checkout below takes main, which is all `sst remove` needs.
 on:
-  pull_request:
+  pull_request_target:
     types: [closed]
   workflow_dispatch:
     inputs:
@@ -23,12 +28,16 @@ concurrency:
   group: pr-stage-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: false
 
-# Each job asks for what it needs: the one that installs the PR's code gets
-# no write token.
+# Each job asks for what it needs: the one that installs dependencies gets no
+# write token.
 permissions: {}
 
 jobs:
   cleanup:
+    # A fork's PR gets no secrets to deploy with, so it has no stage to remove
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -77,7 +86,7 @@ jobs:
   comment:
     needs: cleanup
     # A run by hand has no PR in its context to comment on
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

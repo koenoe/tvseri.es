@@ -36,7 +36,7 @@ private struct SnapshotFrameRecorder: ViewModifier {
         // The prefix rides with the frame: a placeholder page that becomes
         // the loaded one in place records again under the new key even when
         // nothing moved.
-        content.onGeometryChange(for: Keyed.self) { Keyed(key: prefix + name, frame: $0.frame(in: .global)) } action: {
+        content.onGeometryChange(for: Keyed.self) { [key = prefix + name] in Keyed(key: key, frame: $0.frame(in: .global)) } action: {
             // An empty name records nothing (a row's other tiles).
             guard !name.isEmpty else { return }
             SnapshotFrames.frames[$0.key] = $0.frame

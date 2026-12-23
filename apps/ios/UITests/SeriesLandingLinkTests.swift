@@ -40,6 +40,7 @@ final class SeriesLandingLinkTests: XCTestCase {
         XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10), "Back didn't return to the series")
     }
 
+    @MainActor
     private func shoot(_ name: String, _ app: XCUIApplication) {
         guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
         let url = URL(filePath: folder).appending(path: "\(name).png")

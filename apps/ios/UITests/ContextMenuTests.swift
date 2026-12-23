@@ -95,6 +95,7 @@ final class ContextMenuTests: XCTestCase {
         return app
     }
 
+    @MainActor
     private func save(_ screenshot: XCUIScreenshot, as name: String) throws {
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name

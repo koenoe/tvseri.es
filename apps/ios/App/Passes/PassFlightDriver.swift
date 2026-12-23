@@ -9,7 +9,7 @@ import SwiftUI
 @Observable @MainActor
 final class PassFlightDriver {
     /// Settings' page, the room every measure is taken in
-    static let space = "settings-passes"
+    nonisolated static let space = "settings-passes"
 
     private(set) var flight = PassFlight()
     private(set) var path = PassFlightPath(stackTop: 0, step: 72, count: 0, openTop: 74, foot: 678, head: 90)

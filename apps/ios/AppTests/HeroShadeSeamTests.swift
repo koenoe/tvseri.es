@@ -308,7 +308,7 @@ extension WindowSuites {
 /// picture's: a hero whose picture changes in place (the tile's placeholder,
 /// then the series) never draws the last picture's veil over the new art.
 struct HeroVeilHoldTests {
-    @Test func aHeldVeilIsKeptOnlyForItsOwnPicture() throws {
+    @MainActor @Test func aHeldVeilIsKeptOnlyForItsOwnPicture() throws {
         let image = try #require(UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }.cgImage)
         let tile = try #require(URL(string: "https://snapshot.invalid/tile.png"))
         let series = try #require(URL(string: "https://snapshot.invalid/series.png"))

@@ -56,7 +56,7 @@ struct WindowLayoutTests {
     /// (DESIGN.md, Spotlight stage): closed centred on the reported camera
     /// (60 → 50 for a 20 pt mark) or the 48 pt fallback, open wide 46,
     /// held tall 0.56 of the top inset, another iPhone 12 under its inset.
-    @Test func theWordmarksTopFollowsEachPosesLine() {
+    @MainActor @Test func theWordmarksTopFollowsEachPosesLine() {
         #expect(FloatingWordmark.top(pose: .closed, windowSafeTop: 0, height: 20, cameraLine: 60) == 50)
         #expect(FloatingWordmark.top(pose: .closed, windowSafeTop: 0, height: 20) == 38)
         #expect(FloatingWordmark.top(pose: .wide, windowSafeTop: 0, height: 24) == 34)

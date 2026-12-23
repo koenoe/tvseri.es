@@ -53,7 +53,7 @@ struct SpotlightMotionPropertyTests {
     /// or the timer jumps, and the timer never runs. Without it a change
     /// animates, and the timer runs only for a deck of more than one slide
     /// without VoiceOver.
-    @Test func reduceMotionJumpsAndNeverAutoAdvances() {
+    @MainActor @Test func reduceMotionJumpsAndNeverAutoAdvances() {
         for reduce in [false, true] {
             for voiceOver in [false, true] {
                 for count in 0...6 {

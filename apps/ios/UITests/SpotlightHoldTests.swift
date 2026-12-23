@@ -31,12 +31,13 @@ final class SpotlightHoldTests: XCTestCase {
         XCTAssertEqual(back, before, "the deck moved while the series was open")
 
         // Home shows again: the deck moves on by itself within its 7 s.
-        let moved = NSPredicate { _, _ in self.page(of: dots) != back }
+        let moved = NSPredicate { _, _ in MainActor.assumeIsolated { self.page(of: dots) != back } }
         let expectation = XCTNSPredicateExpectation(predicate: moved, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 12), .completed, "the deck stayed held after Back")
     }
 
     /// "page 2 of 10, 51% progress" → 2.
+    @MainActor
     private func page(of dots: XCUIElement) -> Int? {
         guard let value = dots.value as? String,
               let match = value.firstMatch(of: /page (\d+) of/) else { return nil }

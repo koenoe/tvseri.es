@@ -213,6 +213,7 @@ final class MemberNavigationTests: XCTestCase {
 
     /// Your Circle's page title: the page has no bar action of its own to
     /// find it by (Find people went, owner 11 Dec).
+    @MainActor
     private func yourCircle(in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(identifier: "library-page-title")
             .matching(NSPredicate(format: "label == 'Circle'")).firstMatch

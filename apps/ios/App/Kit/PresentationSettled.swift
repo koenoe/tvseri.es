@@ -17,7 +17,7 @@ extension View {
 }
 
 private struct PresentationSettledProbe: UIViewControllerRepresentable {
-    let action: () -> Void
+    let action: @MainActor () -> Void
 
     func makeUIViewController(context: Context) -> SettledController {
         SettledController(action: action)
@@ -27,9 +27,9 @@ private struct PresentationSettledProbe: UIViewControllerRepresentable {
 }
 
 private final class SettledController: UIViewController {
-    private var action: (() -> Void)?
+    private var action: (@MainActor () -> Void)?
 
-    init(action: @escaping () -> Void) {
+    init(action: @escaping @MainActor () -> Void) {
         self.action = action
         super.init(nibName: nil, bundle: nil)
     }

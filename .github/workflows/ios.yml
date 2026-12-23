@@ -148,16 +148,23 @@ jobs:
 
       # build-for-testing: the app and every AppTests and UITests test
       # compile on every PR and push to main; running them stays local
-      # (too slow for CI minutes)
+      # (too slow for CI minutes). A warning in our own code fails it here,
+      # not in the build settings: there a new Xcode's first new warning
+      # would stop Xcode Cloud from building the app
       - name: Build the app and its tests for the simulator
         working-directory: apps/ios
         run: |
+          set -o pipefail
           xcodebuild build-for-testing \
             -project tvseries.xcodeproj \
             -scheme tvseries \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log"
+          if grep -E '(/apps/ios/[^:]+\.swift:[0-9]+:[0-9]+|macro expansion [^ ]+): warning:' "$RUNNER_TEMP/build.log" | sort -u | grep .; then
+            echo "::error::The build has warnings (listed above); fix them where they come from"
+            exit 1
+          fi
 
       # App Review refuses a build without its privacy manifest (required-reason APIs)
       - name: Check the built app

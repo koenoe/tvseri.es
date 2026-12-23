@@ -6,7 +6,7 @@ struct PlexPauseRow: View {
     let title: String
     let line: String
     let paused: Bool
-    let onPause: (Bool) -> Void
+    let onPause: @MainActor (Bool) -> Void
 
     var body: some View {
         Toggle(isOn: Binding(get: { paused }, set: onPause)) {

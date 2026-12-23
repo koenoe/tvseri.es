@@ -9,7 +9,8 @@ final class SearchPushTests: XCTestCase {
         continueAfterFailure = true
     }
 
-    override func tearDown() {
+    @MainActor
+    override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
     }
 

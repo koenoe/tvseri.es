@@ -333,7 +333,7 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
 }
 
 private struct RemoteMorphTransition: Transition {
-    static let scaleX: CGFloat = 0.14
+    nonisolated static let scaleX: CGFloat = 0.14
     static let scaleY: CGFloat = 0.18
 
     let origin: CGPoint

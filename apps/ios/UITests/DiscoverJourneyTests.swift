@@ -66,6 +66,7 @@ final class DiscoverJourneyTests: XCTestCase {
         XCTAssertTrue(tile.waitForExistence(timeout: 10), "\(pose): Back didn't return to Discover")
     }
 
+    @MainActor
     private func shoot(_ name: String, _ app: XCUIApplication) {
         guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
         let url = URL(filePath: folder).appending(path: "\(name).png")

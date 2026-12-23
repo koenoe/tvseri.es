@@ -12,7 +12,8 @@ final class EpisodeCreditsTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    override func tearDown() {
+    @MainActor
+    override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
     }
 

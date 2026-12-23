@@ -83,10 +83,12 @@ final class TabReturnTests: XCTestCase {
         XCTAssertFalse(share.exists && share.isHittable, "the series' Share is on Discover's bar")
     }
 
+    @MainActor
     private func barItem(_ label: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
+    @MainActor
     private func gap(_ upper: XCUIElement, _ lower: XCUIElement) -> CGFloat {
         guard upper.exists, lower.exists else { return -1 }
         return lower.frame.minY - upper.frame.minY

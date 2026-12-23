@@ -9,7 +9,8 @@ import SwiftUI
 struct DurationRow: View {
     let cells: [Discover.DurationCell]
 
-    static let gap: CGFloat = 10
+    /// Read by `Layout`s too, which SwiftUI may run off the main thread
+    nonisolated static let gap: CGFloat = 10
     static let height: CGFloat = 172
 
     var body: some View {

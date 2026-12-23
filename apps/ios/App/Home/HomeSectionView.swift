@@ -5,8 +5,8 @@ import SwiftUI
 /// no rule, `headGap` to the content): each kind drawn as its board
 /// draws it, or the web's failed line with Try again. The header and cards
 /// keep the page margin; rows run edge to edge (`EdgeRow`). The cards (Pick
-/// one, What to binge, the stills, the Countdown, What's on) have no header:
-/// they head themselves, as the web draws them.
+/// one, What to binge, the stills, the Countdown) have no header: they head
+/// themselves, as the web draws them.
 struct HomeSectionView: View {
     let section: Home.Section
     let retry: () async -> Void
@@ -40,10 +40,6 @@ struct HomeSectionView: View {
         case .countdown:
             if let countdown = section.countdown {
                 CountdownCard(label: section.title, countdown: countdown)
-            }
-        case .whatsOn:
-            if let whatsOn = section.whatsOn {
-                WhatsOnCard(whatsOn: whatsOn, label: section.title)
             }
         case .bingeWall:
             let walls = section.walls
@@ -108,7 +104,7 @@ extension Home.Kind {
     /// A card with its own heading, no row header over it.
     var headsItself: Bool {
         switch self {
-        case .pickOne, .bingeWall, .stills, .countdown, .whatsOn: true
+        case .pickOne, .bingeWall, .stills, .countdown: true
         case .spotlight, .topPicks, .newThisWeek, .premieres, .unknown: false
         }
     }

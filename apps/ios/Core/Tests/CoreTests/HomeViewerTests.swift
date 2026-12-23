@@ -234,7 +234,7 @@ struct HomeViewerTests {
 
         let drawn = home.sections(for: me)
 
-        #expect(drawn.map(\.kind) == [.spotlight, .topPicks, .pickOne, .bingeWall, .premieres, .stills, .whatsOn])
+        #expect(drawn.map(\.kind) == [.spotlight, .topPicks, .pickOne, .bingeWall, .premieres, .stills])
         #expect(drawn.first { $0.kind == .topPicks } == shared)
         #expect(drawn.first { $0.kind == .pickOne }?.items.first?.id == 4242)
         // Signed out, or a plan that didn't decode: `/home`'s own.

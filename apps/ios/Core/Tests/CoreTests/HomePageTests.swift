@@ -8,7 +8,7 @@ struct HomePageTests {
     /// The web's order, the Countdown in the stills' slot.
     private static let order = [
         "spotlight", "top-picks", "pick-one", "new-this-week", "because-you-watched",
-        "binge-wall", "premieres", "stills", "countdown", "more-genre", "whats-on",
+        "binge-wall", "premieres", "stills", "countdown", "more-genre",
     ]
 
     /// The contract's member with both rows of their own (its answer has

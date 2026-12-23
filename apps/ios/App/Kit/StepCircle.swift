@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// A round step in content: up and down a list, more and fewer (What's on's
-/// channels, What to binge's episodes a night). Outlined as the web's icon
-/// buttons, with a 44 pt target whatever its size; at 30% when there's no
-/// further to go.
+/// A round step in content: more and fewer (What to binge's episodes a
+/// night). Outlined as the web's icon buttons, with a 44 pt target whatever
+/// its size; at 30% when there's no further to go.
 struct StepCircle: ButtonStyle {
     let diameter: CGFloat
 

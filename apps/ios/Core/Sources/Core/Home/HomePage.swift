@@ -14,20 +14,17 @@ public enum HomePageRow: Identifiable, Sendable, Equatable {
     }
 
     /// The page in the web's order (`HOME_SLOTS`): the server's order for
-    /// `sections`, Because you watched above What to binge and More {genre}
-    /// above What's on. Either stands above the first row that comes after
-    /// it, so a day without its neighbour moves nothing else.
+    /// `sections`, Because you watched above What to binge (or the first row
+    /// after it, on a day without) and More {genre} last.
     public static func page(_ sections: [Home.Section], me: HomeMe?) -> [HomePageRow] {
         var rows = sections.map(HomePageRow.section)
-        func insert(_ row: HomePageRow, above later: Set<Home.Kind>) {
-            let place = rows.firstIndex { if case let .section(section) = $0 { later.contains(section.kind) } else { false } }
-            rows.insert(row, at: place ?? rows.endIndex)
-        }
         if let because = me?.becauseYouWatched {
-            insert(.becauseYouWatched(because), above: [.bingeWall, .premieres, .stills, .countdown, .whatsOn])
+            let below: Set<Home.Kind> = [.bingeWall, .premieres, .stills, .countdown]
+            let place = sections.firstIndex { below.contains($0.kind) }
+            rows.insert(.becauseYouWatched(because), at: place ?? rows.endIndex)
         }
         if let more = me?.moreGenre {
-            insert(.moreGenre(more), above: [.whatsOn])
+            rows.append(.moreGenre(more))
         }
         return rows
     }

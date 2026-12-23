@@ -2,10 +2,9 @@ import Core
 import Foundation
 import Testing
 
-/// The words a series page and Home's What's on link to Discover's
-/// landings, as the web links them. Decoded lossily: a target this build
-/// can't read or open leaves plain words, and a bad link never fails the
-/// page.
+/// The words a series page links to Discover's landings, as the web links
+/// them. Decoded lossily: a target this build can't read or open leaves
+/// plain words, and a bad link never fails the page.
 struct LandingLinkContractTests {
     private func fixture(_ path: String) throws -> [String: Any] {
         try #require(JSONSerialization.jsonObject(with: Contract.data(path)) as? [String: Any])
@@ -99,33 +98,5 @@ struct LandingLinkContractTests {
         #expect(series.genres.isEmpty)
         #expect(series.keywords == [LandingLink(text: "restaurant", target: nil), LandingLink(text: "chef", target: nil)])
         #expect(series.information.first?.parts == [LandingLink(text: "The Bear", target: nil)])
-    }
-
-    @Test func whatsOnsAllOnOpensTheNetwork() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
-        let channels = try #require(home.sections.first { $0.kind == .whatsOn }?.whatsOn?.channels)
-        let all = try #require(channels.compactMap(\.all).first)
-        #expect(all.text.hasPrefix("All on "))
-        #expect(all.target?.kind == .network)
-    }
-
-    @Test func aChannelWithABadAllKeepsTheChannel() throws {
-        var answer = try fixture("app/home/signed-out.json")
-        var sections = try #require(answer["sections"] as? [[String: Any]])
-        let index = try #require(sections.firstIndex { $0["kind"] as? String == "whats-on" })
-        var whatsOn = try #require(sections[index]["whatsOn"] as? [String: Any])
-        var channels = try #require(whatsOn["channels"] as? [[String: Any]])
-        channels[0]["all"] = ["text": 3]
-        channels[1]["all"] = ["text": "All on Mood TV", "target": ["kind": "mood", "slug": "tv"]]
-        whatsOn["channels"] = channels
-        sections[index]["whatsOn"] = whatsOn
-        answer["sections"] = sections
-
-        let home = try decode(Home.self, answer)
-        let decoded = try #require(home.sections.first { $0.kind == .whatsOn }?.whatsOn?.channels)
-
-        #expect(decoded.count == channels.count)
-        #expect(decoded[0].all == nil)
-        #expect(decoded[1].all == nil)
     }
 }

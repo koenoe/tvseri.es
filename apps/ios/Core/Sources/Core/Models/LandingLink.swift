@@ -1,10 +1,10 @@
 import Foundation
 
 /// Words the web links to a Discover landing (a series' genre, keyword,
-/// country, language or network; What's on's "All on HBO"): `target` is the
-/// landing, nil for plain words. Decoded lossily: a target this build can't
-/// read or open leaves the words plain, and a bare string (an answer from
-/// before the links, a keyword kept on the device) is plain words.
+/// country, language or network): `target` is the landing, nil for plain
+/// words. Decoded lossily: a target this build can't read or open leaves the
+/// words plain, and a bare string (an answer from before the links, a
+/// keyword kept on the device) is plain words.
 public struct LandingLink: Decodable, Sendable, Hashable {
     public var text: String
     /// The landing the words open; nil where the web has none or this build

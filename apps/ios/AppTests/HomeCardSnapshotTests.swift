@@ -7,8 +7,8 @@ import UIKit
 
 extension WindowSuites {
     /// Home's cards of their own on production's art (`DemoHomeData`): the
-    /// stills, the Countdown and What's on, closed (466), held tall (669) and
-    /// open wide (951), on Home's ground. Writes `<kind>-<pose>-sim.png` to
+    /// stills and the Countdown, closed (466), held tall (669) and open wide
+    /// (951), on Home's ground. Writes `<kind>-<pose>-sim.png` to
     /// `SNAPSHOT_DIR`; skipped without it, never gating a run.
     @MainActor
     @Suite(.serialized)
@@ -20,7 +20,7 @@ extension WindowSuites {
         @Test(.enabled(if: folder != nil))
         func everyCardInEveryPose() async throws {
             let folder = URL(filePath: try #require(Self.folder))
-            for json in [DemoHomeData.stills, DemoHomeData.countdown(), DemoHomeData.whatsOn] {
+            for json in [DemoHomeData.stills, DemoHomeData.countdown()] {
                 let section = try JSONDecoder().decode(Home.Section.self, from: Data(json.utf8))
                 await SnapshotArtwork.load(SnapshotArtwork.cards(section))
                 for pose in Self.poses {

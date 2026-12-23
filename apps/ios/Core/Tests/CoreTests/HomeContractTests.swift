@@ -19,7 +19,7 @@ struct HomeContractTests {
     @Test func signedOutHomeReadsItsSectionsInTheWebsOrder() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .stills, .whatsOn])
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .stills])
         let spotlight = try #require(home.sections.first)
         #expect(spotlight.items.count == 10)
         #expect(spotlight.items.first?.label == "#1 trending this week")
@@ -41,13 +41,11 @@ struct HomeContractTests {
         #expect(premiere.countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
     }
 
-    @Test func theCardsOfTheirOwnReadTheirParts() throws {
+    @Test func theStillsReadTheirParts() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
         let stills = try #require(home.sections.first { $0.kind == .stills }?.stills)
-        let whatsOn = try #require(home.sections.first { $0.kind == .whatsOn }?.whatsOn)
 
         #expect((1...12).contains(stills.stills.count))
-        #expect(!whatsOn.channels.isEmpty)
     }
 
     /// The Countdown stands in the stills' place when a premiere is near.
@@ -55,7 +53,7 @@ struct HomeContractTests {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/countdown.json"))
         let countdown = try #require(home.sections.first { $0.kind == .countdown }?.countdown)
 
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .countdown, .whatsOn])
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .countdown])
         #expect(countdown.items.count == countdown.links.count)
         #expect(countdown.items.first?.airDate.isEmpty == false)
     }
@@ -117,12 +115,12 @@ struct HomeContractTests {
         let json = #"""
         {"day":"2026-12-07","sections":[
         {"failed":true,"items":[],"kind":"stills","stills":null,"subtitle":"","title":"One season in stills"},
-        {"failed":true,"items":[],"kind":"whats-on","subtitle":"","title":"What’s on","whatsOn":null}
+        {"failed":true,"items":[],"kind":"countdown","countdown":null,"subtitle":"","title":"Next big premiere"}
         ]}
         """#
         let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
 
-        #expect(home.sections.map(\.kind) == [.stills, .whatsOn])
+        #expect(home.sections.map(\.kind) == [.stills, .countdown])
         #expect(home.sections.map(\.failed) == [true, true])
     }
 }

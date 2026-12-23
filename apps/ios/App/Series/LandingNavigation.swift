@@ -3,9 +3,9 @@ import SwiftUI
 extension View {
     /// Makes a stack outside Discover push the landings a series page links
     /// to, as the web's do from every page: the hero's genres, Information's
-    /// country, languages and network, Storyline's keywords, What's on's
-    /// "All on HBO". A landing pushed here runs as in Discover, its chips
-    /// pushing on this stack (`DiscoverNavigator` on `path`). Put it on the
+    /// country, languages and network, Storyline's keywords. A landing
+    /// pushed here runs as in Discover, its chips pushing on this stack
+    /// (`DiscoverNavigator` on `path`). Put it on the
     /// stack's root beside `seriesNavigation()`. Discover's own stack sets
     /// `onDiscover`, so its crumbs and end cards go back to Discover rather
     /// than to where the landing was opened from.

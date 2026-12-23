@@ -8,11 +8,10 @@ import Foundation
 // server's have no words). The rest is added below it in the page's order:
 // the board's three Premieres (Home · every other section, 4), real series
 // with their production art, dated from today so the stubs read as drawn:
-// Tonight, Tonight, 5 Weeks; The Bear's stills; and the contract's What's
-// on. Debug builds only.
+// Tonight, Tonight, 5 Weeks; and The Bear's stills. Debug builds only.
 nonisolated enum DemoHomeData {
     static var home: String {
-        String(recorded.dropLast(2)) + "," + [premieres(now: .now), stills, whatsOn].joined(separator: ",") + "]}"
+        String(recorded.dropLast(2)) + "," + [premieres(now: .now), stills].joined(separator: ",") + "]}"
     }
 
     /// Home with no Spotlight (the web's stub `homeEmptySpotlight`): the
@@ -64,15 +63,6 @@ nonisolated enum DemoHomeData {
     static let stills = #"""
 {"failed":false,"items":[],"kind":"stills","stills":{"facts":"10 episodes, June 2023","open":"Open The Bear","season":{"number":2,"poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg"},"show":{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg","color":"#41464b","facts":["2022–","4 seasons","Comedy"],"hasAired":true,"id":136315,"label":"","line":"","logo":"https://image.tmdb.org/t/p/w500/8ZTz2Wj0lE5WoSOqRG8GarhhnY4.png","logoRatio":null,"meta":[{"icon":"calendar","kind":"date","text":"2022–"},{"icon":"season","kind":"seasons","text":"4 seasons"},{"icon":"tag","kind":"genres","text":"Comedy"}],"poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg","title":"The Bear"},"stills":[{"code":"E01","episodeNumber":1,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/bV51sdguQRlPyXGnvYXrQ6vqfeL.jpg","label":"The Bear S02E01 Beef"},{"code":"E02","episodeNumber":2,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/qolqC6exsNzIWEXKxdtzJUP6fTa.jpg","label":"The Bear S02E02 Pasta"},{"code":"E03","episodeNumber":3,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/nX3Ss4VHQzI9VkjgbcrCMpu9Q1.jpg","label":"The Bear S02E03 Sundae"},{"code":"E04","episodeNumber":4,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/iLEWUEG5nOZQeNeUY6dKPjuxdOn.jpg","label":"The Bear S02E04 Honeydew"},{"code":"E05","episodeNumber":5,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/gohsyAFvncNUy04R4KAH51BVxHm.jpg","label":"The Bear S02E05 Pop"},{"code":"E06","episodeNumber":6,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/50p0dmUPIW1apDiirprhS0YvNch.jpg","label":"The Bear S02E06 Fishes"}],"title":"The Bear, season 2 in stills"},"subtitle":"","title":"One season in stills"}
 """#
-
-    /// The contract's six channels, the first on production's art.
-    static var whatsOn: String {
-        let home = try? JSONSerialization.jsonObject(with: Data(DemoContract.answer("home/signed-out").utf8)) as? [String: Any]
-        let section = (home?["sections"] as? [[String: Any]])?.first { $0["kind"] as? String == "whats-on" }
-        guard let section, let data = try? JSONSerialization.data(withJSONObject: section, options: .withoutEscapingSlashes)
-        else { fatalError("no What's on in contract/app/home/signed-out.json") }
-        return String(decoding: data, as: UTF8.self).replacing("ds_narcos_bd.jpg", with: "y9ekzkPFmWSqUU3Kj0wHmYUM8qu.jpg")
-    }
 
     /// The section that takes the stills' place when a big premiere is near:
     /// two days from now, so its count reads as it would.

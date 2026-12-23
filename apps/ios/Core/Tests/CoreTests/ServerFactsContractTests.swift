@@ -33,7 +33,7 @@ struct ServerFactsContractTests {
     @Test func homeMeCarriesTheViewersSectionsInThePagesOrder() throws {
         let me = try decode(HomeMe.self, "app/home-me/member.json")
 
-        #expect(me.sections?.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .stills, .whatsOn])
+        #expect(me.sections?.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .stills])
         #expect(me.sections?.first { $0.kind == .topPicks }?.title == "Top Picks for November")
     }
 

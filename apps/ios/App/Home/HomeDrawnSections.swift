@@ -17,7 +17,6 @@ extension Home.Section {
         return switch kind {
         case .stills: !(stills?.stills.isEmpty ?? true)
         case .countdown: countdown?.items.contains { !$0.backdrop.isEmpty } ?? false
-        case .whatsOn: !(whatsOn?.channels.isEmpty ?? true)
         case .bingeWall: !walls.isEmpty
         case .spotlight, .topPicks, .pickOne, .newThisWeek, .premieres: !items.isEmpty
         case .unknown: false

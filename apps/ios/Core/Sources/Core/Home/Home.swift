@@ -18,8 +18,6 @@ public struct Home: Decodable, Sendable, Equatable {
         /// The next big premiere, in the stills' place when one is near:
         /// `Section.countdown` carries it.
         case countdown
-        /// `Section.whatsOn` carries it.
-        case whatsOn = "whats-on"
         case unknown
     }
 
@@ -97,7 +95,6 @@ public struct Home: Decodable, Sendable, Equatable {
         /// outside its own.
         public var stills: Stills?
         public var countdown: Countdown?
-        public var whatsOn: WhatsOn?
         /// What to binge's walls; what's drawn of them: `walls`.
         public var bingeWalls: [BingeWall]?
     }

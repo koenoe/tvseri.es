@@ -13,7 +13,6 @@ import {
   FEATURE_KINDS as KINDS,
   minutesPerEpisode,
   rotationIndex,
-  runtimeOf,
   todayUtc,
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
@@ -29,7 +28,6 @@ import { mapSettledPartial } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 import { archivePicks } from './archive';
 import { backdropColorsOf, hasArtwork, withBackdropColor } from './artwork';
-import { bingeShowOf, choicesFrom } from './binge';
 import {
   buildFirstKind,
   type MomentOfDay,
@@ -41,6 +39,8 @@ import { pickSeasonStills, STILLS_EPISODES_LOOKED_AT } from './stills';
 
 const ARCHIVE_YEARS = 15;
 const MAX_STILLS_CANDIDATES = 8;
+/** Did you know's deck */
+const FACT_SHOWS = 4;
 /**
  * The archive's next shows after the day's: Home draws the first one no row
  * above it already draws (the same pool read, no extra request)
@@ -58,7 +58,7 @@ const ignore: Report = () => undefined;
 export type FeatureKind = (typeof KINDS)[number];
 type Kind = FeatureKind;
 
-/** Well-known, well-rated shows: the pool for the binge, stills and facts */
+/** Well-known, well-rated shows: the pool for the stills and facts */
 const fetchTopPool = async () =>
   (
     await fetchDiscoverTvSeries({
@@ -94,50 +94,6 @@ const fetchArchivePool = async (date: string) => {
   };
 };
 
-/** The day's pick and the next shows in the pool, to compare (≤ 4) */
-const binge = async (
-  date: string,
-  report: Report,
-): Promise<Feature | undefined> => {
-  const pool = await fetchTopPool();
-  const picks = choicesFrom(pool, rotationIndex(date, pool.length, 'binge'));
-  const [pick] = picks;
-  // Minutes an episode from the facts' total (every episode's own runtime
-  // summed), so the total agrees with the Library's and Duration's; the last
-  // aired one alone is often a long finale. Without facts, it stands in
-  const [series, { facts, failed }] = await Promise.all([
-    pick && getShow(pick.id),
-    getSeriesFactsReport(picks.map((choice) => choice.id)),
-  ]);
-  report(failed.size);
-  const runtimeFor = (show: TvSeries) =>
-    minutesPerEpisode(facts.get(show.id)) || runtimeOf(show);
-  if (!pick || !series || series.numberOfEpisodes === 0) {
-    return undefined;
-  }
-  const episodeRuntime = runtimeFor(series);
-  const merged = { ...pick, ...series, backdropImage: pick.backdropImage };
-  const others = await mapSettledPartial(picks.slice(1), async (other) => {
-    const details = await getShow(other.id);
-    return details
-      ? bingeShowOf(
-          { ...other, ...details, backdropImage: other.backdropImage },
-          runtimeFor(details),
-        )
-      : undefined;
-  });
-  report(others.failed);
-  const first = bingeShowOf(merged, episodeRuntime);
-  return {
-    episodeRuntime,
-    kind: 'binge',
-    numberOfEpisodes: series.numberOfEpisodes,
-    series: merged,
-    shows: first ? [first, ...others.values] : others.values,
-    totalMinutes: Math.round(series.numberOfEpisodes * episodeRuntime),
-  };
-};
-
 const archive = async (date: string): Promise<Feature | undefined> => {
   const { pool, topRated } = await fetchArchivePool(date);
   const [pick, ...alternates] = archivePicks(
@@ -155,10 +111,13 @@ const didYouKnow = async (
   report: Report,
 ): Promise<Feature | undefined> => {
   const pool = await fetchTopPool();
-  const picks = choicesFrom(pool, rotationIndex(date, pool.length, 'facts'));
-  // The backdrops' colours (the cards' shades) and the facts' totals (as
-  // Binge's: the last episode alone is often a long finale) beside the
-  // details
+  const start = rotationIndex(date, pool.length, 'facts');
+  const picks = [...pool.slice(start), ...pool.slice(0, start)].slice(
+    0,
+    FACT_SHOWS,
+  );
+  // The backdrops' colours (the cards' shades) and the facts' totals (the
+  // last episode alone is often a long finale) beside the details
   const [colors, details, { facts, failed }] = await Promise.all([
     backdropColorsOf(picks),
     mapSettledPartial(picks, async (pick) => {
@@ -301,7 +260,6 @@ const BUILDERS: Readonly<
   Record<Kind, (date: string, report: Report) => Promise<Feature | undefined>>
 > = {
   archive,
-  binge,
   'did-you-know': didYouKnow,
   stills,
 };

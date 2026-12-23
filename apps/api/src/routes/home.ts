@@ -3,6 +3,7 @@ import { FEATURE_KINDS, TOY_KINDS } from '@tvseri.es/utils';
 import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
+import { fetchBingeWalls } from '@/lib/home/bingeWall';
 import { fetchConnectedFrom } from '@/lib/home/connectedFrom';
 import { fetchFeatureOfTheDay } from '@/lib/home/feature';
 import { fetchHiddenGems } from '@/lib/home/hiddenGems';
@@ -67,6 +68,13 @@ app.get('/feature', vValidator('query', FeatureQuerySchema), async (c) => {
 app.get('/toy', vValidator('query', ToyQuerySchema), async (c) => {
   const { date, kind } = c.req.valid('query');
   return sendDayBuild(c, date, await fetchToyOfTheDay(date, kind));
+});
+
+// What to binge: what fits each wall, the same for everyone that day (the
+// web gives each series one place, below what Home already draws)
+app.get('/binge-wall', vValidator('query', DayQuerySchema), async (c) => {
+  const { date } = c.req.valid('query');
+  return sendDayBuild(c, date, await fetchBingeWalls(date));
 });
 
 // Connected by's two-step paths from one show, the same for everyone that

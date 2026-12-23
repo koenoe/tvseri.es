@@ -48,6 +48,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /duration': 'catalogue',
   'GET /duration/:bucket': 'catalogue',
   'GET /duration/where-to-start': 'catalogue',
+  'GET /home/binge-wall': 'catalogue',
   'GET /home/connected': 'catalogue',
   'GET /home/feature': 'catalogue',
   'GET /home/hidden-gems': 'catalogue',
@@ -66,6 +67,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me/export/everything.json': 'catalogue',
   'GET /me/export/history.csv': 'catalogue',
   'GET /me/home/because-you-watched': 'catalogue',
+  // Reads series facts (TMDB on a cold miss), like the overview
+  'GET /me/home/binge-wall': 'catalogue',
   'GET /me/home/if-you-liked': 'catalogue',
   'GET /me/home/more-genre': 'catalogue',
   'GET /me/home/spotlight-lines': 'catalogue',

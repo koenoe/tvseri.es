@@ -162,7 +162,7 @@ describe('GET /home/feature', () => {
     expect((await request('/home/feature')).status).toBe(400);
   });
 
-  it('rotates through binge, stills, archive and did-you-know, one per day', async () => {
+  it('rotates through stills, archive and did-you-know, one per day', async () => {
     const kinds: string[] = [];
     for (const date of ['2026-11-11', '2026-11-12', '2026-11-13']) {
       kinds.push((await feature(date)).body.feature.kind);
@@ -173,13 +173,8 @@ describe('GET /home/feature', () => {
 
   it('builds every moment with the data it draws', async () => {
     const seen = new Map<string, FeatureOfTheDay['feature']>();
-    // Four days walk the whole rotation (a step coprime with 4)
-    for (const date of [
-      '2026-11-12',
-      '2026-11-13',
-      '2026-11-14',
-      '2026-11-15',
-    ]) {
+    // Three days walk the whole rotation
+    for (const date of ['2026-11-12', '2026-11-13', '2026-11-14']) {
       day(date);
       const result = (await feature(date)).body.feature;
       seen.set(result.kind, result);
@@ -187,17 +182,9 @@ describe('GET /home/feature', () => {
 
     expect([...seen.keys()].sort()).toEqual([
       'archive',
-      'binge',
       'did-you-know',
       'stills',
     ]);
-
-    const binge = seen.get('binge');
-    expect(binge).toMatchObject({
-      episodeRuntime: 60,
-      numberOfEpisodes: 16,
-      totalMinutes: 960,
-    });
 
     const stills = seen.get('stills');
     expect(stills).toMatchObject({
@@ -218,40 +205,6 @@ describe('GET /home/feature', () => {
       type: 'hours',
       value: 16,
     });
-  });
-
-  it("times the binge by the episodes' own runtimes, not the last one's", async () => {
-    // A 94-minute series finale; every other episode runs 60
-    const sixties = (season: number) => ({
-      episodes: Array.from({ length: 8 }, (_, i) => ({
-        episode_number: i + 1,
-        runtime: season === 2 && i === 7 ? 94 : 60,
-      })),
-    });
-    for (const id of [1, 2, 3, 4, 5]) {
-      const base = details(id);
-      onTmdb(`/tv/${id}`, {
-        ...base,
-        last_episode_to_air: { ...base.last_episode_to_air, runtime: 94 },
-        'season/1': sixties(1),
-        'season/2': sixties(2),
-      });
-    }
-
-    let binge: FeatureOfTheDay['feature'] | undefined;
-    for (const date of [
-      '2026-11-12',
-      '2026-11-13',
-      '2026-11-14',
-      '2026-11-15',
-    ]) {
-      const result = (await feature(date)).body.feature;
-      if (result.kind === 'binge') binge = result;
-    }
-
-    // The series facts' total, 15 × 60 + 94 = 994, over its 16 episodes:
-    // not the mean rounded to 62 times 16 (992), nor the finale's 16 × 94
-    expect(binge).toMatchObject({ episodeRuntime: 62.125, totalMinutes: 994 });
   });
 
   it("Did you know times a show by its episodes' own runtimes, not the last one's", async () => {
@@ -304,17 +257,12 @@ describe('GET /home/feature', () => {
     }
 
     const results = [];
-    for (const date of [
-      '2026-11-12',
-      '2026-11-13',
-      '2026-11-14',
-      '2026-11-15',
-    ]) {
+    for (const date of ['2026-11-12', '2026-11-13', '2026-11-14']) {
       const { body, cacheControl, status } = await feature(date);
       results.push({ body, cacheControl, status });
     }
 
-    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
     const stills = results.find((r) => r.body.feature.kind === 'stills');
     expect(stills?.cacheControl).toBe('public, max-age=300, s-maxage=3600');
     // the episode whose image lookup failed is left out (still six or more)
@@ -327,7 +275,7 @@ describe('GET /home/feature', () => {
 describe('?kind= (the dev preview)', () => {
   it('builds the asked moment on any day, and refuses an unknown one', async () => {
     day('2026-11-12');
-    for (const kind of ['binge', 'archive', 'did-you-know'] as const) {
+    for (const kind of ['stills', 'archive', 'did-you-know'] as const) {
       const response = await request(
         `/home/feature?date=2026-11-12&kind=${kind}`,
       );

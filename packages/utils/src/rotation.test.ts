@@ -19,22 +19,22 @@ const days = (from: string, count: number) =>
 
 describe('home moments of the day', () => {
   it('match the known days', () => {
-    // Mon 9 = Binge calculator + What's on; Tue 10 = Season in stills +
-    // Where are they set? (signed in: If you liked X); Wed 11 = From the
-    // archive + Connected by; Fri 13 = Binge calculator + Where are they set?;
-    // Sat 14 = Season in stills + Connected by (signed in: If you liked X)
-    expect(featureKindOfDay('2026-11-09')).toBe('binge');
+    // Mon 9 = Season in stills + What's on; Tue 10 = From the archive +
+    // Where are they set? (signed in: If you liked X); Wed 11 = Did you know
+    // + Connected by; Fri 13 = From the archive + Where are they set?;
+    // Sat 14 = Did you know + Connected by (signed in: If you liked X)
+    expect(featureKindOfDay('2026-11-09')).toBe('stills');
     expect(toyKindOfDay('2026-11-09')).toBe('whats-on');
     expect(isIfYouLikedDay('2026-11-09')).toBe(false);
-    expect(featureKindOfDay('2026-11-10')).toBe('stills');
+    expect(featureKindOfDay('2026-11-10')).toBe('archive');
     expect(toyKindOfDay('2026-11-10')).toBe('where-set');
     expect(isIfYouLikedDay('2026-11-10')).toBe(true);
-    expect(featureKindOfDay('2026-11-11')).toBe('archive');
+    expect(featureKindOfDay('2026-11-11')).toBe('did-you-know');
     expect(toyKindOfDay('2026-11-11')).toBe('connected-by');
     expect(isIfYouLikedDay('2026-11-11')).toBe(false);
-    expect(featureKindOfDay('2026-11-13')).toBe('binge');
+    expect(featureKindOfDay('2026-11-13')).toBe('archive');
     expect(toyKindOfDay('2026-11-13')).toBe('where-set');
-    expect(featureKindOfDay('2026-11-14')).toBe('stills');
+    expect(featureKindOfDay('2026-11-14')).toBe('did-you-know');
     expect(toyKindOfDay('2026-11-14')).toBe('connected-by');
     expect(isIfYouLikedDay('2026-11-14')).toBe(true);
   });
@@ -63,7 +63,6 @@ describe('home moments of the day', () => {
       'stills',
       'archive',
       'did-you-know',
-      'binge',
     ]);
     expect(fallThroughOrder(TOY_KINDS, 'connected-by')).toEqual([
       'connected-by',
@@ -83,6 +82,7 @@ describe('home moments of the day', () => {
   it('walk each list in its order, one step a day', () => {
     const run = days('2026-11-09', 12);
     expect(run.map(featureKindOfDay)).toEqual([
+      ...FEATURE_KINDS,
       ...FEATURE_KINDS,
       ...FEATURE_KINDS,
       ...FEATURE_KINDS,

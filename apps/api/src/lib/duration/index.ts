@@ -78,7 +78,7 @@ const dailyReported = <T>(
   });
 
 /** Discover candidates and their facts, in discover order */
-const candidatesOf = async (
+export const candidatesOf = async (
   query: Parameters<typeof fetchDiscoverTvSeries>[0],
   pages: ReadonlyArray<number>,
 ) => {

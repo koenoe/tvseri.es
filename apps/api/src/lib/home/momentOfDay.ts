@@ -8,12 +8,14 @@ import { logWarn } from '@/utils/logWarn';
 import { logFallThrough, reasonOf } from './fallThrough';
 
 /**
- * What Home's two slots of the day share (the feature, `feature.ts`, and the
- * toy, `toy.ts`): trying the day's kinds in order until one builds, and
- * keeping what was built as a day build.
+ * What Home's slots of the day share (the feature, `feature.ts`, the toy,
+ * `toy.ts`, and What to binge, `bingeWall.ts`): keeping what was built as a
+ * day build and, for the two that rotate, trying the day's kinds in order
+ * until one builds.
  */
 
-type Slot = 'feature' | 'toy';
+type RotatingSlot = 'feature' | 'toy';
+type Slot = RotatingSlot | 'binge-wall';
 
 /** Called with the number of lookups that failed while building */
 export type Report = (failed: number) => void;
@@ -44,7 +46,7 @@ export const buildFirstKind = async <K extends string, M>({
   order: ReadonlyArray<K>;
   planned: K;
   report: Report;
-  slot: Slot;
+  slot: RotatingSlot;
 }>): Promise<M | undefined> => {
   const why: string[] = [];
   for (const [i, kind] of order.entries()) {
@@ -88,7 +90,7 @@ export const readMomentOfDay = <T>({
 }: Readonly<{
   build: (report: Report) => Promise<T | undefined>;
   date: string;
-  only: string | undefined;
+  only?: string | undefined;
   slot: Slot;
 }>): Promise<MomentOfDay<T>> =>
   readDayBuild<MomentOfDay<T>>({

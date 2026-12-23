@@ -43,12 +43,7 @@ export const rotationIndex = (
 // runs the same pick as the API.
 
 /** The moments Home draws after Hidden gems, in the rotation's order (the API builds them, the web's placeholders follow them) */
-export const FEATURE_KINDS = [
-  'binge',
-  'stills',
-  'archive',
-  'did-you-know',
-] as const;
+export const FEATURE_KINDS = ['stills', 'archive', 'did-you-know'] as const;
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
 /** The toys after Premieres, in the rotation's order */
@@ -62,8 +57,8 @@ export type ToyKind = (typeof TOY_KINDS)[number];
 
 /**
  * Home's moments: each slot walks its list one step a day; signed in, "If you
- * liked X" takes the toy's slot every other day. Day 0 is Mon 9 Nov 2026 (Binge
- * calculator + What's on). A running day count, not the day of the year, so no
+ * liked X" takes the toy's slot every other day. Day 0 is Mon 9 Nov 2026 (Season
+ * in stills + What's on). A running day count, not the day of the year, so no
  * kind repeats across New Year.
  */
 const MOMENTS_DAY_ZERO = Date.UTC(2026, 10, 9);

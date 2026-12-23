@@ -3,6 +3,7 @@ import { todayUtc } from '@tvseri.es/utils';
 import { Hono } from 'hono';
 import * as v from 'valibot';
 import { getLibraryIds } from '@/lib/db/list';
+import { membersBingeWalls } from '@/lib/home/bingeWall';
 import { becauseYouWatched, moreGenre } from '@/lib/home/picks';
 import { spotlightLines } from '@/lib/home/spotlightLines';
 import type { SignedInVariables } from '@/middleware/auth';
@@ -58,6 +59,15 @@ app.get('/if-you-liked', vValidator('query', DateQuerySchema), async (c) => {
   return c.json(
     await becauseYouWatched(ids, date, { from: 'watched', salt: 'liked' }),
   );
+});
+
+// What to binge's own part: the rest of the seasons they're in, and what
+// they saved, by the wall it fits
+app.get('/binge-wall', vValidator('query', DateQuerySchema), async (c) => {
+  const { user } = c.get('auth');
+  const date = c.req.valid('query').date ?? todayUtc();
+
+  return c.json(await membersBingeWalls(user.id, date, Date.now()));
 });
 
 // "More <genre>": the watchlist's most common genre

@@ -87,24 +87,25 @@ struct BingeWallTile: View {
         return CGSize(width: min(cap.width, room), height: min(cap.height, max(20, size.height - inset * 2 - factsHeight - Spacing.s8)))
     }
 
-    /// A Card's written title, its type smaller only where the title's
-    /// longest word would be cut in two: a wall's pictures get as narrow as
-    /// the time they take.
+    /// A Card's written title, its type smaller only where its longest word
+    /// would be cut in two, or the title itself where a low picture has one
+    /// line for it: a wall's pictures get as small as the time they take.
     private func writtenTitle(_ room: CGFloat) -> some View {
         let title = pick.show.title
-        let word = title.components(separatedBy: " ").max { $0.count < $1.count } ?? title
         let lines = size.height < 110 * titleLines ? 1 : 2
+        let longest = title.components(separatedBy: " ").max { $0.count < $1.count } ?? title
+        let whole = lines == 1 ? title : longest
         return ViewThatFits(in: .horizontal) {
             ForEach([TitleArt.Variant.card, .tile], id: \.self) { variant in
                 let line = variant.token.spec(wide: isWide).lineHeight * titleLines
                 TitleArt(logo: "", title: title, variant: variant, box: CGSize(width: room, height: line * CGFloat(lines)), lines: lines)
-                    .modifier(HoldsWord(word: word, token: variant.token))
+                    .modifier(HoldsWord(word: whole, token: variant.token))
             }
             Text(verbatim: title)
                 .kitFont(.tileTitle)
                 .foregroundStyle(.white)
                 // One word shrinks before it's cut; more take a line each.
-                .lineLimit(word == title ? 1 : lines)
+                .lineLimit(whole == title ? 1 : lines)
                 .minimumScaleFactor(0.5)
                 .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
         }

@@ -13,9 +13,14 @@ extension WindowSuites {
     @Suite(.serialized)
     struct HomeBingeWallTests {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        /// The Duo's three, and an iPhone's 440 beside the simulator's own
-        /// 84 pt trailing inset (a Duo's, which a navigation stack keeps).
-        private static let poses = SnapshotWindow.all + [
+        /// The Duo's three and an iPhone's 440. A navigation stack keeps the
+        /// simulator's 84 pt trailing inset, which is the Duo's bar closed
+        /// and open wide; the other two haven't got one, so they're that much
+        /// wider here.
+        private static let poses = [
+            SnapshotWindow.closed,
+            SnapshotWindow.Pose(name: "tall", size: CGSize(width: 669 + 84, height: 951), bar: 0),
+            SnapshotWindow.wide,
             SnapshotWindow.Pose(name: "promax", size: CGSize(width: 440 + 84, height: 956), bar: 0),
         ]
 
@@ -123,6 +128,59 @@ extension WindowSuites {
             #expect(!between)
         }
 
+        /// A tall picture draws its poster, and one whose poster doesn't load
+        /// its backdrop: on the wall and opened.
+        @Test(arguments: [true, false])
+        func aPosterThatFailsLeavesItToTheBackdrop(_ loads: Bool) async throws {
+            let poster = loads ? "https://image.tmdb.org/t/p/w300_and_h450_bestv2/binge-red.jpg" : "http://127.0.0.1:9/poster.jpg"
+            let backdrop = "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/binge-green.jpg"
+            for (url, color, size) in [(poster, UIColor.red, CGSize(width: 200, height: 300)), (backdrop, .green, CGSize(width: 320, height: 180))] where loads || url == backdrop {
+                let data = UIGraphicsImageRenderer(size: size).pngData { context in
+                    color.setFill()
+                    context.fill(CGRect(origin: .zero, size: size))
+                }
+                let scale = UITraitCollection.current.displayScale
+                let address = try #require(Picture.address(url, slot: .card, pose: .closed, displayScale: scale))
+                ArtworkCache.seed(data, as: address, slot: .card, displayScale: scale)
+            }
+            let walls = try Self.walls().map { wall in
+                var wall = wall
+                for index in wall.picks.indices {
+                    wall.picks[index].show.poster = poster
+                    wall.picks[index].show.backdrop = backdrop
+                }
+                return wall
+            }
+            let size = CGSize(width: 340, height: 520)
+            let motion = BingeWallMotion(walls.map(\.key))
+            let stage = NavigationStack {
+                BingeWallStage(walls: walls, place: BingeWallPlace(country: "GB", day: "2026-12-23"), isNear: true, motion: motion)
+                    .frame(width: size.width, height: size.height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            let window = try SnapshotWindow.show(stage.environment(DemoServices.model(.signedOut)), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+
+            /// Whether the picture in `frame` is red, a poster, or green.
+            func isPoster(_ frame: CGRect) throws -> Bool? {
+                let pixel = try ConnectedAppsSettingsTests.pixel(SnapshotWindow.draw(window), at: CGPoint(x: frame.midX, y: frame.minY + frame.height * 0.15))
+                if pixel[0] > 150, pixel[1] < 90 { return true }
+                return pixel[1] > 150 && pixel[0] < 90 ? false : nil
+            }
+            let zoom = BingeWallZoom(walls.map { $0.picks.map(\.minutes) }, in: size)
+            let frames = zoom.layouts[1].tiles.map(zoom.frame)
+            #expect(await SnapshotWindow.frames(until: { (try? frames.allSatisfy { try isPoster($0) != nil }) == true }), "a picture without art")
+            for frame in frames {
+                #expect(try isPoster(frame) == (loads && frame.width / frame.height < 12.0 / 11), "\(frame)")
+            }
+            #expect(!loads || frames.contains { $0.width / $0.height < 12.0 / 11 })
+
+            motion.open(walls[1].picks[0], of: .weekend)
+            #expect(await SnapshotWindow.frames(until: { motion.grown == 1 }))
+            await SnapshotWindow.frames(30)
+            #expect(try isPoster(CGRect(origin: .zero, size: size)) == loads)
+        }
+
         /// Pressed again while it closes, a picture turns round from where
         /// it is; a wall on its way stops under a finger and goes on after.
         @Test func aMoveIsCaughtWhereItIs() async throws {
@@ -189,6 +247,8 @@ extension WindowSuites {
                 motion.release(speed: 0)
                 motion.go(to: 0)
                 try await draw("tonight")
+                motion.go(to: 2)
+                try await draw("month")
                 motion.go(to: 3)
                 try await draw("season")
                 window.isHidden = true

@@ -48,6 +48,52 @@ struct BingeWallMotionTests {
         }
     }
 
+    /// The corner lies under a picture or in a row beside one: either way it
+    /// and the pictures fill the wall without lying over each other (each is
+    /// pressed on its own), and the shorter wall lands in it.
+    @Test func theCornerHoldsInAColumnAndInARow() throws {
+        var random = SeededGenerator(seed: 20_261_223)
+        var rows = 0
+        var columns = 0
+        for size in Self.sizes {
+            for _ in 0..<200 {
+                var walls: [[Double]] = []
+                for scale in [1.0, 5, 25] {
+                    let count = Int.random(in: 2...4, using: &random)
+                    walls.append((0..<count).map { _ in Double.random(in: 60...600, using: &random) * scale })
+                }
+                let zoom = BingeWallZoom(walls, in: size)
+                for index in 1..<walls.count {
+                    let nest = try #require(zoom.layouts[index].nest)
+                    let frames = zoom.layouts[index].tiles.map(\.frame) + [nest]
+                    let area = frames.reduce(0.0) { $0 + $1.width * $1.height }
+                    #expect(abs(area / (size.width * size.height) - 1) < 1e-6)
+                    for (at, frame) in frames.enumerated() {
+                        for other in frames.dropFirst(at + 1) {
+                            let over = frame.insetBy(dx: 0.01, dy: 0.01).intersection(other.insetBy(dx: 0.01, dy: 0.01))
+                            #expect(over.isEmpty, "\(frame) over \(other)")
+                        }
+                    }
+                    let beside = zoom.layouts[index].tiles.filter { $0.frame.minX > nest.maxX - 0.01 }
+                    if beside.contains(where: { $0.frame.minY < nest.minY - 0.01 }) { columns += 1 } else { rows += 1 }
+
+                    let layer = zoom.layer(index - 1, at: Double(index))
+                    let corner = try #require(zoom.nest(index))
+                    #expect(abs(layer.cut.rect.width * layer.scale - corner.width) < 0.01 && abs(layer.cut.rect.height * layer.scale - corner.height) < 0.01)
+                    // On the way it's never smaller than the corner it goes to.
+                    for way in stride(from: 0.1, to: 1, by: 0.2) {
+                        let place = Double(index - 1) + way
+                        let short = zoom.layer(index - 1, at: place)
+                        let long = zoom.layer(index, at: place)
+                        #expect(short.cut.rect.width * short.scale > corner.width * long.scale - 2 * BingeWallZoom.inset, "a gap at \(place)")
+                        #expect(short.cut.rect.height * short.scale > corner.height * long.scale - 2 * BingeWallZoom.inset, "a gap at \(place)")
+                    }
+                }
+            }
+        }
+        #expect(rows > 100 && columns > 100, "\(rows) rows, \(columns) columns")
+    }
+
     @Test(arguments: sizes)
     func nothingJumpsOnTheWay(_ size: CGSize) {
         let zoom = BingeWallZoom(Self.minutes, in: size)

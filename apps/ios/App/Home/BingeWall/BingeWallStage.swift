@@ -31,7 +31,7 @@ struct BingeWallStage: View {
                     }
                     ForEach(Array(walls.enumerated().dropFirst()), id: \.element.key) { index, _ in
                         if let nest = zoom.nest(index) {
-                            BingeWallName(name: walls[index - 1].key.name(country: place.country, day: place.day), frame: nest, isOn: motion.level == index) {
+                            BingeWallName(length: walls[index - 1].key, place: place, frame: nest, isOn: motion.level == index) {
                                 motion.go(to: index - 1)
                             }
                             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -113,13 +113,15 @@ struct BingeWallStage: View {
 
 /// A shorter wall's name over it in its corner; pressed, it grows.
 private struct BingeWallName: View {
-    let name: String
+    let length: Home.BingeWall.Key
+    let place: BingeWallPlace
     let frame: CGRect
     /// The wall it lies in is the one on show.
     let isOn: Bool
     let action: () -> Void
 
     var body: some View {
+        let whole = length.name(country: place.country, day: place.day)
         Button(action: action) {
             LinearGradient(
                 stops: [
@@ -131,17 +133,22 @@ private struct BingeWallName: View {
                 endPoint: .top
             )
             .overlay(alignment: .bottomLeading) {
-                Text(verbatim: name)
-                    .kitFont(.tileTitle)
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .padding(Spacing.s12)
+                // "Weekend" in a phone's corner, as under its slider.
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: whole)
+                    Text(verbatim: length.shortName(country: place.country, day: place.day))
+                        .minimumScaleFactor(0.6)
+                }
+                .kitFont(.tileTitle)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .padding(Spacing.s12)
             }
             .clipShape(.rect(cornerRadius: BingeWallZoom.corner))
             .overlay(RoundedRectangle(cornerRadius: BingeWallZoom.corner).strokeBorder(.white.opacity(0.1), lineWidth: 1))
         }
         .buttonStyle(TileButton())
+        .accessibilityLabel(Text(verbatim: whole))
         .frame(width: frame.width, height: frame.height)
         .offset(x: frame.minX, y: frame.minY)
         .allowsHitTesting(isOn)

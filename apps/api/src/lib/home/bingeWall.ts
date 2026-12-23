@@ -2,10 +2,11 @@ import {
   BINGE_WALL_KEYS,
   type BingeSeries,
   type BingeWall,
+  type BingeWallKey,
   type BingeWalls,
   type TvSeries,
 } from '@tvseri.es/schemas';
-import { isStopped, rotationIndex, upNextStates } from '@tvseri.es/utils';
+import { isStopped, rotatedForDay, upNextStates } from '@tvseri.es/utils';
 
 import { getShows } from '@/lib/catalogue';
 import { readThroughMany } from '@/lib/db/cache/readThrough';
@@ -15,11 +16,14 @@ import { candidatesOf } from '@/lib/duration';
 import { STORIES_ONLY } from '@/lib/duration/buckets';
 import { readInProgress, readWatchlist } from '@/lib/followed';
 import { analyzeTracked } from '@/lib/overview';
+import { readPreferredImages } from '@/lib/preferredBackdrops';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
+import { withTmdbCap } from '@/lib/upstream/requestCap';
 
 import {
+  type BingeFit,
   everyonesFits,
   membersFits,
   type PlacedFit,
@@ -39,7 +43,6 @@ const WELL_LOVED = {
   ...STORIES_ONLY,
   sort_by: 'vote_count.desc',
   'vote_average.gte': 7.5,
-  'vote_count.gte': 500,
 } as const;
 const POOL_PAGES = [1, 2, 3, 4, 5];
 
@@ -47,7 +50,20 @@ const POOL_PAGES = [1, 2, 3, 4, 5];
 const EVERYONES_PER_WALL = 10;
 const MEMBERS_PER_WALL = 6;
 
+/** A long watchlist takes turns: this many of it are looked at a day */
+const SAVED_A_DAY = 40;
+/** Real TMDB calls one member's read may spend on facts not stored yet */
+const MAX_FACTS_CALLS = 20;
+
+const ROTATION_SALT = 'binge-wall';
+
 type Candidate = PlacedFit & Readonly<{ id: number }>;
+
+/** What a day build keeps of a wall: the series on it, without their art */
+type PlannedWall = Readonly<{
+  fits: ReadonlyArray<BingeFit & Readonly<{ id: number }>>;
+  key: BingeWallKey;
+}>;
 
 const pictureOf = (series: TvSeries): BingeSeries | null =>
   series.backdropImage
@@ -69,38 +85,60 @@ const pictureOf = (series: TvSeries): BingeSeries | null =>
 /**
  * The series as the wall draws them (the admins' picks of art over TMDB's,
  * as everywhere), stored a day each and shared by every member's wall and
- * everyone's; null without a backdrop
+ * everyone's; null without a backdrop. The pick is in the key, so a new one
+ * shows with the next answer, not with tomorrow's.
  */
-const readPictures = (ids: ReadonlyArray<number>) =>
-  readThroughMany([...new Set(ids)], {
+const readPictures = async (ids: ReadonlyArray<number>) => {
+  const picks = await readPreferredImages(ids);
+  return readThroughMany(ids, {
     concurrency: TMDB_CONCURRENCY,
     failures: 'tolerate',
-    key: (id) => `binge-picture:v1:${id}`,
+    key: (id) => {
+      const pick = picks.get(id);
+      const art = pick
+        ? [
+            pick.backdropImagePath,
+            pick.backdropColor,
+            pick.titleTreatment ?? pick.titleTreatmentImagePath,
+          ].join('|')
+        : 'tmdb';
+      return `binge-picture:v1:${id}:${art}`;
+    },
     load: async (id) => {
       const [series] = await getShows([id], { artwork: true, colour: true });
       return series ? pictureOf(series) : null;
     },
     ttl: DAY_BUILD_TTL,
   });
+};
 
-/** The first `limit` for each wall, with their pictures; a wall with none is left out */
-const wallsFrom = async (
+/** The first `limit` for each wall; a wall with none is left out */
+const planWalls = (
   candidates: ReadonlyArray<Candidate>,
   limit: number,
-): Promise<Readonly<{ missing: number; walls: ReadonlyArray<BingeWall> }>> => {
-  const chosen = BINGE_WALL_KEYS.map((key) => ({
-    fits: candidates.filter((each) => each.key === key).slice(0, limit),
+): ReadonlyArray<PlannedWall> =>
+  BINGE_WALL_KEYS.map((key) => ({
+    fits: candidates
+      .filter((each) => each.key === key)
+      .slice(0, limit)
+      .map(({ fit, id }) => ({ ...fit, id })),
     key,
-  }));
-  const ids = new Set(chosen.flatMap(({ fits }) => fits.map(({ id }) => id)));
-  const pictures = await readPictures([...ids]);
+  })).filter(({ fits }) => fits.length > 0);
+
+const drawWalls = async (
+  planned: ReadonlyArray<PlannedWall>,
+): Promise<Readonly<{ missing: number; walls: ReadonlyArray<BingeWall> }>> => {
+  const ids = [
+    ...new Set(planned.flatMap(({ fits }) => fits.map(({ id }) => id))),
+  ];
+  const pictures = await readPictures(ids);
   return {
-    missing: ids.size - pictures.size,
-    walls: chosen
+    missing: ids.length - pictures.size,
+    walls: planned
       .map(
         ({ fits, key }): BingeWall => ({
           key,
-          picks: fits.flatMap(({ fit, id }) => {
+          picks: fits.flatMap(({ id, ...fit }) => {
             const series = pictures.get(id);
             return series ? [{ ...fit, series }] : [];
           }),
@@ -110,37 +148,40 @@ const wallsFrom = async (
   };
 };
 
-/** From a different start each day, date-pure */
-const fromTheDay = <T>(
-  items: ReadonlyArray<T>,
+/**
+ * Everyone's walls of the day: which series is a day build
+ * (`readMomentOfDay`), their art is read with each answer
+ */
+export const fetchBingeWalls = async (
   date: string,
-): ReadonlyArray<T> => {
-  const start = rotationIndex(date, items.length, 'binge-wall');
-  return [...items.slice(start), ...items.slice(0, start)];
-};
-
-/** Everyone's walls of the day, a day build (`readMomentOfDay`) */
-export const fetchBingeWalls = (
-  date: string,
-): Promise<MomentOfDay<BingeWalls>> =>
-  readMomentOfDay({
+): Promise<MomentOfDay<BingeWalls>> => {
+  const { partial, result } = await readMomentOfDay({
     build: async (report) => {
       const pool = await candidatesOf(WELL_LOVED, POOL_PAGES);
       const now = Date.now();
-      const { missing, walls } = await wallsFrom(
-        fromTheDay(pool.facts, date).flatMap((facts) =>
+      report(pool.failed);
+      const planned = planWalls(
+        rotatedForDay(pool.facts, date, ROTATION_SALT).flatMap((facts) =>
           facts.backdropPath
             ? everyonesFits(facts, now).map((fit) => ({ ...fit, id: facts.id }))
             : [],
         ),
         EVERYONES_PER_WALL,
       );
-      report(pool.failed + missing);
-      return walls.length > 0 ? { date, walls } : undefined;
+      return planned.length > 0 ? { date, planned } : undefined;
     },
     date,
     slot: 'binge-wall',
   });
+  if (!result) {
+    return { partial, result };
+  }
+  const { missing, walls } = await drawWalls(result.planned);
+  return {
+    partial: partial || missing > 0,
+    result: walls.length > 0 ? { date: result.date, walls } : undefined,
+  };
+};
 
 /**
  * A member's own: what is left of the seasons they're in, in Up next's
@@ -158,8 +199,13 @@ export const membersBingeWalls = async (
     readWatchlist(userId),
   ]);
   const trackedIds = inProgress.map(({ id }) => id);
+  const savedIds = rotatedForDay(watchlist, date, ROTATION_SALT)
+    .slice(0, SAVED_A_DAY)
+    .map(({ id }) => id);
   const [facts, prefs, watched] = await Promise.all([
-    getSeriesFacts([...trackedIds, ...watchlist.map(({ id }) => id)]),
+    withTmdbCap(MAX_FACTS_CALLS, () =>
+      getSeriesFacts([...trackedIds, ...savedIds]),
+    ),
     getAllSeriesPrefs(userId),
     readShowItems(userId, trackedIds),
   ]);
@@ -170,15 +216,15 @@ export const membersBingeWalls = async (
     const rest = restOfSeason(state);
     return rest ? [{ ...rest, id: state.facts.id }] : [];
   });
-  const saved = fromTheDay(watchlist, date).flatMap(
-    ({ id }): ReadonlyArray<Candidate> => {
-      const seriesFacts = facts.get(id);
-      return seriesFacts && !isStopped(prefs.get(id))
-        ? membersFits(seriesFacts, now).map((fit) => ({ ...fit, id }))
-        : [];
-    },
-  );
+  const saved = savedIds.flatMap((id): ReadonlyArray<Candidate> => {
+    const seriesFacts = facts.get(id);
+    return seriesFacts && !isStopped(prefs.get(id))
+      ? membersFits(seriesFacts, now).map((fit) => ({ ...fit, id }))
+      : [];
+  });
 
-  const { walls } = await wallsFrom([...watching, ...saved], MEMBERS_PER_WALL);
+  const { walls } = await drawWalls(
+    planWalls([...watching, ...saved], MEMBERS_PER_WALL),
+  );
   return { date, walls };
 };

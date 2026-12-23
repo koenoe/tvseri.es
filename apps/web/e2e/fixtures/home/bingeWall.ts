@@ -278,10 +278,10 @@ const WALLS: ReadonlyArray<BingeWall> = [
 ];
 
 /**
- * The member's own: what is left of a season in Up next, and one
- * from their watchlist (`library.ts`)
+ * A member's own: what is left of a season in Up next, and one from the
+ * viewer's own watchlist
  */
-const MEMBER_WALLS: ReadonlyArray<BingeWall> = [
+const ownWalls = (saved: BingePick): ReadonlyArray<BingeWall> => [
   {
     key: 'tonight',
     picks: [
@@ -298,23 +298,49 @@ const MEMBER_WALLS: ReadonlyArray<BingeWall> = [
       }),
     ],
   },
-  {
-    key: 'month',
-    picks: [
-      pick({
-        color: '#20303a',
-        covers: all(6),
-        episodes: 62,
-        genre: SCI_FI,
-        id: 63639,
-        logo: 2.4,
-        own: 'watchlist',
-        runtime: 45,
-        title: 'The Expanse',
-      }),
-    ],
-  },
+  { key: 'month', picks: [saved] },
 ];
+
+/** Home's member (`library.ts`) */
+const MEMBER_WALLS = ownWalls(
+  pick({
+    color: '#20303a',
+    covers: all(6),
+    episodes: 62,
+    genre: SCI_FI,
+    id: 63639,
+    logo: 2.4,
+    own: 'watchlist',
+    runtime: 45,
+    title: 'The Expanse',
+  }),
+);
+
+/** The other areas' viewers (`stub-api/fixtures/show/store.ts`) */
+const OTHER_WALLS = ownWalls(
+  pick({
+    color: '#22262c',
+    covers: all(4),
+    episodes: 39,
+    genre: DRAMA,
+    id: 76331,
+    logo: 5.1,
+    own: 'watchlist',
+    runtime: 62,
+    title: 'Succession',
+  }),
+);
+
+const wallsOfViewer = (viewer: string | undefined) => {
+  switch (viewer) {
+    case 'new':
+      return [];
+    case 'member':
+      return MEMBER_WALLS;
+    default:
+      return OTHER_WALLS;
+  }
+};
 
 export const BINGE_WALL_ROUTES: Readonly<Record<string, StubRoute>> = {
   '/home/binge-wall': (url, state) => {
@@ -326,6 +352,6 @@ export const BINGE_WALL_ROUTES: Readonly<Record<string, StubRoute>> = {
   '/me/home/binge-wall': (url, _state, viewer) =>
     ok({
       date: url.searchParams.get('date') ?? FIXTURE_TODAY,
-      walls: viewer === 'new' ? [] : MEMBER_WALLS,
+      walls: wallsOfViewer(viewer),
     }),
 };

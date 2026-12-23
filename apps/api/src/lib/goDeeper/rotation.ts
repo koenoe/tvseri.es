@@ -1,5 +1,5 @@
 import { NETWORKS } from '@tvseri.es/constants';
-import { rotationIndex } from '@tvseri.es/utils';
+import { rotatedForDay, rotationIndex } from '@tvseri.es/utils';
 
 /** One a day; each has enough well-rated shows to fill the row. */
 const ESSENTIALS_ROTATION = [
@@ -30,7 +30,5 @@ export const essentialsNetwork = (date: string) => {
   return network;
 };
 
-export const rotateSeeds = <T>(items: ReadonlyArray<T>, date: string): T[] => {
-  const start = rotationIndex(date, items.length, SEEDS_SALT);
-  return [...items.slice(start), ...items.slice(0, start)];
-};
+export const rotateSeeds = <T>(items: ReadonlyArray<T>, date: string) =>
+  rotatedForDay(items, date, SEEDS_SALT);

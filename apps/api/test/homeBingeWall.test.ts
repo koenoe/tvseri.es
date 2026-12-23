@@ -3,6 +3,8 @@ import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
 import { type BingeWalls, BingeWallsSchema } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { preferredImagesPk } from '@/lib/db/preferredImages/keys';
+
 import { readAnswer } from './answer';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
@@ -132,6 +134,25 @@ describe('GET /home/binge-wall', () => {
         },
       },
     ]);
+  });
+
+  it("draws an admin's pick at once, on a day already built", async () => {
+    series(1, TONIGHT);
+    pool(1);
+    await read();
+    db.seed('PreferredImages', [
+      {
+        backdropColor: '#102030',
+        backdropImagePath: '/picked.jpg',
+        pk: preferredImagesPk(1),
+        titleTreatment: 'text',
+      },
+    ]);
+
+    const picked = (await read()).body.walls[0]?.picks[0]?.series;
+    expect(picked?.backdropColor).toBe('#102030');
+    expect(picked?.backdropImage).toContain('/picked.jpg');
+    expect(picked).not.toHaveProperty('titleTreatmentImage');
   });
 
   it("times a series by its episodes' own runtimes, not its long finale's", async () => {
@@ -310,6 +331,26 @@ describe('GET /me/home/binge-wall', () => {
     );
 
     expect((await read()).body.walls).toEqual([]);
+  });
+
+  it('reads a long watchlist nobody has read yet a part at a time', async () => {
+    seedUser();
+    const ids = Array.from({ length: 60 }, (_, index) => index + 1);
+    for (const id of ids) series(id, id % 2 ? TONIGHT : WEEKEND);
+    db.seed(
+      'Lists',
+      ids.map((id) => listItem('WATCHLIST', id, id)),
+    );
+
+    const { body } = await read();
+    const asked = new Set(
+      requestedUrls().flatMap(
+        ({ pathname }) => pathname.match(/\/tv\/(\d+)/)?.[1] ?? [],
+      ),
+    );
+
+    expect(body.walls.map(({ key }) => key)).toEqual(['tonight', 'weekend']);
+    expect(asked.size).toBeLessThanOrEqual(20);
   });
 
   it('reads a picture once for every member', async () => {

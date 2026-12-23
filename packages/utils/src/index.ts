@@ -106,6 +106,7 @@ export {
   fallThroughOrder,
   featureKindOfDay,
   isIfYouLikedDay,
+  rotatedForDay,
   rotationIndex,
   TOY_KINDS,
   type ToyKind,

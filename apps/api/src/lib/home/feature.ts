@@ -12,6 +12,7 @@ import {
   featureKindOfDay,
   FEATURE_KINDS as KINDS,
   minutesPerEpisode,
+  rotatedForDay,
   rotationIndex,
   todayUtc,
 } from '@tvseri.es/utils';
@@ -111,11 +112,7 @@ const didYouKnow = async (
   report: Report,
 ): Promise<Feature | undefined> => {
   const pool = await fetchTopPool();
-  const start = rotationIndex(date, pool.length, 'facts');
-  const picks = [...pool.slice(start), ...pool.slice(0, start)].slice(
-    0,
-    FACT_SHOWS,
-  );
+  const picks = rotatedForDay(pool, date, 'facts').slice(0, FACT_SHOWS);
   // The backdrops' colours (the cards' shades) and the facts' totals (the
   // last episode alone is often a long finale) beside the details
   const [colors, details, { facts, failed }] = await Promise.all([

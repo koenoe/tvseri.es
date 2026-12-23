@@ -1592,45 +1592,45 @@
           "key": "month",
           "picks": [
             {
-              "episodes": 62,
-              "label": "The Expanse, 6 seasons, 47 hours, on your watchlist",
-              "minutes": 2790,
-              "open": "Open The Expanse",
+              "episodes": 39,
+              "label": "Succession, 4 seasons, 40 hours, on your watchlist",
+              "minutes": 2418,
+              "open": "Open Succession",
               "own": "watchlist",
               "show": {
                 "airDate": "",
-                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_theexpanse_bd.jpg",
-                "color": "#20303a",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_succession_bd.jpg",
+                "color": "#22262c",
                 "facts": [
-                  "47h",
-                  "6 seasons",
-                  "Sci-Fi & Fantasy"
+                  "40h",
+                  "4 seasons",
+                  "Drama"
                 ],
                 "hasAired": true,
-                "id": 63639,
+                "id": 76331,
                 "label": "",
                 "line": "",
-                "logo": "https://image.tmdb.org/t/p/w500/bw_theexpanse_logo.png",
-                "logoRatio": 2.4,
+                "logo": "https://image.tmdb.org/t/p/w500/bw_succession_logo.png",
+                "logoRatio": 5.1,
                 "meta": [
                   {
                     "icon": "clock",
                     "kind": "length",
-                    "text": "47h"
+                    "text": "40h"
                   },
                   {
                     "icon": "season",
                     "kind": "seasons",
-                    "text": "6 seasons"
+                    "text": "4 seasons"
                   },
                   {
                     "icon": "tag",
                     "kind": "genres",
-                    "text": "Sci-Fi & Fantasy"
+                    "text": "Drama"
                   }
                 ],
-                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theexpanse_p.jpg",
-                "title": "The Expanse"
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_succession_p.jpg",
+                "title": "Succession"
               }
             },
             {

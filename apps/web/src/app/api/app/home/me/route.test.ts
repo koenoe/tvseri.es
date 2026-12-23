@@ -113,7 +113,7 @@ describe('GET /api/app/home/me', () => {
     const theirs = await wallsOf();
     // a season they're in, though Continue watching draws it
     expect(theirs.tonight[0]).toEqual(['Dexter: Resurrection', 'watching']);
-    expect(theirs.month[0]).toEqual(['The Expanse', 'watchlist']);
+    expect(theirs.month[0]).toEqual(['Succession', 'watchlist']);
 
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation((input, init) =>

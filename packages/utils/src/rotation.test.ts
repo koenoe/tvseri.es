@@ -5,6 +5,7 @@ import {
   fallThroughOrder,
   featureKindOfDay,
   isIfYouLikedDay,
+  rotatedForDay,
   rotationIndex,
   TOY_KINDS,
   toyKindOfDay,
@@ -16,6 +17,17 @@ const days = (from: string, count: number) =>
       .toISOString()
       .slice(0, 10),
   );
+
+describe('rotatedForDay', () => {
+  it('starts at the day’s index and keeps every item, in order', () => {
+    const items = ['a', 'b', 'c', 'd', 'e'];
+    const start = rotationIndex('2026-11-12', items.length, 'salt');
+    const rotated = rotatedForDay(items, '2026-11-12', 'salt');
+    expect(rotated[0]).toBe(items[start]);
+    expect(`${rotated.join('')}${rotated.join('')}`).toContain('abcde');
+    expect(rotatedForDay([], '2026-11-12', 'salt')).toEqual([]);
+  });
+});
 
 describe('home moments of the day', () => {
   it('match the known days', () => {

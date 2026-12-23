@@ -1,5 +1,5 @@
 import type { TvSeries, VersusPair, VersusSide } from '@tvseri.es/schemas';
-import { formatSeriesYears, rotationIndex } from '@tvseri.es/utils';
+import { formatSeriesYears, rotatedForDay } from '@tvseri.es/utils';
 
 import { logWarn } from '@/utils/logWarn';
 
@@ -69,11 +69,6 @@ export const toVersusSide = (series: TvSeries): VersusSide | undefined => {
   };
 };
 
-const inDayOrder = (date: string, seeds: ReadonlyArray<TvSeries>) => {
-  const start = rotationIndex(date, seeds.length, 'versus');
-  return [...seeds.slice(start), ...seeds.slice(0, start)];
-};
-
 /**
  * Each well-known seed pairs with its first TMDB recommendation that shares a
  * genre and has votes within three times its own, never a series twice. At most
@@ -85,7 +80,11 @@ export async function buildVersusDeck(
   source: VersusSource,
   report: Report,
 ): Promise<VersusPair[]> {
-  const seeds = inDayOrder(date, (await source.seeds()).filter(isPairable));
+  const seeds = rotatedForDay(
+    (await source.seeds()).filter(isPairable),
+    date,
+    'versus',
+  );
   const used = new Set<number>();
   const pairs: VersusPair[] = [];
   let tried = 0;

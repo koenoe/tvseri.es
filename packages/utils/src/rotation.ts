@@ -39,6 +39,16 @@ export const rotationIndex = (
   return (((day * step + (seed >>> 8)) % count) + count) % count;
 };
 
+/** The items from that day's index on, then the ones before it */
+export const rotatedForDay = <T>(
+  items: ReadonlyArray<T>,
+  date: string,
+  salt: string,
+): T[] => {
+  const start = rotationIndex(date, items.length, salt);
+  return [...items.slice(start), ...items.slice(0, start)];
+};
+
 // Home's moments live here, with no imports, so the e2e stub API (plain Node)
 // runs the same pick as the API.
 

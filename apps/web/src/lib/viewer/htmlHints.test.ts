@@ -11,6 +11,7 @@ import {
   CIRCLE_HINT_KEY,
   CIRCLE_HINT_VERSION,
   HINT_KEYS,
+  LANES_HINT_KEY,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
   PASSES_HINT_KEY,
@@ -95,6 +96,7 @@ function run(
     cardYear: options.cardYear ?? 2025,
     extensionMissing: options.extensionMissing ?? false,
     keys: HINT_KEYS,
+    lanes: () => undefined,
     newAccount: options.newAccount ?? false,
     path,
     role: profileRole,
@@ -208,6 +210,7 @@ describe('show library hint (the first-tracking prompt)', () => {
       SHELVES_HINT_KEY,
       SETUP_HINT_KEY,
       UP_NEXT_HINT_KEY,
+      LANES_HINT_KEY,
       // search's recents are the viewer's too (`lib/search/recentsKeys`)
       VIEWER_RECENTS_KEY,
       LEGACY_RECENTS_KEY,

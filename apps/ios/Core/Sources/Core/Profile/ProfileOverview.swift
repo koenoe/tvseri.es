@@ -121,6 +121,13 @@ public struct ProfileOverview: Sendable, Equatable {
     public struct SeasonLedger: Decodable, Sendable, Equatable {
         public var active: ProfileLedger?
         public var shows: [LedgerSummaryShow]
+
+        /// The series the lane's Next link steps to; nil when there is no other.
+        public func next(after seriesId: Int?) -> LedgerSummaryShow? {
+            guard shows.count > 1 else { return nil }
+            guard let seriesId, let index = shows.firstIndex(where: { $0.seriesId == seriesId }) else { return shows.first }
+            return shows[(index + 1) % shows.count]
+        }
     }
 
     public struct PausedItem: Decodable, Sendable, Equatable, Identifiable {

@@ -95,6 +95,10 @@ import { SETUP_HINT, SETUP_HINT_KEY } from './setupHintKey';
  *   its Watching now (your own Up next) was the empty line when it loaded
  *   here last (`UP_NEXT_HINT_KEY`), so its placeholder is that line, not
  *   the card. Without a hint, the card.
+ * - The lanes' placeholders on a profile's overview, for a signed-in viewer
+ *   who has seen it here (`LANES_HINT_KEY`): not an attribute but the rules
+ *   that fit them to what the profile had (`laneGhostRules`), given to `lanes`
+ *   to adopt. Without a hint, the busy profile's.
  * - `data-shelves="stopped"` on a Library, for a signed-in viewer:
  *   the shelves left out at 0 that their own nav drew on their last visit
  *   here (`ShelvesHint`), so its ghost draws them (`globals.css`; only your
@@ -157,6 +161,18 @@ export const UP_NEXT_HINT_KEY = 'tvseries:up-next-hint';
 const UP_NEXT_HINT_VERSION = 1;
 
 /**
+ * How the blocks of a profile's overview stood when it loaded here, `{ v, u, p }`
+ * with `p` the rules that fit their placeholders (`laneGhostRules`) by username,
+ * lowercase, the latest last (`persistLanesHint`), one entry per browser. The
+ * version goes up when the placeholders' marks change (`laneGhosts.ts`).
+ */
+export const LANES_HINT_KEY = 'tvseries:lanes-hint';
+const LANES_HINT_VERSION = 1;
+
+/** On the window: the sheet with those rules, for `RouteHints` to rewrite */
+export const LANES_SHEET = '__tvLanesSheet';
+
+/**
  * What belongs to a signed-in viewer: a browser signed out (the pre-paint
  * script) or told the viewer is gone (`forgetViewer`) keeps none of it. The
  * prompt hint stays: it holds a visitor's answers too. Search's recents
@@ -171,6 +187,7 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   SHELVES_HINT_KEY,
   SETUP_HINT_KEY,
   UP_NEXT_HINT_KEY,
+  LANES_HINT_KEY,
   VIEWER_RECENTS_KEY,
   LEGACY_RECENTS_KEY,
 ];
@@ -178,6 +195,7 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
 export type HintKeys = Readonly<
   Record<
     | 'circle'
+    | 'lanes'
     | 'library'
     | 'passes'
     | 'prompt'
@@ -192,6 +210,7 @@ export type HintKeys = Readonly<
 
 export const HINT_KEYS: HintKeys = {
   circle: [CIRCLE_HINT_KEY, CIRCLE_HINT_VERSION],
+  lanes: [LANES_HINT_KEY, LANES_HINT_VERSION],
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
   passes: [PASSES_HINT_KEY, PASSES_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
@@ -217,6 +236,7 @@ export function applyHtmlHints({
   cardYear,
   extensionMissing,
   keys,
+  lanes,
   newAccount,
   path,
   role,
@@ -230,6 +250,8 @@ export function applyHtmlHints({
   app?: string;
   /** `HINT_KEYS` (passed in: the function is embedded on its own) */
   keys: HintKeys;
+  /** adopts the rules for an overview's lanes (`LANES_SHEET`) */
+  lanes: (rules: string) => void;
   /** `VIEWER_HINT_KEYS`: dropped signed out */
   viewerKeys: ReadonlyArray<string>;
   /** this sign-in created the account (the welcome cookie): nothing tracked */
@@ -328,8 +350,12 @@ export function applyHtmlHints({
     }
     // an overview whose up-next block was the empty line last here
     const overview = /^\/u\/([^/]+)$/.exec(path)?.[1]?.toLowerCase();
-    if (overview && read(keys.upNext, user)?.n?.indexOf(overview) > -1) {
-      root.setAttribute('data-up-next', 'empty');
+    if (overview) {
+      if (read(keys.upNext, user)?.n?.indexOf(overview) > -1) {
+        root.setAttribute('data-up-next', 'empty');
+      }
+      const rules = read(keys.lanes, user)?.p?.[overview];
+      rules && lanes(rules);
     }
     const home = path === '/';
     // Finish setting up, open when Home or the profile last drew it here; its

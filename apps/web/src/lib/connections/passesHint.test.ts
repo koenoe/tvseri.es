@@ -16,6 +16,7 @@ const next = (user: string) => {
     cardYear: 2026,
     extensionMissing: false,
     keys: HINT_KEYS,
+    lanes: () => undefined,
     newAccount: false,
     path: '/settings/connected-apps',
     role: profileRole,

@@ -24,7 +24,7 @@ struct ProfileSeasonLedgerLane: View {
     var body: some View {
         let active = resolvedActive
         let openCount = openHoleCount(in: active)
-        let nextShow = nextSeries(after: active?.seriesId)
+        let nextShow = ledger.next(after: active?.seriesId)
 
         ProfileLaneCard(
             title: "Season ledger",
@@ -81,15 +81,6 @@ struct ProfileSeasonLedgerLane: View {
             decision(hole, seriesID: active.seriesId) != nil
         }
         return max(0, active.openCount - settledForSeries)
-    }
-
-    private func nextSeries(after currentID: Int?) -> ProfileOverview.LedgerSummaryShow? {
-        guard ledger.shows.count > 1 else { return nil }
-        guard let currentID,
-              let index = ledger.shows.firstIndex(where: { $0.seriesId == currentID }) else {
-            return ledger.shows.first
-        }
-        return ledger.shows[(index + 1) % ledger.shows.count]
     }
 
     private func key(seriesID: Int, hole: ProfileLedger.Hole) -> String {

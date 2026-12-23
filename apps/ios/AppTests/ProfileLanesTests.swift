@@ -199,7 +199,8 @@ struct LanesCase: CustomTestStringConvertible, Sendable {
     let name: String
     let username: String
     let fixture: String
-    /// How many rows a block keeps; the rest as the fixture has them.
+    /// How many rows a block has: the fixture's cut short, or its own again;
+    /// the rest as the fixture has them.
     let rows: [String: Int]
 
     var testDescription: String { name }
@@ -217,6 +218,9 @@ struct LanesCase: CustomTestStringConvertible, Sendable {
     /// The owner's own profile, 23 Dec: three empty blocks beside everything
     /// with something in it (517 pt).
     static let little = LanesCase(name: "little", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0], most: 214)
+
+    /// The same page with more to catch up on than the lane shows.
+    static let littleWithMore = LanesCase(name: "little-with-more", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0, "catchingUp": 3], most: 214)
 
     static let all = [
         LanesCase(name: "everything", username: "alex", fixture: "owner", rows: [:], most: 234),
@@ -237,7 +241,14 @@ struct LanesCase: CustomTestStringConvertible, Sendable {
             for (block, count) in rows {
                 guard var content = blocks[block] as? [String: Any] else { continue }
                 for (key, value) in content {
-                    if let list = value as? [Any] { content[key] = Array(list.prefix(count)) }
+                    if let list = value as? [Any] {
+                        content[key] = (0..<count).compactMap { index -> Any? in
+                            guard index >= list.count else { return list[index] }
+                            var again = list[index % list.count] as? [String: Any]
+                            again?["seriesId"] = 900_000 + index
+                            return again
+                        }
+                    }
                     if key == "active", count == 0 { content[key] = NSNull() }
                 }
                 blocks[block] = content

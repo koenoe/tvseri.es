@@ -9,8 +9,8 @@ public struct SessionTraces: Sendable {
     public var notifications: any NotificationClearing
     /// The internal console's store, in builds that start it.
     public var consoleLog: LoggerStore?
-    /// Clears member-scoped `UserDefaults` keys (`HomeSlotHint`, `CircleRowHint`, signed-in
-    /// Search recents) when a session ends.
+    /// Clears member-scoped `UserDefaults` keys (`HomeSlotHint`, the
+    /// `MemberHint`s, signed-in Search recents) when a session ends.
     public var clearMemberDefaults: @Sendable () -> Void
 
     public init(
@@ -20,6 +20,7 @@ public struct SessionTraces: Sendable {
         clearMemberDefaults: @escaping @Sendable () -> Void = {
             HomeSlotHint.clear(from: .standard)
             CircleRowHint.clear(from: .standard)
+            ProfileLanesHint.clear(from: .standard)
             SearchSession.clearMemberRecent(from: .standard)
         }
     ) {

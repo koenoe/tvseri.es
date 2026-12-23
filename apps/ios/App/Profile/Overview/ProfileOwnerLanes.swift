@@ -10,6 +10,8 @@ struct ProfileOwnerLanes: View {
     @Bindable var session: ProfileSession
     let owner: ProfileOverview.Owner
     let isDayZero: Bool
+    /// A placeholder shaped by the last answer (`ProfileLaneColumns.isKnown`).
+    var isKnown = false
     let toast: ToastCenter
     /// The block gap the page sets between From your circle and the lanes.
     let sectionGap: CGFloat
@@ -21,7 +23,7 @@ struct ProfileOwnerLanes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: sectionGap) {
-            ProfileLaneColumns(rule: .owner) {
+            ProfileLaneColumns(rule: .owner, isKnown: isKnown) {
                 almostDone
                 seasonLedger
                 paused

@@ -15,6 +15,7 @@ import {
   OUT_NOW_ROW,
   OUT_NOW_ROW_GHOST,
 } from './lane-rows/OutNowRow';
+import { OWNER_WORDS } from './laneWords';
 import OutNowLane from './out-now/OutNowLane';
 
 /**
@@ -29,14 +30,10 @@ export default async function OutNow({
   profile,
 }: LaneBlockProps) {
   const overview = await loadOverview(profile);
-  const emptySub = emptyLine(overview);
+  const words = OWNER_WORDS['out-now'](overview);
+  const emptySub = nextLine(overview) ?? words.sub;
   const empty = (
-    <EmptyState
-      glyph={inboxGlyph}
-      line
-      sub={emptySub}
-      title="Nothing new out"
-    />
+    <EmptyState glyph={inboxGlyph} line sub={emptySub} title={words.title} />
   );
   const rows = overview.outNow.map((item) => ({
     item,
@@ -49,10 +46,11 @@ export default async function OutNow({
   return <OutNowLane empty={empty} id={id} now={now} rows={rows} />;
 }
 
-function emptyLine(overview: Overview) {
+/** The words' own sentence, its title set apart */
+function nextLine(overview: Overview) {
   const next = overview.comingUp[0];
   if (isDayZero(overview) || !next) {
-    return 'New episodes of your series, the day they land.';
+    return null;
   }
   return (
     <>

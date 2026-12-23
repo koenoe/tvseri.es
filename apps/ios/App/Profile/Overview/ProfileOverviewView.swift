@@ -40,15 +40,16 @@ struct ProfileOverviewView: View {
                 // One tree: the real lanes on a placeholder answer until the
                 // overview lands, then on the answer. Each block pulses itself.
                 let loading = session.overview == nil
-                let overview = session.overview ?? .placeholder(owner: session.isOwnProfile(model: model))
-                page(overview, loading: loading, sectionGap: sectionGap)
+                let last = loading ? model.lastLanes(of: session.username) : nil
+                let overview = session.overview ?? .placeholder(owner: session.isOwnProfile(model: model), last: last)
+                page(overview, loading: loading, isKnown: last != nil, sectionGap: sectionGap)
                     .placeholderPage(loading)
                     .snapshotFramePrefix(loading ? "placeholder-" : "")
             }
         }
     }
 
-    private func page(_ overview: ProfileOverview, loading: Bool, sectionGap: CGFloat) -> some View {
+    private func page(_ overview: ProfileOverview, loading: Bool, isKnown: Bool, sectionGap: CGFloat) -> some View {
         let isOwner = overview.identity.isOwner
         let isDayZero = overview.identity.isDayZero
 
@@ -57,9 +58,9 @@ struct ProfileOverviewView: View {
             // the stack would set them), so it pulses and measures as one.
             VStack(alignment: .leading, spacing: sectionGap) {
                 if let owner = overview.owner {
-                    ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
+                    ownerMain(owner: owner, isDayZero: isDayZero, isKnown: isKnown, sectionGap: sectionGap)
                 } else if let visitor = overview.visitor {
-                    visitorMain(visitor: visitor, identity: overview.identity)
+                    visitorMain(visitor: visitor, identity: overview.identity, isKnown: isKnown)
                 }
             }
             .ghostPulse(loading)
@@ -124,6 +125,7 @@ struct ProfileOverviewView: View {
     private func ownerMain(
         owner: ProfileOverview.Owner,
         isDayZero: Bool,
+        isKnown: Bool,
         sectionGap: CGFloat
     ) -> some View {
         // One block, as the web's one hole: Finish setting up arrives with
@@ -153,6 +155,7 @@ struct ProfileOverviewView: View {
             session: session,
             owner: owner,
             isDayZero: isDayZero,
+            isKnown: isKnown,
             toast: toast,
             sectionGap: sectionGap,
             onAllInProgress: { onOpenLibrary(.watching, nil) },
@@ -166,7 +169,8 @@ struct ProfileOverviewView: View {
     @ViewBuilder
     private func visitorMain(
         visitor: ProfileOverview.Visitor,
-        identity: ProfileIdentity
+        identity: ProfileIdentity,
+        isKnown: Bool
     ) -> some View {
         if let match = visitor.match {
             ProfileVisitorMatchCard(
@@ -188,7 +192,7 @@ struct ProfileOverviewView: View {
         )
         .recordsSnapshotFrame("overview-watching-now")
 
-        ProfileLaneColumns(rule: .visitor) {
+        ProfileLaneColumns(rule: .visitor, isKnown: isKnown) {
             Group {
                 if let bothWatch = visitor.bothWatch {
                     ProfileBothWatchLane(

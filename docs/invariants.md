@@ -226,6 +226,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-4 | eachRecordInTime: handles or reports every record; a record never starts without its reserve; one failure never fails the others | `apps/api/test/nightlyQueue.property.test.ts` |
 | overview-1 | the overview’s watch-this-now blocks: a stopped, snoozed or waiting series is in none of Up next, Almost done, Catching up or Paused | `packages/utils/src/overview/blocks.property.test.ts` |
+| overview-2 | the lanes’ placeholder, fitted to what a profile had here last: the same blocks in the same lanes and order, at the same heights, the owner’s and a visitor’s, on the web and in the app | `apps/web/src/app/(site)/u/[username]/(profile)/_components/overview/laneGhosts.property.test.tsx`, `apps/ios/Core/Tests/CoreTests/ProfileLanesHintTests.swift` |
 | summaries-1 | a summary is the newest read's, whatever order the writes land in; an emptied show keeps a tombstone an older write loses to | `apps/api/test/rollups.property.test.ts` |
 | summaries-2 | a later build from a changed read rewrites exactly the shows that changed, to what it read | `apps/api/test/rollups.property.test.ts` |
 | summaries-3 | until the summaries are complete, a show without one is read from its items | `apps/api/test/rollups.property.test.ts` |

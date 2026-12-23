@@ -85,7 +85,7 @@ extension AppModel {
     /// answer (`CircleRowHint`): nothing signed out or for another member.
     public func circleRowReserve(seriesID: Int) -> CircleRowHint.Reserve {
         guard phase == .signedIn, let member = me?.id else { return .nothing }
-        return circleHint(for: member).reserve(seriesID: seriesID)
+        return hint(\.circleHint, for: member).reserve(seriesID: seriesID)
     }
 
     /// The member's own following count, from their profile or Circle.
@@ -99,22 +99,37 @@ extension AppModel {
         updateCircleHint { $0.followsNobody = following ? false : nil }
     }
 
-    private func circleHint(for member: String) -> CircleRowHint {
-        if let circleHint, circleHint.u == member { return circleHint }
-        let hint = CircleRowHint.load(member: member, from: defaults) ?? CircleRowHint(member: member)
-        circleHint = hint
+    /// The lanes `username`'s overview had here last, to shape its
+    /// placeholder; nil when it hasn't been seen.
+    public func lastLanes(of username: String) -> ProfileLanesHint.Lanes? {
+        guard phase == .signedIn, let member = me?.id else { return nil }
+        return hint(\.lanesHint, for: member).lanes(of: username)
+    }
+
+    func recordLanes(_ overview: ProfileOverview, username: String) {
+        updateHint(\.lanesHint) { $0.record(overview, username: username) }
+    }
+
+    private func hint<Hint: MemberHint>(_ held: ReferenceWritableKeyPath<AppModel, Hint?>, for member: String) -> Hint {
+        if let hint = self[keyPath: held], hint.u == member { return hint }
+        let hint = Hint.load(member: member, from: defaults) ?? Hint(member: member)
+        self[keyPath: held] = hint
         return hint
     }
 
     /// Changes the member's hint and keeps it when it changed; the store's
     /// series (`SeriesStore.onMe`) and the profile's reads feed it.
     func updateCircleHint(_ change: (inout CircleRowHint) -> Void) {
+        updateHint(\.circleHint, change)
+    }
+
+    private func updateHint<Hint: MemberHint>(_ held: ReferenceWritableKeyPath<AppModel, Hint?>, _ change: (inout Hint) -> Void) {
         guard phase == .signedIn, let member = me?.id else { return }
-        var hint = circleHint(for: member)
+        var hint = hint(held, for: member)
         let before = hint
         change(&hint)
         guard hint != before else { return }
-        circleHint = hint
+        self[keyPath: held] = hint
         hint.save(to: defaults)
     }
 

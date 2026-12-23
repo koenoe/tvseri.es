@@ -5,7 +5,7 @@
  */
 
 /** Between two blocks of a lane, on the page and in these sums */
-const GAP = 20;
+export const GAP = 20;
 
 /** A block as the lanes see it: how tall it stands in a lane, and whether it has something in it */
 export type LaneBlock<Name extends string> = Readonly<{
@@ -14,7 +14,7 @@ export type LaneBlock<Name extends string> = Readonly<{
   name: Name;
 }>;
 
-type Lanes<Name extends string> = readonly [
+export type Lanes<Name extends string> = readonly [
   ReadonlyArray<Name>,
   ReadonlyArray<Name>,
 ];
@@ -24,10 +24,19 @@ export function laneGap<Name extends string>(
   lanes: Lanes<Name>,
   blocks: ReadonlyArray<LaneBlock<Name>>,
 ): number {
-  const heights = new Map(blocks.map(({ height, name }) => [name, height]));
-  const lengthOf = (names: ReadonlyArray<Name>) =>
+  const [left, right] = laneEnds(lanes, blocks);
+  return Math.abs(left - right);
+}
+
+/** Where each lane ends, a gap under its last block */
+export function laneEnds<Name extends string>(
+  [left, right]: Lanes<Name>,
+  blocks: ReadonlyArray<LaneBlock<Name>>,
+): readonly [number, number] {
+  const heights = new Map(blocks.map((block) => [block.name, block.height]));
+  const end = (names: ReadonlyArray<Name>) =>
     names.reduce((sum, name) => sum + (heights.get(name) ?? 0) + GAP, 0);
-  return Math.abs(lengthOf(lanes[0]) - lengthOf(lanes[1]));
+  return [end(left), end(right)];
 }
 
 /** The first of the options whose two lanes end nearest each other */

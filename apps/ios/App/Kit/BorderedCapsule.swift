@@ -37,6 +37,8 @@ struct BorderedCapsule: ButtonStyle {
         let ghost = redaction.isGhost
         let fillOpacity: Double = ghost ? 0.05 : configuration.isPressed ? 0.14 : (active ? 0.11 : 0.05)
         configuration.label
+            // Redacted words are another width: the pill would be too.
+            .unredacted()
             .kitFont(label ?? size.font, weight: .medium)
             .lineLimit(1)
             .foregroundStyle(.white.opacity(active ? 1 : 0.85))

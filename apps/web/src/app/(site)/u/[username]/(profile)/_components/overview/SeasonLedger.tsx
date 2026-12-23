@@ -10,13 +10,14 @@ import { seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { isDayZero } from '@/lib/profile/dayZero';
 import { LEDGER_ROWS } from '@/lib/profile/ledgerLines';
 import { loadOverview } from '../../_data/overview';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost } from '../blocks/LaneGhost';
 import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';
+import { GHOST_ROWS, GHOST_SEASONS } from './laneGhosts';
+import { OWNER_WORDS } from './laneWords';
 import LedgerLane from './season-ledger/LedgerLane';
 import {
   LEDGER_BUTTONS,
@@ -46,12 +47,10 @@ export default async function SeasonLedger({
   if (shows.length > 0) {
     return <LedgerLane shows={shows} />;
   }
-  const sub = isDayZero(overview)
-    ? 'Nothing logged yet, so nothing missing.'
-    : 'Every episode of what you follow is logged.';
+  const words = OWNER_WORDS['season-ledger'](overview);
   return (
     <Lane dot="white" hollow id={id} title="Season ledger">
-      <EmptyState glyph={seasonGlyph} line sub={sub} title="No gaps" />
+      <EmptyState glyph={seasonGlyph} line {...words} />
     </Lane>
   );
 }
@@ -101,7 +100,7 @@ export function SeasonLedgerSkeleton() {
       </div>
       <div className={CHART}>
         {COLUMNS.map((column) => (
-          <span className="flex flex-col" key={column}>
+          <span className="flex flex-col" key={column} {...GHOST_SEASONS}>
             {SEASONS.map((season) => (
               <span className={LEDGER_SEASON} key={season}>
                 <span className="w-4 shrink-0" />
@@ -111,7 +110,7 @@ export function SeasonLedgerSkeleton() {
           </span>
         ))}
       </div>
-      <div className={LEDGER_HOLES}>
+      <div className={LEDGER_HOLES} {...GHOST_ROWS}>
         {HOLES.map((hole) => (
           <HoleGhost key={hole} />
         ))}

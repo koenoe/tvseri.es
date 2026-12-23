@@ -83,10 +83,12 @@ struct ProfileEmptyState<Action: View>: View {
             Text(title)
                 .kitFont(.bodySm, weight: .semibold)
                 .foregroundStyle(.white)
+                .ghostKeepsItsSize()
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.6))
+                    .ghostKeepsItsSize()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

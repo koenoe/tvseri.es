@@ -27,6 +27,8 @@ import {
 
 export const VIEWPORTS = {
   desktop: { height: 900, width: 1440 },
+  // an unfolded foldable: one stack, the sidebar above it
+  foldable: { height: 800, width: 951 },
   laptop: { height: 900, width: 1100 },
   phone: { height: 844, width: 390 },
   // md to lg (768-1023) and the first width past lg: where the layouts switch
@@ -104,6 +106,8 @@ export async function measureNoScriptParity(
     visitor?: boolean;
     /** `<html>` attributes the pre-paint script sets from `prepare`'s hints (it can't run in the shell) */
     hints?: Readonly<Record<string, string>>;
+    /** The sheet the pre-paint script adopts from `prepare`'s lanes hint */
+    rules?: string;
     /** Runs on both contexts before their page: a stored hint */
     prepare?: (context: BrowserContext) => Promise<void>;
   }>,
@@ -125,13 +129,14 @@ export async function measureNoScriptParity(
   await options.prepare?.(shellContext);
   const shell = await shellContext.newPage();
   await shell.goto(options.path);
-  if (options.visitor) {
-    await shell.evaluate((css) => {
+  await shell.evaluate(
+    (css) => {
       const style = document.createElement('style');
       style.textContent = css;
       document.head.append(style);
-    }, VISITOR_RULE);
-  }
+    },
+    `${options.visitor ? VISITOR_RULE : ''}${options.rules ?? ''}`,
+  );
   if (options.hints) {
     await shell.evaluate((hints) => {
       for (const [name, value] of Object.entries(hints)) {
@@ -161,8 +166,11 @@ export async function measureNoScriptParity(
   await page.addInitScript(SHIFT_OBSERVER);
   await page.goto(options.path);
   for (const slot of slotNames) {
-    // a repeated slot (a grid's tiles) is measured by its first
-    await expect(page.locator(`[data-slot="${slot}"]`).first()).toBeVisible();
+    // a repeated slot (a grid's tiles, an empty block's copy in each lane) is
+    // measured by its first on screen
+    await expect(
+      page.locator(`[data-slot="${slot}"]:visible`).first(),
+    ).toBeVisible();
   }
   await layoutSettled(page);
   const readSlots = () => page.evaluate(rects, ['slot', slotNames] as const);

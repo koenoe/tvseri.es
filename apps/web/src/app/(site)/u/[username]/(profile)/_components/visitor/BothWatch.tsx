@@ -34,6 +34,7 @@ import LaneGhost, {
   LinkGhost,
 } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
+import { visitorWords } from '../overview/laneWords';
 import { loadMatch } from './loadMatch';
 
 const RELATION_GLYPH = {
@@ -117,6 +118,7 @@ export default async function BothWatch({
   const shared = libraryPath(profile.user.username, 'all', { with: 'shared' });
   const link = <HeadLink href={shared}>All shared</HeadLink>;
   if (shows.length === 0) {
+    const words = visitorWords(profile.user.username)['you-both-watch'];
     return (
       <Lane
         dot="white"
@@ -125,12 +127,7 @@ export default async function BothWatch({
         id="b-both"
         title="You both watch"
       >
-        <EmptyState
-          glyph={usersGlyph}
-          line
-          sub="Series you both have will show up here."
-          title="Nothing shared yet"
-        />
+        <EmptyState glyph={usersGlyph} line {...words} />
       </Lane>
     );
   }

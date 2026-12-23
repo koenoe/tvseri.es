@@ -11,7 +11,13 @@ import { browserDevice } from '@/lib/extension/browserSupport';
 import { readRuntime } from '@/lib/extension/runtime';
 import { lastCardYear } from '@/lib/stats/statsYear';
 
-import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
+import { adoptSheet } from './adoptSheet';
+import {
+  applyHtmlHints,
+  HINT_KEYS,
+  LANES_SHEET,
+  VIEWER_HINT_KEYS,
+} from './htmlHints';
 import { profileRole } from './profileRole';
 import { applyWelcomeStep, navigatorFacts } from './welcomeStep';
 
@@ -30,11 +36,15 @@ export default function RouteHints() {
       return;
     }
     drawn.current = pathname;
+    let lanes = '';
     applyHtmlHints({
       app: /[?&]app=(\w+)/.exec(window.location.search)?.[1],
       cardYear: lastCardYear(new Date()),
       extensionMissing: readRuntime() === null,
       keys: HINT_KEYS,
+      lanes: (rules) => {
+        lanes = rules;
+      },
       newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
       path: pathname,
       role: profileRole,
@@ -44,6 +54,8 @@ export default function RouteHints() {
       viewerKeys: VIEWER_HINT_KEYS,
       year: new Date().getUTCFullYear(),
     });
+    // empty off an overview, or one not seen here before
+    adoptSheet(LANES_SHEET, lanes);
     // the welcome's document has its own script (`welcomeStepScript`)
     if (pathname === '/welcome') {
       applyWelcomeStep(

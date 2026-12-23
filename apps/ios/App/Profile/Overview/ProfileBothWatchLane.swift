@@ -83,6 +83,7 @@ struct ProfileBothWatchLane: View {
                             FlowLayout(spacing: 10, lineSpacing: Spacing.s4) {
                                 ForEach(Array(facts.prefix(3).enumerated()), id: \.offset) { index, fact in
                                     MetaItem(text: fact, glyph: glyphForFact(fact, index: index))
+                                        .ghostKeepsItsSize()
                                         .fixedSize(horizontal: true, vertical: false)
                                 }
                             }

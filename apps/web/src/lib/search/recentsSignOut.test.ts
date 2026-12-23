@@ -31,6 +31,7 @@ const newDocument = async () => {
     cardYear: 2025,
     extensionMissing: false,
     keys: HINT_KEYS,
+    lanes: () => undefined,
     newAccount: false,
     path: '/',
     role: profileRole,

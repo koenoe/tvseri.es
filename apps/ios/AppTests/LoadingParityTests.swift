@@ -79,6 +79,40 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
         }
 
+        /// A profile's overview on a device that has seen it before, its kept
+        /// answer gone: the placeholder has the blocks it had last (the saved
+        /// hint), so each lands in the lane and at the height its ghost had.
+        @Test(arguments: [LanesCase.littleWithMore] + LanesCase.all, ["closed", "tall", "wide"])
+        func anOverviewsLanesLandWhereTheirGhostsWere(_ page: LanesCase, _ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let suite = "overview-parity-\(page.name)-\(poseName)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defaults.removePersistentDomain(forName: suite)
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let path = "/api/app/u/\(page.username)/overview"
+            let answers = [path: try page.answer()]
+            func frames(hanging: Set<String>, prefix: String?) async throws -> [String: CGRect] {
+                let model = AppModel(services: DemoServices.services(.signedIn, hanging: hanging, answers: answers), defaults: defaults)
+                await model.refresh()
+                let presenter = ProfilePresenter(session: ProfileSession(username: page.username))
+                let root = NavigationStack { LibraryOverviewPage(session: presenter.session) }
+                    .profilePresenter(presenter)
+                    .environment(LibraryNavigation(selection: .overview))
+                    .environment(model)
+                return try await FrameParity.frames(of: root, in: pose, prefix: prefix)
+            }
+            let loaded = try await frames(hanging: [], prefix: nil)
+            let loading = try await frames(hanging: [path], prefix: "placeholder-")
+            let lanes = page.blocks.map { (page.fixture == "visitor" ? "visitor-lane-" : "owner-lane-") + $0 }
+            // From the lanes' own top: what stands above them has its own rules.
+            func fromTheTop(_ frames: [String: CGRect]) -> [String: CGRect] {
+                let top = lanes.compactMap { frames[$0]?.minY }.min() ?? 0
+                return frames.mapValues { $0.offsetBy(dx: 0, dy: -top) }
+            }
+            let misses = FrameParity.misses(loading: fromTheTop(loading), loaded: fromTheTop(loaded), keys: lanes, y: Set(lanes))
+            #expect(misses.isEmpty, "\(page.name) \(poseName): \(misses.joined(separator: "; "))")
+        }
+
         /// The wall's tile and Focus against their ghosts at each pose's
         /// column width, with an overview long enough for its two lines.
         @Test(arguments: [("closed", 318.0), ("tall", 252.0), ("wide", 339.0)])

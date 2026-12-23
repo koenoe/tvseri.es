@@ -28,6 +28,7 @@ const held = (path: string) => {
     cardYear: 2025,
     extensionMissing: false,
     keys: HINT_KEYS,
+    lanes: () => undefined,
     newAccount: false,
     path,
     role: profileRole,

@@ -3,9 +3,7 @@ import * as v from 'valibot';
 import { browserStorage } from '@/lib/browserStorage';
 import { readHint, writeHint } from '@/lib/viewer/hintStorage';
 import { HINT_KEYS } from '@/lib/viewer/htmlHints';
-
-/** The profiles kept: the latest ones looked at */
-const KEPT = 20;
+import { keepLatest } from '@/lib/viewer/latestProfiles';
 
 const UpNextHintSchema = v.object({ n: v.array(v.string()) });
 
@@ -32,6 +30,6 @@ export function persistUpNextHint(
     return;
   }
   const others = kept.filter((one) => one !== name);
-  const n = empty ? [...others, name].slice(-KEPT) : others;
+  const n = empty ? keepLatest(others, name) : others;
   writeHint(storage, HINT_KEYS.upNext, { n }, viewer);
 }

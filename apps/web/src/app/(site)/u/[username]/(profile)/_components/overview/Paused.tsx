@@ -8,7 +8,6 @@ import {
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
 import LaneGhost, {
   GhostRows,
@@ -18,8 +17,9 @@ import LaneGhost, {
 import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';
+import { OWNER_WORDS } from './laneWords';
 import PausedLane from './paused/PausedLane';
-import { lastWatchedLine, pausedEmptyLine } from './paused/pausedCopy';
+import { lastWatchedLine } from './paused/pausedCopy';
 import {
   PAUSED_ACTIONS,
   PAUSED_META,
@@ -57,8 +57,8 @@ export default async function Paused({
     slug: item.slug,
     title: item.title,
   }));
-  const emptyLine = pausedEmptyLine(isDayZero(overview));
-  return <PausedLane emptyLine={emptyLine} id={id} rows={rows} />;
+  const words = OWNER_WORDS.paused(overview);
+  return <PausedLane empty={words} id={id} rows={rows} />;
 }
 
 const ROW_GHOST = cn(PAUSED_ROW, GHOST_FILL);

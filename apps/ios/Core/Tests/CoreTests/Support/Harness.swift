@@ -51,6 +51,8 @@ struct Harness {
                 clearMemberDefaults: {
                     guard let defaults = UserDefaults(suiteName: suite) else { return }
                     HomeSlotHint.clear(from: defaults)
+                    CircleRowHint.clear(from: defaults)
+                    ProfileLanesHint.clear(from: defaults)
                     SearchSession.clearMemberRecent(from: defaults)
                 }
             ),

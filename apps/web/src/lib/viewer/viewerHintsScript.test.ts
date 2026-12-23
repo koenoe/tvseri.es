@@ -10,6 +10,8 @@ import { setCookie } from '@/test/setCookie';
 import {
   CIRCLE_HINT_KEY,
   CIRCLE_HINT_VERSION,
+  HINT_KEYS,
+  LANES_SHEET,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
 } from './htmlHints';
@@ -53,7 +55,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 5,090 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 5,236 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -88,10 +90,12 @@ describe('the pre-paint script (inlined in every document)', () => {
     // clearing) 141, its open pass (`data-app`: the query's check, the
     // attribute and its clearing) 85, how many are connected (`data-passes`,
     // `data-plex`, and no open pass where none is; 3 while it isn't known)
-    // 195. The welcome's step
+    // 195. The overview's lanes 146 (their key in both lists, the read, the
+    // sheet the stored rules go in: the rules are made on the server, so
+    // nothing here builds them). The welcome's step
     // (`data-welcome-step`) is its own page's script (`welcomeStep.ts`), not
     // every document's.
-    expect(code.length).toBeLessThanOrEqual(5090);
+    expect(code.length).toBeLessThanOrEqual(5236);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);
@@ -183,6 +187,26 @@ describe('the pre-paint script (inlined in every document)', () => {
     expect(
       (window as unknown as Record<string, unknown>)[OWNER_VISITOR_SHEET],
     ).toBeUndefined();
+  });
+
+  it('fits the lanes’ placeholders to the profile’s last visit here, in a sheet of their own', () => {
+    const [key, version] = HINT_KEYS.lanes;
+    const rules = '[data-placeholder=paused]{order:1}';
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({ p: { alex: rules }, u: 'alex', v: version }),
+    );
+    const win = window as unknown as Record<string, FakeSheet | undefined>;
+    signIn('alex');
+    window.history.replaceState(null, '', '/u/alex');
+    run();
+    expect(sheets()).toContain(rules);
+    expect(win[LANES_SHEET]?.text).toBe(rules);
+    delete win[LANES_SHEET];
+
+    window.history.replaceState(null, '', '/u/juno');
+    run();
+    expect(win[LANES_SHEET]).toBeUndefined();
   });
 
   /**

@@ -9,7 +9,6 @@ import {
 import { completeGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
-import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
 import { upNextProofFor } from '../../_lib/upNextProof';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
@@ -26,6 +25,8 @@ import {
   RUN_CLASS,
   RUN_LINE_CLASS,
 } from './catching-up/runLayout';
+import { GHOST_NEXT } from './laneGhosts';
+import { OWNER_WORDS } from './laneWords';
 
 /**
  * Catching up: shows with three or more aired episodes waiting. Owner only. The
@@ -38,19 +39,8 @@ export default async function CatchingUp({
   profile,
 }: LaneBlockProps) {
   const overview = await loadOverview(profile);
-  const dayZero = isDayZero(overview);
-  const empty = (
-    <EmptyState
-      glyph={completeGlyph}
-      line
-      sub={
-        dayZero
-          ? 'Series where a few episodes stacked up.'
-          : 'No episodes are piling up.'
-      }
-      title={dayZero ? 'Nothing piling up' : 'All caught up'}
-    />
-  );
+  const words = OWNER_WORDS['catching-up'](overview);
+  const empty = <EmptyState glyph={completeGlyph} line {...words} />;
   const rows = overview.catchingUp.map((item) => ({
     item,
     nextUp: nextUpLabel(item, overview.upNext),
@@ -104,9 +94,11 @@ function CatchingUpRowGhost() {
           </div>
           <TextLine className="text-caption" width="w-48" />
         </div>
-        <MetaRow fit="drop">
-          <TextLine className="text-meta" width="w-44" />
-        </MetaRow>
+        <div {...GHOST_NEXT}>
+          <MetaRow fit="drop">
+            <TextLine className="text-meta" width="w-44" />
+          </MetaRow>
+        </div>
       </div>
     </div>
   );

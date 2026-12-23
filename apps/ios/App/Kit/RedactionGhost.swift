@@ -28,3 +28,26 @@ extension ShapeStyle where Self == GhostlessTint {
     /// `color`, or the ghost's plain white on a placeholder answer.
     static func ghostless(_ color: Color) -> GhostlessTint { GhostlessTint(color: color) }
 }
+
+extension View {
+    /// A ghost's words in the box the real ones take. Redaction gives every
+    /// character one width (some 7 pt), so a line that wraps when loaded may
+    /// not as a ghost: the real words size it unseen, the bars lie in it.
+    /// For words that are the answer's own (a title, a hint's).
+    func ghostKeepsItsSize() -> some View { modifier(GhostKeepsItsSize()) }
+}
+
+private struct GhostKeepsItsSize: ViewModifier {
+    @Environment(\.redactionReasons) private var redaction
+
+    func body(content: Content) -> some View {
+        if redaction.isGhost {
+            content
+                .unredacted()
+                .hidden()
+                .overlay(alignment: .topLeading) { content }
+        } else {
+            content
+        }
+    }
+}

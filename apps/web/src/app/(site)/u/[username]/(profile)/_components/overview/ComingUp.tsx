@@ -10,6 +10,8 @@ import LaneGhost, { LinkGhost, ShowAllGhost } from '../blocks/LaneGhost';
 import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import ComingUpRows from './coming-up/ComingUpRows';
+import { GHOST_ROWS } from './laneGhosts';
+import { OWNER_WORDS } from './laneWords';
 
 /**
  * The four nearest of its rows, near to far. The tickets of the next 30 days
@@ -33,6 +35,7 @@ export default async function ComingUp({
   const back = waiting.items.filter((item) => item.state === 'dated');
   const rows = tickets.length + held.length + back.length;
   const nothing = nothingAhead(overview, waiting, held);
+  const words = OWNER_WORDS['coming-up'](overview);
   const href = profilePath(profile.user.username, 'calendar');
   const link = nothing ? undefined : <HeadLink href={href}>Calendar</HeadLink>;
   return (
@@ -40,18 +43,7 @@ export default async function ComingUp({
       {rows > 0 ? (
         <ComingUpRows finished={back} held={held} items={tickets} now={now} />
       ) : (
-        <EmptyState
-          glyph={calendarGlyph}
-          line
-          sub={
-            nothing
-              ? 'When a series you follow gets a date, it counts down here.'
-              : 'Later dates and renewed series are on your calendar.'
-          }
-          title={
-            nothing ? 'Nothing coming up yet' : 'Nothing in the next 30 days'
-          }
-        />
+        <EmptyState glyph={calendarGlyph} line {...words} />
       )}
     </Lane>
   );
@@ -70,8 +62,10 @@ const TICKET_GHOSTS = Array.from({ length: LANE_CAPS.comingUp }, (_, index) => {
 export function ComingUpSkeleton() {
   const link = <LinkGhost width="w-20" />;
   return (
-    <LaneGhost count={false} link={link} title="Coming up">
-      <div className="flex flex-col gap-3">{TICKET_GHOSTS}</div>
+    <LaneGhost count={false} emptyLink link={link} title="Coming up">
+      <div className="flex flex-col gap-3" {...GHOST_ROWS}>
+        {TICKET_GHOSTS}
+      </div>
       <ShowAllGhost />
     </LaneGhost>
   );

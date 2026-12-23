@@ -47,16 +47,16 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
-                    leadingTitle
+                    leadingTitle.ghostKeepsItsSize()
                     Spacer(minLength: Spacing.s8)
-                    headerTrailing()
+                    headerTrailing().ghostKeepsItsSize()
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s4) {
-                    leadingTitle
+                    leadingTitle.ghostKeepsItsSize()
                     HStack {
                         Spacer(minLength: 0)
-                        headerTrailing()
+                        headerTrailing().ghostKeepsItsSize()
                     }
                 }
             }

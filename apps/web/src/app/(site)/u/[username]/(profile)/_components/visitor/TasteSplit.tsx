@@ -14,6 +14,7 @@ import {
 import type { Profile } from '../../_data/profile';
 import Lane, { LANE_ROW } from '../blocks/Lane';
 import LaneGhost, { GhostRows, LANE_ROW_GHOST } from '../blocks/LaneGhost';
+import { visitorWords } from '../overview/laneWords';
 import { loadMatch } from './loadMatch';
 
 const SPLIT_LINES_CLASS = 'flex min-w-0 flex-1 flex-col gap-3';
@@ -97,14 +98,12 @@ export default async function TasteSplit({
   const { split } = await loadMatch(profile);
   const rows = rowsOf(split, profile.user.username);
   if (rows.length === 0) {
+    const words = visitorWords(profile.user.username)[
+      'where-your-tastes-split'
+    ];
     return (
       <Lane dot="white" hollow id="b-split" title="Where your tastes split">
-        <EmptyState
-          glyph={usersGlyph}
-          line
-          sub="Your genres line up so far."
-          title="No split yet"
-        />
+        <EmptyState glyph={usersGlyph} line {...words} />
       </Lane>
     );
   }

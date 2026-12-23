@@ -3,10 +3,10 @@ import {
   placeVisitorLanes,
   VISITOR_BUSY,
   type VisitorLane,
+  visitorLanesOf,
 } from '@/lib/profile/lanePlacement';
 import type { Profile } from '../../_data/profile';
 import Hole from '../blocks/Hole';
-import Placeholder from '../blocks/Placeholder';
 import AlsoWatching, {
   AlsoWatchingSkeleton,
   loadAlsoWatching,
@@ -14,7 +14,10 @@ import AlsoWatching, {
 import BothWatch, { BothWatchSkeleton } from '../visitor/BothWatch';
 import { loadMatch } from '../visitor/loadMatch';
 import TasteSplit, { TasteSplitSkeleton } from '../visitor/TasteSplit';
-import { visitorLaneBlocks } from './laneHeights';
+import LaneGhostColumns from './LaneGhostColumns';
+import LanesHint from './LanesHint';
+import { laneGhostRules } from './laneGhostRules';
+import { type DrawnBlock, visitorLaneBlocks } from './laneHeights';
 import VisitorLaneColumns from './VisitorLaneColumns';
 
 /**
@@ -24,9 +27,9 @@ import VisitorLaneColumns from './VisitorLaneColumns';
 export default async function VisitorLanes({
   profile,
 }: Readonly<{ profile: Profile }>) {
-  const alone = await loadAlone(profile);
+  const placed = await loadBlocks(profile);
   // A failed read shows in its own block, which then streams and fails alone
-  const settled = alone !== null;
+  const settled = placed !== null;
   const blocks = {
     'also-watching': (
       <Hole
@@ -56,46 +59,49 @@ export default async function VisitorLanes({
       </Hole>
     ),
   };
-  return <VisitorLaneColumns alone={alone ?? VISITOR_BUSY} blocks={blocks} />;
+  if (!placed) {
+    return <VisitorLaneColumns alone={VISITOR_BUSY} blocks={blocks} />;
+  }
+  const alone = placeVisitorLanes(placed);
+  const rules = laneGhostRules(placed, visitorLanesOf(alone));
+  return (
+    <>
+      <VisitorLaneColumns alone={alone} blocks={blocks} />
+      <LanesHint profile={profile.user.username} rules={rules} />
+    </>
+  );
 }
 
 const GHOSTS = {
-  'also-watching': (
-    <Placeholder name="also-watching">
-      <AlsoWatchingSkeleton />
-    </Placeholder>
-  ),
-  'where-your-tastes-split': (
-    <Placeholder name="where-your-tastes-split">
-      <TasteSplitSkeleton />
-    </Placeholder>
-  ),
-  'you-both-watch': (
-    <Placeholder name="you-both-watch">
-      <BothWatchSkeleton />
-    </Placeholder>
-  ),
+  'also-watching': <AlsoWatchingSkeleton />,
+  'where-your-tastes-split': <TasteSplitSkeleton />,
+  'you-both-watch': <BothWatchSkeleton />,
 };
 
+const BUSY = visitorLanesOf(VISITOR_BUSY);
+
 export function VisitorLanesSkeleton() {
-  return <VisitorLaneColumns alone={VISITOR_BUSY} blocks={GHOSTS} />;
+  return <LaneGhostColumns ghosts={GHOSTS} lanes={BUSY} />;
 }
 
-/** Placed from the blocks' own reads (memoised); null when one failed */
-async function loadAlone(profile: Profile): Promise<VisitorLane | null> {
+/**
+ * What the three have to show, from their own reads (memoised); null when one
+ * failed
+ */
+async function loadBlocks(
+  profile: Profile,
+): Promise<ReadonlyArray<DrawnBlock<VisitorLane>> | null> {
   try {
     const [{ match, split }, { items }] = await Promise.all([
       loadMatch(profile),
       loadAlsoWatching(profile),
     ]);
-    return placeVisitorLanes(
-      visitorLaneBlocks({
-        also: items.length,
-        both: match.sharedShows.length,
-        split: [split.theirs, split.yours].filter(Boolean).length,
-        username: profile.user.username,
-      }),
-    );
+    return visitorLaneBlocks({
+      also: items.length,
+      both: match.sharedShows.length,
+      split: [split.theirs, split.yours].filter(Boolean).length,
+      username: profile.user.username,
+    });
   } catch (error) {
     unstable_rethrow(error);
     return null;

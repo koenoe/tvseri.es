@@ -1,6 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
-import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
+import { type Overview, SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 
+import { LANES_HINT_KEY } from '@/lib/viewer/htmlHints';
 import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
 import { storedHint } from './helpers/hints';
 import {
@@ -23,6 +24,7 @@ import {
   type StubViewer,
   setUpNextHint,
   signInAs,
+  stubApiAs,
   stubFault,
 } from './helpers/session';
 import {
@@ -184,6 +186,146 @@ async function setupHints(
       );
     },
   };
+}
+
+/**
+ * How the lanes stood on the viewer's last visit to `/u/<profile>`: one with
+ * JavaScript on stores it (`persistLanesHint`), its rules fit the shell's
+ * placeholders and the hint itself is there for the live page's script.
+ */
+async function lanesSeenBefore(
+  browser: Browser,
+  viewer: StubViewer,
+  profile: string,
+  viewport: ViewportName,
+): Promise<
+  Readonly<{
+    prepare: (context: BrowserContext) => Promise<void>;
+    rules: string;
+  }>
+> {
+  const context = await browser.newContext({ viewport: VIEWPORTS[viewport] });
+  await signInAs(context, viewer);
+  const page = await context.newPage();
+  await page.goto(`/u/${profile}`);
+  let stored: Readonly<Record<string, unknown>> | null = null;
+  await expect
+    .poll(async () => {
+      stored = await storedHint(page, LANES_HINT_KEY);
+      return stored;
+    })
+    .not.toBeNull();
+  await context.close();
+  const hint = JSON.stringify(stored);
+  return {
+    prepare: async (live) => {
+      await live.addInitScript(
+        ([key, value]) => window.localStorage.setItem(key, value),
+        [LANES_HINT_KEY, hint] as const,
+      );
+    },
+    rules: JSON.parse(hint).p[profile],
+  };
+}
+
+/**
+ * 23 Dec 2026, the owner's own page: two episodes out, three series to catch
+ * up on and more ahead than the lane shows, and nothing in the other three.
+ * The busy placeholder had them in the other lanes, all full.
+ */
+async function halfEmptyOverview(viewer: StubViewer): Promise<void> {
+  const overview: Overview = await (
+    await stubApiAs(viewer, '/me/overview')
+  ).json();
+  const [run] = overview.catchingUp;
+  await stubFault(viewer, {
+    body: {
+      ...overview,
+      almostDone: { closest: null, items: [] },
+      catchingUp: run
+        ? [run, { ...run, seriesId: 1 }, { ...run, seriesId: 2 }]
+        : [],
+      ledger: null,
+      paused: [],
+    },
+    mode: 'answer',
+    path: '/me/overview',
+  });
+  await stubFault(viewer, {
+    body: { shows: [] },
+    mode: 'answer',
+    path: '/me/ledger',
+  });
+}
+
+const LANES = [
+  'almost-done',
+  'season-ledger',
+  'paused',
+  'out-now',
+  'catching-up',
+  'coming-up',
+  'from-your-circle',
+  'favourites',
+  'recently-watched',
+] as const;
+
+const VISITOR_LANES = [
+  'you-both-watch',
+  'also-watching',
+  'where-your-tastes-split',
+] as const;
+
+// What is empty, and which lane each block is in, isn't in the shell: the
+// placeholder stands as the blocks stood here last (`laneGhostRules`), in two
+// lanes, in one stack at 951 and on a phone
+for (const viewport of ['desktop', 'foldable', 'phone'] as const) {
+  test(`an overview seen here before moves nothing at ${VIEWPORTS[viewport].width}px`, async ({
+    browser,
+  }) => {
+    await halfEmptyOverview('alex');
+    const measured = await measureNoScriptParity(browser, {
+      ...(await lanesSeenBefore(browser, 'alex', 'alex', viewport)),
+      names: ['profile-identity', ...LANES],
+      path: '/u/alex',
+      viewer: 'alex',
+      viewport,
+    });
+    console.log(parityTable(measured, `/u/alex seen before ${viewport}`));
+    expectParity(belowTheSidebar(measured, viewport), { maxShift: 0.02 });
+  });
+
+  test(`someone else’s, seen here before, moves nothing at ${VIEWPORTS[viewport].width}px`, async ({
+    browser,
+  }) => {
+    const seen = await lanesSeenBefore(browser, 'alex', 'nina', viewport);
+    const names = [
+      ...(sidebarAbove(viewport) ? ['your-match'] : []),
+      ...VISITOR_LANES,
+      'favourites',
+    ];
+    const measured = await measureNoScriptParity(browser, {
+      hints: { 'data-up-next': 'empty' },
+      names,
+      path: '/u/nina',
+      prepare: async (context) => {
+        await seen.prepare(context);
+        await setUpNextHint(context, 'alex', ['nina']);
+      },
+      rules: seen.rules,
+      viewer: 'alex',
+      viewport,
+      visitor: true,
+    });
+    console.log(parityTable(measured, `/u/nina seen before ${viewport}`));
+    const below = belowTheSidebar(measured, viewport);
+    expectParity(below, { maxShift: 0.02, names: VISITOR_LANES });
+    // hers are empty, which nothing here knew: they start where they will
+    expectParity(below, {
+      heightTolerance: Number.POSITIVE_INFINITY,
+      names: ['favourites'],
+    });
+  });
 }
 
 for (const viewport of SIZES) {

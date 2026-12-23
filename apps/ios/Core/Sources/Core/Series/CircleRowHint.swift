@@ -11,7 +11,7 @@ import Foundation
 /// `{ v, u, followsNobody, rows }`: the version, the member's id it belongs
 /// to, and per series the row's people. Cosmetic only: what the page reads
 /// decides what is shown, and corrects the hint for that series.
-public struct CircleRowHint: Codable, Equatable, Sendable {
+public struct CircleRowHint: MemberHint {
     /// The row as it was drawn: its people and how many of them have a
     /// taste (whom it names first), enough to lay out its exact box.
     public struct Row: Codable, Equatable, Sendable {
@@ -47,11 +47,10 @@ public struct CircleRowHint: Codable, Equatable, Sendable {
     /// Series id → its row, for the series whose last answer had one.
     public var rows: [String: Row]
 
-    public init(member: String, followsNobody: Bool? = nil, rows: [String: Row] = [:]) {
+    public init(member: String) {
         v = Self.version
         u = member
-        self.followsNobody = followsNobody
-        self.rows = rows
+        rows = [:]
     }
 
     /// What `seriesID`'s page reserves before the answer.
@@ -76,25 +75,5 @@ public struct CircleRowHint: Codable, Equatable, Sendable {
     /// The member's own following count, from their profile.
     public mutating func recordFollowing(count: Int) {
         followsNobody = count == 0
-    }
-
-    /// The stored hint for `member`, or nil (none, another member's, an
-    /// older version, unreadable).
-    public static func load(member: String, from defaults: UserDefaults = .standard) -> CircleRowHint? {
-        guard let data = defaults.data(forKey: defaultsKey),
-              let hint = try? JSONDecoder().decode(CircleRowHint.self, from: data),
-              hint.v == version, hint.u == member
-        else { return nil }
-        return hint
-    }
-
-    public func save(to defaults: UserDefaults = .standard) {
-        if let data = try? JSONEncoder().encode(self) {
-            defaults.set(data, forKey: Self.defaultsKey)
-        }
-    }
-
-    public static func clear(from defaults: UserDefaults = .standard) {
-        defaults.removeObject(forKey: defaultsKey)
     }
 }

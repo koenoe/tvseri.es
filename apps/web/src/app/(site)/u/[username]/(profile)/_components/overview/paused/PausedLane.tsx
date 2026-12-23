@@ -12,6 +12,7 @@ import Lane, { LANE_BODY } from '../../blocks/Lane';
 import { LANE_CAPS } from '../../blocks/laneCaps';
 import { focusLaneHeading } from '../../blocks/rowFocus';
 import useSettledEmpty from '../../blocks/useSettledEmpty';
+import type { LaneWords } from '../laneWords';
 import PausedRow, { type PausedRowView } from './PausedRow';
 import { watchedSince, withoutAnswered } from './pausedCopy';
 import {
@@ -30,11 +31,12 @@ const STOP_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
  * folds out too. Stop all sweeps the rows out one after another with one Undo.
  */
 export default function PausedLane({
-  emptyLine,
+  empty: words,
   id,
   rows,
 }: Readonly<{
-  emptyLine: string;
+  /** What it says when it's empty */
+  empty: LaneWords;
   id: string;
   rows: ReadonlyArray<PausedRowView>;
 }>) {
@@ -78,8 +80,8 @@ export default function PausedLane({
     <EmptyState
       glyph={pauseCircleGlyph}
       line
-      sub={emptyLine}
-      title="Nothing paused"
+      sub={words.sub}
+      title={words.title}
     />
   ) : (
     <>

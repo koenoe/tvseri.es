@@ -6,10 +6,16 @@ import { PROFILE_LANE } from '@/components/ui/lane/laneLooks';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
+import {
+  GHOST_BODY,
+  GHOST_FULL,
+  GHOST_MORE,
+  GHOST_ROWS,
+} from '../overview/laneGhosts';
 import { LANE_LINK_CLASS, LANE_ROW } from './Lane';
 
 const DOT = <Ghost className="size-2 shrink-0 rounded-full" />;
-const COUNT = <Badge className={FLAT} variant="count" />;
+const COUNT = <Badge className={FLAT} variant="count" {...GHOST_FULL} />;
 const SHOW_ALL_GHOST = cn(
   'mt-2.5 h-11 w-32 self-center rounded-full',
   GHOST_FILL,
@@ -18,11 +24,14 @@ const SHOW_ALL_GHOST = cn(
 /**
  * Skeletons mirror the component: the lane's own panel and header with the real
  * title. The panel pulses as one layer; the ghosts inside carry the fill only.
+ * A full lane; the marks are for a hint that says what this profile had here
+ * (`laneGhostRules`).
  */
 export default function LaneGhost({
   children,
   className,
   count = true,
+  emptyLink = false,
   link,
   title,
 }: Readonly<{
@@ -31,11 +40,18 @@ export default function LaneGhost({
   count?: boolean;
   /** The panel's own size or tint where the lane sets one */
   className?: string;
+  /** Its link stays when it's empty */
+  emptyLink?: boolean;
   link?: ReactNode;
   title: string;
 }>) {
   const pill = count ? COUNT : undefined;
-  const aside = link ? <span className={LANE_LINK_CLASS}>{link}</span> : null;
+  const mark = emptyLink ? undefined : GHOST_FULL;
+  const aside = link ? (
+    <span className={LANE_LINK_CLASS} {...mark}>
+      {link}
+    </span>
+  ) : null;
   return (
     <BaseLaneGhost
       aside={aside}
@@ -45,7 +61,9 @@ export default function LaneGhost({
       look={PROFILE_LANE}
       title={title}
     >
-      {children}
+      <div className="contents" {...GHOST_BODY}>
+        {children}
+      </div>
     </BaseLaneGhost>
   );
 }
@@ -65,7 +83,7 @@ export function LinkGhost({
 }
 
 export function ShowAllGhost() {
-  return <span className={SHOW_ALL_GHOST} />;
+  return <span className={SHOW_ALL_GHOST} {...GHOST_MORE} />;
 }
 
 export function GhostRows({
@@ -74,7 +92,7 @@ export function GhostRows({
   count,
 }: Readonly<{ children: ReactNode; className: string; count: number }>) {
   return (
-    <div className={className}>
+    <div className={className} {...GHOST_ROWS}>
       {Array.from({ length: count }, (_, index) => (
         <div className="contents" key={index}>
           {children}

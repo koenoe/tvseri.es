@@ -7,12 +7,7 @@ import {
   type OwnerLane,
   type OwnerPlacement,
 } from '@/lib/profile/lanePlacement';
-
-/**
- * Below 1280px the lanes are no boxes of their own (`contents`): one stack with
- * one gap, also where a lane has nothing to show at that width
- */
-const LANE = 'contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5';
+import { LANE, LANES } from './laneLayout';
 
 /**
  * The owner's blocks in two lanes from 1280px, where each is 416px; below that
@@ -51,7 +46,7 @@ export default function OwnerLaneColumns({
         );
       })}
       {end.filter(atEnd).map((name) => (
-        <div className="max-xl:hidden" key={`${name}-end`}>
+        <div className="max-xl:hidden" data-slot={name} key={`${name}-end`}>
           {empty[name]}
         </div>
       ))}
@@ -60,7 +55,7 @@ export default function OwnerLaneColumns({
   const first = laneOf(OWNER_LANES.slice(0, cut), ends[0]);
   const second = laneOf(OWNER_LANES.slice(cut), ends[1]);
   return (
-    <div className="flex flex-col gap-5 xl:grid xl:grid-cols-2 xl:items-start">
+    <div className={LANES}>
       <div className={LANE}>{first}</div>
       <div className={LANE}>{second}</div>
     </div>

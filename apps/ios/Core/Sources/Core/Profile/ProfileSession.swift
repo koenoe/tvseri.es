@@ -326,6 +326,7 @@ public final class ProfileSession {
             let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
             overview = fresh
             overviewError = nil
+            model.recordLanes(fresh, username: username)
             if fresh.identity.isOwner {
                 model.recordFollowing(count: fresh.identity.followingCount)
             }

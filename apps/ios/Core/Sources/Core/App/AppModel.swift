@@ -74,6 +74,7 @@ public final class AppModel {
     @ObservationIgnored let defaults: UserDefaults
     /// The member's `CircleRowHint`, read from the defaults once.
     @ObservationIgnored var circleHint: CircleRowHint?
+    @ObservationIgnored var lanesHint: ProfileLanesHint?
     /// The welcome's prewarms that ran this session (`WelcomeSession.prewarm`).
     @ObservationIgnored var welcomePrewarms = WelcomePrewarms()
     /// The launch couldn't read the Keychain: shown signed out, with
@@ -351,6 +352,8 @@ public final class AppModel {
         profileStore.reset()
         circleHint = nil
         CircleRowHint.clear(from: defaults)
+        lanesHint = nil
+        ProfileLanesHint.clear(from: defaults)
         if phase != .updateRequired {
             phase = .signedOut
         }

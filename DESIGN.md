@@ -32,6 +32,7 @@ The values live in code. This file says how to use them.
 - One component with variants (see "Code style" in `CLAUDE.md`). When a newer design replaces an older one, update the component; don't add a variant for the old drawing.
 - A line of text gets a small icon beside it. Outline by default; the filled drawing marks an "on" state (favourite, watchlist).
 - Placeholders mirror what they stand in for: the same blocks, tiles and lines, never one big grey panel.
+- A profile overview's placeholder has the layout that profile had on this device last time: the same blocks in the same lanes, the empty ones as their line, the full ones with as many rows. A first visit gets a busy profile's.
 - A control that depends on the viewer (watched, watchlist, favourite) shows a placeholder in the first paint and its real state when the server streams it in. Never a button without its state.
 
 ## Connected apps

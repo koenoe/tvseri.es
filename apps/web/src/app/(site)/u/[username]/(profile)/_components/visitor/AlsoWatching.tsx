@@ -17,6 +17,7 @@ import LaneGhost, {
   LinkGhost,
 } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
+import { visitorWords } from '../overview/laneWords';
 import AlsoRow from './AlsoRow';
 import { loadMatch } from './loadMatch';
 
@@ -63,15 +64,10 @@ export default async function AlsoWatching({
       <HeadLink href={watchingHref}>All in progress</HeadLink>
     );
   if (items.length === 0) {
-    const emptySub = `Nothing else ${profile.user.username} has going.`;
+    const words = visitorWords(profile.user.username)['also-watching'];
     return (
       <Lane dot="cyan" hollow id="b-also" link={link} title="Also watching">
-        <EmptyState
-          glyph={pauseCircleGlyph}
-          line
-          sub={emptySub}
-          title="Nothing else in progress"
-        />
+        <EmptyState glyph={pauseCircleGlyph} line {...words} />
       </Lane>
     );
   }
@@ -126,7 +122,7 @@ function AlsoRowGhost() {
 export function AlsoWatchingSkeleton() {
   const link = <LinkGhost width="w-24" />;
   return (
-    <LaneGhost link={link} title="Also watching">
+    <LaneGhost emptyLink link={link} title="Also watching">
       <GhostRows
         className="flex flex-col gap-2.5"
         count={LANE_CAPS.alsoWatching}

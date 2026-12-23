@@ -3,7 +3,6 @@ import EmptyState from '@/components/ui/empty/EmptyState';
 import { Ghost, ghostCircle, TextLine } from '@/components/ui/ghost/ghosts';
 import { flagGlyph } from '@/components/ui/icon/glyphs';
 import { closestLabel } from '@/lib/profile/almostDoneCopy';
-import { isDayZero } from '@/lib/profile/dayZero';
 import { libraryPath } from '@/lib/routing/profilePath';
 import { loadOverview } from '../../_data/overview';
 import { upNextProofFor } from '../../_lib/upNextProof';
@@ -21,6 +20,7 @@ import {
   ALMOST_DONE_ROW,
   ALMOST_DONE_ROW_GHOST,
 } from './almost-done/almostDoneLayout';
+import { OWNER_WORDS } from './laneWords';
 
 /**
  * Almost done: seasons one or two episodes from their end. Empty names the
@@ -35,7 +35,7 @@ export default async function AlmostDone({
 }: LaneBlockProps) {
   const overview = await loadOverview(profile);
   const { closest, items } = overview.almostDone;
-  const dayZero = isDayZero(overview);
+  const words = OWNER_WORDS['almost-done'](overview);
   const href = libraryPath(profile.user.username, 'watching');
   // No dead ends: no link while the Watching shelf would be empty
   const link =
@@ -48,15 +48,10 @@ export default async function AlmostDone({
       {closestLabel(closest.toGo)}.
     </>
   ) : (
-    'Seasons with an episode or two to go.'
+    words.sub
   );
   const empty = (
-    <EmptyState
-      glyph={flagGlyph}
-      line
-      sub={sub}
-      title={dayZero ? 'No finish line yet' : 'No finish line in sight'}
-    />
+    <EmptyState glyph={flagGlyph} line sub={sub} title={words.title} />
   );
   const rows = items.map((item) => ({
     item,
@@ -92,7 +87,7 @@ function AlmostDoneRowGhost() {
 export function AlmostDoneSkeleton() {
   const link = <LinkGhost width="w-28" />;
   return (
-    <LaneGhost link={link} title="Almost done">
+    <LaneGhost emptyLink link={link} title="Almost done">
       <GhostRows className="flex flex-col gap-2.5" count={LANE_CAPS.almostDone}>
         <AlmostDoneRowGhost />
       </GhostRows>

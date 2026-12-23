@@ -59,7 +59,10 @@ function setup() {
     <MarkingProvider>
       <MotionProvider>
         <PausedLane
-          emptyLine="No series in progress has gone 3 months without a watch."
+          empty={{
+            sub: 'No series in progress has gone 3 months without a watch.',
+            title: 'Nothing paused',
+          }}
           id="paused"
           rows={[row(1, 'Andor'), row(2, 'Severance')]}
         />

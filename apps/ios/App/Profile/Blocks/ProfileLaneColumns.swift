@@ -8,6 +8,8 @@ import SwiftUI
 /// and three left half a page blank beside three empty blocks (owner, 23 Dec).
 struct ProfileLaneColumns<Blocks: View>: View {
     let rule: ProfileLanes.Rule
+    /// The placeholder has the blocks this profile had last (`ProfileLanesHint`).
+    var isKnown = false
     @ViewBuilder let blocks: Blocks
 
     @Environment(\.leadingPane) private var leadingPane
@@ -18,7 +20,8 @@ struct ProfileLaneColumns<Blocks: View>: View {
         ProfileLanesLayout(
             split: dynamicTypeSize.isAccessibilitySize ? nil : leadingPane,
             rule: rule,
-            isGhost: redaction.isGhost
+            isGhost: redaction.isGhost,
+            isKnown: isKnown
         ) {
             blocks
         }
@@ -49,8 +52,11 @@ struct ProfileLanesLayout: Layout {
     /// The fold's leading pane, `nil` to stack.
     var split: CGFloat?
     let rule: ProfileLanes.Rule
-    /// The placeholder has its own lanes, and the answer chooses again.
+    /// The answer chooses again: a placeholder's lanes are never held.
     let isGhost: Bool
+    /// A placeholder shaped by the last answer is placed as one is; without
+    /// that it stands as a busy profile.
+    let isKnown: Bool
 
     struct Cache {
         fileprivate(set) var held: ProfileLanes?
@@ -113,8 +119,8 @@ struct ProfileLanesLayout: Layout {
     }
 
     private func lanes(_ first: CGFloat, _ second: CGFloat, _ subviews: Subviews, _ cache: inout Cache, holds: Bool) -> ProfileLanes {
-        if isGhost { return rule.busy }
-        if let held = cache.held { return held }
+        if isGhost, !isKnown { return rule.busy }
+        if !isGhost, let held = cache.held { return held }
         let blocks = subviews.map { block in
             ProfileLanes.Block(
                 isEmpty: block[IsEmptyLane.self],
@@ -124,7 +130,7 @@ struct ProfileLanesLayout: Layout {
         }
         let lanes = ProfileLanes(blocks, by: rule)
         // A probe without a width isn't the page's.
-        if holds { cache.held = lanes }
+        if holds, !isGhost { cache.held = lanes }
         return lanes
     }
 }

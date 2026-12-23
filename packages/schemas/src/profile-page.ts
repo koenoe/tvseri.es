@@ -544,6 +544,16 @@ export const OverviewSchema = readonlyObject({
   datedLater: v.optional(v.boolean()),
   /** Seasons waited for whose binge day is past Coming up's 30 days. Not in `?view=up-next`. */
   heldLater: v.optional(readonlyArray(HeldLaterItemSchema)),
+  /**
+   * The Season ledger's first series, null when nothing is missing: the page
+   * places its blocks before the ledger itself is read. Not in
+   * `?view=up-next`.
+   */
+  ledger: v.optional(
+    v.nullable(
+      readonlyObject({ missingCount: v.number(), seasonCount: v.number() }),
+    ),
+  ),
   /** Newest first */
   outNow: readonlyArray(OutNowItemSchema),
   /** Most recently watched first */

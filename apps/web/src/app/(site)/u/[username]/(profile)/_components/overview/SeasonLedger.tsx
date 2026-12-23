@@ -37,10 +37,12 @@ export default async function SeasonLedger({
   id = 'season-ledger',
   profile,
 }: LaneBlockProps) {
-  const [shows, overview] = await Promise.all([
-    loadLedger(profile),
-    loadOverview(profile),
-  ]);
+  const ledger = loadLedger(profile);
+  // read below, or not at all: its failure is only this block's when it is
+  ledger.catch(() => undefined);
+  const overview = await loadOverview(profile);
+  // the overview knows when nothing is missing: no wait for the slower read
+  const shows = overview.ledger === null ? [] : await ledger;
   if (shows.length > 0) {
     return <LedgerLane shows={shows} />;
   }

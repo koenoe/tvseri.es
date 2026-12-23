@@ -200,6 +200,15 @@ const ledgerOf = (name: Name) =>
         ? miraLedger()
         : { shows: [] };
 
+/** What the overview says of the ledger: its first show, or that there is none */
+const ledgerHeadOf = (name: Name) => {
+  // sam's ledger read fails, so its first show is alex's
+  const [first] = ledgerOf(name === 'sam' ? 'alex' : name).shows;
+  return first
+    ? { missingCount: first.missingCount, seasonCount: first.seasonCount }
+    : null;
+};
+
 const ledgerDetailOf = (name: Name, seriesId: number) =>
   name === 'alex' || name === 'rae'
     ? alexLedgerDetail(seriesId, { manyHoles: name === 'rae' })
@@ -306,6 +315,7 @@ export const routes: readonly StubRoute[] = [
             : {
                 ...overviewOf(viewer),
                 heldLater: heldLaterOf(viewer),
+                ledger: ledgerHeadOf(viewer),
                 waitingFor: waitingForOf(viewer),
               },
         ),

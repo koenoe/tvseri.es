@@ -174,6 +174,28 @@ describe('season ledger', () => {
     });
   });
 
+  it('its first show is the one the overview names, and the overview says when there is none', async () => {
+    setup();
+    const overview = async () =>
+      (await (await request('/me/overview', { as: USER_ID })).json()) as {
+        ledger: unknown;
+      };
+
+    expect((await overview()).ledger).toEqual({
+      missingCount: 2,
+      seasonCount: 3,
+    });
+
+    for (const [code, id] of [
+      ['S01E03', 1],
+      ['S03E02', 1],
+      ['S01E02', 2],
+    ] as const) {
+      watched(USER_ID, id, [[Number(code.slice(1, 3)), Number(code.slice(4))]]);
+    }
+    expect((await overview()).ledger).toBeNull();
+  });
+
   it('reads every show’s summary in one batch read, not one per show', async () => {
     setup();
     db.calls.length = 0;

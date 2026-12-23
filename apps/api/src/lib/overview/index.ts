@@ -40,6 +40,7 @@ import {
   readWatchlist,
   watchProviderOf,
 } from '@/lib/followed';
+import { ledgerOf } from '@/lib/ledger';
 import { readShowItems } from '@/lib/rollups';
 import {
   releaseOf,
@@ -538,12 +539,17 @@ export const getOverview = async (
     readPaused(userId, states, inProgress.slice(MAX_IN_PROGRESS), prefs, now),
   ]);
 
+  const [gaps] = ledgerOf(tracked, { facts, prefs, watched }, now);
+
   return {
     almostDone: buildAlmostDone(states),
     catchingUp: buildCatchingUp(states, now),
     comingUp: tickets,
     datedLater: datedLater(nextDates, now),
     heldLater: buildHeldLater(sources, now),
+    ledger: gaps
+      ? { missingCount: gaps.missingCount, seasonCount: gaps.seasonCount }
+      : null,
     outNow: buildOutNow(states, now),
     paused,
     upNext,

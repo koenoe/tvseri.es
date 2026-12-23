@@ -1,18 +1,29 @@
-import { episodeCode, type Ledger, type LedgerShow } from '@tvseri.es/schemas';
+import {
+  episodeCode,
+  type Ledger,
+  type LedgerShow,
+  type SeriesFacts,
+  type SeriesPrefs,
+} from '@tvseri.es/schemas';
 import {
   buildPosterImageUrl,
   progressAt,
   seasonCountAt,
+  type WatchedEpisode,
 } from '@tvseri.es/utils';
 
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { readInProgress } from '@/lib/followed';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { mapSettled } from '@/utils/limit';
 
 type Hole = Readonly<{ season: number; episode: number }>;
+
+type LedgerReads = Readonly<{
+  facts: ReadonlyMap<number, SeriesFacts>;
+  prefs: ReadonlyMap<number, Pick<SeriesPrefs, 'skipped'>>;
+  watched: ReadonlyMap<number, ReadonlyArray<WatchedEpisode>>;
+}>;
 
 /**
  * The viewer's holes in one show: its open episodes (aired, neither watched
@@ -54,6 +65,56 @@ export const getShowHoles = (
     .map((ref) => ({ episode: ref.episodeNumber, season: ref.seasonNumber }));
 };
 
+/** The shows with holes, most holes first, from reads already made */
+export const ledgerOf = (
+  inProgress: ReadonlyArray<Readonly<{ id: number }>>,
+  { facts, prefs, watched }: LedgerReads,
+  now: number,
+): LedgerShow[] =>
+  inProgress
+    .flatMap((item): LedgerShow[] => {
+      const show = facts.get(item.id);
+      if (!show) return [];
+      const holes = getShowHoles(
+        watched.get(item.id) ?? [],
+        show,
+        new Set(prefs.get(item.id)?.skipped ?? []),
+        now,
+      );
+      if (holes.length === 0) return [];
+
+      const perSeason = new Map<number, number>();
+      for (const hole of holes) {
+        perSeason.set(hole.season, (perSeason.get(hole.season) ?? 0) + 1);
+      }
+      return [
+        {
+          episodes: holes.map((hole) =>
+            episodeCode({
+              episodeNumber: hole.episode,
+              seasonNumber: hole.season,
+            }),
+          ),
+          missingCount: holes.length,
+          posterImage: show.posterPath
+            ? buildPosterImageUrl(show.posterPath)
+            : '',
+          seasonCount: seasonCountAt(show, now),
+          seasons: [...perSeason].map(([season, missing]) => ({
+            missing,
+            season,
+          })),
+          seriesId: item.id,
+          slug: show.slug,
+          title: show.title,
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        b.missingCount - a.missingCount || a.title.localeCompare(b.title),
+    );
+
 /**
  * The Season ledger: holes in the viewer's in-progress shows. A finished
  * show has none by definition (every aired episode is watched), so the
@@ -73,51 +134,5 @@ export const getLedger = async (
     readShowItems(userId, ids),
   ]);
 
-  const shows = await mapSettled(
-    inProgress,
-    async (item): Promise<LedgerShow | undefined> => {
-      const show = facts.get(item.id);
-      if (!show) return undefined;
-      const holes = getShowHoles(
-        watched.get(item.id) ?? [],
-        show,
-        new Set(prefs.get(item.id)?.skipped ?? []),
-        now,
-      );
-      if (holes.length === 0) return undefined;
-
-      const perSeason = new Map<number, number>();
-      for (const hole of holes) {
-        perSeason.set(hole.season, (perSeason.get(hole.season) ?? 0) + 1);
-      }
-      return {
-        episodes: holes.map((hole) =>
-          episodeCode({
-            episodeNumber: hole.episode,
-            seasonNumber: hole.season,
-          }),
-        ),
-        missingCount: holes.length,
-        posterImage: show.posterPath
-          ? buildPosterImageUrl(show.posterPath)
-          : '',
-        seasonCount: seasonCountAt(show, now),
-        seasons: [...perSeason].map(([season, missing]) => ({
-          missing,
-          season,
-        })),
-        seriesId: item.id,
-        slug: show.slug,
-        title: show.title,
-      };
-    },
-    TMDB_CONCURRENCY,
-  );
-
-  return {
-    shows: shows.sort(
-      (a, b) =>
-        b.missingCount - a.missingCount || a.title.localeCompare(b.title),
-    ),
-  };
+  return { shows: ledgerOf(inProgress, { facts, prefs, watched }, now) };
 };

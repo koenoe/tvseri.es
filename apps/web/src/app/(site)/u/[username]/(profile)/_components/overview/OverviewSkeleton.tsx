@@ -1,15 +1,12 @@
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
-import LaneColumns from '../blocks/LaneColumns';
 import Placeholder from '../blocks/Placeholder';
-import { AlsoWatchingSkeleton } from '../visitor/AlsoWatching';
-import { BothWatchSkeleton } from '../visitor/BothWatch';
-import { TasteSplitSkeleton } from '../visitor/TasteSplit';
 import { FavouritesSkeleton } from './Favourites';
 import { FromYourCircleSkeleton } from './FromYourCircle';
 import { OwnerLanesSkeleton } from './OwnerLanes';
 import { OwnerSetupSkeleton } from './OwnerSetup';
 import { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import { OwnerUpNextSkeleton, UpNextSkeleton } from './UpNext';
+import { VisitorLanesSkeleton } from './VisitorLanes';
 
 /**
  * The overview before the viewer is known: both variants' blocks in their
@@ -47,29 +44,13 @@ function OwnerSkeleton() {
   );
 }
 
-const VISITOR_FIRST = (
-  <Placeholder name="you-both-watch">
-    <BothWatchSkeleton />
-  </Placeholder>
-);
-const VISITOR_SECOND = (
-  <>
-    <Placeholder name="also-watching">
-      <AlsoWatchingSkeleton />
-    </Placeholder>
-    <Placeholder name="where-your-tastes-split">
-      <TasteSplitSkeleton />
-    </Placeholder>
-  </>
-);
-
 function VisitorSkeleton() {
   return (
     <>
       <Placeholder name="watching-now">
         <UpNextSkeleton visitor />
       </Placeholder>
-      <LaneColumns first={VISITOR_FIRST} second={VISITOR_SECOND} />
+      <VisitorLanesSkeleton />
     </>
   );
 }

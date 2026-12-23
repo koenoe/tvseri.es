@@ -1,8 +1,43 @@
-import { LEDGER_ROWS } from '@/lib/profile/ledgerLines';
-import { LANE_CAPS } from '../blocks/laneCaps';
+/** Between two blocks of a lane, on the page and in these sums */
+const GAP = 20;
+
+/** A block as the lanes see it: how tall it stands from 1280px, and whether it has something in it */
+export type LaneBlock<Name extends string> = Readonly<{
+  empty: boolean;
+  height: number;
+  name: Name;
+}>;
+
+type Lanes<Name extends string> = readonly [
+  ReadonlyArray<Name>,
+  ReadonlyArray<Name>,
+];
+
+/** How far apart two lanes end */
+export function laneGap<Name extends string>(
+  lanes: Lanes<Name>,
+  blocks: ReadonlyArray<LaneBlock<Name>>,
+): number {
+  const heights = new Map(blocks.map(({ height, name }) => [name, height]));
+  const lengthOf = (names: ReadonlyArray<Name>) =>
+    names.reduce((sum, name) => sum + (heights.get(name) ?? 0) + GAP, 0);
+  return Math.abs(lengthOf(lanes[0]) - lengthOf(lanes[1]));
+}
+
+/** The first of the options whose two lanes end nearest each other */
+function evenest<Option, Name extends string>(
+  options: readonly [Option, ...Option[]],
+  lanesOf: (option: Option) => Lanes<Name>,
+  blocks: ReadonlyArray<LaneBlock<Name>>,
+): Option {
+  const gapOf = (option: Option) => laneGap(lanesOf(option), blocks);
+  return options.reduce((best, option) =>
+    gapOf(option) < gapOf(best) ? option : best,
+  );
+}
 
 /** The owner's blocks in reading order: the stack's order below 1280px */
-export const LANE_ORDER = [
+export const OWNER_LANES = [
   'almost-done',
   'season-ledger',
   'paused',
@@ -10,100 +45,73 @@ export const LANE_ORDER = [
   'catching-up',
   'coming-up',
 ] as const;
-export type LaneName = (typeof LANE_ORDER)[number];
+export type OwnerLane = (typeof OWNER_LANES)[number];
 
-/** How many rows each block has to show (the ledger's: series with a gap) */
-export type LaneRows = Readonly<Record<LaneName, number>>;
-
-type Measure = Readonly<{
-  cap: number;
-  extra?: number;
-  gap: number;
-  row: number;
-}>;
-
-/** Pixels, as drawn from 1280px: a row, between two, and what else the body holds */
-const MEASURE: Readonly<Record<LaneName, Measure>> = {
-  'almost-done': { cap: LANE_CAPS.almostDone, gap: 10, row: 100 },
-  'catching-up': { cap: LANE_CAPS.catchingUp, gap: 14, row: 168 },
-  'coming-up': { cap: LANE_CAPS.comingUp, gap: 12, row: 112 },
-  'out-now': { cap: LANE_CAPS.outNow, extra: 6, gap: 20, row: 53 },
-  paused: { cap: LANE_CAPS.paused, extra: 30, gap: 10, row: 136 },
-  // one series at a time: its line and chart, then its gaps
-  'season-ledger': { cap: 1, extra: 202, gap: 0, row: 48 * LEDGER_ROWS + 16 },
-};
-
-/** The panel's padding and head */
-const FRAME = 78;
-/** One line under the head (`EmptyState`'s `line`) */
-const EMPTY = 102;
-const SHOW_ALL = 64;
-/** Between two blocks of a lane (`laneLayout`) */
-const GAP = 20;
-
-/** About how tall a block stands with this many rows */
-export function laneHeight(name: LaneName, rows: number): number {
-  if (rows === 0) {
-    return EMPTY;
-  }
-  const { cap, extra = 0, gap, row } = MEASURE[name];
-  const shown = Math.min(rows, cap);
-  // the ledger steps through its series with "Next", it has no Show all
-  const foot = rows > cap && name !== 'season-ledger' ? SHOW_ALL : 0;
-  return FRAME + extra + shown * row + (shown - 1) * gap + foot;
-}
-
-/** A lane's length: its blocks and the gaps between them */
-export const laneLength = (heights: ReadonlyArray<number>): number =>
-  heights.reduce((sum, height) => sum + height, 0) +
-  GAP * Math.max(0, heights.length - 1);
-
-export type LanePlacement = Readonly<{
+export type OwnerPlacement = Readonly<{
   /** How many of the six, in order, belong to the first lane */
   cut: number;
   /** The empty blocks that close each lane instead of standing in their place */
-  ends: readonly [ReadonlyArray<LaneName>, ReadonlyArray<LaneName>];
+  ends: Lanes<OwnerLane>;
 }>;
 
-/** The placeholder's, and a profile's whose reads failed: three and three */
-export const BUSY_PLACEMENT: LanePlacement = { cut: 3, ends: [[], []] };
-
-/**
- * Where the six stand from 1280px. The blocks with something in them keep their
- * order, cut into two lanes; the empty ones go under them, wherever they make
- * the two end nearest each other. Three and three left half the page blank
- * beside three empty blocks.
- */
-export function placeLanes(rows: LaneRows): LanePlacement {
-  const heightOf = (name: LaneName) => laneHeight(name, rows[name]);
-  const empty = LANE_ORDER.filter((name) => rows[name] === 0);
-  let best = BUSY_PLACEMENT;
-  let least = Number.POSITIVE_INFINITY;
-  // from the last: of two equal answers, the first lane holds what there is to see
-  for (let cut = LANE_ORDER.length; cut >= 0; cut--) {
-    for (let first = 0; first <= empty.length; first++) {
-      const ends = [empty.slice(0, first), empty.slice(first)] as const;
-      const [left, right] = lanesOf({ cut, ends }, rows).map((names) =>
-        laneLength(names.map(heightOf)),
-      ) as [number, number];
-      const apart = Math.abs(left - right);
-      if (apart < least) {
-        best = { cut, ends };
-        least = apart;
-      }
-    }
-  }
-  return best;
-}
+/** The placeholder's, and a profile's whose read failed: three and three */
+export const OWNER_BUSY: OwnerPlacement = { cut: 3, ends: [[], []] };
 
 /** What each lane shows from 1280px, top to bottom */
-export function lanesOf(
-  { cut, ends }: LanePlacement,
-  rows: LaneRows,
-): readonly [ReadonlyArray<LaneName>, ReadonlyArray<LaneName>] {
-  const full = (name: LaneName) => rows[name] > 0;
+export function ownerLanesOf(
+  { cut, ends }: OwnerPlacement,
+  blocks: ReadonlyArray<LaneBlock<OwnerLane>>,
+): Lanes<OwnerLane> {
+  const empty = new Set(blocks.flatMap((b) => (b.empty ? [b.name] : [])));
+  const full = (name: OwnerLane) => !empty.has(name);
   return [
-    [...LANE_ORDER.slice(0, cut).filter(full), ...ends[0]],
-    [...LANE_ORDER.slice(cut).filter(full), ...ends[1]],
+    [...OWNER_LANES.slice(0, cut).filter(full), ...ends[0]],
+    [...OWNER_LANES.slice(cut).filter(full), ...ends[1]],
   ];
 }
+
+/**
+ * Where the owner's six stand from 1280px. The blocks with something in them
+ * keep their order, cut into two lanes; the empty ones go under them, wherever
+ * they make the two end nearest each other. Three and three left half the page
+ * blank beside three empty blocks.
+ */
+export function placeOwnerLanes(
+  blocks: ReadonlyArray<LaneBlock<OwnerLane>>,
+): OwnerPlacement {
+  const empty = blocks.flatMap((block) => (block.empty ? [block.name] : []));
+  const options: OwnerPlacement[] = [];
+  // from the last: of two equal answers, the first lane holds what there is to see
+  for (let cut = OWNER_LANES.length; cut >= 0; cut--) {
+    for (let first = 0; first <= empty.length; first++) {
+      options.push({ cut, ends: [empty.slice(0, first), empty.slice(first)] });
+    }
+  }
+  return evenest(
+    [options[0] ?? OWNER_BUSY, ...options.slice(1)],
+    (option) => ownerLanesOf(option, blocks),
+    blocks,
+  );
+}
+
+/** A visitor's blocks in reading order */
+export const VISITOR_LANES = [
+  'you-both-watch',
+  'also-watching',
+  'where-your-tastes-split',
+] as const;
+export type VisitorLane = (typeof VISITOR_LANES)[number];
+
+/** The placeholder's, and a profile's whose reads failed */
+export const VISITOR_BUSY: VisitorLane = 'you-both-watch';
+
+/** Three blocks over two lanes: one has a lane to itself, and the other two keep their order */
+export const visitorLanesOf = (alone: VisitorLane): Lanes<VisitorLane> => [
+  [alone],
+  VISITOR_LANES.filter((name) => name !== alone),
+];
+
+/** Which of a visitor's three has a lane to itself */
+export const placeVisitorLanes = (
+  blocks: ReadonlyArray<LaneBlock<VisitorLane>>,
+): VisitorLane => evenest(VISITOR_LANES, visitorLanesOf, blocks);

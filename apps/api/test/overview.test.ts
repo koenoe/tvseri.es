@@ -691,6 +691,7 @@ describe('profile overview', () => {
       comingUp: [],
       datedLater: false,
       heldLater: [],
+      ledger: null,
       outNow: [],
       paused: [],
       upNext: [],

@@ -127,6 +127,7 @@ export default async function BothWatch({
       >
         <EmptyState
           glyph={usersGlyph}
+          line
           sub="Series you both have will show up here."
           title="Nothing shared yet"
         />

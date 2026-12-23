@@ -101,6 +101,7 @@ export default async function TasteSplit({
       <Lane dot="white" hollow id="b-split" title="Where your tastes split">
         <EmptyState
           glyph={usersGlyph}
+          line
           sub="Your genres line up so far."
           title="No split yet"
         />

@@ -2,11 +2,21 @@
 
 import { type ReactNode, useState } from 'react';
 
-import LaneColumns from '../blocks/LaneColumns';
-import { LANE_ORDER, type LaneName, type LanePlacement } from './lanePlacement';
+import {
+  OWNER_LANES,
+  type OwnerLane,
+  type OwnerPlacement,
+} from './lanePlacement';
 
 /**
- * The owner's blocks in their lanes. An empty one is drawn twice, one of them
+ * Below 1280px the lanes are no boxes of their own (`contents`): one stack with
+ * one gap, also where a lane has nothing to show at that width
+ */
+const LANE = 'contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5';
+
+/**
+ * The owner's blocks in two lanes from 1280px, where each is 416px; below that
+ * they stack, so a lane is never narrower than a phone's. An empty one is drawn twice, one of them
  * shown at a time: in its place in the stack, and from 1280px at the end of a
  * lane, so what is read and tabbed through follows what is seen at both widths.
  *
@@ -19,17 +29,17 @@ export default function OwnerLaneColumns({
   empty,
   placement,
 }: Readonly<{
-  blocks: Readonly<Record<LaneName, ReactNode>>;
+  blocks: Readonly<Record<OwnerLane, ReactNode>>;
   /** The blocks with nothing in them, to close a lane with */
-  empty: Readonly<Partial<Record<LaneName, ReactNode>>>;
-  placement: LanePlacement;
+  empty: Readonly<Partial<Record<OwnerLane, ReactNode>>>;
+  placement: OwnerPlacement;
 }>) {
   const [{ cut, ends }] = useState(placement);
-  const atEnd = (name: LaneName) =>
+  const atEnd = (name: OwnerLane) =>
     name in empty && ends.some((names) => names.includes(name));
   const laneOf = (
-    names: ReadonlyArray<LaneName>,
-    end: ReadonlyArray<LaneName>,
+    names: ReadonlyArray<OwnerLane>,
+    end: ReadonlyArray<OwnerLane>,
   ) => (
     <>
       {names.map((name) => {
@@ -47,7 +57,12 @@ export default function OwnerLaneColumns({
       ))}
     </>
   );
-  const first = laneOf(LANE_ORDER.slice(0, cut), ends[0]);
-  const second = laneOf(LANE_ORDER.slice(cut), ends[1]);
-  return <LaneColumns first={first} second={second} />;
+  const first = laneOf(OWNER_LANES.slice(0, cut), ends[0]);
+  const second = laneOf(OWNER_LANES.slice(cut), ends[1]);
+  return (
+    <div className="flex flex-col gap-5 xl:grid xl:grid-cols-2 xl:items-start">
+      <div className={LANE}>{first}</div>
+      <div className={LANE}>{second}</div>
+    </div>
+  );
 }

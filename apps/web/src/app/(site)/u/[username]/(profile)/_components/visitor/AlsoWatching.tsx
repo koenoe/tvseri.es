@@ -39,9 +39,8 @@ function alsoWatching(
     );
 }
 
-export default async function AlsoWatching({
-  profile,
-}: Readonly<{ profile: Profile }>) {
+/** The block's rows, and what it drew them from (`VisitorLanes` places it by them) */
+export async function loadAlsoWatching(profile: Profile) {
   const [overview, { match }, library] = await Promise.all([
     loadOverview(profile),
     loadMatch(profile),
@@ -49,6 +48,13 @@ export default async function AlsoWatching({
   ]);
   const shared = new Set(match.sharedShows.map((show) => show.id));
   const items = alsoWatching(overview.upNext, shared, library);
+  return { items, library, overview };
+}
+
+export default async function AlsoWatching({
+  profile,
+}: Readonly<{ profile: Profile }>) {
+  const { items, library, overview } = await loadAlsoWatching(profile);
   const now = Date.now();
   const watchingHref = libraryPath(profile.user.username, 'watching');
   // No dead ends: the link only when their Watching shelf has shows
@@ -62,6 +68,7 @@ export default async function AlsoWatching({
       <Lane dot="cyan" hollow id="b-also" link={link} title="Also watching">
         <EmptyState
           glyph={pauseCircleGlyph}
+          line
           sub={emptySub}
           title="Nothing else in progress"
         />

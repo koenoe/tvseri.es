@@ -1,5 +1,4 @@
 import type { BingePick, BingeWallKey } from '@tvseri.es/schemas';
-import Image from 'next/image';
 import type { KeyboardEvent } from 'react';
 
 import CircleButton from '@/components/ui/button/CircleButton';
@@ -22,20 +21,22 @@ import { firstGenre } from '@/lib/home/genres';
 import { openLabel } from '@/lib/home/homeCopy';
 import showPath from '@/lib/routing/showPath';
 
-import { OPENED, OPENED_CLOSE, OPENED_FLOOR, OPENED_PICTURE } from './layout';
+import { OPENED, OPENED_CLOSE, OPENED_FLOOR } from './layout';
 import NightsPanel from './NightsPanel';
+import type { TilePicture } from './openMotion';
 import useOpening from './useOpening';
+import WallPictures from './WallPictures';
 
 const FEATURE = { size: 'opened', variant: 'feature' } as const;
 
-/** As wide as the picture is drawn: its part of the wall, 16:9 (`.picture`) */
-const SIZES =
-  '(min-width: 1280px) 1216px, (min-width: 56rem) 100vw, (min-width: 40rem) 1000px, 640px';
+const SIZES = {
+  backdrop: '(min-width: 1280px) 1216px, (min-width: 40rem) 100vw, 640px',
+  poster: '(min-width: 40rem) 604px, 100vw',
+} as const;
 
 export type Opened = Readonly<{
   pick: BingePick;
-  /** What the tile already shows, under the larger file while it loads */
-  still: string | undefined;
+  shown: TilePicture;
   tile: HTMLElement;
   /** Counts the openings, so the same tile pressed again opens anew */
   turn: number;
@@ -50,11 +51,11 @@ export type Opened = Readonly<{
  */
 export default function OpenedPicture({
   onClose,
-  opened: { pick, still, tile, wall },
+  opened: { pick, shown, tile, wall },
   today,
 }: Readonly<{ onClose: () => void; opened: Opened; today: string }>) {
   const { covers, minutes, series } = pick;
-  const { frame, picture, present, shade } = useOpening(tile);
+  const { frame, pictures, present, shade } = useOpening(tile, shown);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -63,9 +64,6 @@ export default function OpenedPicture({
     }
   };
   const colours = pictureShade(series.backdropColor);
-  const placeholder = still
-    ? { backgroundImage: `url("${still}")` }
-    : undefined;
   const href = showPath(series.id, series.slug);
   const open = openLabel(series.title);
   const leaving = !present;
@@ -81,17 +79,14 @@ export default function OpenedPicture({
     >
       <span
         aria-hidden="true"
-        className={OPENED_PICTURE}
-        ref={picture}
-        style={placeholder}
+        className="absolute inset-0 isolate"
+        ref={pictures}
       >
-        <Image
-          alt=""
-          className="object-cover"
-          fill
-          loading="eager"
+        <WallPictures
+          className="origin-top-left"
+          from={shown}
+          series={series}
           sizes={SIZES}
-          src={series.backdropImage}
         />
       </span>
       <span aria-hidden="true" className="absolute inset-0" ref={shade}>

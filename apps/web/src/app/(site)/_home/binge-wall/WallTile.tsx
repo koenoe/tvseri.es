@@ -1,5 +1,4 @@
 import type { BingePick } from '@tvseri.es/schemas';
-import Image from 'next/image';
 import type { MouseEvent } from 'react';
 
 import {
@@ -19,19 +18,18 @@ import TitleArt, {
   TitleArtFoot,
   TitleArtShade,
 } from '@/components/ui/title/TitleArt';
-import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import type { TilePlace } from '@/lib/home/bingeWall/places';
 import { coversLabel, pickLabel, pickLength } from '@/lib/home/bingeWall/words';
 
 import { WALL_TILE, WALL_WORDS } from './layout';
 import { useSaved } from './savedState';
+import WallPictures from './WallPictures';
 
 export type OpenPick = (pick: BingePick, tile: HTMLElement) => void;
 
 const CARD = { variant: 'card' } as const;
-const PICTURE = cn(titleArt(CARD).backdrop, PICTURE_ZOOM);
-const TILE = cn(WALL_TILE, 'image-rim bg-art-shade');
+const TILE = cn(WALL_TILE, 'image-rim [container-type:size] bg-art-shade');
 /** A 320 screen has pictures 88px wide: "6h 32m" may use some of the inset */
 const FACTS =
   'w-full text-white/80 max-[374px]:w-[calc(100%+12px)] max-[374px]:max-w-none';
@@ -65,12 +63,10 @@ export default function WallTile({
     <li className={TILE} style={style}>
       <button aria-label={label} className={PRESS} onClick={open} type="button">
         <span aria-hidden="true" className={PICTURE_LAYER}>
-          <Image
-            alt=""
-            className={PICTURE}
-            fill
+          <WallPictures
+            className={PICTURE_ZOOM}
+            series={series}
             sizes={place.sizes}
-            src={series.backdropImage}
           />
           <TitleArtShade {...CARD} />
         </span>

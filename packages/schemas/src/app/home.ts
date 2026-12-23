@@ -297,7 +297,11 @@ const AppBingeWallSchema = v.strictObject({
       open: v.string(),
       /** Theirs: a season they're in, or on their watchlist; null for neither */
       own: v.nullable(v.picklist(['watching', 'watchlist'])),
-      /** Its facts: how long, which part of it, its genre */
+      /**
+       * Its facts: how long, which part of it, its genre. `poster` is without
+       * words, for a picture narrower than 12:11 (a backdrop loses more there);
+       * '' when there is none
+       */
       show: AppHomeTileSchema,
     }),
   ),

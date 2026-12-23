@@ -21,8 +21,16 @@ type Shape = keyof typeof WALL_SHAPES;
 
 const SHAPES = Object.keys(WALL_SHAPES) as ReadonlyArray<Shape>;
 
-/** A picture's place in each shape (`--p`, `--t`, `--w`) and its `sizes` */
-export type TilePlace = Readonly<{ sizes: string; style: CSSProperties }>;
+/** `sizes` for either file */
+export type PictureSizes = Readonly<
+  Record<keyof typeof PICTURE_SHAPES, string>
+>;
+
+/** A picture's place in each shape (`--p`, `--t`, `--w`) */
+export type TilePlace = Readonly<{
+  sizes: PictureSizes;
+  style: CSSProperties;
+}>;
 
 /** What a wall is laid out by: how long each picture takes */
 export type TimedWall = Pick<BingeWall, 'key'> &
@@ -47,9 +55,25 @@ const insetOf = ({ height, width, x, y }: WallBox, whole: WallSize): string =>
     .map((side) => `${side}%`)
     .join(' ');
 
-/** A 16:9 picture that covers the box is as wide as this */
-const coverWidth = ({ height, width }: WallSize) =>
-  Math.ceil(Math.max(width, (height * 16) / 9));
+/** Width over height of the two pictures a series has */
+const PICTURE_SHAPES = { backdrop: 16 / 9, poster: 2 / 3 } as const;
+
+/** A picture takes the box's full width, and at least this much of its height (`.picture`) */
+export const PICTURE_LEAST = 0.62;
+
+/** How wide a picture is drawn in the box, as `sizes` for the three shapes */
+const sizesFor = (
+  picture: keyof typeof PICTURE_SHAPES,
+  boxes: Readonly<Partial<Record<Shape, WallSize>>>,
+) => {
+  const widthIn = (shape: Shape) => {
+    const { height, width } = boxes[shape] ?? WALL_SHAPES[shape];
+    return Math.ceil(
+      Math.max(width, height * PICTURE_LEAST * PICTURE_SHAPES[picture]),
+    );
+  };
+  return `(min-width: 56rem) ${widthIn('w')}px, (min-width: 40rem) ${widthIn('t')}px, ${widthIn('p')}px`;
+};
 
 /**
  * Each wall's pictures in place, and where each shorter wall lies in the next
@@ -77,16 +101,19 @@ export function placeWalls<W extends TimedWall>(
     });
     const tiles = wall.picks.map((_, index): TilePlace => {
       const style: Record<string, string> = {};
-      const width: Partial<Record<Shape, number>> = {};
+      const drawn: Partial<Record<Shape, WallSize>> = {};
       for (const { inOrder, shape, whole } of boxes) {
         const box = inOrder[index];
         if (box) {
           style[`--${shape}`] = insetOf(box, whole);
-          width[shape] = coverWidth(box);
+          drawn[shape] = box;
         }
       }
       return {
-        sizes: `(min-width: 56rem) ${width.w}px, (min-width: 40rem) ${width.t}px, ${width.p}px`,
+        sizes: {
+          backdrop: sizesFor('backdrop', drawn),
+          poster: sizesFor('poster', drawn),
+        },
         style: style as CSSProperties,
       };
     });

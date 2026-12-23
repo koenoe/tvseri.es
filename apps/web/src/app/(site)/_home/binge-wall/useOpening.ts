@@ -1,27 +1,37 @@
 import { usePresence, usePresenceData } from 'motion/react';
 import { useLayoutEffect, useRef } from 'react';
 
-import { closeTo, type OpenedParts, openFrom } from './openMotion';
+import {
+  closeTo,
+  type OpenedParts,
+  openFrom,
+  type TilePicture,
+} from './openMotion';
 
 /**
  * The opened picture's way in and out: out of its tile, focus on Close, and
  * back into the tile, or away where it stands when the wall itself moves
  * (`AnimatePresence`, its `custom`).
  */
-export default function useOpening(tile: HTMLElement) {
+export default function useOpening(tile: HTMLElement, shown: TilePicture) {
   const [present, leave] = usePresence();
   const toTile: boolean = usePresenceData() ?? true;
   const frame = useRef<HTMLDivElement>(null);
-  const picture = useRef<HTMLSpanElement>(null);
+  const pictures = useRef<HTMLSpanElement>(null);
   const shade = useRef<HTMLSpanElement>(null);
   const opening = useRef<ReadonlyArray<Animation>>([]);
 
   const parts = (): OpenedParts | null =>
-    frame.current && picture.current && shade.current
+    frame.current && pictures.current && shade.current
       ? {
           frame: frame.current,
-          picture: picture.current,
+          pictures: [
+            ...pictures.current.querySelectorAll<HTMLElement>(
+              'span[data-picture]',
+            ),
+          ],
           shade: shade.current,
+          shown,
           words: [
             ...frame.current.querySelectorAll<HTMLElement>(
               '[data-opened-words]',
@@ -62,5 +72,5 @@ export default function useOpening(tile: HTMLElement) {
     }
   }, [present]);
 
-  return { frame, picture, present, shade };
+  return { frame, pictures, present, shade };
 }

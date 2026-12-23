@@ -72,7 +72,9 @@ export const SLIDER_NAME =
 
 export const WALL_LAYER = styles.layer;
 export const WALL_WORDS = styles.words;
-export const OPENED_PICTURE = styles.picture;
+export const BACKDROP = cn(styles.picture, styles.backdrop);
+export const POSTER = cn(styles.picture, styles.poster);
+export const PICTURE_FLOOR = styles.floor;
 
 /**
  * The wall under an opened picture, once that covers it (520ms): the corners'
@@ -82,15 +84,15 @@ export const WALL_COVERED = 'invisible transition-[visibility] delay-520';
 
 /**
  * The opened picture over the whole wall, on the pictures' own edge (2px in).
- * A size container, so the picture covers it by its measures (`.picture`);
+ * A size container, so the picture is sized by it (`.picture`);
  * clipped as one surface, so the corners show no light line.
  */
 export const OPENED =
   'absolute inset-0.5 z-20 [container-type:size] bg-art-shade [clip-path:inset(0_round_10px)]';
 
 /**
- * Under the words where the picture ends above the foot (one column and
- * tall): the ground comes up over its lower edge
+ * Under the opened card's words where they stand higher than in the wide one
+ * (one column, and tall): the ground comes up behind all of them
  */
 export const OPENED_FLOOR =
   'absolute inset-0 bg-linear-to-t from-art-shade from-38% to-art-shade/0 to-72% sm:from-20% sm:to-52% min-[56rem]:hidden';

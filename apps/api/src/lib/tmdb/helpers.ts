@@ -71,6 +71,9 @@ type RawImages = Readonly<{
       iso_639_1?: unknown;
     }>
   >;
+  posters?: ReadonlyArray<
+    Readonly<{ file_path?: string | null; iso_639_1?: unknown }>
+  >;
 }>;
 
 /**
@@ -114,6 +117,17 @@ export function pickAutomaticImages(images: RawImages) {
         ?.file_path || null,
     titleTreatmentPath: titleTreatmentPath || null,
   };
+}
+
+/**
+ * TMDB's best poster without words, for a picture the title is drawn over;
+ * '' when it has none (its usual poster has the title printed on it)
+ */
+export function textlessPosterImage(images: RawImages | undefined): string {
+  const path = images?.posters?.find(
+    (poster) => poster.iso_639_1 === null,
+  )?.file_path;
+  return path ? buildPosterImageUrl(path) : '';
 }
 
 function extractImages(

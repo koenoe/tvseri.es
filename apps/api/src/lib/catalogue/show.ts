@@ -16,6 +16,7 @@ import { readPreferredImages } from '@/lib/preferredBackdrops';
 import {
   logoAspectRatio,
   normalizeTvSeries,
+  textlessPosterImage,
   topCastNames,
 } from '@/lib/tmdb/helpers';
 import { fetchRawTvSeries, fetchTvSeriesForPage } from '@/lib/tmdb/series';
@@ -139,6 +140,11 @@ type ShowListOptions = ShowOptions &
   Readonly<{
     /** The top three cast (`topCast`, in the same TMDB call): the hook line */
     cast?: boolean;
+    /**
+     * With `artwork` (the same TMDB call): `posterImage` is the poster without
+     * words, '' when there is none, for a picture the title is drawn over
+     */
+    textlessPoster?: boolean;
   }>;
 
 /**
@@ -149,7 +155,12 @@ type ShowListOptions = ShowOptions &
  */
 export async function getShows(
   ids: ReadonlyArray<number>,
-  { artwork = false, cast = false, colour = false }: ShowListOptions = {},
+  {
+    artwork = false,
+    cast = false,
+    colour = false,
+    textlessPoster = false,
+  }: ShowListOptions = {},
 ): Promise<TvSeries[]> {
   const picks = artwork || colour;
   const [fetched, preferredImagesById] = await Promise.all([
@@ -166,6 +177,9 @@ export async function getShows(
             series: {
               ...normalizeTvSeries(series),
               ...(cast && { topCast: topCastNames(series.credits) }),
+              ...(textlessPoster && {
+                posterImage: textlessPosterImage(series.images),
+              }),
             } satisfies TvSeries,
           }
         );

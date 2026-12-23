@@ -18,6 +18,8 @@ type Input = Readonly<{
   /** The logo's width / height; without one the title is text */
   logo?: number;
   own?: BingePick['own'];
+  /** False: TMDB has none without words, so a tall tile keeps the backdrop */
+  poster?: boolean;
   runtime: number;
   title: string;
 }>;
@@ -39,6 +41,7 @@ const pick = ({
   id,
   logo,
   own = null,
+  poster = true,
   runtime,
   title,
 }: Input): BingePick => {
@@ -54,7 +57,7 @@ const pick = ({
       backdropImage: img(`bw_${image}_bd.jpg`),
       genres: [{ id: genreId, name: genre, slug: slugify(genre) }],
       id,
-      posterImage: img(`bw_${image}_p.jpg`),
+      posterImage: poster ? img(`bw_${image}_p.jpg`) : '',
       slug,
       title,
       ...(logo && {
@@ -150,6 +153,7 @@ export const BINGE_WALLS: ReadonlyArray<BingeWall> = [
         genre: CRIME,
         id: 81239,
         logo: 6.1,
+        poster: false,
         runtime: 60,
         title: 'Bodyguard',
       }),

@@ -210,29 +210,81 @@
 }
 
 /*
- * The opened picture whole, 16:9, covering its part of the wall and cropped as
- * every tile's is (`TitleArt`'s backdrop: from the middle, 30% down). A box
- * that covers rather than `object-fit`, so it can start as the tile's crop.
+ * A series' picture on a tile and on the opened card (both size containers),
+ * whole across: never cut at its sides, where faces are. It takes the full
+ * width from the top, at least `PICTURE_LEAST` of the height, and the ground
+ * comes up under the words where it ends (`.floor`). Only one that stands
+ * taller is cropped: a backdrop from 30% down as every `TitleArt`, a poster at
+ * its foot. A box rather than `object-fit`, so an opening can start as the
+ * tile's (`openMotion.ts` counts the same).
  */
+.picture,
+.floor {
+  --tall: max(62cqh, 100cqw / (var(--shape)));
+  --shape: 16 / 9;
+}
+
 .picture {
-  --part: 0.62;
-  --cover: max(100cqw, var(--part) * 100cqh * 16 / 9);
   position: absolute;
-  top: calc((var(--part) * 100cqh - var(--cover) * 9 / 16) * 0.3);
-  left: calc((100cqw - var(--cover)) * 0.5);
-  width: var(--cover);
-  aspect-ratio: 16 / 9;
-  transform-origin: 0 0;
+  top: calc(min(0px, 100cqh - var(--tall)) * var(--crop));
+  left: calc((100cqw - var(--tall) * var(--shape)) / 2);
+  width: calc(var(--tall) * var(--shape));
+  height: var(--tall);
+  background-size: cover;
 }
 
-@media (width >= 40rem) {
-  .picture {
-    --part: 0.8;
+/*
+ * In the picture's colour (`art-shade`, which only the utilities resolve here).
+ * Over the tile's picture too, which lies on top on the opened card.
+ */
+.floor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: linear-gradient(
+    to top,
+    var(--picture-shade, var(--art-shade)) calc(100% - var(--tall)),
+    transparent calc(100% - var(--tall) * 0.7)
+  );
+}
+
+.backdrop {
+  --crop: 0.3;
+}
+
+/*
+ * Narrower than 12:11 a poster shows more than a backdrop, and is drawn when
+ * there is one. The other keeps its empty box, for an opening from a tile that
+ * draws it to a card that doesn't.
+ */
+.poster {
+  --shape: 2 / 3;
+  --crop: 0;
+  opacity: 0;
+}
+
+.poster img {
+  display: none;
+}
+
+@container (aspect-ratio < 12 / 11) {
+  .poster {
+    opacity: 1;
   }
-}
 
-@media (width >= 56rem) {
-  .picture {
-    --part: 1;
+  .poster img {
+    display: block;
+  }
+
+  .poster ~ .backdrop {
+    opacity: 0;
+  }
+
+  .poster ~ .backdrop img {
+    display: none;
+  }
+
+  .poster ~ .floor {
+    --shape: 2 / 3;
   }
 }

@@ -1,5 +1,6 @@
 import { EASE_OUT_CSS, SHEET_EASE_CSS } from '@/components/motion/ease';
 import { growFromBox, shrinkToBox } from '@/components/motion/growFromBox';
+import { PICTURE_LEAST } from '@/lib/home/bingeWall/places';
 import { REDUCED_MOTION } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
 
@@ -19,15 +20,37 @@ const FADE_MS = 200;
 const FADE_OUT_MS = 160;
 /** The wall's corners (`WALL_TILE`) */
 const RADIUS = 10;
-/** A backdrop's shape, and how far down every tile crops it (`TitleArt`'s) */
-const PICTURE_SHAPE = 16 / 9;
-const CROP = 0.3;
+/** How far down each picture is cropped, where it is (`wall.module.css`) */
+const CROP = { backdrop: 0.3, poster: 0 } as const;
+
+/** The picture a tile draws, and its file as it is loaded */
+export type TilePicture = Readonly<{
+  kind: 'backdrop' | 'poster';
+  still: string | undefined;
+}>;
+
+const kindOf = (picture: HTMLElement): TilePicture['kind'] =>
+  picture.dataset.picture === 'poster' ? 'poster' : 'backdrop';
+
+/** Of a tile's two, the one its shape shows (`wall.module.css`) */
+export function pictureOf(tile: HTMLElement): TilePicture {
+  const drawn = [...tile.querySelectorAll<HTMLElement>('[data-picture]')].find(
+    (picture) => getComputedStyle(picture).opacity !== '0',
+  );
+  return {
+    kind: drawn ? kindOf(drawn) : 'backdrop',
+    still: drawn?.querySelector('img')?.currentSrc || undefined,
+  };
+}
 
 export type OpenedParts = Readonly<{
   frame: HTMLElement;
-  picture: HTMLElement;
+  /** The backdrop, and the poster where there is one */
+  pictures: ReadonlyArray<HTMLElement>;
   /** What darkens the picture under the words */
   shade: HTMLElement;
+  /** The tile's picture */
+  shown: TilePicture;
   words: ReadonlyArray<HTMLElement>;
 }>;
 
@@ -37,11 +60,25 @@ const OUT = [{ opacity: 1 }, { opacity: 0 }];
 /** The whole picture where `tile` crops it, as a transform of the opened one */
 function asInTile(picture: HTMLElement, tile: DOMRect): string {
   const own = picture.getBoundingClientRect();
-  const width = Math.max(tile.width, tile.height * PICTURE_SHAPE);
+  const shape = own.width / own.height;
+  const height = Math.max(tile.width / shape, tile.height * PICTURE_LEAST);
+  const width = height * shape;
   const left = tile.left + (tile.width - width) / 2;
-  const top = tile.top + (tile.height - width / PICTURE_SHAPE) * CROP;
+  const top =
+    tile.top + Math.min(0, tile.height - height) * CROP[kindOf(picture)];
   return `translate(${left - own.left}px, ${top - own.top}px) scale(${width / own.width})`;
 }
+
+/**
+ * The tile's picture where the card draws the other: it fades into it on the
+ * way in, and comes back over it on the way out
+ */
+const passing = ({ pictures, shown }: OpenedParts) =>
+  pictures.filter(
+    (picture) =>
+      kindOf(picture) === shown.kind &&
+      getComputedStyle(picture).opacity === '0',
+  );
 
 const canMove = ({ frame }: OpenedParts) => typeof frame.animate === 'function';
 
@@ -55,19 +92,21 @@ export function openFrom(
   if (!canMove(parts)) {
     return [];
   }
-  const { frame, picture, shade, words } = parts;
+  const { frame, pictures, shade, words } = parts;
   if (matchesNow(REDUCED_MOTION)) {
     return [frame.animate(IN, { duration: FADE_MS, easing: EASE_OUT_CSS })];
   }
   const from = tile.getBoundingClientRect();
   return real([
     growFromBox(frame, from, { duration: OPEN_MS, radius: RADIUS }),
-    picture.animate(
-      { transform: [asInTile(picture, from), 'none'] },
-      {
-        duration: OPEN_MS,
-        easing: SHEET_EASE_CSS,
-      },
+    ...passing(parts).map((picture) =>
+      picture.animate(OUT, { duration: SHADE_MS }),
+    ),
+    ...pictures.map((picture) =>
+      picture.animate(
+        { transform: [asInTile(picture, from), 'none'] },
+        { duration: OPEN_MS, easing: SHEET_EASE_CSS },
+      ),
     ),
     shade.animate(IN, { duration: SHADE_MS }),
     ...words.map((element) =>
@@ -85,20 +124,19 @@ const fadeOut = ({ frame }: OpenedParts) => [
   frame.animate(OUT, { duration: FADE_OUT_MS, fill: 'forwards' }),
 ];
 
-function shrinkTo(
-  { frame, picture, shade, words }: OpenedParts,
-  tile: HTMLElement,
-) {
+function shrinkTo(parts: OpenedParts, tile: HTMLElement) {
+  const { frame, pictures, shade, words } = parts;
   const to = tile.getBoundingClientRect();
   return real([
     shrinkToBox(frame, to, { duration: CLOSE_MS, radius: RADIUS }),
-    picture.animate(
-      { transform: ['none', asInTile(picture, to)] },
-      {
-        duration: CLOSE_MS,
-        easing: SHEET_EASE_CSS,
-        fill: 'forwards',
-      },
+    ...passing(parts).map((picture) =>
+      picture.animate(IN, { duration: SHADE_MS, fill: 'forwards' }),
+    ),
+    ...pictures.map((picture) =>
+      picture.animate(
+        { transform: ['none', asInTile(picture, to)] },
+        { duration: CLOSE_MS, easing: SHEET_EASE_CSS, fill: 'forwards' },
+      ),
     ),
     ...[shade, ...words].map((element) =>
       element.animate(OUT, { duration: WORDS_OUT_MS, fill: 'forwards' }),

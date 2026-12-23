@@ -17,6 +17,7 @@ import { useLocalDay } from '@/lib/viewer/useLocalDay';
 
 import { WALL, WALL_SECTION, WALL_TITLE } from './layout';
 import OpenedPicture, { type Opened } from './OpenedPicture';
+import { pictureOf } from './openMotion';
 import useWallPinch from './useWallPinch';
 import useWallZoom, { WALL_Z } from './useWallZoom';
 import WallCorners from './WallCorners';
@@ -77,8 +78,8 @@ export default function BingeWall({
     (pick: BingePick, tile: HTMLElement) => {
       if (key) {
         turn.current += 1;
-        const still = tile.querySelector('img')?.currentSrc || undefined;
-        setOpened({ pick, still, tile, turn: turn.current, wall: key });
+        const shown = pictureOf(tile);
+        setOpened({ pick, shown, tile, turn: turn.current, wall: key });
       }
     },
     [key],

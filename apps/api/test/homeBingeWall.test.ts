@@ -126,13 +126,40 @@ describe('GET /home/binge-wall', () => {
           backdropImage: expect.stringContaining('/b1.jpg'),
           genres: [{ id: 18, name: 'Drama', slug: 'drama' }],
           id: 1,
-          posterImage: expect.stringContaining('/poster-1.jpg'),
+          posterImage: '',
           slug: 'show-1',
           title: 'Show 1',
           titleTreatmentAspectRatio: 2.5,
           titleTreatmentImage: expect.stringContaining('/logo1.png'),
         },
       },
+    ]);
+  });
+
+  it('has a tall picture’s poster only without words, and those series first', async () => {
+    const posters = (id: number, ...languages: ReadonlyArray<string | null>) =>
+      series(id, TONIGHT, {
+        images: {
+          posters: languages.map((language) => ({
+            file_path: `/${language ?? 'textless'}${id}.jpg`,
+            iso_639_1: language,
+          })),
+        },
+      });
+    posters(1, 'en');
+    posters(2, 'en', null);
+    pool(1, 2);
+
+    const { body } = await read();
+
+    expect(
+      body.walls[0]?.picks.map((pick) => [
+        pick.series.id,
+        pick.series.posterImage,
+      ]),
+    ).toEqual([
+      [2, expect.stringContaining('/textless2.jpg')],
+      [1, ''],
     ]);
   });
 

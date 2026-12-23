@@ -220,6 +220,7 @@ const BingeSeriesSchema = readonlyObject({
   backdropImage: v.string(),
   genres: readonlyArray(GenreSchema),
   id: v.number(),
+  /** Without words, for a tall tile (the title is drawn over it); '' when TMDB has none */
   posterImage: v.string(),
   slug: v.string(),
   title: v.string(),

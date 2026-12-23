@@ -102,10 +102,14 @@ const readPictures = async (ids: ReadonlyArray<number>) => {
             pick.titleTreatment ?? pick.titleTreatmentImagePath,
           ].join('|')
         : 'tmdb';
-      return `binge-picture:v1:${id}:${art}`;
+      return `binge-picture:v2:${id}:${art}`;
     },
     load: async (id) => {
-      const [series] = await getShows([id], { artwork: true, colour: true });
+      const [series] = await getShows([id], {
+        artwork: true,
+        colour: true,
+        textlessPoster: true,
+      });
       return series ? pictureOf(series) : null;
     },
     ttl: DAY_BUILD_TTL,
@@ -149,6 +153,18 @@ const drawWalls = async (
 };
 
 /**
+ * Series with a poster for a tall tile first: a backdrop cut to one can lose
+ * half a face, and there are more series here than a wall draws
+ */
+const posterFirst = ({ key, picks }: BingeWall): BingeWall => ({
+  key,
+  picks: [
+    ...picks.filter(({ series }) => series.posterImage),
+    ...picks.filter(({ series }) => !series.posterImage),
+  ],
+});
+
+/**
  * Everyone's walls of the day: which series is a day build
  * (`readMomentOfDay`), their art is read with each answer
  */
@@ -179,7 +195,10 @@ export const fetchBingeWalls = async (
   const { missing, walls } = await drawWalls(result.planned);
   return {
     partial: partial || missing > 0,
-    result: walls.length > 0 ? { date: result.date, walls } : undefined,
+    result:
+      walls.length > 0
+        ? { date: result.date, walls: walls.map(posterFirst) }
+        : undefined,
   };
 };
 

@@ -104,6 +104,18 @@ describe('What to binge', () => {
     expect(document.activeElement).toBe(tile);
   });
 
+  it('a poster that fails to load leaves the tile to its backdrop', () => {
+    const tile = button(/^Show 11,/);
+    const pictures = () =>
+      [...tile.querySelectorAll<HTMLElement>('[data-picture]')].map(
+        ({ dataset }) => dataset.picture,
+      );
+    expect(pictures()).toEqual(['poster', 'backdrop']);
+    const poster = tile.querySelector('[data-picture=poster] img');
+    fireEvent.error(poster as Element);
+    expect(pictures()).toEqual(['backdrop']);
+  });
+
   it('moving the slider closes an opened picture and keeps focus', async () => {
     fireEvent.click(button(/^Show 12,/));
     slider().focus();

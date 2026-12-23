@@ -97,6 +97,7 @@ function setup() {
         <GrabStore />
         <AlmostDoneLane
           empty={<p>No finish line in sight</p>}
+          id="almost-done"
           link={link}
           rows={ROWS}
         />

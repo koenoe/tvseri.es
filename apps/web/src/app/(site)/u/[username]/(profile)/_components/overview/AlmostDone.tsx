@@ -6,7 +6,6 @@ import { closestLabel } from '@/lib/profile/almostDoneCopy';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { libraryPath } from '@/lib/routing/profilePath';
 import { loadOverview } from '../../_data/overview';
-import type { Profile } from '../../_data/profile';
 import { upNextProofFor } from '../../_lib/upNextProof';
 import HeadLink from '../blocks/HeadLink';
 import LaneGhost, {
@@ -14,6 +13,7 @@ import LaneGhost, {
   LinkGhost,
   ShowAllGhost,
 } from '../blocks/LaneGhost';
+import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import AlmostDoneLane from './almost-done/AlmostDoneLane';
 import {
@@ -30,8 +30,9 @@ import {
  * last, so the server draws it either way.
  */
 export default async function AlmostDone({
+  id = 'almost-done',
   profile,
-}: Readonly<{ profile: Profile }>) {
+}: LaneBlockProps) {
   const overview = await loadOverview(profile);
   const { closest, items } = overview.almostDone;
   const dayZero = isDayZero(overview);
@@ -52,6 +53,7 @@ export default async function AlmostDone({
   const empty = (
     <EmptyState
       glyph={flagGlyph}
+      line
       sub={sub}
       title={dayZero ? 'No finish line yet' : 'No finish line in sight'}
     />
@@ -60,7 +62,7 @@ export default async function AlmostDone({
     item,
     proof: upNextProofFor(item, overview.upNext),
   }));
-  return <AlmostDoneLane empty={empty} link={link} rows={rows} />;
+  return <AlmostDoneLane empty={empty} id={id} link={link} rows={rows} />;
 }
 
 const ROW_POSTER = <Ghost className={ALMOST_DONE_POSTER} />;

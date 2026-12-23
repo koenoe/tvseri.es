@@ -10,12 +10,12 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
-import type { Profile } from '../../_data/profile';
 import LaneGhost, {
   GhostRows,
   LinkGhost,
   ShowAllGhost,
 } from '../blocks/LaneGhost';
+import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';
 import PausedLane from './paused/PausedLane';
@@ -43,8 +43,9 @@ const TITLE = cn(PAUSED_TITLE, 'flex');
  * takes it out of every lane).
  */
 export default async function Paused({
+  id = 'paused',
   profile,
-}: Readonly<{ profile: Profile }>) {
+}: LaneBlockProps) {
   const overview = await loadOverview(profile);
   const now = Date.now();
   const rows = overview.paused.map((item) => ({
@@ -57,7 +58,7 @@ export default async function Paused({
     title: item.title,
   }));
   const emptyLine = pausedEmptyLine(isDayZero(overview));
-  return <PausedLane emptyLine={emptyLine} rows={rows} />;
+  return <PausedLane emptyLine={emptyLine} id={id} rows={rows} />;
 }
 
 const ROW_GHOST = cn(PAUSED_ROW, GHOST_FILL);

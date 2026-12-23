@@ -11,9 +11,9 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
-import type { Profile } from '../../_data/profile';
 import { upNextProofFor } from '../../_lib/upNextProof';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
+import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import CatchingUpLane from './catching-up/CatchingUpLane';
 import {
@@ -34,13 +34,15 @@ import {
  * it either way.
  */
 export default async function CatchingUp({
+  id = 'b-catch',
   profile,
-}: Readonly<{ profile: Profile }>) {
+}: LaneBlockProps) {
   const overview = await loadOverview(profile);
   const dayZero = isDayZero(overview);
   const empty = (
     <EmptyState
       glyph={completeGlyph}
+      line
       sub={
         dayZero
           ? 'Series where a few episodes stacked up.'
@@ -54,7 +56,7 @@ export default async function CatchingUp({
     nextUp: nextUpLabel(item, overview.upNext),
     proof: upNextProofFor(item, overview.upNext),
   }));
-  return <CatchingUpLane empty={empty} rows={rows} />;
+  return <CatchingUpLane empty={empty} id={id} rows={rows} />;
 }
 
 /** "S05E05 The Last Supper, Part 1": the title when Up next has it */

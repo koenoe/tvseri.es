@@ -6,9 +6,9 @@ import { inboxGlyph } from '@/components/ui/icon/glyphs';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
-import type { Profile } from '../../_data/profile';
 import { seasonRuntimesOf } from '../../_lib/seasonRuntimes';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
+import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import {
   OUT_NOW_CONTROLS,
@@ -25,12 +25,18 @@ import OutNowLane from './out-now/OutNowLane';
  * last, so the server draws it either way.
  */
 export default async function OutNow({
+  id = 'b-out',
   profile,
-}: Readonly<{ profile: Profile }>) {
+}: LaneBlockProps) {
   const overview = await loadOverview(profile);
   const emptySub = emptyLine(overview);
   const empty = (
-    <EmptyState glyph={inboxGlyph} sub={emptySub} title="Nothing new out" />
+    <EmptyState
+      glyph={inboxGlyph}
+      line
+      sub={emptySub}
+      title="Nothing new out"
+    />
   );
   const rows = overview.outNow.map((item) => ({
     item,
@@ -40,7 +46,7 @@ export default async function OutNow({
         : undefined,
   }));
   const now = Date.now();
-  return <OutNowLane empty={empty} now={now} rows={rows} />;
+  return <OutNowLane empty={empty} id={id} now={now} rows={rows} />;
 }
 
 function emptyLine(overview: Overview) {

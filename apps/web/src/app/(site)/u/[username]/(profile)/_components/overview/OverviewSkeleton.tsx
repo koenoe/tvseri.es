@@ -1,19 +1,14 @@
-import type { ReactNode } from 'react';
-
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
+import LaneColumns from '../blocks/LaneColumns';
+import Placeholder from '../blocks/Placeholder';
 import { AlsoWatchingSkeleton } from '../visitor/AlsoWatching';
 import { BothWatchSkeleton } from '../visitor/BothWatch';
 import { TasteSplitSkeleton } from '../visitor/TasteSplit';
-import { AlmostDoneSkeleton } from './AlmostDone';
-import { CatchingUpSkeleton } from './CatchingUp';
-import { ComingUpSkeleton } from './ComingUp';
 import { FavouritesSkeleton } from './Favourites';
 import { FromYourCircleSkeleton } from './FromYourCircle';
-import { OutNowSkeleton } from './OutNow';
+import { OwnerLanesSkeleton } from './OwnerLanes';
 import { OwnerSetupSkeleton } from './OwnerSetup';
-import { PausedSkeleton } from './Paused';
 import { RecentlyWatchedSkeleton } from './RecentlyWatched';
-import { SeasonLedgerSkeleton } from './SeasonLedger';
 import { OwnerUpNextSkeleton, UpNextSkeleton } from './UpNext';
 
 /**
@@ -27,83 +22,54 @@ export default function OverviewSkeleton() {
     <>
       <OwnerVisitor owner={<OwnerSkeleton />} visitor={<VisitorSkeleton />} />
       {/* both end on these: drawn once, not in each variant */}
-      <Ph name="favourites">
+      <Placeholder name="favourites">
         <FavouritesSkeleton />
-      </Ph>
-      <Ph name="recently-watched">
+      </Placeholder>
+      <Placeholder name="recently-watched">
         <RecentlyWatchedSkeleton />
-      </Ph>
+      </Placeholder>
     </>
   );
-}
-
-/** The block's box for the parity spec (`Hole` does the same once it streams) */
-function Ph({
-  children,
-  name,
-}: Readonly<{ children: ReactNode; name: string }>) {
-  return <div data-placeholder={name}>{children}</div>;
 }
 
 function OwnerSkeleton() {
   return (
     <>
       <OwnerSetupSkeleton />
-      <Ph name="up-next">
+      <Placeholder name="up-next">
         <OwnerUpNextSkeleton />
-      </Ph>
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Ph name="almost-done">
-            <AlmostDoneSkeleton />
-          </Ph>
-          <Ph name="season-ledger">
-            <SeasonLedgerSkeleton />
-          </Ph>
-          <Ph name="paused">
-            <PausedSkeleton />
-          </Ph>
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <Ph name="out-now">
-            <OutNowSkeleton />
-          </Ph>
-          <Ph name="catching-up">
-            <CatchingUpSkeleton />
-          </Ph>
-          <Ph name="coming-up">
-            <ComingUpSkeleton />
-          </Ph>
-        </div>
-      </div>
-      <Ph name="from-your-circle">
+      </Placeholder>
+      <OwnerLanesSkeleton />
+      <Placeholder name="from-your-circle">
         <FromYourCircleSkeleton />
-      </Ph>
+      </Placeholder>
     </>
   );
 }
 
+const VISITOR_FIRST = (
+  <Placeholder name="you-both-watch">
+    <BothWatchSkeleton />
+  </Placeholder>
+);
+const VISITOR_SECOND = (
+  <>
+    <Placeholder name="also-watching">
+      <AlsoWatchingSkeleton />
+    </Placeholder>
+    <Placeholder name="where-your-tastes-split">
+      <TasteSplitSkeleton />
+    </Placeholder>
+  </>
+);
+
 function VisitorSkeleton() {
   return (
     <>
-      <Ph name="watching-now">
+      <Placeholder name="watching-now">
         <UpNextSkeleton visitor />
-      </Ph>
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Ph name="you-both-watch">
-            <BothWatchSkeleton />
-          </Ph>
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <Ph name="also-watching">
-            <AlsoWatchingSkeleton />
-          </Ph>
-          <Ph name="where-your-tastes-split">
-            <TasteSplitSkeleton />
-          </Ph>
-        </div>
-      </div>
+      </Placeholder>
+      <LaneColumns first={VISITOR_FIRST} second={VISITOR_SECOND} />
     </>
   );
 }

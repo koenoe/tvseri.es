@@ -78,7 +78,7 @@ function setup() {
     <MarkingProvider>
       <MotionProvider>
         <GrabStore />
-        <CatchingUpLane empty={<p>All caught up</p>} rows={ROWS} />
+        <CatchingUpLane empty={<p>All caught up</p>} id="b-catch" rows={ROWS} />
       </MotionProvider>
     </MarkingProvider>,
   );

@@ -13,9 +13,9 @@ import cn from '@/lib/cn';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { LEDGER_ROWS } from '@/lib/profile/ledgerLines';
 import { loadOverview } from '../../_data/overview';
-import type { Profile } from '../../_data/profile';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost } from '../blocks/LaneGhost';
+import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';
 import LedgerLane from './season-ledger/LedgerLane';
 import {
@@ -34,8 +34,9 @@ import { loadLedger } from './season-ledger/loadLedger';
  * time, most holes first; Watched and Skipped close a hole. Owner only.
  */
 export default async function SeasonLedger({
+  id = 'season-ledger',
   profile,
-}: Readonly<{ profile: Profile }>) {
+}: LaneBlockProps) {
   const [shows, overview] = await Promise.all([
     loadLedger(profile),
     loadOverview(profile),
@@ -47,8 +48,8 @@ export default async function SeasonLedger({
     ? 'Nothing logged yet, so nothing missing.'
     : 'Every episode of what you follow is logged.';
   return (
-    <Lane dot="white" hollow id="season-ledger" title="Season ledger">
-      <EmptyState glyph={seasonGlyph} sub={sub} title="No gaps" />
+    <Lane dot="white" hollow id={id} title="Season ledger">
+      <EmptyState glyph={seasonGlyph} line sub={sub} title="No gaps" />
     </Lane>
   );
 }

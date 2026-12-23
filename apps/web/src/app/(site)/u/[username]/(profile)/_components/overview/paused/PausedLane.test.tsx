@@ -60,6 +60,7 @@ function setup() {
       <MotionProvider>
         <PausedLane
           emptyLine="No series in progress has gone 3 months without a watch."
+          id="paused"
           rows={[row(1, 'Andor'), row(2, 'Severance')]}
         />
       </MotionProvider>

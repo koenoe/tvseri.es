@@ -13,24 +13,37 @@ export default function EmptyState({
   action,
   className,
   glyph,
+  line = false,
   sub,
   title,
 }: Readonly<{
   action?: ReactNode;
   className?: string;
   glyph: Glyph | ToggleGlyph;
+  /**
+   * From 1280px, where blocks stand side by side: one line of text, no card
+   * and no icon, so a few empty ones don't push what there is to see down
+   */
+  line?: boolean;
   sub?: ReactNode;
   title: ReactNode;
 }>) {
   const classes = cn(
     'flex min-h-[88px] flex-wrap items-center gap-3.5 rounded-12 bg-white/3 px-4 py-3.5 md:flex-nowrap',
+    line && 'xl:min-h-0 xl:bg-transparent xl:p-0',
     className,
+  );
+  const disc = line ? 'xl:hidden' : undefined;
+  const text = cn('flex min-w-0 flex-1 flex-col gap-1', line && 'xl:block');
+  const heading = cn(
+    'text-body-sm font-semibold',
+    line && 'xl:mr-2 xl:text-caption',
   );
   return (
     <div className={classes}>
-      <IconDisc glyph={glyph} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-body-sm font-semibold">{title}</span>
+      <IconDisc className={disc} glyph={glyph} />
+      <div className={text}>
+        <span className={heading}>{title}</span>
         {sub ? <span className="text-caption text-white/60">{sub}</span> : null}
       </div>
       {action ? (

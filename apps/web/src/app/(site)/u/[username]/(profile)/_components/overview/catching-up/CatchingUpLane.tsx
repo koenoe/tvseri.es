@@ -30,8 +30,13 @@ type CatchingUpRowView = Readonly<{
  */
 export default function CatchingUpLane({
   empty: emptyState,
+  id,
   rows,
-}: Readonly<{ empty: ReactNode; rows: ReadonlyArray<CatchingUpRowView> }>) {
+}: Readonly<{
+  empty: ReactNode;
+  id: string;
+  rows: ReadonlyArray<CatchingUpRowView>;
+}>) {
   const items = useMemo(() => rows.map((row) => row.item), [rows]);
   const live = useLiveCatchingUp(rows);
   const setAside = useSetAsideShows(items);
@@ -65,7 +70,7 @@ export default function CatchingUpLane({
       count={left.length}
       dot="cyan"
       hollow={empty}
-      id="b-catch"
+      id={id}
       title="Catching up"
     >
       <SwapIn className={LANE_BODY} swapKey={swapKey}>

@@ -4,10 +4,10 @@ import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import { nothingAhead } from '@/lib/profile/tickets';
 import profilePath from '@/lib/routing/profilePath';
 import { loadOverview, loadWaitingFor } from '../../_data/overview';
-import type { Profile } from '../../_data/profile';
 import HeadLink from '../blocks/HeadLink';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost, ShowAllGhost } from '../blocks/LaneGhost';
+import type { LaneBlockProps } from '../blocks/laneBlock';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import ComingUpRows from './coming-up/ComingUpRows';
 
@@ -19,8 +19,9 @@ import ComingUpRows from './coming-up/ComingUpRows';
  * and no link (the calendar would be empty too). Owner only.
  */
 export default async function ComingUp({
+  id = 'v3-cu',
   profile,
-}: Readonly<{ profile: Profile }>) {
+}: LaneBlockProps) {
   const [overview, waiting] = await Promise.all([
     loadOverview(profile),
     loadWaitingFor(profile),
@@ -35,18 +36,13 @@ export default async function ComingUp({
   const href = profilePath(profile.user.username, 'calendar');
   const link = nothing ? undefined : <HeadLink href={href}>Calendar</HeadLink>;
   return (
-    <Lane
-      dot="pink"
-      hollow={rows === 0}
-      id="v3-cu"
-      link={link}
-      title="Coming up"
-    >
+    <Lane dot="pink" hollow={rows === 0} id={id} link={link} title="Coming up">
       {rows > 0 ? (
         <ComingUpRows finished={back} held={held} items={tickets} now={now} />
       ) : (
         <EmptyState
           glyph={calendarGlyph}
+          line
           sub={
             nothing
               ? 'When a series you follow gets a date, it counts down here.'

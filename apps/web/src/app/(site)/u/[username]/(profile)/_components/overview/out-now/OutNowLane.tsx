@@ -36,10 +36,12 @@ export type OutNowRowView = Readonly<{
  */
 export default function OutNowLane({
   empty: emptyState,
+  id,
   now,
   rows,
 }: Readonly<{
   empty: ReactNode;
+  id: string;
   /** The server's clock, for "Yesterday" */
   now: number;
   rows: ReadonlyArray<OutNowRowView>;
@@ -85,7 +87,7 @@ export default function OutNowLane({
       dot="cyan"
       glow={glow}
       hollow={empty}
-      id="b-out"
+      id={id}
       title="Out now"
     >
       <SwapIn className={LANE_BODY} swapKey={swapKey}>

@@ -80,7 +80,12 @@ function setup() {
     <MarkingProvider>
       <MotionProvider>
         <GrabStore />
-        <OutNowLane empty={<p>Nothing new out</p>} now={NOW} rows={ROWS} />
+        <OutNowLane
+          empty={<p>Nothing new out</p>}
+          id="b-out"
+          now={NOW}
+          rows={ROWS}
+        />
       </MotionProvider>
     </MarkingProvider>,
   );

@@ -29,10 +29,12 @@ export type AlmostDoneRowView = Readonly<{
  */
 export default function AlmostDoneLane({
   empty: emptyState,
+  id,
   link,
   rows,
 }: Readonly<{
   empty: ReactNode;
+  id: string;
   /** "All in progress ›" (null while the Watching shelf would be empty) */
   link: ReactNode;
   rows: ReadonlyArray<AlmostDoneRowView>;
@@ -72,7 +74,7 @@ export default function AlmostDoneLane({
       count={left.length}
       dot="cyan"
       hollow={empty}
-      id="almost-done"
+      id={id}
       link={link}
       title="Almost done"
     >

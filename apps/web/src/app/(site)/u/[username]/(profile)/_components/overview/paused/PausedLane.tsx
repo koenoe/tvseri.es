@@ -23,8 +23,6 @@ import usePausedAnswers from './usePausedAnswers';
 
 const STOP_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
 
-const LANE_ID = 'paused';
-
 /**
  * An answered row folds out without waiting for the API (the owner's choice:
  * the rows under it close up rather than jump); if the API refuses, it comes
@@ -33,8 +31,13 @@ const LANE_ID = 'paused';
  */
 export default function PausedLane({
   emptyLine,
+  id,
   rows,
-}: Readonly<{ emptyLine: string; rows: ReadonlyArray<PausedRowView> }>) {
+}: Readonly<{
+  emptyLine: string;
+  id: string;
+  rows: ReadonlyArray<PausedRowView>;
+}>) {
   const { answered, snooze, stopAll: stopShows } = usePausedAnswers();
   const setAside = useSetAsideShows(rows);
   const views = useSeriesViews(rows);
@@ -59,7 +62,7 @@ export default function PausedLane({
     const taken = stopShows(left.map((row) => row.seriesId));
     // Stop all goes with the last rows: focus waits on the lane's heading
     if (taken.length === left.length) {
-      focusLaneHeading(document.getElementById(LANE_ID));
+      focusLaneHeading(document.getElementById(id));
     }
   };
   const link =
@@ -74,6 +77,7 @@ export default function PausedLane({
   const body = empty ? (
     <EmptyState
       glyph={pauseCircleGlyph}
+      line
       sub={emptyLine}
       title="Nothing paused"
     />
@@ -97,7 +101,7 @@ export default function PausedLane({
       count={left.length}
       dot="white"
       hollow={empty}
-      id={LANE_ID}
+      id={id}
       link={link}
       title="Paused"
     >

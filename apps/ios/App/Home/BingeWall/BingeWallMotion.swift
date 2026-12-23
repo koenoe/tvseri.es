@@ -49,6 +49,11 @@ final class BingeWallMotion {
     /// The walls there are, shortest first: it stands on the weekend.
     init(_ keys: [Home.BingeWall.Key]) { shows(keys) }
 
+    #if DEBUG
+    /// The section on screen's own, for a test that folds Home under it.
+    static weak var latest: BingeWallMotion?
+    #endif
+
     /// Another answer's walls: it stays on the length it was at.
     func shows(_ keys: [Home.BingeWall.Key]) {
         guard keys != self.keys else { return }

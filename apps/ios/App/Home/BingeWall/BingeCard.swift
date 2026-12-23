@@ -15,11 +15,15 @@ struct BingeCard: View {
     /// Everything in one column on the card's middle.
     let isColumn: Bool
     let motion: BingeWallMotion
+    let losePoster: () -> Void
 
     @Environment(\.kitWide) private var isWide
+    @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var isRead: Bool
     @State private var isPressed = false
+    /// The card's own pictures that are there to see.
+    @State private var loaded: Set<BingePicture> = []
 
     static let source = "binge-wall"
     private static let space = "tvseries.bingeCard"
@@ -27,10 +31,10 @@ struct BingeCard: View {
     var body: some View {
         let show = pick.show
         let size = flight.card.size
-        let art = CardArt(backdrop: show.backdrop, poster: "", color: show.color)
+        let art = art
         let route = SeriesRoute(id: show.id, source: Self.source, color: show.color, hasAired: show.inferredHasAired())
         ZStack(alignment: .bottom) {
-            picture(art, size: size)
+            pictures(art)
             BingeCardLink(route: route, isPressed: $isPressed)
                 .accessibilityLabel(Text(verbatim: pick.label))
                 .accessibilityHint(Text(verbatim: pick.open))
@@ -43,10 +47,9 @@ struct BingeCard: View {
                             shape: RoundedRectangle(cornerRadius: 12),
                             tintOpacity: WebGlass.barTintOpacity,
                             art: art,
-                            cardSize: flight.part.size,
+                            cardSize: size,
                             coordinateSpace: Self.space
                         )
-                        .environment(\.kitWide, isWide && !isColumn)
                     }
             }
             .padding(isWide ? Spacing.s24 : Spacing.s16)
@@ -72,25 +75,55 @@ struct BingeCard: View {
         .onAppear { isRead = true }
     }
 
-    /// `CardBackdrop` over the picture's part of the card, its picture whole
-    /// so it can be cut as its tile was: at rest the two are one drawing,
-    /// which the glass is baked from. Under it the shade's own ink goes on.
-    private func picture(_ art: CardArt, size: CGSize) -> some View {
-        ZStack {
-            Group {
-                if art.picture.isEmpty {
-                    Color(ink: art.color)
-                } else {
-                    Picture(art.picture, .hero, slot: .card)
-                }
-            }
-            .frame(width: flight.picture.width, height: flight.picture.height)
-            .modifier(BingeCardPictureMotion(flight: flight, motion: motion))
-            WebCardHeroShade(size: flight.part.size, kitWide: isWide && !isColumn)
+    /// The picture as it lies on the card at rest: what's drawn, and what
+    /// the glass is baked from.
+    private var art: CardArt {
+        let show = pick.show
+        let picture = flight.picture
+        var art = CardArt(backdrop: BingePictureArt.url(of: picture, show), poster: "", color: show.color)
+        art.scene = CardArt.Scene(
+            picture: picture.frame(in: CGRect(origin: .zero, size: flight.card.size)),
+            shades: floor + [.foot(wide: isWide && !isColumn)]
+        )
+        return art
+    }
+
+    /// Where the words stand higher than open wide, the colour comes up
+    /// behind all of them.
+    private var floor: [TitleArtShade.Layer] {
+        if isColumn {
+            // Open wide it's one column at the largest text alone, on a lower card.
+            return [pose == .wide ? .floor(solidTo: 0.6, clearAt: 0.95) : .floor(solidTo: 0.38, clearAt: 0.72)]
         }
-        .frame(width: size.width, height: flight.part.height)
-        .frame(height: size.height, alignment: .top)
-        .background(WebGlass.cardShadeInk)
+        return pose == .wide ? [] : [.floor(solidTo: 0.2, clearAt: 0.52)]
+    }
+
+    private func pictures(_ art: CardArt) -> some View {
+        let ink = Color(cgColor: art.ink)
+        return ZStack(alignment: .topLeading) {
+            ink
+            moving(flight.picture)
+            if let passing = flight.passing {
+                moving(passing).modifier(BingePassingMotion(isNeeded: !loaded.contains(flight.picture), motion: motion))
+            }
+        }
+        .frame(width: flight.card.width, height: flight.card.height, alignment: .topLeading)
+        // Over the card, not the stack, which is as tall as its tallest picture.
+        .overlay {
+            TitleArtShade(layers: art.scene?.shades ?? [], ink: ink)
+                .modifier(BingeCardShadeMotion(motion: motion))
+        }
+    }
+
+    private func moving(_ picture: BingePicture) -> some View {
+        BingePictureArt(
+            show: pick.show,
+            picture: picture,
+            size: picture.frame(in: flight.card).size,
+            onLoad: { loaded.insert(picture) },
+            onFailure: { if picture == .poster { losePoster() } }
+        )
+        .modifier(BingeCardPictureMotion(picture: picture, flight: flight, motion: motion))
     }
 
     /// Under the finger it's the picture's link, which lies below it.

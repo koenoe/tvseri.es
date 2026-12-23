@@ -161,7 +161,7 @@ private struct BingeNightsDone: View {
                 .kitFont(.meta)
                 .foregroundStyle(.white.opacity(0.8))
             Text(verbatim: plan.finish)
-                .kitFont(.numeral, size: 32, lineHeight: 40)
+                .kitFont(.numeral)
                 .foregroundStyle(.white)
                 .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(plan.nights)))
                 .minimumScaleFactor(0.7)

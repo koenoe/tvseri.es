@@ -8,6 +8,7 @@ struct BingeWallLayer: View {
     let zoom: BingeWallZoom
     /// Its pictures are fetched.
     let isDrawn: Bool
+    @Binding var lost: Set<Int>
     let motion: BingeWallMotion
     let focus: AccessibilityFocusState<Int?>.Binding
 
@@ -21,10 +22,11 @@ struct BingeWallLayer: View {
                     pick: pick,
                     size: frame.size,
                     isDrawn: isDrawn,
-                    words: BingeWallWordsMotion(index: index, zoom: zoom, motion: motion)
-                ) {
-                    motion.open(pick, of: wall.key)
-                }
+                    hasPoster: pick.show.hasPoster(lost),
+                    words: BingeWallWordsMotion(index: index, zoom: zoom, motion: motion),
+                    losePoster: { lost.insert(pick.id) },
+                    open: { motion.open(pick, of: wall.key) }
+                )
                 .accessibilityFocused(focus, equals: pick.id)
                 .offset(x: frame.minX, y: frame.minY)
             }

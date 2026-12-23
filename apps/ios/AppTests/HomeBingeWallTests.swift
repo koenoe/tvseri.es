@@ -13,7 +13,11 @@ extension WindowSuites {
     @Suite(.serialized)
     struct HomeBingeWallTests {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        private static let poses = SnapshotWindow.welcomePoses
+        /// The Duo's three, and an iPhone's 440 beside the simulator's own
+        /// 84 pt trailing inset (a Duo's, which a navigation stack keeps).
+        private static let poses = SnapshotWindow.all + [
+            SnapshotWindow.Pose(name: "promax", size: CGSize(width: 440 + 84, height: 956), bar: 0),
+        ]
 
         private static func walls(own: String? = nil) throws -> [Home.BingeWall] {
             var json = DemoHomeData.home
@@ -64,6 +68,61 @@ extension WindowSuites {
             #expect(motion.level == 2)
         }
 
+        /// The same in Home itself, signed out and in: its page lays its
+        /// sections out anew on every fold, and the wall is still the one it
+        /// was, as it was.
+        @Test(arguments: [DemoServices.Mode.signedOut, .signedIn])
+        func homeKeepsItsWallThroughEveryFold(_ mode: DemoServices.Mode) async throws {
+            let model = DemoServices.model(mode)
+            if mode == .signedIn { await model.refresh() }
+            BingeWallMotion.latest = nil
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(HomeRoot().environment(model), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["binge-wall"] != nil }, limit: 600), "no wall on Home")
+            let section = try #require(SnapshotFrames.frames["binge-wall"])
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+            scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentOffset.y + section.minY - 80), animated: false)
+            _ = await SnapshotWindow.settle()
+            let motion = try #require(BingeWallMotion.latest)
+            let pick = try Self.walls()[1].picks[0]
+            motion.open(pick, of: .weekend)
+            for pose in [SnapshotWindow.wide, SnapshotWindow.tall, SnapshotWindow.closed] {
+                window.frame.size = pose.size
+                _ = await SnapshotWindow.settle()
+                #expect(BingeWallMotion.latest === motion, "\(pose.name): another wall")
+                #expect(motion.isOpen && motion.opened?.pick.id == pick.id, "\(pose.name): closed")
+            }
+            let from = motion.take()
+            motion.hold(at: from + 0.6)
+            for pose in [SnapshotWindow.wide, SnapshotWindow.closed] {
+                window.frame.size = pose.size
+                _ = await SnapshotWindow.settle()
+                #expect(BingeWallMotion.latest === motion && motion.zoom == from + 0.6, "\(pose.name): let go")
+            }
+        }
+
+        /// Under Reduce Motion nothing is ever between two places.
+        @Test func reduceMotionNeverTravels() async throws {
+            let walls = try Self.walls()
+            let motion = BingeWallMotion(walls.map(\.key))
+            motion.reduceMotion = true
+            var between = false
+            func watch(until done: () -> Bool) async -> Bool {
+                await SnapshotWindow.frames(until: {
+                    if motion.zoom != motion.zoom.rounded() || (motion.grown != 0 && motion.grown != 1) { between = true }
+                    return done()
+                })
+            }
+            motion.go(to: 3)
+            #expect(await watch { motion.zoom == 3 && motion.wallFade == 1 })
+            motion.open(walls[3].picks[0], of: .season)
+            #expect(motion.grown == 1 && motion.isOpen)
+            motion.close()
+            #expect(await watch { motion.opened == nil })
+            #expect(!between)
+        }
+
         /// Pressed again while it closes, a picture turns round from where
         /// it is; a wall on its way stops under a finger and goes on after.
         @Test func aMoveIsCaughtWhereItIs() async throws {
@@ -107,6 +166,7 @@ extension WindowSuites {
             await SnapshotArtwork.home()
             let walls = try Self.walls()
             let own = try Self.walls(own: "watchlist")
+            let watching = try Self.walls(own: "watching")
             let member = DemoServices.model(.signedIn)
             await member.refresh()
             for pose in Self.poses {
@@ -132,6 +192,14 @@ extension WindowSuites {
                 motion.go(to: 3)
                 try await draw("season")
                 window.isHidden = true
+
+                let theirs = BingeWallMotion(watching.map(\.key))
+                let watchingWindow = try show(watching, theirs, in: pose, model: member)
+                try await Task.sleep(for: .milliseconds(300))
+                theirs.open(watching[1].picks[1], of: .weekend)
+                try await Task.sleep(for: .milliseconds(700))
+                SnapshotPNG.write(SnapshotWindow.draw(watchingWindow), to: folder.appending(path: "wall-watching-opened-\(pose.name)-sim.png"))
+                watchingWindow.isHidden = true
 
                 let mine = BingeWallMotion(own.map(\.key))
                 let memberWindow = try show(own, mine, in: pose, model: member)

@@ -9,7 +9,9 @@ struct BingeWallTile: View {
     let pick: Home.BingeWall.Pick
     let size: CGSize
     let isDrawn: Bool
+    let hasPoster: Bool
     let words: BingeWallWordsMotion
+    let losePoster: () -> Void
     let open: () -> Void
 
     @Environment(\.kitWide) private var isWide
@@ -22,18 +24,15 @@ struct BingeWallTile: View {
         let show = pick.show
         let shape = RoundedRectangle(cornerRadius: BingeWallZoom.corner)
         Button(action: open) {
-            // The opened card's own decode, so it grows with nothing to load.
-            Picture(isDrawn ? show.backdrop : "", .hero, slot: .card)
-                .frame(width: size.width, height: size.height)
-                .background(.white.opacity(0.05))
-                .overlay {
-                    if !redaction.isGhost {
-                        TitleArtShade(layers: [.foot(wide: isWide)])
-                    }
-                }
-                .overlay(alignment: .bottomLeading) { foot.modifier(words) }
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(.white.opacity(redaction.isGhost ? 0 : 0.1), lineWidth: 1))
+            Group {
+                if redaction.isGhost { Color.white.opacity(0.05) } else { art }
+            }
+            .frame(width: size.width, height: size.height)
+            .overlay(alignment: .bottomLeading) { foot.modifier(words) }
+            .clipShape(shape)
+            // The picture reaches past it.
+            .contentShape(.rect)
+            .overlay(shape.strokeBorder(.white.opacity(redaction.isGhost ? 0 : 0.1), lineWidth: 1))
         }
         .buttonStyle(TileButton())
         .seriesContextMenu(
@@ -42,6 +41,23 @@ struct BingeWallTile: View {
             in: shape
         )
         .accessibilityLabel(Text(verbatim: pick.label))
+    }
+
+    private var art: some View {
+        let show = pick.show
+        let ink = Color(cgColor: PictureInk.of(show.color))
+        let picture = BingePicture.drawn(in: size, hasPoster: hasPoster)
+        let frame = picture.frame(in: CGRect(origin: .zero, size: size))
+        return ZStack(alignment: .topLeading) {
+            ink
+            BingePictureArt(show: show, picture: picture, size: frame.size, isDrawn: isDrawn) {
+                if picture == .poster { losePoster() }
+            }
+            .offset(x: frame.minX, y: frame.minY)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        // Over the tile, not the stack, which is as tall as the picture.
+        .overlay { TitleArtShade(layers: [.foot(wide: isWide)], ink: ink) }
     }
 
     private var foot: some View {

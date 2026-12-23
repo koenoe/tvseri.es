@@ -82,7 +82,7 @@ struct WebBackdropGlass<S: InsettableShape>: View {
             let local = proxy.frame(in: .named(coordinateSpace))
             CardGlass(art: art, size: cardSize, pane: local)
         }
-        .background(WebGlass.cardShadeInk)
+        .background(Color(cgColor: art.ink))
         .overlay {
             WebGlassChrome(shape: shape, tintOpacity: tintOpacity, includeDropShadow: false)
         }
@@ -90,7 +90,7 @@ struct WebBackdropGlass<S: InsettableShape>: View {
         // The glass is opaque, so its shadow is its shape's: drawn from the
         // shape alone rather than from the composited pane.
         .background {
-            shape.fill(WebGlass.cardShadeInk)
+            shape.fill(Color(cgColor: art.ink))
                 .shadow(color: .black.opacity(0.22), radius: 10, y: 6)
         }
         .allowsHitTesting(false)

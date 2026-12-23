@@ -14,9 +14,8 @@ struct BingeWallStage: View {
     @AccessibilityFocusState private var focus: Int?
     /// Where two fingers took the wall.
     @State private var pinchedFrom: Double?
-    /// In one column the picture ends under the panel's top half: its shade
-    /// is down by the words, and the glass still has some of it to blur.
-    private static let columnPart = 0.8
+    /// Series whose poster didn't load: every place draws their backdrop.
+    @State private var lost: Set<Int> = []
     /// The system took the pinch away (a fold): nothing says it ended.
     @GestureState private var isPinching = false
 
@@ -27,7 +26,7 @@ struct BingeWallStage: View {
                 ZStack(alignment: .topLeading) {
                     // The shorter ones on top: each lies in the next one's corner.
                     ForEach(Array(walls.enumerated()).reversed(), id: \.element.key) { index, wall in
-                        BingeWallLayer(wall: wall, index: index, zoom: zoom, isDrawn: isNear && index <= motion.reach, motion: motion, focus: $focus)
+                        BingeWallLayer(wall: wall, index: index, zoom: zoom, isDrawn: isNear && index <= motion.reach, lost: $lost, motion: motion, focus: $focus)
                             .modifier(BingeWallLayerMotion(index: index, zoom: zoom, motion: motion))
                     }
                     ForEach(Array(walls.enumerated().dropFirst()), id: \.element.key) { index, _ in
@@ -45,12 +44,15 @@ struct BingeWallStage: View {
 
                 if let opened = motion.opened {
                     BingeCard(
-                        pick: walls.flatMap(\.picks).first { $0.id == opened.pick.id } ?? opened.pick,
+                        // The answer's own as it is now, of the same wall: a
+                        // series can be on two, for a season and for all of it.
+                        pick: walls.first { $0.key == opened.key }?.picks.first { $0.id == opened.pick.id } ?? opened.pick,
                         length: opened.key,
                         day: place.day,
                         flight: flight(of: opened, in: zoom),
                         isColumn: isColumn,
-                        motion: motion
+                        motion: motion,
+                        losePoster: { lost.insert(opened.pick.id) }
                     )
                     .id(opened.pick.id)
                 }
@@ -82,7 +84,7 @@ struct BingeWallStage: View {
                 zoom.layouts[wall].tiles.first { $0.index == pick }.map(zoom.frame)
             }
         }
-        return BingeCardFlight(tile: tile ?? card.insetBy(dx: card.width / 8, dy: card.height / 8), card: card, part: isColumn ? Self.columnPart : 1)
+        return BingeCardFlight(tile: tile ?? card.insetBy(dx: card.width / 8, dy: card.height / 8), card: card, hasPoster: opened.pick.show.hasPoster(lost))
     }
 
     private func pinch(_ zoom: BingeWallZoom) -> some Gesture {

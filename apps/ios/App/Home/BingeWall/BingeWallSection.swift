@@ -43,6 +43,11 @@ struct BingeWallSection: View {
         } action: { isNear = $0 }
         .onChange(of: keys) { motion.shows(keys) }
         .onChange(of: reduceMotion, initial: true) { motion.reduceMotion = reduceMotion }
+        .onAppear {
+            #if DEBUG
+            BingeWallMotion.latest = motion
+            #endif
+        }
         .onDisappear { motion.leaves() }
     }
 

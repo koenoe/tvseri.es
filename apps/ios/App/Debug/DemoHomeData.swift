@@ -4,7 +4,8 @@ import Foundation
 // The demo stack's Home: production's /api/app/home as recorded on 7 Dec
 // 2026 (typed facts, logo ratios, the day's Versus toy), so every slide's
 // art, logo, facts and line belong to one series. What to binge came after
-// it: its walls are of the recording's own series.
+// it: its walls are of the recording's own series
+// (their posters have the title on them; the server's have no words).
 // Production sent no Premieres (the web steps the row aside under
 // three), so the demo adds the board's three tickets (Home · every other
 // section, 4), real series with their production art, dated from today so

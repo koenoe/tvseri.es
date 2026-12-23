@@ -100,35 +100,45 @@ struct BingeWallMotionTests {
         #expect(BingeWallZoom.landing(from: -0.1, speed: -40, last: 3) == 0)
     }
 
-    @Test(arguments: [CGRect(x: 2, y: 2, width: 200, height: 120), CGRect(x: 230, y: 300, width: 108, height: 218)], [1, 0.8])
-    func aPictureIsCutTheSameAtBothEnds(_ tile: CGRect, _ part: Double) {
-        let card = CGRect(x: 2, y: 2, width: 336, height: 516)
-        let flight = BingeCardFlight(tile: tile, card: card, part: part)
-        #expect(flight.clip(0) == tile && flight.clip(1) == card)
-        #expect(flight.scale(1) == 1 && flight.offset(1) == .zero)
-        for (grown, frame) in [(0.0, tile), (1, flight.part)] {
-            let width = flight.picture.width * flight.scale(grown)
-            let height = flight.picture.height * flight.scale(grown)
-            // Aspect fill: it covers the frame and meets it on one side.
-            #expect(width >= frame.width - 1e-6 && height >= frame.height - 1e-6)
-            #expect(min(width - frame.width, height - frame.height) < 1e-6)
+    /// At any size a picture takes the whole width from the top and enough of
+    /// the height, and only the least height ever cuts its sides.
+    @Test func aPictureIsNeverCutAtItsSidesForItsShape() {
+        for width in stride(from: 80.0, through: 900, by: 20) {
+            for height in stride(from: 80.0, through: 900, by: 20) {
+                let box = CGRect(x: 7, y: 11, width: width, height: height)
+                let picture = BingePicture.drawn(in: box.size, hasPoster: true)
+                #expect((picture == .poster) == (width / height < 12.0 / 11))
+                #expect(BingePicture.drawn(in: box.size, hasPoster: false) == .backdrop)
+                for picture in [BingePicture.poster, .backdrop] {
+                    let frame = picture.frame(in: box)
+                    #expect(abs(frame.midX - box.midX) < 1e-6 && frame.minY <= box.minY)
+                    #expect(frame.width >= width - 1e-6 && frame.maxY >= box.minY + height * 0.62 - 1e-6)
+                    #expect(frame.width < width + 1e-6 || abs(frame.height - height * 0.62) < 1e-6, "\(picture) cut at its sides in \(box.size)")
+                }
+            }
         }
-        // On the way the picture covers what shows of it.
-        for grown in stride(from: 0.0, through: 1, by: 0.05) {
-            let clip = flight.clip(grown)
-            let offset = flight.offset(grown)
-            let scale = flight.scale(grown)
-            let size = CGSize(width: flight.picture.width * scale, height: flight.picture.height * scale)
-            let drawn = CGRect(
-                x: flight.part.midX + offset.width - size.width / 2,
-                y: flight.part.midY + offset.height - size.height / 2,
-                width: size.width,
-                height: size.height
-            )
-            #expect(drawn.minX <= clip.minX + 0.01 && drawn.maxX >= clip.maxX - 0.01, "at \(grown)")
-            #expect(drawn.minY <= clip.minY + 0.01, "at \(grown)")
-            #expect(part < 1 || drawn.maxY >= clip.maxY - 0.01, "at \(grown)")
+    }
+
+    @Test(arguments: [CGRect(x: 2, y: 2, width: 200, height: 120), CGRect(x: 230, y: 300, width: 108, height: 218)], [CGSize(width: 336, height: 516), CGSize(width: 820, height: 456)])
+    func aPictureLiesTheSameAtBothEnds(_ tile: CGRect, _ size: CGSize) {
+        let card = CGRect(origin: CGPoint(x: 2, y: 2), size: size)
+        for hasPoster in [true, false] {
+            let flight = BingeCardFlight(tile: tile, card: card, hasPoster: hasPoster)
+            let left = BingePicture.drawn(in: tile.size, hasPoster: hasPoster)
+            #expect(flight.clip(0) == tile && flight.clip(1) == card)
+            #expect((flight.passing ?? flight.picture) == left)
+            for picture in [flight.picture, left] {
+                #expect(flight.frame(of: picture, 0) == picture.frame(in: tile))
+                #expect(flight.frame(of: picture, 1) == picture.frame(in: card))
+                // On the way it's still whole across what shows, from its top.
+                for grown in stride(from: 0.0, through: 1, by: 0.05) {
+                    let clip = flight.clip(grown)
+                    let drawn = flight.frame(of: picture, grown)
+                    #expect(drawn.minX <= clip.minX + 0.01 && drawn.maxX >= clip.maxX - 0.01 && drawn.minY <= clip.minY + 0.01, "at \(grown)")
+                }
+            }
         }
         #expect(BingeCardFlight.words(0.5) == 0 && BingeCardFlight.words(1) == 1)
+        #expect(BingeCardFlight.passing(0) == 1 && BingeCardFlight.passing(1) == 0)
     }
 }

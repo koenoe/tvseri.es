@@ -58,13 +58,37 @@ struct BingeWallFade: ViewModifier {
 
 /// The opened picture as it grows out of its tile.
 struct BingeCardPictureMotion: ViewModifier {
+    let picture: BingePicture
     let flight: BingeCardFlight
     let motion: BingeWallMotion
 
     func body(content: Content) -> some View {
+        let frame = flight.frame(of: picture, motion.grown)
         content
-            .scaleEffect(flight.scale(motion.grown))
-            .offset(flight.offset(motion.grown))
+            .scaleEffect(frame.width / picture.frame(in: flight.card).width, anchor: .topLeading)
+            .offset(x: frame.minX - flight.card.minX, y: frame.minY - flight.card.minY)
+    }
+}
+
+/// The tile's picture over the card's other one, until that's there to see.
+struct BingePassingMotion: ViewModifier {
+    let isNeeded: Bool
+    let motion: BingeWallMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isNeeded ? 1 : BingeCardFlight.passing(motion.grown))
+            // The other one fades in under it first.
+            .animation(.easeOut(duration: 0.2).delay(0.2), value: isNeeded)
+    }
+}
+
+/// What darkens the card under its words.
+struct BingeCardShadeMotion: ViewModifier {
+    let motion: BingeWallMotion
+
+    func body(content: Content) -> some View {
+        content.opacity(BingeCardFlight.shade(motion.grown))
     }
 }
 

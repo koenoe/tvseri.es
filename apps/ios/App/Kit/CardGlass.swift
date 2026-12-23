@@ -1,4 +1,5 @@
 import Artwork
+import Core
 import CoreImage
 import SwiftUI
 
@@ -54,9 +55,14 @@ struct CardGlass: View {
     nonisolated static let mutedSaturation = 0.7
 
     nonisolated static func key(_ art: CardArt, size: CGSize, kitWide: Bool, blur: GlassBake.Blur) -> GlassBake.Key {
-        GlassBake.Key(
+        let recipe = if let scene = art.scene {
+            "scene.v1.\(art.color).\(scene)"
+        } else {
+            "card.v1.\(kitWide ? "wide" : "phone")\(art.muted ? ".muted" : "")"
+        }
+        return GlassBake.Key(
             source: art.picture.isEmpty ? art.color : art.picture,
-            recipe: "card.v1.\(kitWide ? "wide" : "phone")\(art.muted ? ".muted" : "")",
+            recipe: recipe,
             size: size,
             blur: blur
         )
@@ -71,7 +77,7 @@ struct CardGlass: View {
         blur: GlassBake.Blur
     ) -> CGImage? {
         guard let source = source(art, picture: picture, size: size, kitWide: kitWide, blur: blur) else { return nil }
-        return GlassBake.blurred(source, radius: WebGlass.blurRadius, over: WebGlass.cardShadeCGColor, blur: blur)
+        return GlassBake.blurred(source, radius: WebGlass.blurRadius, over: art.ink, blur: blur)
     }
 
     /// `CardBackdrop` drawn as the bake sees it: the art, the pick's mute,
@@ -85,6 +91,11 @@ struct CardGlass: View {
     ) -> CGImage? {
         guard size.width >= 1, size.height >= 1 else { return nil }
         let rect = CGRect(origin: .zero, size: size)
+        if let scene = art.scene {
+            return GlassBake.draw(size, scale: blur.scale) { context in
+                draw(scene, picture: picture, ink: art.ink, context, in: rect)
+            }
+        }
         guard var base = GlassBake.draw(size, scale: blur.scale, { context in
             context.setFillColor(WebGlass.cardShadeCGColor)
             context.fill(rect)
@@ -105,6 +116,20 @@ struct CardGlass: View {
         return GlassBake.draw(size, scale: blur.scale) { context in
             GlassDrawing.filling(context, base, in: rect)
             CardShade.draw(context, in: rect, kitWide: kitWide)
+        }
+    }
+
+    /// `BingeCard`'s picture as it lies there at rest.
+    private nonisolated static func draw(_ scene: CardArt.Scene, picture: CGImage?, ink: CGColor, _ context: CGContext, in rect: CGRect) {
+        context.setFillColor(ink)
+        context.fill(rect)
+        if let picture {
+            GlassDrawing.filling(context, picture, in: scene.picture)
+            let foot = scene.picture.divided(atDistance: scene.picture.height * BingePicture.fade, from: .maxYEdge).slice
+            GlassDrawing.linear(context, [.init(alpha: 1, at: 0), .init(alpha: 0, at: 1)], color: ink, in: foot, from: .bottom, to: .top)
+        }
+        for shade in scene.shades {
+            GlassDrawing.linear(context, shade.stops, color: ink, in: rect, from: shade.from, to: shade.to)
         }
     }
 

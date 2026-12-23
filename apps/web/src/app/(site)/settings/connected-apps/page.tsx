@@ -78,7 +78,7 @@ export default function Page({ searchParams }: Props) {
           </div>
         </div>
         <div
-          className="max-xl:contents xl:relative xl:col-start-1 xl:row-start-2"
+          className="max-xl:contents xl:relative xl:col-start-1 xl:row-start-2 xl:self-start"
           data-wallet-column=""
         >
           <SectionErrorBoundary
@@ -108,7 +108,7 @@ export default function Page({ searchParams }: Props) {
           </div>
         </div>
         <div
-          className="max-xl:contents xl:col-start-2 xl:row-start-2 xl:flex xl:flex-col xl:gap-6"
+          className="max-xl:contents xl:col-start-2 xl:row-start-2 xl:flex xl:flex-col xl:gap-6 xl:*:shrink-0"
           data-wallet-beside=""
         >
           <div className={EXTENSION} data-wallet-fades="">

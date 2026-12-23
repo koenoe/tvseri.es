@@ -55,8 +55,9 @@ export type Sheet = {
 
 /** Where the stack lies, and one pass in it, before anything moves */
 export type Survey = Readonly<{
-  /** The column's height */
+  /** The column's height, and its top in the window */
   column: number;
+  columnTop: number;
   height: number;
   id: AppBrand;
   /** Its place's height */
@@ -146,8 +147,10 @@ export const surveyed = (
     return null;
   }
   const { pass, place } = parts;
+  const column = find(section, '[data-wallet-column]');
   return {
-    column: find(section, '[data-wallet-column]')?.offsetHeight ?? 0,
+    column: column?.offsetHeight ?? 0,
+    columnTop: column?.getBoundingClientRect().top ?? 0,
     height: pass.offsetHeight,
     id,
     room: place.offsetHeight,

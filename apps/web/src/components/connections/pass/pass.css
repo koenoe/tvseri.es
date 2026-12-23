@@ -418,6 +418,17 @@
     visibility: hidden;
   }
 
+  /* Nor does it take room: the page would scroll on past the passes, through
+     a list nobody sees */
+  [data-connected-apps]:has([data-wallet='open']) [data-wallet-beside],
+  [data-app]
+    [data-connected-apps]:has([data-placeholder='services'])
+    [data-wallet-beside] {
+    align-self: start;
+    height: 0;
+    overflow: clip;
+  }
+
   /* Cut away rather than hidden, which costs the style of all that's in it */
   [data-connected-apps]:has([data-wallet='open']) [data-wallet-beside][data-kept] {
     clip-path: inset(50%);

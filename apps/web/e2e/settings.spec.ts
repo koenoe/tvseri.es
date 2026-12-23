@@ -462,6 +462,32 @@ test('Connected apps: closing the panel leaves the page where it was scrolled', 
   expect(await page.evaluate(() => window.scrollY)).toBe(120);
 });
 
+// Brought in runs on far below the passes: under the panel it takes no room
+test('Connected apps: an open pass’s page ends with the passes, not with the list it covers', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 });
+  await signInAs(context, 'alex');
+  await linkFive();
+  await page.goto('/settings/connected-apps');
+  const head = page.getByRole('link', { exact: true, name: 'Netflix' });
+  await expectHydrated(head);
+  // As long as a member's of years
+  await page.addStyleTag({
+    content: '[data-wallet-beside] > :last-child { min-height: 4000px }',
+  });
+  const height = () =>
+    page.evaluate(() => document.documentElement.scrollHeight);
+  expect(await height()).toBeGreaterThan(4000);
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await head.click();
+  await expect(page.locator('[data-wallet="open"]')).toHaveCount(1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(120);
+  // The title, a window's height for the panel, the footer
+  expect(await height()).toBeLessThan(1700);
+});
+
 // The confirm is taller than the row it replaces: at the foot of the view its
 // button was cut off. The panel scrolls from 1280, the page under it
 for (const width of [390, 1440]) {

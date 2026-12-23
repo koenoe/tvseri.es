@@ -259,7 +259,9 @@ export function createPassFlight(
     enter('moving');
     if (wide) {
       if (from) {
-        holdColumn(from.column);
+        // Brought in takes no room under the panel (`pass.css`): the page
+        // still reaches the window's foot, or it would scroll up by itself
+        holdColumn(Math.max(from.column, from.windowHeight - from.columnTop));
       }
       sheets.forEach(measure);
       return;

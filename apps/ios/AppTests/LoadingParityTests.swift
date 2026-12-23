@@ -14,10 +14,10 @@ extension WindowSuites {
     @Suite struct LoadingParityTests {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
-        /// Home's sections. The day's feature and toy cards are drawn as an
-        /// archive and a Versus card before the answer says which kinds they
-        /// are (`Home.placeholder`): their heights, and the y of everything
-        /// from the first of them down, come with the answer.
+        /// Home's sections. How many stills the season has, or whether the
+        /// Countdown stands in their place, only the answer says
+        /// (`Home.placeholder`): that card's height, and the y of what's
+        /// under it, come with the answer.
         @Test(arguments: ["closed", "tall", "wide"])
         func homesSectionsLandWhereTheirGhostsWere(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
@@ -25,7 +25,7 @@ extension WindowSuites {
             let loaded = try await FrameParity.frames(of: Self.home(.signedOut, pose: pose), in: pose)
             let loading = try await FrameParity.frames(of: Self.home(.loading, pose: pose), in: pose, prefix: "placeholder-")
             let order = loaded.sorted { $0.value.minY < $1.value.minY }.map(\.key)
-            let answerSized: Set<String> = ["feature", "toy"]
+            let answerSized: Set<String> = ["stills"]
             let firstUnsized = order.firstIndex { answerSized.contains($0) } ?? order.count
             let misses = FrameParity.misses(
                 loading: loading,
@@ -35,6 +35,33 @@ extension WindowSuites {
                 unsizedHeight: answerSized
             )
             #expect(!order.isEmpty)
+            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+        }
+
+        /// The same page to a member, their own rows still loading as a
+        /// relaunch draws them (the saved hint): every row down to the
+        /// stills lands where its ghost was.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aMembersRowsLandWhereTheirGhostsWere(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            await SnapshotArtwork.home()
+            let suite = "home-member-parity-\(poseName)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defaults.removePersistentDomain(forName: suite)
+            func frames(hanging: Set<String>) async throws -> [String: CGRect] {
+                let model = AppModel(services: DemoServices.services(.signedIn, hanging: hanging, answers: ["/api/app/home/me": DemoHomeMeData.memberWithEveryRow]), defaults: defaults)
+                return try await FrameParity.frames(
+                    of: HomeRoot().environment(model).environment(\.spotlightScreenHeight, pose.size.height),
+                    in: pose
+                )
+            }
+            // The first launch's answer leaves the hint the second draws by.
+            let loaded = try await frames(hanging: [])
+            let loading = try await frames(hanging: ["/api/app/home/me"])
+            let keys = ["continue-watching", "top-picks", "pick-one", "new-this-week", "because-you-watched", "binge-wall", "premieres", "stills", "more-genre", "whats-on"]
+            #expect(keys.allSatisfy { loaded[$0] != nil }, "drawn: \(loaded.keys.sorted())")
+            #expect(keys.compactMap { loaded[$0]?.minY } == keys.compactMap { loaded[$0]?.minY }.sorted(), "out of the page's order")
+            let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
             #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
         }
 
@@ -133,20 +160,20 @@ extension WindowSuites {
             }
         }
 
-        /// A failed Pick one, What to binge, feature or toy keeps the box its skeleton card
-        /// takes on the loading page, per kind and pose, so a retry that
+        /// A failed card (Pick one, What to binge, the stills, What's on) keeps
+        /// the box its skeleton takes on the loading page, per kind and pose, so a retry that
         /// lands moves the page below no more than a first load does.
         @Test(arguments: ["closed", "tall", "wide"])
         func aFailedCardKeepsItsSkeletonsHeight(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
-            for kind: Home.Kind in [.pickOne, .bingeWall, .feature, .toy] {
+            for kind: Home.Kind in [.pickOne, .bingeWall, .stills, .whatsOn] {
                 let skeleton = try #require(Home.placeholder.sections.first { $0.kind == kind })
                 var failed = skeleton
                 failed.failed = true
                 failed.items = []
-                failed.feature = nil
+                failed.stills = nil
                 failed.bingeWalls = nil
-                failed.toy = nil
+                failed.whatsOn = nil
                 let drawn = try await FrameParity.frames(of: Self.section(HomeSectionView(section: skeleton, retry: {})), in: pose)
                 let failing = try await FrameParity.frames(of: Self.section(HomeSectionView(section: failed, retry: {})), in: pose)
                 let card = try #require(drawn["section"], "\(poseName) \(kind): no card")

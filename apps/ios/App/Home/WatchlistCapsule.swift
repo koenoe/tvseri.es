@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// Home's Watchlist (a Premieres ticket, Pick one, Versus): the bordered sm
+/// Home's Watchlist (a Premieres ticket, Pick one): the bordered sm
 /// capsule. Signed out it opens sign-in; signed in it reflects live watchlist
 /// state (`On watchlist` / `Watchlist`), a flat ghost until the library is known,
 /// and toggles through the shared press (`AppModel.press`).

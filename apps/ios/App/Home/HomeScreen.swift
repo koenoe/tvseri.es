@@ -3,9 +3,8 @@ import SwiftUI
 
 /// Home, as the web's: the Spotlight owning the top, then when signed in
 /// the personal rows (Finish setting up / Continue watching, This week for you,
-/// Because you watched, More {genre}, If you liked X) interwoven with the
-/// shared editorial sections in the web's order (signed out starts directly
-/// with Top picks).
+/// Because you watched, More {genre}) interwoven with the shared editorial
+/// sections in the web's order (signed out starts directly with Top picks).
 struct HomeScreen: View {
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
     /// The Library's History from one source (nil: all), as the sync note's

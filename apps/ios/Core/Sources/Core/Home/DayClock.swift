@@ -24,7 +24,7 @@ public final class DayClock {
 
 extension Home {
     /// Home as seen on `now`'s UTC day: no premiere that already aired, in
-    /// the Premieres row or the Countdown feature (the web's `onDay`; the
+    /// the Premieres row or the Countdown (the web's `onDay`; the
     /// answer can be a day old in a cache), so neither says "Tonight" for
     /// yesterday's.
     public func onDay(_ now: Date) -> Home {
@@ -34,11 +34,11 @@ extension Home {
             if section.kind == .premieres {
                 section.items = section.items.filter { Self.notAired($0, now: now) }
             }
-            if var countdown = section.feature?.countdown {
+            if var countdown = section.countdown {
                 let kept = countdown.items.indices.filter { Self.notAired(countdown.items[$0], now: now) }
                 countdown.links = kept.compactMap { countdown.links.indices.contains($0) ? countdown.links[$0] : nil }
                 countdown.items = kept.map { countdown.items[$0] }
-                section.feature?.countdown = countdown
+                section.countdown = countdown
             }
             return section
         }

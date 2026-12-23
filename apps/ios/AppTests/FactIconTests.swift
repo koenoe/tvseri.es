@@ -60,18 +60,13 @@ struct FactIconTests {
         }
     }
 
-    /// Today's toys and features as the snapshots draw them decode as
-    /// production's answer does. Their snapshot suites run only with
-    /// `SNAPSHOT_DIR`, so this is what catches a demo left behind by a
-    /// model change.
-    @Test func theDemoToysAndFeaturesDecode() throws {
-        for (name, json) in DemoToyData.all {
-            #expect(throws: Never.self, "toy \(name)") {
-                try JSONDecoder().decode(Home.Toy.self, from: Data(json.utf8))
-            }
-        }
-        for kind: Home.Feature.Kind in [.archive, .countdown, .didYouKnow, .stills] {
-            #expect(throws: Never.self, "feature \(kind)") { try DemoFeatureData.feature(kind) }
+    /// Home's own cards as the snapshots draw them decode with something to
+    /// draw. Their snapshot suite runs only with `SNAPSHOT_DIR`, so this is
+    /// what catches a demo left behind by a model change.
+    @Test func theDemoCardsDecode() throws {
+        for json in [DemoHomeData.stills, DemoHomeData.countdown(), DemoHomeData.whatsOn] {
+            let section = try JSONDecoder().decode(Home.Section.self, from: Data(json.utf8))
+            #expect(section.isDrawn, "\(section.kind)")
         }
     }
 }

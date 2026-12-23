@@ -62,36 +62,6 @@ struct LayoutRulePropertyTests {
         }
     }
 
-    /// 4434fc45d: crowded map pins shrank to 24 pt targets. Over generated
-    /// crowds and touches: a touch picks a pin within 22 pt (half a 44 pt
-    /// target) and no pin nearer than it; it picks nothing only when every
-    /// pin is farther than that; a touch on any pin picks a pin on that spot.
-    @Test func aTouchPicksTheNearestPinWithinHalfATarget() {
-        var random = SeededGenerator(seed: 0x4434_FC45)
-        let distance: (CGPoint, CGPoint) -> CGFloat = { hypot($0.x - $1.x, $0.y - $1.y) }
-        for run in 0..<500 {
-            let spread = random.pick([CGFloat(30), 120, 400])
-            let pins = (0..<Int.random(in: 1...12, using: &random)).map { index in
-                (index: index, point: CGPoint(x: CGFloat.random(in: 0...spread, using: &random), y: CGFloat.random(in: 0...spread, using: &random)))
-            }
-            for _ in 0..<20 {
-                let touch = CGPoint(x: CGFloat.random(in: -30...(spread + 30), using: &random), y: CGFloat.random(in: -30...(spread + 30), using: &random))
-                let nearest = pins.map { distance($0.point, touch) }.min() ?? .infinity
-                if let picked = MapPins.nearest(to: touch, in: pins) {
-                    let pin = pins[picked]
-                    #expect(distance(pin.point, touch) <= 22, "run \(run): picked a pin \(distance(pin.point, touch)) away")
-                    #expect(abs(distance(pin.point, touch) - nearest) < 0.001, "run \(run): picked \(distance(pin.point, touch)) away, one is \(nearest)")
-                } else {
-                    #expect(nearest > 22, "run \(run): nothing picked with a pin \(nearest) away")
-                }
-            }
-            for pin in pins {
-                let picked = MapPins.nearest(to: pin.point, in: pins)
-                #expect(picked.map { distance(pins[$0].point, pin.point) } == 0, "run \(run): a touch on pin \(pin.index) picked \(String(describing: picked))")
-            }
-        }
-    }
-
     /// The Profile sections' rows took the Duo's vertical bar as a literal
     /// 66 where the bar is at the side. They now read the window's width
     /// inside its side safe areas: in every Duo pose, with the bar's

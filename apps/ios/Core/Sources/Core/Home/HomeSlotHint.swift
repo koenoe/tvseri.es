@@ -29,7 +29,6 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public var thisWeekHead: HomeMe.ThisWeekHead?
     public var hasBecauseYouWatched: Bool
     public var hasMoreGenre: Bool
-    public var hasIfYouLiked: Bool
     /// Series IDs in the member's library (watched / watching / watchlist / stopped)
     /// used as a pre-paint hint on `SeriesHero` so tracked shows never flash `SeenBeforePrompt`.
     public var trackedIds: [Int]
@@ -54,7 +53,6 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         thisWeekHead: HomeMe.ThisWeekHead? = nil,
         hasBecauseYouWatched: Bool = false,
         hasMoreGenre: Bool = false,
-        hasIfYouLiked: Bool = false,
         trackedIds: [Int] = [],
         hasLibrary: Bool = false,
         promptAnsweredIds: [Int] = [],
@@ -70,7 +68,6 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         self.thisWeekHead = thisWeekHead
         self.hasBecauseYouWatched = hasBecauseYouWatched
         self.hasMoreGenre = hasMoreGenre
-        self.hasIfYouLiked = hasIfYouLiked
         self.trackedIds = trackedIds
         self.hasLibrary = hasLibrary
         self.promptAnsweredIds = promptAnsweredIds
@@ -79,7 +76,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, thisWeekHead, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, thisWeekHead, hasBecauseYouWatched, hasMoreGenre
         case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
@@ -97,7 +94,6 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         thisWeekHead = (try? c.decodeIfPresent(HomeMe.ThisWeekHead.self, forKey: .thisWeekHead)) ?? nil
         hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
         hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
-        hasIfYouLiked = try c.decode(Bool.self, forKey: .hasIfYouLiked)
         trackedIds = try c.decode([Int].self, forKey: .trackedIds)
         hasLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasLibrary) ?? !trackedIds.isEmpty
         promptAnsweredIds = try c.decodeIfPresent([Int].self, forKey: .promptAnsweredIds) ?? []

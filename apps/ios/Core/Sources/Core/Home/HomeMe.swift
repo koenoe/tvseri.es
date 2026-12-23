@@ -210,59 +210,12 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var title: String
     }
 
-    public struct IfYouLiked: Decodable, Sendable, Equatable {
-        public struct Source: Decodable, Sendable, Equatable {
-            public enum FromKind: String, OpenEnum {
-                case favorite, watched, unknown
-            }
-
-            public var from: String
-            public var fromKind: FromKind
-            public var id: Int
-            public var meta: [Series.MetaFact]
-            public var poster: String
-            public var title: String
-
-            private enum CodingKeys: String, CodingKey {
-                case from, fromKind, id, meta, poster, title
-            }
-
-            public init(from decoder: any Decoder) throws {
-                let c = try decoder.container(keyedBy: CodingKeys.self)
-                from = try c.decode(String.self, forKey: .from)
-                fromKind = try c.decode(FromKind.self, forKey: .fromKind)
-                id = try c.decode(Int.self, forKey: .id)
-                meta = try c.decode([Series.MetaFact].self, forKey: .meta)
-                poster = try c.decode(String.self, forKey: .poster)
-                title = try c.decode(String.self, forKey: .title)
-            }
-        }
-
-        public struct Pick: Decodable, Sendable, Equatable, Identifiable {
-            public enum ReasonKind: String, OpenEnum {
-                case genre, network, theme, unknown
-            }
-
-            public var id: Int
-            public var poster: String
-            public var reason: String
-            public var reasonKind: ReasonKind?
-            public var title: String
-        }
-
-        public var items: [Pick]
-        public var source: Source
-        public var subline: String
-        public var title: String
-    }
-
     public var becauseYouWatched: BecauseYouWatched?
     public var continueWatching: ContinueWatching?
     /// Continue watching's read failed: the row's failed card in its
     /// place, never "nothing in progress".
     public var continueWatchingFailed: Bool
     public var hiddenIds: [Int]
-    public var ifYouLiked: IfYouLiked?
     public var inProgressIds: [Int]
     public var moreGenre: MoreGenre?
     /// Home's sections as the viewer's own plan draws them, in the page's
@@ -292,7 +245,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case becauseYouWatched, continueWatching, continueWatchingFailed, hiddenIds
-        case ifYouLiked, inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, syncStrip, thisWeek
+        case inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, syncStrip, thisWeek
         case thisWeekFailed, thisWeekHead, watchedIds, watchlistIds
     }
 
@@ -308,7 +261,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         startedIds = c.section([Int].self, forKey: .startedIds)
         becauseYouWatched = c.section(BecauseYouWatched.self, forKey: .becauseYouWatched)
         continueWatching = c.section(ContinueWatching.self, forKey: .continueWatching)
-        ifYouLiked = c.section(IfYouLiked.self, forKey: .ifYouLiked)
         moreGenre = c.section(MoreGenre.self, forKey: .moreGenre)
         sections = c.section(Home.Sections.self, forKey: .sections)?.drawable
         setup = c.section(AppSetup.self, forKey: .setup)

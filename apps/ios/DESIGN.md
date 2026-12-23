@@ -13,7 +13,7 @@ From Guide · Typography. Inter (variable, opsz + wght) for everything we write,
 | Token | Face | Closed · tall | Open wide | Tracking | relativeTo | Used for |
 | --- | --- | --- | --- | --- | --- | --- |
 | `display` | Jakarta 800 | 40/48 | 56/64 | −0.03em | `.largeTitle` | Page names; the hero or Spotlight title where title art is missing (1 line closed and tall, 2 open wide) |
-| `title1` | Inter 600 | 24/32 | 32/40 | — | `.title2` | In-page headlines: Today's feature, Finish setting up, a sheet's hero line; the episode title below 896 (open wide it's 48 bold, −0.03em: the Episode row) |
+| `title1` | Inter 600 | 24/32 | 32/40 | — | `.title2` | In-page headlines: One season in stills, Finish setting up, a sheet's hero line; the episode title below 896 (open wide it's 48 bold, −0.03em: the Episode row) |
 | `title2` | Inter 600 | 20/28 | 24/32 | — | `.title3` | Section titles; the premiere stub count |
 | `title3` | Inter 600 | 18/24 | 18/24 | — | `.headline` | Card titles: Up next card, ticket title, Pick result; the season menu's label |
 | `body` | Inter 400 | 16/28 | 16/28 | — | `.callout` | Long copy, sheet rows; Spotlight hook (1 line) |
@@ -22,9 +22,9 @@ From Guide · Typography. Inter (variable, opsz + wght) for everything we write,
 | `tileTitle` | Inter 600 | 14/20 | 14/20 | — | `.subheadline` | Poster tile titles, `lineLimit(2, reservesSpace: true)`; the compact episode rows (the web's `WallCompact`). Episode wall tiles take `body` 600 (16/28, the web's `TileTitle`), one line |
 | `meta` | Inter 400 | 13/20 | 13/20 | — | `.footnote` | Meta lines (white/60), progress line, card facts, EyePill primary |
 | `caption` | Inter 400, chips 500 | 12/20 | 12/20 | — | `.caption` | Chips, code chips, ticket captions, EyePill on tiles |
-| `overline` | Inter 600, uppercase | 11/20 | 11/20 | +0.08em | `.caption2` | Kickers: NEXT UP, TODAY'S FEATURE, OUT NOW |
+| `overline` | Inter 600, uppercase | 11/20 | 11/20 | +0.08em | `.caption2` | Kickers: NEXT UP, ONE SEASON IN STILLS, OUT NOW |
 | `numeral` | Inter 700, tabular | 24/32 | 32/40 | — | `.title2` | Stat numbers, countdown days |
-| `numeralXL` | Inter 700, tabular | 48/60 | 64/76 | −0.01em | `.largeTitle` | Your year's number; the face of the web's arbitrary hero numbers through `kitFont(size:lineHeight:tracking:)`: the Countdown's days 96/80 (150/118 open wide, 800, −0.06em; "Tonight" 56/80, 96/118, −0.04em), Did you know's number 80/68 (112/92, 800, −0.05em) |
+| `numeralXL` | Inter 700, tabular | 48/60 | 64/76 | −0.01em | `.largeTitle` | Your year's number; the face of the web's arbitrary hero numbers through `kitFont(size:lineHeight:tracking:)`: the Countdown's days 96/80 (150/118 open wide, 800, −0.06em; "Tonight" 56/80, 96/118, −0.04em) |
 
 | Component | Style | Clamp and truncation |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ The pose comes from the window size (`Pose`): ≥ 768 pt or wider than tall is w
 | `r9` | 9 | Episode chip (history) |
 | `r10` | 10 | Poster up to 160 wide |
 | `r12` | 12 | Backdrop tile, still, ticket, poster over 160 wide |
-| `r16` | 16 | Card (Up next, feature) |
+| `r16` | 16 | Card (Up next, the stills, the Countdown) |
 | `capsule` | ∞ | Every button, pill, chip-cloud chip, segmented control |
 | `sheet` | system | Sheet, inspector and anything touching a sheet or display edge: `ConcentricRectangle()` |
 
@@ -196,17 +196,15 @@ New icons come from the app's own glyph set (`Assets.xcassets/Glyphs`, the web's
 | library | `books.vertical` | Library |
 | trending | `chart.line.uptrend.xyaxis` | The Spotlight's rank pill |
 | variant-dice | `dice` | Roll again |
-| variant-burst | `sparkles` | Hidden gems |
+| variant-burst | `sparkles` | A recommendation's fact (13) |
 | external | `arrow.up.right` | Links that leave the app (13 pt) |
 | chevron-down | `chevron.down` | Show all episodes, disclosures (15 pt) |
-| swap | `arrow.left.arrow.right` | Home's versus (16; labels 14 and chips 13 size by their text style) |
-| shuffle | `shuffle` | Home's shuffle (16) |
+| shuffle | `shuffle` | Pick one's Another, the welcome's Another username (16) |
 | link | `link` | Links (16) |
-| chevron right · left · up | `chevron.right` · `chevron.left` · `chevron.up` | Home's steppers (16; up has no web drawing: `GlyphIcon(systemName:size:)`) |
+| chevron right · left · up | `chevron.right` · `chevron.left` · `chevron.up` | Steppers (16; up has no web drawing: `GlyphIcon(systemName:size:)`) |
 | arrow-right | `arrow.right` | Home's "go" rows (16) |
 | tv | `tv` | Home's TV (16) |
-| pin | `mappin` | Home's pin (16) |
-| info | `info.circle` | Did you know (14, subheadline) |
+| info | `info.circle` | Notes (14, subheadline) |
 | variant-film-strip | `film` | One season in stills (14, subheadline) |
 | variant-hourglass | `hourglass` | a premiere still to come on a profile (14, subheadline) |
 | refresh | `arrow.clockwise` | Try again, Sync now (18) |
@@ -239,7 +237,7 @@ From Guide · Buttons and controls. One height per size; a size never stretches 
 | Segmented | system 32; 2–5 equal segments | `Picker(…).pickerStyle(.segmented)` | History modes. Labels never truncate: too long at equal widths → full width; still too long → `Menu` |
 | `MenuButton` | line 24 (hit 44) | `Button` (`title3` label + `chevron.up.chevron.down` 14 pt white/60) opening `SeasonPanel`: `.popover` open wide, measured `.sheet` + `SheetClose` held tall, `ClosedBottomCard(.fit)` + `CardLiquidGlassFill()` closed | "Season 4 ⌃⌄"; pinned "Continue · S03E05" / "Start · S01E01", search past 12 regular seasons, pink/watched states, and 3 pt mini segment bars |
 | `FoldPill` | 44 in a 56 row (hit 44) | custom `ButtonStyle`: a 1 pt dashed white/22 capsule (`strokeBorder` with a dash pattern), `bodySm` medium white/80, chevron.down 15 pt 8 after, turning once open; 20 in; pressed white/6 + 0.96 | The wall's "Show all 10 episodes" / "Show fewer" (the web's `FOLD_PILL`). Connected apps' More services takes its `row` look (the frames' `w1`, `p1`): a 52-tall full-width row, white/5 at r16, `bodySm` 500 white, no chevron, 8 under the rows |
-| `PageControl` | system 26 | `UIPageControl` + `UIPageControlTimerProgress`, wrapped once | Spotlight, Did you know; auto-advance pauses on touch, with VoiceOver and with Reduce Motion (paused = full pill) |
+| `PageControl` | system 26 | `UIPageControl` + `UIPageControlTimerProgress`, wrapped once | Spotlight, a Countdown of several premieres; auto-advance pauses on touch, with VoiceOver and with Reduce Motion (paused = full pill) |
 | Toggle | system 28 | `Toggle(…)` in a List row or a settings option row (its title and line beside it: Plex's Pause scrobbling), `.tint(.white.opacity(0.5))`; elsewhere outside a list a bordered capsule or glass circle with an on state | Wait for the full season; Stopped |
 | Stepper | circles 44 (32 in a list of channels), outlined white/20 on white/5, 30% at an end | `.buttonStyle(.stepCircle(_:))` round a tabular count that rolls; VoiceOver: one adjustable element | Episodes a night (What to binge), What's on's channels. The system's `Stepper` has no room for its value between the buttons |
 
@@ -387,6 +385,7 @@ From Guide · Chrome.
 - **Spotlight stage:** closed and held tall the web's phone stage 576 with the logo capped at 260 × 70; open wide the web's desktop logo cap 460 × 150 and stage `clamp(400, screen height, 788)`, as web 01cac0082 (owner, 7 Dec). The `tvseri.es` vector wordmark (`BrandWordmark`, exact web `LOGO_PATH`) floats top-left over the Spotlight (20 pt closed/tall, 24 pt open wide) at the page margin and scrolls up with it; the signed-out You screen shows it in the same spot (`floatingWordmark`, Kit/FloatingWordmark.swift). In every Duo pose it aligns vertically with the top-right hardware/status anchor (owner, 12 Dec): closed centred on the outer camera (`reservedRegions(kind: .occlusion)`, fallback 48 pt, matching the Library top bar's button/pill centre), open wide centred at 46 pt (splitting ~40 pt without arrow and 51.6 pt with it), held tall centred at `0.56 × windowSafeTop` (~47 pt inside the ~84 pt top safe area, level with the top-right clock and signal ring); on an upright iPhone other than the Duo (compact width with a top safe area for the Dynamic Island and top-left clock) it sits `Spacing.s12` under `windowSafeTop`. Home and You have no bar row of their own and the wordmark scrolls with the art, so never a `ToolbarItem(.topBarLeading)`.
 - **Episodes wall held tall:** 2-column grid rounds a single folded open tile up to 2 so Focus sits full-width on row 1 and 2 side-by-side episode tiles fill row 2 cleanly before "Show all N episodes".
 - **Row headers:** Home's rows have no rule, as the web's `RowHeader`; `SectionHead` keeps it.
+- **Home's order** is the server's (`HOME_SLOTS`): Top Picks, Pick one, New this week, Because you watched, What to binge, Premieres, One season in stills (the Countdown in its place when a big premiere is near), More {genre}, What's on. The placeholder has the same order (`HomePageRow`).
 - **Continue watching** (owner, 10 Dec, the web's `continueLayout.ts`): open wide the In progress lane sits beside the Up next card only as tall as its head and rows, at any row count, never stretched to the card's height (owner, 12 Dec; the web's `LANE_HEIGHT`, `lg:self-start`, its ghost `ContinueGhost` too; `ContinueWatchingPanes`, the lane's ghost too); the card keeps its 420 floor and takes the taller of the two. The lane's badge counts every series in progress after the Up next one, however few rows the pose draws: the server's `continueWatching.laneCount` (the web's `laneCount`). The card's pill ("S02E03 · BBC iPlayer, last night", "Last watched S02E03 yesterday") and a row's synced line ("BBC iPlayer, Mon") are worded by the app from the last watch's episode, service and instant, by the `lastWatched` rule (`contract/rules/relative-date`) on the day clock, so a kept answer never shows yesterday's day (the row's line, without the episode, which the row's badge already shows, so it fits beside it open wide (owner, 16 Dec); the row's only for a sync of the last week, Home only, as the web's profile rows have none). The title row's sync note ("↻ Last night · **1 episode** from BBC iPlayer ›", the server's `syncNote`: parts (its "Last night" by the `syncedNight` rule), tone, and History filtered by its source or its card in Connected apps) shows open wide only, as the web's from `md`: before Your profile, truncating, the row's height unchanged; alone in the slot when nothing is in progress; its ghost holds its place from the saved hint (`HomeSlotHint.hasSyncNote`). Closed and held tall (the web's phone) there is none.
 - **Open wide:** full width: wide heroes and rows running under the vertical bar, two panes meeting at the fold band.
 - **Series hero:** the art owns the first screen; the hero block hangs from its foot (32 pt above it closed and open wide, 24 above the tab bar open tall) with web vertical rhythm (`16/24` title→meta, `16/20` meta→progress, then one `20` step in every pose between progress/circle line/prompt/description/actions (owner, 11 Dec: 24 left loose bands), `40/40/48` actions→cast). The circle line's box is its 20 pt text line; its 30 pt "+N" pill reaches 5 into the gaps. Order: title art, meta line, progress line, Seen-before prompt, description, ★ rating beside the eye, heart and bookmark circles (the web's `HERO_ACTIONS_ROW`: closed and held tall the rating left and the circles right, open wide the circles 48 after the rating); Created by and the faces start the next screen under the foot. Open wide, the title, meta line, rating and circles keep the left display while the progress line and Seen-before card span up to 730 pt (progress facts beside the bar, single-row prompt) and the 3-line synopsis + Read more spans up to 973 pt, matching web production. Nothing above the foot moves as the answers land (`SeriesHeroStagesTests`): the synopsis block is always its clamp's lines tall, empty under a short synopsis, with "… more" on its last line when cut (no Read more row: see "Different from the web, and why"), and a failed `/me` says so in the progress line's own box.
@@ -495,7 +494,7 @@ From Guide · Chrome.
 - **Long-press menus (owner, 12 Dec; `SeriesMenu` in Core, its property in `SeriesMenuPropertyTests`):** every series tile has one shape, in this order: the step for where the viewer is (`Mark as watched` not started, `Mark watched` started with the episode as its second line, "S02E05 · Title" where it fits, `Watching again` stopped; none when all watched, not aired yet or the Remote's next key is off), the `Watchlist` toggle (hidden once started, unless it's on), the `Favourite` toggle (native menu toggles: the system's checkmark shows the state before the tap; "Remove from …" ran past the title column), `Share` (the Series page's link). At most four, plus `Open Remote` on the viewer's own in-progress surfaces; Wait to binge, Snooze, Stop watching and Edit watch history live in the Remote only. Every key's title is one line at the default type size; detail (a code, a range, a when) is the key's native second line, never the title (owner, 12 Dec). Turning Watchlist or Favourite on or off toasts the server's words with Undo, as every other key. Per surface:
   - **Up next card, In progress lane, Library Watching shelf:** the step, Open Remote, Favourite, Share; no menu signed out.
   - **This week, Coming up, Calendar tickets:** as in progress, but the mark waits until the ticket's own episode has aired.
-  - **Posters, the lead tile, Premieres, More {genre}, If you liked, Search, Career rows, a person's series, every other Library shelf:** the step (none before the premiere), Watchlist, Favourite, Share; signed out `Sign in to track` and Share.
+  - **Posters, the lead tile, Premieres, More {genre}, Search, Career rows, a person's series, every other Library shelf:** the step (none before the premiere), Watchlist, Favourite, Share; signed out `Sign in to track` and Share.
   - **Library Stopped shelf:** leads with Watching again, even before the series' state is in.
   - **Cast and guest faces:** Open person, Open cast & crew, Share (the Person page's link), signed in or out.
   - **Episode tiles, History rows, the whole-series eye:** their own menus, with the code, range or when moved to the second line (`Unmark` · S02E01–S02E05 · 5 episodes; `Mark whole series` · I don’t remember when).
@@ -514,7 +513,6 @@ From Guide · Chrome.
 - **Streaming services: the grip only drags; the place number opens the Move menu; a touch and hold on the row lifts it too** (10 Dec): the web's grip is both a handle and the Move menu's button, but on iOS a menu button opens on touch, so it can't also drag. The grip drags at once, as iOS's own reorder control does (UIKit `showsReorderControl`: "Users can drag this control"); the row lifts after a touch and hold, as Weather's list does; the HIG asks for a non-drag way ("Offer alternative ways to accomplish drag-and-drop actions… include menu commands"), so the place opens the Move menu, and VoiceOver gets the moves as the row's actions. One drag of our own for both (`ServiceDragGesture`), not SwiftUI's `reorderable()`: that one lifts only on a touch and hold, with no handle. Haptics on lift, on each new place and on drop. A drop saves the whole list once, without a toast, as on the web. No context menu on the row: it would take the touch and hold (see Role-based context menus).
 
 - **Person page, Career:** no hover, so open wide the years sit beside each series' name (the web shows them on hover); the key sits under the title in every pose. A row opens its series and a long press gives the series' menu, not the board's custom preview.
-- **Did you know's unit beside the number in `title2` white:** the web sets it under the number in body-sm 500 /60; beside it the number and unit read as one value at a glance and the card keeps its height.
 - **Search's layouts per pose:** held tall (669) takes the web's desktop card (4 across, people with known-for), open wide a phone card right of the fold (the Search redesign, `Search-redesign.dc.html`); the web at 669 is still its phone layout and at 951 its 672 panel.
 - **Calendar held tall draws poster cells:** the web draws dots below 768; the held-tall grid has the room for posters (`ProfileCalendarDayCell`).
 - **Calendar closed: a day shows under the month, not as a sheet** (owner, 11 Dec): below `md` the web opens a tapped day as a bottom sheet (`DaySheet`); the app's compact month always shows the picked day under it, so closed a tap scrolls that list into view instead.

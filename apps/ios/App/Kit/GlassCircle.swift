@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The kit's glass circle (DESIGN.md, `GlassCircle`): the floating layer's
 /// round button, interactive Liquid Glass, one rule for every circle (the
-/// hero's, sheet toolbars', the toy's arrows). The place gives the diameter
+/// hero's, sheet toolbars'). The place gives the diameter
 /// and its icon, sized by the web glyph's drawn box where the web sets one
 /// (`GlyphIcon(glyph:fitting:)`), never by a symbol's point size. Under 44
 /// it keeps a 44 pt target: taking that room (`roomy`, toolbars and rows

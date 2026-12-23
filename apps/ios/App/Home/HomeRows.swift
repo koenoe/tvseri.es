@@ -2,8 +2,8 @@ import Core
 import SwiftUI
 
 extension PosterRow {
-    /// Home's poster rows: Top Picks, Hidden gems (the web's `PosterRow`:
-    /// posters only, no line under them).
+    /// Home's Top Picks (the web's `PosterRow`: posters only, no line
+    /// under them).
     init(items: [Home.Tile], source: String) {
         self.init(
             items: items.map {

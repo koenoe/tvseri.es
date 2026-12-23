@@ -12,19 +12,19 @@ extension WindowSuites {
     @MainActor
     struct ChannelZapTests {
         @Test func aChangeOfChannelFlashesStaticThatFades() async throws {
-            let toy = try JSONDecoder().decode(Home.Toy.self, from: Data(DemoToyData.whatsOn.utf8))
-            let channels = try #require(toy.whatsOn?.channels)
-            try #require(channels.count > 1)
-            let root = NavigationStack { ScrollView { ToyCard(toy: toy).padding(.vertical, Spacing.s24) } }
+            let section = try JSONDecoder().decode(Home.Section.self, from: Data(DemoHomeData.whatsOn.utf8))
+            let whatsOn = try #require(section.whatsOn)
+            try #require(whatsOn.channels.count > 1)
+            let root = NavigationStack { ScrollView { WhatsOnCard(whatsOn: whatsOn, label: section.title).padding(.vertical, Spacing.s24) } }
                 .environment(DemoServices.model(.signedOut))
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             await SnapshotWindow.settle()
 
-            let screen = try screenFrame(in: window)
+            let down = try #require(AccessibilityTree.first(in: window) { $0 == whatsOn.down })
+            let screen = screenFrame(above: down, in: window)
             let arrived = try lines(in: window, screen: screen)
-            let down = try #require(AccessibilityTree.first(in: window) { $0 == ToyWords.channelDown })
             _ = down.accessibilityActivate()
             var seen: [Double] = []
             for _ in 0..<12 {
@@ -42,8 +42,7 @@ extension WindowSuites {
 
         /// The TV's empty middle: 300 pt of it end 16 pt above the remote's
         /// arrows, the channel's line at its top and the title at its foot
-        private func screenFrame(in window: UIWindow) throws -> CGRect {
-            let down = try #require(AccessibilityTree.first(in: window) { $0 == ToyWords.channelDown })
+        private func screenFrame(above down: NSObject, in window: UIWindow) -> CGRect {
             let arrow = AccessibilityTree.frame(of: down, in: window)
             let top = (arrow.midY - 18 - 16 - 300).rounded()
             return CGRect(x: Spacing.page + 24, y: top + 52, width: 270, height: 48)

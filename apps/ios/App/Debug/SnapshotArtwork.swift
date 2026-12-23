@@ -17,13 +17,20 @@ enum SnapshotArtwork {
                 [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster)]
             }
         }
-        // What to binge's pictures and logos, and the Versus pairs' posters.
-        let moments = home.sections.flatMap { section -> [(String, DecodeSlot)] in
-            let binge = section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.poster, .card), ($0.show.logo, .logo)] }
-            let versus = section.toy?.versus?.pairs.flatMap { [($0.left.poster, DecodeSlot.poster), ($0.right.poster, DecodeSlot.poster)] } ?? []
-            return binge + versus
+        await load(pictures + home.sections.flatMap(cards))
+    }
+
+    /// The pictures a card of its own draws: What to binge's, the stills',
+    /// the Countdown's and What's on's.
+    static func cards(_ section: Home.Section) -> [(String, DecodeSlot)] {
+        var pictures = section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.poster, .card), ($0.show.logo, .logo)] }
+        let shows = [section.stills?.show].compactMap(\.self) + (section.countdown?.items ?? []) + (section.whatsOn?.channels.map(\.show) ?? [])
+        pictures += shows.flatMap { [($0.backdrop, DecodeSlot.card), ($0.backdrop, .hero), ($0.logo, .logo)] }
+        if let stills = section.stills {
+            pictures.append((stills.season.poster, .poster))
+            pictures += stills.stills.map { ($0.image, DecodeSlot.still) }
         }
-        await load(pictures + moments)
+        return pictures
     }
 
     static func series(bright: Bool = false) async {

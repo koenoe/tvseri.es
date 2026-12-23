@@ -19,12 +19,12 @@ struct HomeContractTests {
     @Test func signedOutHomeReadsItsSectionsInTheWebsOrder() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .bingeWall, .hiddenGems, .feature, .newThisWeek, .premieres])
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .stills, .whatsOn])
         let spotlight = try #require(home.sections.first)
         #expect(spotlight.items.count == 10)
         #expect(spotlight.items.first?.label == "#1 trending this week")
         #expect(spotlight.items.first?.color == "#212628")
-        #expect(home.sections[4].subtitle == "Loved by the few who found them")
+        #expect(home.sections.first { $0.kind == .premieres }?.subtitle == "New series and new seasons, next 60 days")
     }
 
     @Test func aSectionOfANewKindIsSkipped() throws {
@@ -35,51 +35,29 @@ struct HomeContractTests {
 
     @Test func aPremieresCountdownIsWordedFromItsDay() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
-        let premiere = try #require(home.sections.last?.items.first)
+        let premiere = try #require(home.sections.first { $0.kind == .premieres }?.items.first)
         let now = Date(timeIntervalSince1970: 1_794_398_400) // Nov 11, 2026, noon UTC
 
         #expect(premiere.countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
     }
 
-    @Test(arguments: [
-        ("feature-archive", Home.Feature.Kind.archive),
-        ("feature-countdown", .countdown),
-        ("feature-did-you-know", .didYouKnow),
-        ("feature-stills", .stills),
-    ])
-    func eachFeatureDecodesWithItsPart(_ file: String, _ kind: Home.Feature.Kind) throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/\(file).json"))
-        let feature = try #require(home.sections.first { $0.kind == .feature }?.feature)
+    @Test func theCardsOfTheirOwnReadTheirParts() throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
+        let stills = try #require(home.sections.first { $0.kind == .stills }?.stills)
+        let whatsOn = try #require(home.sections.first { $0.kind == .whatsOn }?.whatsOn)
 
-        #expect(feature.kind == kind)
-        #expect(!feature.label.isEmpty)
-        switch kind {
-        case .archive: #expect(feature.archive?.show.title.isEmpty == false)
-        case .countdown: #expect(feature.countdown?.items.first?.airDate.isEmpty == false)
-        case .didYouKnow: #expect(feature.didYouKnow?.facts.isEmpty == false)
-        case .stills: #expect(feature.stills.map { !$0.stills.isEmpty && $0.stills.count <= 12 } == true)
-        case .unknown: Issue.record("no fixture of an unknown kind")
-        }
+        #expect((1...12).contains(stills.stills.count))
+        #expect(!whatsOn.channels.isEmpty)
     }
 
-    @Test(arguments: [
-        ("toy-connected-by", Home.Toy.Kind.connectedBy),
-        ("toy-versus", .versus),
-        ("toy-whats-on", .whatsOn),
-        ("toy-where-set", .whereSet),
-    ])
-    func eachToyDecodesWithItsPart(_ file: String, _ kind: Home.Toy.Kind) throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/\(file).json"))
-        let toy = try #require(home.sections.first { $0.kind == .toy }?.toy)
+    /// The Countdown stands in the stills' place when a premiere is near.
+    @Test func theCountdownTakesTheStillsPlace() throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/countdown.json"))
+        let countdown = try #require(home.sections.first { $0.kind == .countdown }?.countdown)
 
-        #expect(toy.kind == kind)
-        switch kind {
-        case .connectedBy: #expect(toy.connectedBy?.paths.first?.nodes.isEmpty == false)
-        case .versus: #expect(toy.versus?.pairs.first?.rows.isEmpty == false)
-        case .whatsOn: #expect(toy.whatsOn?.channels.isEmpty == false)
-        case .whereSet: #expect(toy.whereSet.map { $0.places.indices.contains($0.start) } == true)
-        case .unknown: Issue.record("no fixture of an unknown kind")
-        }
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .countdown, .whatsOn])
+        #expect(countdown.items.count == countdown.links.count)
+        #expect(countdown.items.first?.airDate.isEmpty == false)
     }
 
     /// What to binge: the walls in their order, each with pictures that have
@@ -123,7 +101,7 @@ struct HomeContractTests {
         let json = #"""
         {"day":"2026-12-07","sections":[
         {"failed":false,"items":[\#(tile)],"kind":"top-picks","subtitle":"","title":"Top Picks"},
-        {"failed":false,"items":[{"id":"not a number"}],"kind":"hidden-gems","subtitle":"","title":"Hidden gems"}
+        {"failed":false,"items":[{"id":"not a number"}],"kind":"new-this-week","subtitle":"","title":"New this week"}
         ]}
         """#
         let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
@@ -131,20 +109,20 @@ struct HomeContractTests {
         #expect(home.sections.map(\.kind) == [.topPicks])
     }
 
-    /// A feature or toy whose read failed comes as its failed state with no
-    /// card in it (the web's `homeSections`): Home keeps its place and its
-    /// Try again, as it does for a row, rather than leaving it out until the
-    /// next read brings the whole card in.
-    @Test func aFailedFeatureOrToyKeepsItsPlace() throws {
+    /// A card whose read failed comes as its failed state with nothing in it
+    /// (the web's `homeSections`): Home keeps its place and its Try again, as
+    /// it does for a row, rather than leaving it out until the next read
+    /// brings the whole card in.
+    @Test func aFailedCardKeepsItsPlace() throws {
         let json = #"""
         {"day":"2026-12-07","sections":[
-        {"failed":true,"feature":null,"items":[],"kind":"feature","subtitle":"","title":"Today’s feature","toy":null},
-        {"failed":true,"feature":null,"items":[],"kind":"toy","subtitle":"","title":"Today’s toy","toy":null}
+        {"failed":true,"items":[],"kind":"stills","stills":null,"subtitle":"","title":"One season in stills"},
+        {"failed":true,"items":[],"kind":"whats-on","subtitle":"","title":"What’s on","whatsOn":null}
         ]}
         """#
         let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
 
-        #expect(home.sections.map(\.kind) == [.feature, .toy])
+        #expect(home.sections.map(\.kind) == [.stills, .whatsOn])
         #expect(home.sections.map(\.failed) == [true, true])
     }
 }

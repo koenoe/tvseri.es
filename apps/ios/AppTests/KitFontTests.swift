@@ -46,12 +46,12 @@ struct KitFontTests {
 
     @Test
     func glyphIconFitsToDrawnBoxEvenWithTextStyle() {
-        let swap = UIHostingController(
-            rootView: GlyphIcon(glyph: .swap16, textStyle: .title2)
+        let icon = UIHostingController(
+            rootView: GlyphIcon(glyph: .shuffle16, textStyle: .title2)
                 .environment(\.dynamicTypeSize, .large)
         )
-        let size = swap.sizeThatFits(in: CGSize(width: 100, height: 100))
-        let expected = Glyph.swap16.drawn(at: Glyph.swap16.pointSize)
+        let size = icon.sizeThatFits(in: CGSize(width: 100, height: 100))
+        let expected = Glyph.shuffle16.drawn(at: Glyph.shuffle16.pointSize)
 
         #expect(abs(size.width - expected.width) < 0.5, "width \(size.width) != \(expected.width)")
         #expect(abs(size.height - expected.height) < 0.5, "height \(size.height) != \(expected.height)")

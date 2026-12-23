@@ -2,7 +2,7 @@ import Artwork
 import Core
 import SwiftUI
 
-/// A row of posters (Home's Top Picks and Hidden gems, a series'
+/// A row of posters (Home's Top Picks, a series'
 /// Recommendations): edge to edge with the next one peeking, a poster
 /// pushing its series and zooming out of it.
 struct PosterRow: View {

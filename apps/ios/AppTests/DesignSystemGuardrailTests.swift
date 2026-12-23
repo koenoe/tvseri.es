@@ -54,7 +54,6 @@ struct DesignSystemGuardrailTests {
             "Welcome/WelcomeCardPickerPage.swift": 1, // Back
             // Pills, chips and badges.
             "Home/RankPill.swift": 1,
-            "Home/Toy/PlaceDetail.swift": 1,
             "Kit/UpNextCardView.swift": 2,
             "Profile/Blocks/NewToYouTag.swift": 1,
             "Profile/Blocks/RelationPill.swift": 1,

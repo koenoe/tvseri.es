@@ -138,7 +138,7 @@ struct HomeViewerTests {
     }
 
     @Test func aHintSavedBeforeTheSyncNoteHasNone() throws {
-        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[]}"#.utf8)
+        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[]}"#.utf8)
         let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
         #expect(!hint.hasSyncNote)
     }
@@ -198,7 +198,7 @@ struct HomeViewerTests {
     }
 
     @Test func aHintSavedBeforeThisWeeksHeadingHasNone() throws {
-        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":3,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[1]}"#.utf8)
+        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":3,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[1]}"#.utf8)
         let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
         #expect(hint.thisWeekHead == nil)
         #expect(hint.thisWeekCount == 3)
@@ -206,7 +206,7 @@ struct HomeViewerTests {
     }
 
     @Test func aHintFromTheGetStartedBuildReadsAsNoSlot() throws {
-        let saved = Data(#"{"topSlot":"getStarted","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[]}"#.utf8)
+        let saved = Data(#"{"topSlot":"getStarted","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[]}"#.utf8)
         let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
         #expect(hint.topSlot == .none)
         #expect(!hint.hasSetup)
@@ -217,9 +217,9 @@ struct HomeViewerTests {
         let shared = try #require(home.sections.first { $0.kind == .topPicks })
         let me = try Fixture.decode(HomeMe.self, "app/home-me/member.json") { object in
             var sections = object["sections"] as? [[String: Any]] ?? []
-            // The viewer's plan emptied Hidden gems (left out) and failed to
+            // The viewer's plan emptied New this week (left out) and failed to
             // read Top Picks; its Pick one is its own.
-            sections.removeAll { $0["kind"] as? String == "hidden-gems" }
+            sections.removeAll { $0["kind"] as? String == "new-this-week" }
             for index in sections.indices where sections[index]["kind"] as? String == "top-picks" {
                 sections[index]["failed"] = true
                 sections[index]["items"] = [] as [Any]
@@ -234,7 +234,7 @@ struct HomeViewerTests {
 
         let drawn = home.sections(for: me)
 
-        #expect(drawn.map(\.kind) == [.spotlight, .topPicks, .pickOne, .bingeWall, .feature, .newThisWeek, .premieres])
+        #expect(drawn.map(\.kind) == [.spotlight, .topPicks, .pickOne, .bingeWall, .premieres, .stills, .whatsOn])
         #expect(drawn.first { $0.kind == .topPicks } == shared)
         #expect(drawn.first { $0.kind == .pickOne }?.items.first?.id == 4242)
         // Signed out, or a plan that didn't decode: `/home`'s own.

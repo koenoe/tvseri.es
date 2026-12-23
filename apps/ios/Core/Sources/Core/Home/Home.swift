@@ -13,11 +13,13 @@ public struct Home: Decodable, Sendable, Equatable {
         case pickOne = "pick-one"
         /// What to binge: `Section.bingeWalls` carries it.
         case bingeWall = "binge-wall"
-        case hiddenGems = "hidden-gems"
-        /// Today's feature: `Section.feature` carries it.
-        case feature
-        /// Today's toy: `Section.toy` carries it.
-        case toy
+        /// One season in stills: `Section.stills` carries it.
+        case stills
+        /// The next big premiere, in the stills' place when one is near:
+        /// `Section.countdown` carries it.
+        case countdown
+        /// `Section.whatsOn` carries it.
+        case whatsOn = "whats-on"
         case unknown
     }
 
@@ -87,17 +89,16 @@ public struct Home: Decodable, Sendable, Equatable {
         public var failed: Bool
         public var items: [Tile]
         public var kind: Kind
-        /// "Loved by the few who found them"; '' for none.
+        /// "New series and new seasons, next 60 days"; '' for none.
         public var subtitle: String
-        /// "Top Picks for November".
+        /// "Top Picks for November", "One season in stills".
         public var title: String
-        /// The feature, in a `feature` section; nil elsewhere and from a
-        /// server that predates it.
-        public var feature: Feature?
-        /// The toy, in a `toy` section; nil elsewhere.
-        public var toy: Toy?
-        /// What to binge's walls, in a `binge-wall` section; nil elsewhere.
-        /// What's drawn of them: `walls`.
+        /// In a `stills` section; nil elsewhere, as each part below is
+        /// outside its own.
+        public var stills: Stills?
+        public var countdown: Countdown?
+        public var whatsOn: WhatsOn?
+        /// What to binge's walls; what's drawn of them: `walls`.
         public var bingeWalls: [BingeWall]?
     }
 
@@ -113,11 +114,10 @@ public struct Home: Decodable, Sendable, Equatable {
     }
 
     /// A list of sections as this build reads it, for `/home` and
-    /// `/home/me` alike: a kind it doesn't know, a feature, toy or wall of one, or
-    /// a section whose shape it can't read is skipped, so the page leaves
-    /// out what it can't draw and one section never takes Home down. A
-    /// failed feature, toy or wall has no card to judge and keeps its place, as a
-    /// failed row does.
+    /// `/home/me` alike: a kind it doesn't know, a What to binge without a wall it
+    /// knows, or a section whose shape it can't read is skipped, so the page
+    /// leaves out what it can't draw and one section never takes Home down.
+    /// A failed section has nothing to judge and keeps its place.
     struct Sections: Decodable {
         var drawable: [Section]
 
@@ -125,8 +125,6 @@ public struct Home: Decodable, Sendable, Equatable {
             drawable = try Lossy<Section>(from: decoder).elements.filter { section in
                 switch section.kind {
                 case .unknown: false
-                case .feature: section.failed || section.feature.map { $0.kind != .unknown } ?? false
-                case .toy: section.failed || section.toy.map { $0.kind != .unknown } ?? false
                 case .bingeWall: section.failed || !section.walls.isEmpty
                 default: true
                 }

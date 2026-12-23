@@ -17,48 +17,32 @@ extension HomeScreen {
         let visibleSections = home.drawnSections(for: realMe, signedIn: signedIn)
         let spotlightSlides = visibleSections.first { $0.kind == .spotlight }?.items ?? []
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
-        let becauseAnchor = visibleSections.firstIndex { $0.kind == .bingeWall }
-            ?? visibleSections.firstIndex { $0.kind == .pickOne }
-            ?? visibleSections.firstIndex { $0.kind == .topPicks }
-            ?? 0
+        let rows = HomePageRow.page(visibleSections, me: me)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(visibleSections.enumerated()), id: \.element.kind) { index, section in
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     // One view per row: a row is several blocks (the Spotlight
                     // and the personal rows under it), and a modifier that
                     // needs one view (the pulse's scroll visibility) would
                     // otherwise stack them on top of one another.
                     VStack(alignment: .leading, spacing: 0) {
-                        sectionRow(
-                            section: section,
-                            index: index,
-                            sections: visibleSections,
-                            becauseAnchor: becauseAnchor,
-                            signedIn: signedIn,
-                            me: me,
-                            personalLoading: personalLoading,
-                            placeholder: placeholder,
-                            topPersonalPresent: topPersonalPresent
-                        )
+                        if case let .section(section) = row, section.kind == .spotlight {
+                            spotlightBlock(
+                                section: section,
+                                signedIn: signedIn,
+                                me: me,
+                                personalLoading: personalLoading,
+                                placeholder: placeholder
+                            )
+                        } else {
+                            pageRow(row, personalLoading: personalLoading && !placeholder)
+                                .recordsSnapshotFrame(row.id)
+                                .padding(.top, gap(before: index, in: rows, hasTopPersonal: topPersonalPresent))
+                                .zIndex(1)
+                        }
                     }
                     .ghostPulse(placeholder)
-                }
-                if signedIn,
-                   !visibleSections.contains(where: { $0.kind == .toy }),
-                   let ifYouLiked = me?.ifYouLiked {
-                    IfYouLikedCard(data: ifYouLiked)
-                        .placeholderState(personalLoading && !placeholder)
-                        .ghostPulse(placeholder)
-                        .padding(.top, pose.sectionGap)
-                        .zIndex(1)
-                }
-                if signedIn, let moreGenre = me?.moreGenre {
-                    MoreGenreSection(data: moreGenre)
-                        .placeholderState(personalLoading && !placeholder)
-                        .ghostPulse(placeholder)
-                        .padding(.top, pose.sectionGap)
-                        .zIndex(1)
                 }
             }
             .padding(.bottom, pose.sectionGap)
@@ -105,47 +89,18 @@ extension HomeScreen {
     }
 
     @ViewBuilder
-    private func sectionRow(
-        section: Home.Section,
-        index: Int,
-        sections: [Home.Section],
-        becauseAnchor: Int,
-        signedIn: Bool,
-        me: HomeMe?,
-        personalLoading: Bool,
-        placeholder: Bool,
-        topPersonalPresent: Bool
-    ) -> some View {
-        if section.kind == .spotlight {
-            spotlightBlock(
-                section: section,
-                signedIn: signedIn,
-                me: me,
-                personalLoading: personalLoading,
-                placeholder: placeholder
-            )
-        } else if section.kind == .toy, signedIn, let ifYouLiked = me?.ifYouLiked {
-            IfYouLikedCard(data: ifYouLiked)
-                .placeholderState(personalLoading && !placeholder)
-                .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
-                .zIndex(1)
-        } else {
+    private func pageRow(_ row: HomePageRow, personalLoading: Bool) -> some View {
+        switch row {
+        case let .section(section):
             HomeSectionView(section: section) {
                 await load()
             }
-            .recordsSnapshotFrame(section.kind.rawValue)
-            .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
-            .zIndex(1)
-        }
-
-        // Web `HOME_SLOTS` order: Because you watched sits right after What to
-        // binge (falling back to Pick one, Top picks or Spotlight), and
-        // More {genre} sits at the very end after Toy/If you liked.
-        if signedIn, index == becauseAnchor, let because = me?.becauseYouWatched {
+        case let .becauseYouWatched(because):
             BecauseYouWatchedSection(data: because)
-                .placeholderState(personalLoading && !placeholder)
-                .padding(.top, pose.sectionGap)
-                .zIndex(1)
+                .placeholderState(personalLoading)
+        case let .moreGenre(moreGenre):
+            MoreGenreSection(data: moreGenre)
+                .placeholderState(personalLoading)
         }
     }
 
@@ -292,10 +247,11 @@ extension HomeScreen {
 
     /// Under the Spotlight the web's gap to the first header (28 on a
     /// phone, 40 open wide: `spotlightToSection`), the section gap otherwise.
-    private func gap(before index: Int, in sections: [Home.Section], hasTopPersonal: Bool) -> CGFloat {
-        let afterSpotlight = index > 0 && sections[index - 1].kind == .spotlight
-        guard afterSpotlight, !hasTopPersonal else { return pose.sectionGap }
-        let slides = !sections[index - 1].items.isEmpty || sections[index - 1].failed
+    private func gap(before index: Int, in rows: [HomePageRow], hasTopPersonal: Bool) -> CGFloat {
+        guard index > 0, !hasTopPersonal,
+              case let .section(above) = rows[index - 1], above.kind == .spotlight
+        else { return pose.sectionGap }
+        let slides = !above.items.isEmpty || above.failed
         return slides ? pose.spotlightToSection : Self.pageTop
     }
 

@@ -2,8 +2,8 @@ import Artwork
 import Core
 import SwiftUI
 
-/// Signed-in personal Home rows: **This week for you**, **Because you watched**,
-/// **More {genre}**, and the signed-in **If you liked X** Toy card.
+/// Signed-in personal Home rows: **This week for you**, **Because you watched**
+/// and **More {genre}**.
 struct ThisWeekSection: View {
     let items: [HomeMe.ThisWeekItem]
     let head: HomeMe.ThisWeekHead
@@ -242,135 +242,6 @@ struct MoreGenreSection: View {
                     )
                 }
             }
-        }
-    }
-}
-
-struct IfYouLikedCard: View {
-    let data: HomeMe.IfYouLiked
-
-    @Environment(AppModel.self) private var model
-    @Environment(\.kitWide) private var kitWide
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let posterWidth: CGFloat = kitWide ? 150 : 140
-        let sourceWatched = data.source.fromKind == .watched
-            || (model.phase == .signedIn && model.homeViewer.watchedIds.contains(data.source.id))
-
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            ToyLabel(systemName: "sparkles", title: data.title)
-
-            if !data.subline.isEmpty {
-                Text(data.subline)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-            }
-
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: Spacing.s16) {
-                    // Source poster (`LikedSource.tsx`)
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
-                        let sourceRoute = SeriesRoute(id: data.source.id, source: "if-you-liked-source")
-                        NavigationLink(value: sourceRoute) {
-                            Picture(data.source.poster, .poster, radius: 10, title: data.source.title)
-                                .frame(width: posterWidth)
-                                .overlay(alignment: .topLeading) {
-                                    if sourceWatched {
-                                        WatchedBadge()
-                                            .padding(Spacing.s8)
-                                    }
-                                }
-                        }
-                        .buttonStyle(TileButton())
-                        .seriesZoomSource(sourceRoute)
-                        .seriesContextMenu(
-                            SeriesMenuTile(id: data.source.id, title: data.source.title, poster: data.source.poster),
-                            on: .ifYouLiked,
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .accessibilityLabel(Text(verbatim: data.source.title))
-
-                        if !data.source.meta.isEmpty {
-                            let items = data.source.meta.map { fact in
-                                MetaItem(text: fact.text, glyph: fact.icon.glyph)
-                            }
-                            MetaRow(items: items)
-                                .frame(width: posterWidth, alignment: .leading)
-                        } else {
-                            // `text-caption md:text-meta` (`LikedSource`).
-                            Text(data.source.from)
-                                .kitFont(kitWide ? .meta : .caption)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                                .frame(width: posterWidth, alignment: .leading)
-                        }
-                    }
-
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.35))
-                        .frame(height: posterWidth * 1.5)
-                        .accessibilityHidden(true)
-
-                    // Picks (`LikedPick.tsx`: poster + wrapping reason, no redundant extra title)
-                    ForEach(data.items) { pick in
-                        let pickRoute = SeriesRoute(id: pick.id, source: "if-you-liked")
-                        VStack(alignment: .leading, spacing: Spacing.s8) {
-                            NavigationLink(value: pickRoute) {
-                                Picture(pick.poster, .poster, radius: 10, title: pick.title)
-                                    .frame(width: posterWidth)
-                            }
-                            .buttonStyle(TileButton())
-                            .seriesZoomSource(pickRoute)
-                            .seriesContextMenu(
-                                SeriesMenuTile(id: pick.id, title: pick.title, poster: pick.poster),
-                                on: .ifYouLiked,
-                                in: RoundedRectangle(cornerRadius: 10)
-                            )
-                            .accessibilityLabel(Text(verbatim: pick.title))
-
-                            if !pick.reason.isEmpty {
-                                // The web's 13 pt glyph, `text-caption md:text-meta` (`LikedPick`).
-                                reasonLine(pick)
-                                    .frame(width: posterWidth, alignment: .leading)
-                            }
-                        }
-                    }
-                }
-            }
-            .contentMargins(.horizontal, kitWide ? Spacing.s24 : Spacing.s16)
-            .padding(.horizontal, -(kitWide ? Spacing.s24 : Spacing.s16))
-            .scrollIndicators(.hidden)
-        }
-        .padding(kitWide ? Spacing.s24 : Spacing.s16)
-        .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 16))
-        .padding(.horizontal, Spacing.page)
-    }
-
-    /// Why it's picked, its symbol on the first line; the line's /60.
-    @ViewBuilder
-    private func reasonLine(_ pick: HomeMe.IfYouLiked.Pick) -> some View {
-        let font: KitFont = kitWide ? .meta : .caption
-        let words = Text(pick.reason)
-            .kitFont(font)
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-            .fixedSize(horizontal: false, vertical: true)
-        if let symbol = reasonSymbol(for: pick.reasonKind) {
-            IconLine(systemName: symbol, font: font, gap: Spacing.s4) { words }
-                .foregroundStyle(.white.opacity(0.6))
-        } else {
-            words
-                .foregroundStyle(.white.opacity(0.6))
-        }
-    }
-
-    private func reasonSymbol(for kind: HomeMe.IfYouLiked.Pick.ReasonKind?) -> String? {
-        switch kind {
-        case .genre: "tag"
-        case .network: "tv"
-        case .theme: "sparkles"
-        case .unknown, nil: nil
         }
     }
 }

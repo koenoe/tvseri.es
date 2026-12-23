@@ -32,8 +32,6 @@ public enum SeriesMenu {
         case bingeWall
         /// Home's More {genre} backdrop tiles.
         case moreGenre
-        /// Home's If you liked card: its source and its picks.
-        case ifYouLiked
         /// Search's series results.
         case searchCell
         /// The Person page's Career chart rows.

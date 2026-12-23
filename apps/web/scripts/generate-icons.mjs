@@ -42,7 +42,7 @@ export const target = path.join(
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them; filter: the iOS
 // Library's Filter item (three lines, shortening), likewise; panel-left: the
-// iOS Library's panel button open wide; swap: the iOS app's alone.
+// iOS Library's panel button open wide.
 const SKIP = new Set([
   'compass',
   'filter',
@@ -50,7 +50,6 @@ const SKIP = new Set([
   'panel-left',
   'pause',
   'settings',
-  'swap',
 ]);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
@@ -248,9 +247,8 @@ const IOS_GLYPHS = [
   ['external', 13],
   ['chevron-down', 15],
   // Home's controls at the buttons' and the Remote's 16 (labels and chips size
-  // them by their text style): swap, shuffle, link, the chevrons and the
-  // arrow, a TV, a pin. The app draws their SF Symbols (Glyph.symbol).
-  ['swap', 16],
+  // them by their text style): shuffle, link, the chevrons and the arrow, a
+  // TV. The app draws their SF Symbols (Glyph.symbol).
   ['shuffle', 16],
   ['link', 16],
   ['chevron-right', 16],
@@ -258,9 +256,8 @@ const IOS_GLYPHS = [
   ['chevron-down', 16],
   ['arrow-right', 16],
   ['tv', 16],
-  ['pin', 16],
-  // Home's feature labels at 14 (subheadline) and Binge's "Another series"
-  // circle at 18.
+  // The stills' label and a note's mark at 14 (subheadline); an hourglass at
+  // 14 and a refresh at 18.
   ['info', 14],
   ['variant-film-strip', 14],
   ['variant-hourglass', 14],

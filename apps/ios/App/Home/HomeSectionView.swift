@@ -4,9 +4,9 @@ import SwiftUI
 /// A Home section under its header (the web's `RowHeader`: title2 alone,
 /// no rule, `headGap` to the content): each kind drawn as its board
 /// draws it, or the web's failed line with Try again. The header and cards
-/// keep the page margin; rows run edge to edge (`EdgeRow`). Pick one, What
-/// to binge, the feature and the toy have no header: they head themselves,
-/// as the boards and the web draw them.
+/// keep the page margin; rows run edge to edge (`EdgeRow`). The cards (Pick
+/// one, What to binge, the stills, the Countdown, What's on) have no header:
+/// they head themselves, as the web draws them.
 struct HomeSectionView: View {
     let section: Home.Section
     let retry: () async -> Void
@@ -31,17 +31,19 @@ struct HomeSectionView: View {
         }
     }
 
-    /// The Pick one card, What to binge, the day's feature or toy: each heads
-    /// itself.
     @ViewBuilder private static func selfHeadedCard(_ section: Home.Section) -> some View {
         switch section.kind {
-        case .feature:
-            if let feature = section.feature {
-                FeatureCard(feature: feature)
+        case .stills:
+            if let stills = section.stills {
+                StillsCard(label: section.title, stills: stills)
             }
-        case .toy:
-            if let toy = section.toy {
-                ToyCard(toy: toy)
+        case .countdown:
+            if let countdown = section.countdown {
+                CountdownCard(label: section.title, countdown: countdown)
+            }
+        case .whatsOn:
+            if let whatsOn = section.whatsOn {
+                WhatsOnCard(whatsOn: whatsOn, label: section.title)
             }
         case .bingeWall:
             let walls = section.walls
@@ -91,28 +93,23 @@ struct HomeSectionView: View {
         switch section.kind {
         case .premieres: PremieresRow(items: section.items)
         case .newThisWeek: NewThisWeekRow(items: section.items)
-        case .topPicks, .hiddenGems, .pickOne, .bingeWall, .spotlight, .feature, .toy, .unknown:
+        default:
             PosterRow(items: section.items, source: section.kind.rawValue)
         }
     }
 
-    /// The web's subtitle icons (`Sections.tsx`, `PremieresRow`).
+    /// The web's subtitle icon (`PremieresRow`).
     private var subtitleGlyph: Glyph? {
-        switch section.kind {
-        case .hiddenGems: .variantBurst13
-        case .premieres: .calendar13
-        default: nil
-        }
+        section.kind == .premieres ? .calendar13 : nil
     }
 }
 
 extension Home.Kind {
-    /// Pick one, What to binge, the feature and the toy: their own heading,
-    /// no row header over them.
+    /// A card with its own heading, no row header over it.
     var headsItself: Bool {
         switch self {
-        case .pickOne, .bingeWall, .feature, .toy: true
-        case .spotlight, .topPicks, .hiddenGems, .newThisWeek, .premieres, .unknown: false
+        case .pickOne, .bingeWall, .stills, .countdown, .whatsOn: true
+        case .spotlight, .topPicks, .newThisWeek, .premieres, .unknown: false
         }
     }
 }

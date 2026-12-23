@@ -13,36 +13,13 @@ extension Home {
 
 extension Home.Section {
     var isDrawn: Bool {
-        switch kind {
-        case .feature: failed || (feature?.isDrawn ?? false)
-        case .toy: failed || (toy?.isDrawn ?? false)
-        case .bingeWall: failed || !walls.isEmpty
-        case .spotlight, .topPicks, .pickOne, .hiddenGems, .newThisWeek, .premieres:
-            failed || !items.isEmpty
-        case .unknown: false
-        }
-    }
-}
-
-extension Home.Feature {
-    var isDrawn: Bool {
-        switch kind {
-        case .archive: archive != nil
-        case .countdown: countdown?.items.contains { !$0.backdrop.isEmpty } ?? false
-        case .didYouKnow: !(didYouKnow?.facts.isEmpty ?? true)
+        if failed { return kind != .unknown }
+        return switch kind {
         case .stills: !(stills?.stills.isEmpty ?? true)
-        case .unknown: false
-        }
-    }
-}
-
-extension Home.Toy {
-    var isDrawn: Bool {
-        switch kind {
-        case .connectedBy: !(connectedBy?.paths.isEmpty ?? true)
-        case .versus: !(versus?.pairs.isEmpty ?? true)
+        case .countdown: countdown?.items.contains { !$0.backdrop.isEmpty } ?? false
         case .whatsOn: !(whatsOn?.channels.isEmpty ?? true)
-        case .whereSet: !(whereSet?.places.isEmpty ?? true)
+        case .bingeWall: !walls.isEmpty
+        case .spotlight, .topPicks, .pickOne, .newThisWeek, .premieres: !items.isEmpty
         case .unknown: false
         }
     }

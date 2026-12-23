@@ -102,29 +102,27 @@ struct LandingLinkContractTests {
     }
 
     @Test func whatsOnsAllOnOpensTheNetwork() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/toy-whats-on.json"))
-        let channels = try #require(home.sections.first { $0.kind == .toy }?.toy?.whatsOn?.channels)
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
+        let channels = try #require(home.sections.first { $0.kind == .whatsOn }?.whatsOn?.channels)
         let all = try #require(channels.compactMap(\.all).first)
         #expect(all.text.hasPrefix("All on "))
         #expect(all.target?.kind == .network)
     }
 
     @Test func aChannelWithABadAllKeepsTheChannel() throws {
-        var answer = try fixture("app/home/toy-whats-on.json")
+        var answer = try fixture("app/home/signed-out.json")
         var sections = try #require(answer["sections"] as? [[String: Any]])
-        let index = try #require(sections.firstIndex { $0["kind"] as? String == "toy" })
-        var toy = try #require(sections[index]["toy"] as? [String: Any])
-        var whatsOn = try #require(toy["whatsOn"] as? [String: Any])
+        let index = try #require(sections.firstIndex { $0["kind"] as? String == "whats-on" })
+        var whatsOn = try #require(sections[index]["whatsOn"] as? [String: Any])
         var channels = try #require(whatsOn["channels"] as? [[String: Any]])
         channels[0]["all"] = ["text": 3]
         channels[1]["all"] = ["text": "All on Mood TV", "target": ["kind": "mood", "slug": "tv"]]
         whatsOn["channels"] = channels
-        toy["whatsOn"] = whatsOn
-        sections[index]["toy"] = toy
+        sections[index]["whatsOn"] = whatsOn
         answer["sections"] = sections
 
         let home = try decode(Home.self, answer)
-        let decoded = try #require(home.sections.first { $0.kind == .toy }?.toy?.whatsOn?.channels)
+        let decoded = try #require(home.sections.first { $0.kind == .whatsOn }?.whatsOn?.channels)
 
         #expect(decoded.count == channels.count)
         #expect(decoded[0].all == nil)

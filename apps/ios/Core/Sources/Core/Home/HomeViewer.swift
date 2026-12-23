@@ -308,7 +308,7 @@ public final class HomeViewer {
 
     /// The rows the viewer's plan filters by their library.
     private func plannedRowsDraw(_ id: Int) -> Bool {
-        let planned: Set<Home.Kind> = [.topPicks, .pickOne, .hiddenGems]
+        let planned: Set<Home.Kind> = [.topPicks, .pickOne]
         return answer?.sections?.contains { section in
             planned.contains(section.kind) && section.items.contains { $0.id == id }
         } ?? false
@@ -398,7 +398,6 @@ public final class HomeViewer {
             thisWeekHead: me.thisWeekHead ?? slotHint.thisWeekHead,
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
-            hasIfYouLiked: me.ifYouLiked != nil,
             trackedIds: me.hiddenIds,
             hasLibrary: true,
             promptAnsweredIds: promptAnsweredIds.sorted(),

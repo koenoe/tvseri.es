@@ -89,10 +89,12 @@ extension WindowSuites {
             let hosted = view.environment(\.spotlightScreenHeight, pose.size.height)
             let window = try SnapshotWindow.show(Shifted(shift: shift, height: Self.pageHeight, content: hosted), in: pose)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
             // The page drawn: the loaded one's frames, or the placeholder's
-            // (a loaded page shows its placeholder first).
+            // (a loaded page shows its placeholder first, for longer than
+            // the pause below in a fresh process's first window).
             let prefix = "placeholder-"
+            await SnapshotWindow.frames(until: { SnapshotFrames.frames.keys.contains { $0.hasPrefix(prefix) == loading } }, limit: 600)
+            try await Task.sleep(for: .milliseconds(1200))
             let frames = Dictionary(uniqueKeysWithValues: SnapshotFrames.frames.compactMap { key, rect -> (String, CGRect)? in
                 let isPlaceholder = key.hasPrefix(prefix)
                 guard isPlaceholder == loading else { return nil }

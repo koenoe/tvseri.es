@@ -10,8 +10,8 @@ import UIKit
 /// as the web's `ChipCloud`, with Information's country, language and
 /// network as links that look like the words. Writes
 /// `landing-links-lowerband-<pose>.png` to `SNAPSHOT_DIR`; skipped without
-/// it, never gating a run. What's on's "All on" is in `HomeToySnapshotTests`
-/// (`toy-whats-on-<pose>-sim.png`).
+/// it, never gating a run. What's on's "All on" is in `HomeCardSnapshotTests`
+/// (`whats-on-<pose>-sim.png`).
 extension WindowSuites {
     @MainActor
     @Suite(.serialized)

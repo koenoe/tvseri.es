@@ -18,7 +18,7 @@ struct SeriesMenuPropertyTests {
         .upNext: .inProgress, .inProgressLane: .inProgress, .watchingShelf: .inProgress,
         .thisWeek: .ticket, .comingUp: .ticket, .calendar: .ticket,
         .poster: .discovery, .leadTile: .discovery, .premiereTicket: .discovery, .moreGenre: .discovery, .bingeWall: .discovery,
-        .ifYouLiked: .discovery, .searchCell: .discovery, .careerRow: .discovery,
+        .searchCell: .discovery, .careerRow: .discovery,
         .careerUpcomingRow: .discovery, .personSeriesRow: .discovery, .libraryShelf: .discovery,
     ]
 

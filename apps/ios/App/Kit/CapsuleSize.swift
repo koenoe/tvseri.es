@@ -10,8 +10,8 @@ import UIKit
 /// - `md`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
 ///   `<ButtonLink>` (`Stills`, `Countdown`).
 /// - `sm`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — unified with
-///   `md` across all Home row, card, header, and toy capsules (`Your profile`,
-///   `Calendar`, `Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).
+///   `md` across all Home row, card and header capsules (`Your profile`,
+///   `Calendar`, `WhatsOn`, `Watchlist`, `Roll again`).
 /// - `xs`: 32 pt (`caption` 12 pt 500, 16 pt icon, 8 pt gap) — `WatchedGroup`.
 /// - `compact`: 36 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — a row's
 ///   failed card's Try again (web `ROW_TRY_AGAIN`).

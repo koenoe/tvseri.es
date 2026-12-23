@@ -25,7 +25,7 @@ struct HistoricalBugPropertyTests {
 
     @Test func unknownSectionsNeverFailHomeDecode() throws {
         var json = try #require(
-            try JSONSerialization.jsonObject(with: Contract.data("app/home/feature-binge.json")) as? [String: Any]
+            try JSONSerialization.jsonObject(with: Contract.data("app/home/feature-archive.json")) as? [String: Any]
         )
         var sections = try #require(json["sections"] as? [[String: Any]])
         sections.append(["kind": "future-widget", "items": []])
@@ -34,7 +34,7 @@ struct HistoricalBugPropertyTests {
 
         let encoded = try JSONSerialization.data(withJSONObject: json)
         let decoded = try JSONDecoder().decode(Home.self, from: encoded)
-        #expect(decoded.sections.first { $0.kind == .feature }?.feature?.binge != nil)
+        #expect(decoded.sections.first { $0.kind == .feature }?.feature?.archive != nil)
         #expect(!decoded.sections.contains { $0.kind == .unknown })
     }
 

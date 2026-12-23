@@ -78,7 +78,7 @@ struct WhatsOnCard: View {
             GlyphIcon(glyph: .chevronDown16)
                 .rotationEffect(.degrees(up ? 180 : 0))
         }
-        .buttonStyle(RemoteArrowCircleStyle())
+        .buttonStyle(.stepCircle(32))
         .accessibilityLabel(Text(title))
     }
 
@@ -90,22 +90,5 @@ struct WhatsOnCard: View {
         withAnimation(animation) {
             current = (index % count + count) % count
         }
-    }
-}
-
-private struct RemoteArrowCircleStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(.white.opacity(configuration.isPressed ? 1 : 0.8))
-            .frame(width: Spacing.s32, height: Spacing.s32)
-            .background(.white.opacity(configuration.isPressed ? 0.14 : 0.05), in: .circle)
-            .overlay(Circle().strokeBorder(.white.opacity(configuration.isPressed ? 0.45 : 0.2), lineWidth: 1))
-            .padding(6)
-            .contentShape(.circle)
-            .padding(-6)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }

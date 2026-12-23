@@ -17,7 +17,8 @@ extension HomeScreen {
         let visibleSections = home.drawnSections(for: realMe, signedIn: signedIn)
         let spotlightSlides = visibleSections.first { $0.kind == .spotlight }?.items ?? []
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
-        let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }
+        let becauseAnchor = visibleSections.firstIndex { $0.kind == .bingeWall }
+            ?? visibleSections.firstIndex { $0.kind == .pickOne }
             ?? visibleSections.firstIndex { $0.kind == .topPicks }
             ?? 0
 
@@ -137,8 +138,8 @@ extension HomeScreen {
             .zIndex(1)
         }
 
-        // Web `HOME_SLOTS` order: Because you watched sits right after Pick one
-        // (falling back to Top picks or Spotlight if Pick one is absent), and
+        // Web `HOME_SLOTS` order: Because you watched sits right after What to
+        // binge (falling back to Pick one, Top picks or Spotlight), and
         // More {genre} sits at the very end after Toy/If you liked.
         if signedIn, index == becauseAnchor, let because = me?.becauseYouWatched {
             BecauseYouWatchedSection(data: because)

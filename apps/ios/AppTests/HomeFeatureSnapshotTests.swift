@@ -19,7 +19,6 @@ extension WindowSuites {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
         private static let kinds: [(name: String, kind: Home.Feature.Kind)] = [
             ("archive", .archive), ("did-you-know", .didYouKnow), ("stills", .stills), ("countdown", .countdown),
-            ("binge", .binge),
         ]
 
         @Test(.enabled(if: folder != nil))
@@ -37,9 +36,7 @@ extension WindowSuites {
                         .background(Color(.ground).ignoresSafeArea())
                     }
                     .environment(DemoServices.model(.signedOut))
-                    // The binge stacks taller on a phone; the screen is 951 tall.
-                    let height: CGFloat = name == "binge" ? 950 : 700
-                    let image = try await render(card, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: height), bar: pose.bar))
+                    let image = try await render(card, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: 700), bar: pose.bar))
                     SnapshotPNG.write(image, to: folder.appending(path: "feature-\(name)-\(pose.name)-sim.png"))
                 }
             }
@@ -54,7 +51,6 @@ extension WindowSuites {
                 for show in shows {
                     pictures += [(show.backdrop, DecodeSlot.card), (show.backdrop, .hero), (show.logo, .logo)]
                 }
-                pictures += (feature.binge?.choices ?? []).map { ($0.show.poster, DecodeSlot.poster) }
                 if let stills = feature.stills {
                     pictures.append((stills.season.poster, .poster))
                     pictures += stills.stills.map { ($0.image, DecodeSlot.still) }

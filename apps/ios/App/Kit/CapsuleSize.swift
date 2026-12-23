@@ -4,11 +4,11 @@ import UIKit
 /// Shared capsule size scale for `PrimaryCapsule` and `BorderedCapsule`
 /// (web `controls.css` + iOS 27 control proportions):
 /// - `lg`: 48 pt (`body` 16 pt 500, 20 pt icon, 10 pt gap) — full-width CTAs
-///   (`Open {series}` in phone Binge, `Sign in`, `Try again`, `Update`),
+///   (`Sign in`, `Try again`, `Update`),
 ///   matching iOS 27's native segmented/control scale so full-width buttons
 ///   never look shorter or smaller than the controls above them.
 /// - `md`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
-///   `<ButtonLink>` (`Stills`, wide `Binge`, `Countdown`).
+///   `<ButtonLink>` (`Stills`, `Countdown`).
 /// - `sm`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — unified with
 ///   `md` across all Home row, card, header, and toy capsules (`Your profile`,
 ///   `Calendar`, `Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).

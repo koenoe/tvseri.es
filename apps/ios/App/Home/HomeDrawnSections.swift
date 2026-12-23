@@ -16,6 +16,7 @@ extension Home.Section {
         switch kind {
         case .feature: failed || (feature?.isDrawn ?? false)
         case .toy: failed || (toy?.isDrawn ?? false)
+        case .bingeWall: failed || !walls.isEmpty
         case .spotlight, .topPicks, .pickOne, .hiddenGems, .newThisWeek, .premieres:
             failed || !items.isEmpty
         case .unknown: false
@@ -30,7 +31,6 @@ extension Home.Feature {
         case .countdown: countdown?.items.contains { !$0.backdrop.isEmpty } ?? false
         case .didYouKnow: !(didYouKnow?.facts.isEmpty ?? true)
         case .stills: !(stills?.stills.isEmpty ?? true)
-        case .binge: binge?.choices.first?.plans.isEmpty == false
         case .unknown: false
         }
     }

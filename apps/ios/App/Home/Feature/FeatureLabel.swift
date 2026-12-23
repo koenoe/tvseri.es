@@ -52,7 +52,6 @@ extension Home.Feature.Kind {
         case .countdown: .calendar13
         case .didYouKnow: .info14
         case .stills: .variantFilmStrip14
-        case .binge: .variantHourglass14
         case .unknown: nil
         }
     }

@@ -23,6 +23,8 @@ struct SectionHeader<Action: View>: View {
     private let subtitle: String
     private let subtitleGlyph: Glyph?
     private var style = Style.section
+    /// One line; a heading that says more (What to binge) takes a second.
+    private var lines = 1
     private let action: Action?
 
     @Environment(\.pose) private var pose
@@ -100,7 +102,7 @@ struct SectionHeader<Action: View>: View {
                 title
                     .kitFont(.title2)
                     .foregroundStyle(.white)
-                    .lineLimit(1)
+                    .lineLimit(lines)
                     .accessibilityAddTraits(.isHeader)
                 if let count {
                     // The web's `Badge` `count` (`SectionHead`).
@@ -134,12 +136,13 @@ extension SectionHeader where Action == EmptyView {
     }
 
     /// A name the server wrote ("Top Picks for November"), and its subtitle.
-    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .section) {
+    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .section, lines: Int = 1) {
         self.title = Text(verbatim: title)
         count = nil
         self.subtitle = subtitle
         self.subtitleGlyph = subtitleGlyph
         self.style = style
+        self.lines = lines
         action = nil
     }
 }

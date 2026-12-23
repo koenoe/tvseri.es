@@ -1,39 +1,5 @@
 import Foundation
 
-/// A critically damped spring from 0 (a pass in its stack) to 1 (opened),
-/// response 0.42 s: solved per frame, so its value and speed are always at
-/// hand for a finger that catches it.
-public struct PassSpring: Equatable, Sendable {
-    public var value: Double
-    /// Openings a second
-    public var velocity = 0.0
-    public var target: Double
-
-    static let omega = 2 * Double.pi / 0.42
-
-    public init(at value: Double, target: Double) {
-        self.value = value
-        self.target = target
-    }
-
-    public var atRest: Bool { value == target && velocity == 0 }
-
-    /// What's left of the way is a point or three, and slow
-    var isLanding: Bool { abs(value - target) < 0.005 && abs(velocity) < 0.1 }
-
-    public mutating func step(_ seconds: Double) {
-        let off = value - target
-        let push = velocity + Self.omega * off
-        let decay = exp(-Self.omega * seconds)
-        value = target + (off + push * seconds) * decay
-        velocity = (velocity - Self.omega * push * seconds) * decay
-        if abs(value - target) < 0.0007, abs(velocity) < 0.02 {
-            value = target
-            velocity = 0
-        }
-    }
-}
-
 /// The passes on their way between the stack and the top: one spring each.
 /// Every position is worked out from these numbers alone
 /// (`PassFlightPath`), so a movement can be caught, turned round or pointed
@@ -46,7 +12,7 @@ public struct PassFlight: Equatable, Sendable {
 
     public struct Flyer: Equatable, Sendable, Identifiable {
         public let id: String
-        public var spring: PassSpring
+        public var spring: SettleSpring
     }
 
     public init() {}
@@ -90,13 +56,13 @@ public struct PassFlight: Equatable, Sendable {
         held = false
         for index in flyers.indices { flyers[index].spring.target = 0 }
         if let id {
-            var flyer = flyers.first { $0.id == id } ?? Flyer(id: id, spring: PassSpring(at: 0, target: 1))
+            var flyer = flyers.first { $0.id == id } ?? Flyer(id: id, spring: SettleSpring(at: 0, target: 1))
             flyer.spring.target = 1
             flyers.removeAll { $0.id == id }
             flyers.append(flyer)
         }
         if cut {
-            for index in flyers.indices { flyers[index].spring = PassSpring(at: flyers[index].spring.target, target: flyers[index].spring.target) }
+            for index in flyers.indices { flyers[index].spring = SettleSpring(at: flyers[index].spring.target, target: flyers[index].spring.target) }
         }
         land()
     }

@@ -11,6 +11,8 @@ public struct Home: Decodable, Sendable, Equatable {
         case newThisWeek = "new-this-week"
         case topPicks = "top-picks"
         case pickOne = "pick-one"
+        /// What to binge: `Section.bingeWalls` carries it.
+        case bingeWall = "binge-wall"
         case hiddenGems = "hidden-gems"
         /// Today's feature: `Section.feature` carries it.
         case feature
@@ -94,6 +96,9 @@ public struct Home: Decodable, Sendable, Equatable {
         public var feature: Feature?
         /// The toy, in a `toy` section; nil elsewhere.
         public var toy: Toy?
+        /// What to binge's walls, in a `binge-wall` section; nil elsewhere.
+        /// What's drawn of them: `walls`.
+        public var bingeWalls: [BingeWall]?
     }
 
     public var sections: [Section]
@@ -108,10 +113,10 @@ public struct Home: Decodable, Sendable, Equatable {
     }
 
     /// A list of sections as this build reads it, for `/home` and
-    /// `/home/me` alike: a kind it doesn't know, a feature or toy of one, or
+    /// `/home/me` alike: a kind it doesn't know, a feature, toy or wall of one, or
     /// a section whose shape it can't read is skipped, so the page leaves
     /// out what it can't draw and one section never takes Home down. A
-    /// failed feature or toy has no card to judge and keeps its place, as a
+    /// failed feature, toy or wall has no card to judge and keeps its place, as a
     /// failed row does.
     struct Sections: Decodable {
         var drawable: [Section]
@@ -122,6 +127,7 @@ public struct Home: Decodable, Sendable, Equatable {
                 case .unknown: false
                 case .feature: section.failed || section.feature.map { $0.kind != .unknown } ?? false
                 case .toy: section.failed || section.toy.map { $0.kind != .unknown } ?? false
+                case .bingeWall: section.failed || !section.walls.isEmpty
                 default: true
                 }
             }

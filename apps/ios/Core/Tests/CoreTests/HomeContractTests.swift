@@ -19,12 +19,12 @@ struct HomeContractTests {
     @Test func signedOutHomeReadsItsSectionsInTheWebsOrder() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .hiddenGems, .feature, .newThisWeek, .premieres])
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .bingeWall, .hiddenGems, .feature, .newThisWeek, .premieres])
         let spotlight = try #require(home.sections.first)
         #expect(spotlight.items.count == 10)
         #expect(spotlight.items.first?.label == "#1 trending this week")
         #expect(spotlight.items.first?.color == "#212628")
-        #expect(home.sections[3].subtitle == "Loved by the few who found them")
+        #expect(home.sections[4].subtitle == "Loved by the few who found them")
     }
 
     @Test func aSectionOfANewKindIsSkipped() throws {
@@ -43,7 +43,6 @@ struct HomeContractTests {
 
     @Test(arguments: [
         ("feature-archive", Home.Feature.Kind.archive),
-        ("feature-binge", .binge),
         ("feature-countdown", .countdown),
         ("feature-did-you-know", .didYouKnow),
         ("feature-stills", .stills),
@@ -56,7 +55,6 @@ struct HomeContractTests {
         #expect(!feature.label.isEmpty)
         switch kind {
         case .archive: #expect(feature.archive?.show.title.isEmpty == false)
-        case .binge: #expect(feature.binge?.choices.isEmpty == false)
         case .countdown: #expect(feature.countdown?.items.first?.airDate.isEmpty == false)
         case .didYouKnow: #expect(feature.didYouKnow?.facts.isEmpty == false)
         case .stills: #expect(feature.stills.map { !$0.stills.isEmpty && $0.stills.count <= 12 } == true)
@@ -84,24 +82,37 @@ struct HomeContractTests {
         }
     }
 
-    @Test func theBingeCarriesAPlanForEverySwitchWithItsWords() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/feature-binge.json"))
-        let binge = try #require(home.sections.first { $0.kind == .feature }?.feature?.binge)
-        let words = binge.words
+    /// What to binge: the walls in their order, each with pictures that have
+    /// a time and a place to open.
+    @Test func whatToBingeReadsItsWalls() throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
+        let walls = try #require(home.sections.first { $0.kind == .bingeWall }).walls
 
-        for choice in binge.choices {
-            let plans = choice.plans
-            // One plan per episodes-a-night × nights option, so every switch lands on one.
-            #expect(plans.count == words.perNightOptions.count * words.nightsOptions.count)
-            for perNight in words.perNightOptions.map(\.perNight) {
-                for nights in words.nightsOptions.map(\.nights) {
-                    #expect(plans.contains { $0.perNight == perNight && $0.nights == nights })
-                }
-            }
-            #expect(plans.allSatisfy { $0.ladder.rows.last?.last == true })
-            #expect(!choice.open.isEmpty)
+        #expect(walls.map(\.key) == [.tonight, .weekend, .month, .season])
+        for pick in walls.flatMap(\.picks) {
+            #expect(pick.minutes > 0 && pick.episodes > 0 && pick.own == nil)
+            #expect(!pick.label.isEmpty && !pick.open.isEmpty)
+            #expect(pick.show.meta.map(\.kind) == [.length, .seasons, .genres])
         }
-        #expect(binge.choices.first?.plans.contains { $0.perNight == words.defaults.perNight && $0.nights == words.defaults.nights } == true)
+    }
+
+    @Test func aMembersOwnPicksSayWhyTheyreTheirs() throws {
+        let me = try JSONDecoder().decode(HomeMe.self, from: Contract.data("app/home-me/member.json"))
+        let walls = try #require(me.sections?.first { $0.kind == .bingeWall }).walls
+
+        #expect(Set(walls.flatMap(\.picks).compactMap(\.own)) == [.watching, .watchlist])
+    }
+
+    /// A later server's wall this build can't name is left out, and a
+    /// section with no other is skipped.
+    @Test func aWallOfALaterLengthIsLeftOut() throws {
+        let home = try #require(String(data: Contract.data("app/home/signed-out.json"), encoding: .utf8))
+        let one = try JSONDecoder().decode(Home.self, from: Data(home.replacing(#""key": "month""#, with: #""key": "decade""#).utf8))
+        #expect(one.sections.first { $0.kind == .bingeWall }?.walls.map(\.key) == [.tonight, .weekend, .season])
+
+        var none = home
+        for key in ["tonight", "weekend", "month", "season"] { none = none.replacing("\"key\": \"\(key)\"", with: #""key": "decade""#) }
+        #expect(try JSONDecoder().decode(Home.self, from: Data(none.utf8)).sections.contains { $0.kind == .bingeWall } == false)
     }
 
     /// Production sent a Binge runtime of 66.2 minutes on 7 Dec, and an Int

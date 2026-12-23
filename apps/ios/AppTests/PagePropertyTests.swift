@@ -38,11 +38,11 @@ struct PagePropertyTests {
         }
     }
 
-    /// c3986d2c8: the Binge calculator's label had no hourglass. Every kind
+    /// c3986d2c8: a feature's label had no glyph. Every kind
     /// of Today's feature the server sends draws its own glyph beside its
     /// label, one no other kind shares, whose picture is in the app.
     @Test func everyFeatureKindDrawsItsOwnGlyph() throws {
-        let kinds: [Home.Feature.Kind] = [.archive, .binge, .countdown, .didYouKnow, .stills]
+        let kinds: [Home.Feature.Kind] = [.archive, .countdown, .didYouKnow, .stills]
         var seen: [String: Home.Feature.Kind] = [:]
         for kind in kinds {
             let glyph = try #require(kind.labelGlyph, "\(kind) has no glyph")

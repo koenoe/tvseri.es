@@ -133,18 +133,19 @@ extension WindowSuites {
             }
         }
 
-        /// A failed Pick one, feature or toy keeps the box its skeleton card
+        /// A failed Pick one, What to binge, feature or toy keeps the box its skeleton card
         /// takes on the loading page, per kind and pose, so a retry that
         /// lands moves the page below no more than a first load does.
         @Test(arguments: ["closed", "tall", "wide"])
         func aFailedCardKeepsItsSkeletonsHeight(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
-            for kind: Home.Kind in [.pickOne, .feature, .toy] {
+            for kind: Home.Kind in [.pickOne, .bingeWall, .feature, .toy] {
                 let skeleton = try #require(Home.placeholder.sections.first { $0.kind == kind })
                 var failed = skeleton
                 failed.failed = true
                 failed.items = []
                 failed.feature = nil
+                failed.bingeWalls = nil
                 failed.toy = nil
                 let drawn = try await FrameParity.frames(of: Self.section(HomeSectionView(section: skeleton, retry: {})), in: pose)
                 let failing = try await FrameParity.frames(of: Self.section(HomeSectionView(section: failed, retry: {})), in: pose)

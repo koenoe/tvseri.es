@@ -28,6 +28,8 @@ public enum SeriesMenu {
         case leadTile
         /// Home's Premieres ticket.
         case premiereTicket
+        /// What to binge's pictures on Home.
+        case bingeWall
         /// Home's More {genre} backdrop tiles.
         case moreGenre
         /// Home's If you liked card: its source and its picks.

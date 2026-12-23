@@ -70,7 +70,7 @@ struct FactIconTests {
                 try JSONDecoder().decode(Home.Toy.self, from: Data(json.utf8))
             }
         }
-        for kind: Home.Feature.Kind in [.archive, .binge, .countdown, .didYouKnow, .stills] {
+        for kind: Home.Feature.Kind in [.archive, .countdown, .didYouKnow, .stills] {
             #expect(throws: Never.self, "feature \(kind)") { try DemoFeatureData.feature(kind) }
         }
     }

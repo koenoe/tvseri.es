@@ -4,9 +4,9 @@ import SwiftUI
 /// A Home section under its header (the web's `RowHeader`: title2 alone,
 /// no rule, `headGap` to the content): each kind drawn as its board
 /// draws it, or the web's failed line with Try again. The header and cards
-/// keep the page margin; rows run edge to edge (`EdgeRow`). Pick one, the
-/// feature and the toy have no header: their cards head themselves, as the
-/// boards and the web draw them.
+/// keep the page margin; rows run edge to edge (`EdgeRow`). Pick one, What
+/// to binge, the feature and the toy have no header: they head themselves,
+/// as the boards and the web draw them.
 struct HomeSectionView: View {
     let section: Home.Section
     let retry: () async -> Void
@@ -31,7 +31,8 @@ struct HomeSectionView: View {
         }
     }
 
-    /// The Pick one card, the day's feature or toy: each heads itself.
+    /// The Pick one card, What to binge, the day's feature or toy: each heads
+    /// itself.
     @ViewBuilder private static func selfHeadedCard(_ section: Home.Section) -> some View {
         switch section.kind {
         case .feature:
@@ -41,6 +42,11 @@ struct HomeSectionView: View {
         case .toy:
             if let toy = section.toy {
                 ToyCard(toy: toy)
+            }
+        case .bingeWall:
+            let walls = section.walls
+            if !walls.isEmpty {
+                BingeWallSection(walls: walls)
             }
         case .pickOne:
             if !section.items.isEmpty {
@@ -85,7 +91,7 @@ struct HomeSectionView: View {
         switch section.kind {
         case .premieres: PremieresRow(items: section.items)
         case .newThisWeek: NewThisWeekRow(items: section.items)
-        case .topPicks, .hiddenGems, .pickOne, .spotlight, .feature, .toy, .unknown:
+        case .topPicks, .hiddenGems, .pickOne, .bingeWall, .spotlight, .feature, .toy, .unknown:
             PosterRow(items: section.items, source: section.kind.rawValue)
         }
     }
@@ -101,9 +107,12 @@ struct HomeSectionView: View {
 }
 
 extension Home.Kind {
-    /// Pick one, the feature and the toy: cards with their own heading, no
-    /// row header over them.
+    /// Pick one, What to binge, the feature and the toy: their own heading,
+    /// no row header over them.
     var headsItself: Bool {
-        self == .pickOne || self == .feature || self == .toy
+        switch self {
+        case .pickOne, .bingeWall, .feature, .toy: true
+        case .spotlight, .topPicks, .hiddenGems, .newThisWeek, .premieres, .unknown: false
+        }
     }
 }

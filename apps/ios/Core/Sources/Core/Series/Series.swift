@@ -191,7 +191,7 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// (the hero shortens genres by whole names).
     public struct MetaFact: Decodable, Sendable, Equatable {
         public enum Kind: String, OpenEnum {
-            case date, seasons, genres, keyword, network, recommendation
+            case date, seasons, genres, keyword, length, network, recommendation
             case unknown
         }
 

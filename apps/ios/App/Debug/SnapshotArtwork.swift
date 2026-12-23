@@ -17,9 +17,9 @@ enum SnapshotArtwork {
                 [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster)]
             }
         }
-        // The day's feature and toy: the Binge choices' and Versus pairs' posters.
+        // What to binge's pictures and logos, and the Versus pairs' posters.
         let moments = home.sections.flatMap { section -> [(String, DecodeSlot)] in
-            let binge = section.feature?.binge?.choices.map { ($0.show.poster, DecodeSlot.poster) } ?? []
+            let binge = section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.logo, .logo)] }
             let versus = section.toy?.versus?.pairs.flatMap { [($0.left.poster, DecodeSlot.poster), ($0.right.poster, DecodeSlot.poster)] } ?? []
             return binge + versus
         }

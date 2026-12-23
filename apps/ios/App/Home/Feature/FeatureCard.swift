@@ -26,12 +26,6 @@ struct FeatureCard: View {
             if let items = feature.countdown?.items, !items.isEmpty {
                 CountdownCard(label: feature.label, items: items, links: feature.countdown?.links)
             }
-        case .binge:
-            // Drawn once the server words its plans (choices with `plans`
-            // and the card's `words`); an older answer draws nothing.
-            if let binge = feature.binge, binge.choices.first?.plans.isEmpty == false {
-                BingeCard(label: feature.label, binge: binge)
-            }
         case .unknown:
             EmptyView()
         }

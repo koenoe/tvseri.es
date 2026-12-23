@@ -1,12 +1,11 @@
 import type { BingeSeries } from '@tvseri.es/schemas';
 import Image from 'next/image';
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
 
 import cn from '@/lib/cn';
 import type { PictureSizes } from '@/lib/home/bingeWall/places';
 
 import { BACKDROP, PICTURE_FLOOR, POSTER } from './layout';
-import type { TilePicture } from './openMotion';
 
 /**
  * A series' poster and backdrop: the shape of the tile or card they're on (a
@@ -15,49 +14,41 @@ import type { TilePicture } from './openMotion';
  */
 export default function WallPictures({
   className,
-  from,
+  onLoad,
   series,
   sizes,
 }: Readonly<{
   className?: string;
-  /** On the opened card, the tile's picture: over the other, its file under the larger one */
-  from?: TilePicture;
+  /** The one drawn has loaded, and decoded */
+  onLoad?: () => void;
   series: BingeSeries;
   sizes: PictureSizes;
 }>) {
   const [isPosterLost, setPosterLost] = useState(false);
   const losePoster = () => setPosterLost(true);
-  const fromTile: CSSProperties = {
-    backgroundImage: from?.still && `url("${from.still}")`,
-    zIndex: 1,
-  };
-  const posterStyle = from?.kind === 'poster' ? fromTile : undefined;
-  const backdropStyle = from?.kind === 'backdrop' ? fromTile : undefined;
   const posterBox = cn(POSTER, className);
   const backdropBox = cn(BACKDROP, className);
   return (
     <>
       {series.posterImage && !isPosterLost ? (
-        <span className={posterBox} data-picture="poster" style={posterStyle}>
+        <span className={posterBox} data-picture="poster">
           <Image
             alt=""
             className="object-cover"
             fill
             onError={losePoster}
+            onLoad={onLoad}
             sizes={sizes.poster}
             src={series.posterImage}
           />
         </span>
       ) : null}
-      <span
-        className={backdropBox}
-        data-picture="backdrop"
-        style={backdropStyle}
-      >
+      <span className={backdropBox} data-picture="backdrop">
         <Image
           alt=""
           className="object-cover"
           fill
+          onLoad={onLoad}
           sizes={sizes.backdrop}
           src={series.backdropImage}
         />

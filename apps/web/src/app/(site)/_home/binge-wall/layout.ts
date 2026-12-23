@@ -79,6 +79,11 @@ export const WALL_WORDS = styles.words;
 export const BACKDROP = cn(styles.picture, styles.backdrop);
 export const POSTER = cn(styles.picture, styles.poster);
 export const PICTURE_FLOOR = styles.floor;
+/** Under the floor (`.floor`), over the card's own picture */
+export const TILE_STILL = cn(
+  styles.still,
+  'absolute inset-0 z-1 transition-opacity duration-360 ease-linear',
+);
 
 /**
  * The wall under an opened picture, once that covers it (520ms): the corners'

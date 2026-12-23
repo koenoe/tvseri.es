@@ -230,7 +230,6 @@
   left: calc((100cqw - var(--tall) * var(--shape)) / 2);
   width: calc(var(--tall) * var(--shape));
   height: var(--tall);
-  background-size: cover;
 }
 
 /*
@@ -254,8 +253,7 @@
 
 /*
  * Narrower than 12:11 a poster shows more than a backdrop, and is drawn when
- * there is one. The other keeps its empty box, for an opening from a tile that
- * draws it to a card that doesn't.
+ * there is one.
  */
 .poster {
   --shape: 2 / 3;
@@ -287,4 +285,13 @@
   .poster ~ .floor {
     --shape: 2 / 3;
   }
+}
+
+/* The tile's picture on the opened card (`TileStill`): drawn whatever the card's shape draws */
+.still .picture {
+  opacity: 1;
+}
+
+.still img {
+  display: block;
 }

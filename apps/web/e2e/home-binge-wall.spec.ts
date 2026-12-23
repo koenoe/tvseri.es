@@ -5,7 +5,7 @@ import { expect, test } from './helpers/test';
  * moves with Web Animations, neither of which jsdom has. Its rules, keys and
  * focus are unit-tested (`_home/binge-wall/`).
  */
-test('What to binge: a drag to this month, a picture opened and closed, and through to its series', async ({
+test('What to binge: a drag to this month, a picture opened and closed, through to its series and Back', async ({
   page,
 }) => {
   await page.goto('/');
@@ -36,7 +36,17 @@ test('What to binge: a drag to this month, a picture opened and closed, and thro
   await picture.click();
   const link = wall.getByRole('link', { name: /^Open / });
   const href = await link.getAttribute('href');
+  const moving = () =>
+    wall
+      .getByRole('group')
+      .evaluate((card) => card.getAnimations({ subtree: true }).length);
+  await expect.poll(moving).toBe(0);
   // anywhere on the picture, away from the panel
   await link.click({ position: { x: 40, y: 40 } });
   await expect(page).toHaveURL(new RegExp(`${href}$`));
+
+  // it stands as it was left: not opening again
+  await page.goBack();
+  await expect(close).toBeVisible();
+  expect(await moving()).toBe(0);
 });

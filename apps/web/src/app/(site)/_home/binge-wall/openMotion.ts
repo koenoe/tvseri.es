@@ -45,12 +45,10 @@ export function pictureOf(tile: HTMLElement): TilePicture {
 
 export type OpenedParts = Readonly<{
   frame: HTMLElement;
-  /** The backdrop, and the poster where there is one */
+  /** The card's own, and the tile's over them (`TileStill`) */
   pictures: ReadonlyArray<HTMLElement>;
   /** What darkens the picture under the words */
   shade: HTMLElement;
-  /** The tile's picture */
-  shown: TilePicture;
   words: ReadonlyArray<HTMLElement>;
 }>;
 
@@ -68,17 +66,6 @@ function asInTile(picture: HTMLElement, tile: DOMRect): string {
     tile.top + Math.min(0, tile.height - height) * CROP[kindOf(picture)];
   return `translate(${left - own.left}px, ${top - own.top}px) scale(${width / own.width})`;
 }
-
-/**
- * The tile's picture where the card draws the other: it fades into it on the
- * way in, and comes back over it on the way out
- */
-const passing = ({ pictures, shown }: OpenedParts) =>
-  pictures.filter(
-    (picture) =>
-      kindOf(picture) === shown.kind &&
-      getComputedStyle(picture).opacity === '0',
-  );
 
 const canMove = ({ frame }: OpenedParts) => typeof frame.animate === 'function';
 
@@ -99,9 +86,6 @@ export function openFrom(
   const from = tile.getBoundingClientRect();
   return real([
     growFromBox(frame, from, { duration: OPEN_MS, radius: RADIUS }),
-    ...passing(parts).map((picture) =>
-      picture.animate(OUT, { duration: SHADE_MS }),
-    ),
     ...pictures.map((picture) =>
       picture.animate(
         { transform: [asInTile(picture, from), 'none'] },
@@ -129,9 +113,6 @@ function shrinkTo(parts: OpenedParts, tile: HTMLElement) {
   const to = tile.getBoundingClientRect();
   return real([
     shrinkToBox(frame, to, { duration: CLOSE_MS, radius: RADIUS }),
-    ...passing(parts).map((picture) =>
-      picture.animate(IN, { duration: SHADE_MS, fill: 'forwards' }),
-    ),
     ...pictures.map((picture) =>
       picture.animate(
         { transform: ['none', asInTile(picture, to)] },

@@ -1,5 +1,5 @@
 import type { BingePick, BingeWallKey } from '@tvseri.es/schemas';
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 
 import CircleButton from '@/components/ui/button/CircleButton';
 import {
@@ -24,6 +24,7 @@ import showPath from '@/lib/routing/showPath';
 import { OPENED, OPENED_CLOSE, OPENED_FLOOR } from './layout';
 import NightsPanel from './NightsPanel';
 import type { TilePicture } from './openMotion';
+import TileStill from './TileStill';
 import useOpening from './useOpening';
 import WallPictures from './WallPictures';
 
@@ -55,7 +56,9 @@ export default function OpenedPicture({
   today,
 }: Readonly<{ onClose: () => void; opened: Opened; today: string }>) {
   const { covers, minutes, series } = pick;
-  const { frame, pictures, present, shade } = useOpening(tile, shown);
+  const { frame, pictures, present, shade, toTile } = useOpening(tile);
+  const [isLoaded, setLoaded] = useState(false);
+  const loaded = () => setLoaded(true);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -67,6 +70,7 @@ export default function OpenedPicture({
   const href = showPath(series.id, series.slug);
   const open = openLabel(series.title);
   const leaving = !present;
+  const isTileOver = !isLoaded || (leaving && toTile);
   return (
     <div
       aria-label={series.title}
@@ -84,10 +88,11 @@ export default function OpenedPicture({
       >
         <WallPictures
           className="origin-top-left"
-          from={shown}
+          onLoad={loaded}
           series={series}
           sizes={SIZES}
         />
+        <TileStill isOver={isTileOver} picture={shown} />
       </span>
       <span aria-hidden="true" className="absolute inset-0" ref={shade}>
         <span className={OPENED_FLOOR} />

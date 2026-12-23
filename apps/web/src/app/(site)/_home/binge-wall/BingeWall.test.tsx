@@ -7,7 +7,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Activity } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forgetViewer } from '@/components/menu/displayCookie';
 import { testWall } from '@/lib/home/bingeWall/testWalls';
@@ -32,13 +33,19 @@ const WALLS = [
   testWall('season', [31, 32, 33], 'watching'),
 ];
 
+const page = (mode: 'hidden' | 'visible') => (
+  <Activity mode={mode}>
+    <MarkingProvider>
+      <BingeWallView day="2026-12-23" walls={WALLS} />
+    </MarkingProvider>
+  </Activity>
+);
+
+let show: (mode: 'hidden' | 'visible') => void;
 const renderWall = () =>
   act(async () => {
-    render(
-      <MarkingProvider>
-        <BingeWallView day="2026-12-23" walls={WALLS} />
-      </MarkingProvider>,
-    );
+    const { rerender } = render(page('visible'));
+    show = (mode) => rerender(page(mode));
   });
 
 const slider = () => screen.getByRole('slider', { name: 'How long' });
@@ -52,6 +59,15 @@ const watchlist = (title: string) =>
   within(screen.getByRole('group', { name: title })).queryByRole('button', {
     name: /watchlist/i,
   });
+
+/** The tile's picture over the opened one, and whether it covers it */
+const tilePicture = (title: string) =>
+  opened(title)?.querySelector<HTMLElement>('[data-tile-picture]')?.dataset
+    .tilePicture;
+
+afterEach(() => {
+  Reflect.deleteProperty(Element.prototype, 'animate');
+});
 
 beforeEach(async () => {
   forgetViewer();
@@ -102,6 +118,39 @@ describe('What to binge', () => {
     fireEvent.keyDown(button('Close'), { key: 'Escape' });
     await closed('Show 12');
     expect(document.activeElement).toBe(tile);
+  });
+
+  it('the tile’s picture stays over the opened one until that has loaded', async () => {
+    fireEvent.click(button(/^Show 12,/));
+    expect(tilePicture('Show 12')).toBe('over');
+
+    const large = opened('Show 12')?.querySelector(
+      '[data-picture=backdrop] img[srcset]',
+    );
+    await act(async () => {
+      fireEvent.load(large as Element);
+    });
+    expect(tilePicture('Show 12')).toBe('gone');
+  });
+
+  // Next keeps a left page in a hidden `<Activity>`: Back from the series
+  // used to open the picture all over again
+  it('an opened picture stands as it was left when Back shows the page', () => {
+    const animate = vi.fn(() => ({
+      cancel: vi.fn(),
+      finished: Promise.resolve(),
+      playState: 'finished',
+    }));
+    Object.assign(Element.prototype, { animate });
+    fireEvent.click(button(/^Show 12,/));
+    expect(animate).toHaveBeenCalled();
+    animate.mockClear();
+
+    show('hidden');
+    show('visible');
+
+    expect(opened('Show 12')).not.toBeNull();
+    expect(animate).not.toHaveBeenCalled();
   });
 
   it('a poster that fails to load leaves the tile to its backdrop', () => {

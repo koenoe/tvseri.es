@@ -10,7 +10,7 @@ import { layoutWall, type WallBox, type WallSize } from './layout';
  * so the page needs no measuring: the first paint is the wall itself.
  */
 
-/** The size each shape is laid out at: a phone, a tablet or an unfolded Duo upright, and wide */
+/** The size each shape is laid out at: a phone, a folded Duo to an unfolded one upright, and wide */
 export const WALL_SHAPES = {
   p: { height: 580, width: 326 },
   t: { height: 700, width: 605 },
@@ -72,7 +72,7 @@ const sizesFor = (
       Math.max(width, height * PICTURE_LEAST * PICTURE_SHAPES[picture]),
     );
   };
-  return `(min-width: 56rem) ${widthIn('w')}px, (min-width: 40rem) ${widthIn('t')}px, ${widthIn('p')}px`;
+  return `(min-width: 56rem) ${widthIn('w')}px, (min-width: 28.75rem) ${widthIn('t')}px, ${widthIn('p')}px`;
 };
 
 /**

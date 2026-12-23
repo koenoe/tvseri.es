@@ -55,7 +55,7 @@
   );
 }
 
-@media (width >= 40rem) {
+@media (width >= 28.75rem) {
   .zoom {
     --w1: var(--tw1, 1);
     --h1: var(--th1, 1);
@@ -145,7 +145,7 @@
   margin: 2px;
 }
 
-@media (width >= 40rem) {
+@media (width >= 28.75rem) {
   .tile {
     inset: var(--t);
   }

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { layoutWall, NEST_SHARE, type WallBox } from './layout';
+import { layoutWall, type WallBox, type WallSize } from './layout';
 
 /**
  * Seam: `layoutWall`, the one function the web and the app (through
@@ -9,6 +9,22 @@ import { layoutWall, NEST_SHARE, type WallBox } from './layout';
  */
 
 const BOX = { height: 560, width: 1220 };
+const PHONE_WIDE = { height: 520, width: 410 };
+/** What the web lays out (`WALL_SHAPES`), and the app closed, on a tall iPhone and open wide */
+const SCREENS: ReadonlyArray<WallSize> = [
+  { height: 580, width: 326 },
+  { height: 700, width: 605 },
+  { height: 560, width: 1216 },
+  { height: 520, width: 340 },
+  { height: 620, width: 400 },
+  { height: 460, width: 806 },
+];
+/** What a weekend's, a month's and a season's pictures take, in hours */
+const HOURS = [
+  [5, 10],
+  [20, 50],
+  [55, 80],
+] as const;
 const area = (box: WallBox) => box.width * box.height;
 const close = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
@@ -27,36 +43,47 @@ describe('layoutWall', () => {
     });
   });
 
-  it('gives the longest series the first place, whatever their order', () => {
-    const { tiles } = layoutWall([132, 324, 156], BOX, false);
-    expect(tiles.map((tile) => tile.index)).toEqual([1, 2, 0]);
-    expect(tiles[0]).toMatchObject({ height: 560, x: 0, y: 0 });
+  it('gives the longest series the place across a phone, so it is the least low', () => {
+    const { tiles } = layoutWall([174, 238, 212], PHONE_WIDE, false);
+    const across = tiles.find((tile) => tile.width === PHONE_WIDE.width);
+    expect(across?.index).toBe(1);
   });
 
-  it('keeps the shorter wall whole in the bottom left corner', () => {
+  it('keeps the shorter wall whole, in its own shape, in the bottom left corner', () => {
     const { nest } = layoutWall([492, 474, 462, 390], BOX, true);
-    expect(nest).not.toBeNull();
     expect(nest?.x).toBe(0);
     expect((nest?.y ?? 0) + (nest?.height ?? 0)).toBeCloseTo(BOX.height);
+    expect((nest?.width ?? 0) / BOX.width).toBeCloseTo(
+      (nest?.height ?? 0) / BOX.height,
+    );
   });
 
-  it('property: no sliver on a phone, where a poster would run out halfway down', () => {
-    const phone = { height: 580, width: 326 };
+  it('property: on every screen the corner cuts next to nothing off the shorter wall, and no picture is a sliver or a strip', () => {
     fc.assert(
       fc.property(
-        // a weekend's hours, the wall Home opens on
-        fc.array(fc.integer({ max: 660, min: 400 }), {
-          maxLength: 4,
-          minLength: 4,
-        }),
-        (values) => {
-          const { tiles } = layoutWall(values, phone, true);
+        fc.constantFrom(...SCREENS),
+        fc.constantFrom(...HOURS).chain(([min, max]) =>
+          fc.array(fc.integer({ max: max * 60, min: min * 60 }), {
+            maxLength: 4,
+            minLength: 4,
+          }),
+        ),
+        (size, values) => {
+          const { nest, tiles } = layoutWall(values, size, true);
+          const shape =
+            (nest?.width ?? 0) /
+            size.width /
+            ((nest?.height ?? 1) / size.height);
+          expect(Math.min(shape, 1 / shape)).toBeGreaterThan(0.75);
+          // room for "Weekend" and its inset
+          expect(nest?.width).toBeGreaterThan(80);
           for (const tile of tiles) {
-            expect(tile.width / tile.height).toBeGreaterThan(0.45);
+            expect(tile.width / tile.height).toBeGreaterThan(0.43);
+            expect(Math.min(tile.width, tile.height)).toBeGreaterThan(90);
           }
         },
       ),
-      { numRuns: 300, seed: 20261223 },
+      { numRuns: 3000, seed: 20261223 },
     );
   });
 
@@ -96,14 +123,11 @@ describe('layoutWall', () => {
             }
           }
 
-          const own = nested ? 1 - NEST_SHARE : 1;
+          const own = 1 - (nest ? area(nest) / whole : 0);
           const total = values.reduce((sum, value) => sum + value, 0);
           for (const tile of tiles) {
             const share = ((values[tile.index] ?? 0) / total) * own;
             expect(close(area(tile) / whole, share)).toBe(true);
-          }
-          if (nest) {
-            expect(close(area(nest) / whole, NEST_SHARE)).toBe(true);
           }
         },
       ),

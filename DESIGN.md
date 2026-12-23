@@ -47,6 +47,7 @@ The values live in code. This file says how to use them.
 ## What to binge
 
 - A picture is as big as the time it takes, and the shorter wall lies whole in the corner of the longer one, so tonight, this weekend, this month and this season are one picture zooming. The slider and a pinch move it, a press on the corner zooms in, the keys jump.
+- Every way to cut the wall is tried and the one that suits the pictures best is kept (`layoutWall`): none a sliver, none a strip, the longest series across a phone. The corner keeps the wall's own shape as far as the hours allow, so the shorter wall lies in it whole.
 - The server places the walls (`lib/home/bingeWall`) and CSS draws the whole zoom from one number, `--wall-z` (`_home/binge-wall/wall.module.css`). Nothing measures the page, so the first paint is the finished wall.
 - A picture is never cut at its sides, where faces are: it takes the tile's full width from the top, at least 62% of its height, and its colour comes up under the words where it ends. A tile narrower than 12:11 draws the series' poster without words (`posterImage` on the wall), any other the backdrop, also when there is no such poster or it fails to load. The opened picture follows the same rule and fades from the tile's to its own where they differ.
 - A tile is `TitleArt`'s Card with the hours first under the logo; what they cover drops where the picture is narrow. The opened picture is its Feature: one press on it opens the series, and only Close and the panel's controls lie over that. In one column the whole card shares one middle.

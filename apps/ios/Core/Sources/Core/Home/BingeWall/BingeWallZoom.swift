@@ -39,7 +39,7 @@ public struct BingeWallZoom: Equatable, Sendable {
     /// A wall of one picture has no corner to spare: the shorter one leaves
     /// towards the same place and fades.
     private static func cornerWithout(nest size: CGSize) -> CGRect {
-        let share = BingeWallLayout.nestShare.squareRoot()
+        let share = BingeWallLayout.nestLeast
         return CGRect(x: 0, y: size.height * (1 - share), width: size.width * share, height: size.height * share)
     }
 

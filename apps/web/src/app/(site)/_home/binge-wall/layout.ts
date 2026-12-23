@@ -16,8 +16,9 @@ export const WALL_SECTION = cn(
   'grid grid-cols-1 [grid-template-areas:"title"_"wall"_"slider"] min-[56rem]:grid-cols-[minmax(0,1fr)_380px] min-[56rem]:gap-x-10 min-[56rem]:[grid-template-areas:"title_slider"_"wall_wall"] lg:grid-cols-[minmax(0,1fr)_420px]',
 );
 
+/** One line on a 320 screen too, or the wall would jump as its name changes */
 export const WALL_TITLE =
-  'mb-4 self-center text-title-2 text-white [grid-area:title] min-[56rem]:mb-3';
+  'mb-4 self-center text-title-2 text-white [grid-area:title] max-[374px]:text-title-3 min-[56rem]:mb-3';
 
 /**
  * As tall as each shape was laid out for: shorter on a folded Duo and on an
@@ -50,7 +51,10 @@ export const nestClass = (level: number) =>
     ),
   );
 export const NEST_NAME =
-  'absolute bottom-2.5 left-3 text-body-sm font-semibold text-white md:bottom-3.5 md:left-4.5';
+  'absolute bottom-2.5 left-3 whitespace-nowrap text-body-sm font-semibold text-white md:bottom-3.5 md:left-4.5';
+/** "Weekend" in a phone's corner, as under its slider */
+export const NEST_SHORT = 'min-[28.75rem]:hidden';
+export const NEST_LONG = 'max-[28.75rem]:hidden';
 
 /** The corner in the placeholder: its box, at rest */
 export const ghostNestClass = (level: number) =>

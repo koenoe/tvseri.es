@@ -1,6 +1,12 @@
 import cn from '@/lib/cn';
 
-import { NEST_NAME, nestClass, WALL_COVERED } from './layout';
+import {
+  NEST_LONG,
+  NEST_NAME,
+  NEST_SHORT,
+  nestClass,
+  WALL_COVERED,
+} from './layout';
 import type { WallNames } from './SliderFace';
 
 /** The shorter wall in each longer one's corner: its name, and a press zooms in */
@@ -20,17 +26,21 @@ export default function WallCorners({
     const longer = shorter + 1;
     const away = longer !== level || covered;
     const corner = cn(nestClass(longer), covered && WALL_COVERED);
-    const name = names[shorter]?.long;
+    const name = names[shorter];
     const zoomIn = () => onZoom(shorter);
     return (
       <button
+        aria-label={name?.long}
         className={corner}
         inert={away}
-        key={name}
+        key={longer}
         onClick={zoomIn}
         type="button"
       >
-        <span className={NEST_NAME}>{name}</span>
+        <span className={NEST_NAME}>
+          <span className={NEST_SHORT}>{name?.short}</span>
+          <span className={NEST_LONG}>{name?.long}</span>
+        </span>
       </button>
     );
   });

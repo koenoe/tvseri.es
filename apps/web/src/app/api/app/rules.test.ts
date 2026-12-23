@@ -727,6 +727,8 @@ describe('contract/rules/binge-wall', () => {
       [2820, 2580, 1980, 1620],
       [4620, 4260, 4200, 3600],
       [240, 240, 240],
+      [325, 392, 456, 360],
+      [2820, 3000, 1620, 2220],
       [600, 60, 60, 60],
       [70, 4800, 300],
     ];
@@ -734,10 +736,11 @@ describe('contract/rules/binge-wall', () => {
       { height: 560, width: 1220 },
       { height: 700, width: 660 },
       { height: 520, width: 340 },
+      { height: 460, width: 806 },
     ];
     await expectRule(
       'layout',
-      "The wall as a squarified treemap in size (points): a picture's area is its share of the minutes, and nested keeps 13% bottom left for the next shorter wall. Every split of the pictures over and beside that corner is costed in order (bit i of the split is value i over it) and the first cheapest kept. index is the value drawn; rectangles are rounded to 0.01, so compare within 0.02.",
+      "The wall as a treemap in size (points): a picture's area is its share of the minutes, of what the shorter wall's corner (nested, bottom left) leaves. Pictures go longest first. A box is cut in two, across then down, for every split of its pictures (the longest always in the first part, bit i of the split puts picture i + 1 there too), and the first cut whose worst picture is the least far from its art's shape (16:9, or 2:3, which counts 1.15) is kept. For the corner every split is costed in order (bit i puts picture i in its strip), a column then a row, and the first cheapest kept. index is the value drawn; rectangles are rounded to 0.01, so compare within 0.02.",
       VALUES.flatMap((minutes) =>
         SIZES.flatMap((size) =>
           [false, true].map((nested) => {

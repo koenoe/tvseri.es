@@ -1,9 +1,10 @@
 /**
- * What to binge's wall: a squarified treemap, each picture as big as the
- * time it takes, with the next shorter wall lying whole in the bottom left
- * corner of every wall but the first. The app draws the same rectangles
- * from its own port (`contract/rules/binge-wall/layout.json`), so ties are
- * settled by order (the first split wins) and never by chance.
+ * What to binge's wall: a treemap, each picture as big as the time it takes,
+ * with the next shorter wall lying in the bottom left corner of every wall but
+ * the first. Of every way to cut the wall the one that suits the pictures best
+ * is kept. The app draws the same rectangles from its own port
+ * (`contract/rules/binge-wall/layout.json`), so ties are settled by order (the
+ * first cut wins) and never by chance.
  */
 
 export type WallSize = Readonly<{ height: number; width: number }>;
@@ -16,164 +17,144 @@ export type WallLayout = Readonly<{
   tiles: ReadonlyArray<WallTile>;
 }>;
 
-/** The shorter wall's share of the wall it lies in */
-export const NEST_SHARE = 0.13;
+/** Width over height of the poster and the backdrop: past them a picture runs short or is cropped */
+const POSTER = 2 / 3;
+const BACKDROP = 16 / 9;
+/** A poster that runs short leaves bare colour, a cropped backdrop doesn't: narrow counts for this much more */
+const NARROW = 1.15;
 
-/** A nest narrower than this has no room for the shorter wall's name */
-const NARROW_COLUMN = 108;
+/** The nest's side along its own strip, as a share of the wall's: smaller is too small to press, bigger is no corner */
+const NEST_LEAST = 1 / 3;
+const NEST_MOST = 1 / 2;
 
 type Item = Readonly<{ index: number; value: number }>;
 
 const sumOf = (items: ReadonlyArray<Item>) =>
   items.reduce((sum, item) => sum + item.value, 0);
 
-/** The most stretched picture of a row along `side`, as its long over short edge */
-const worstOf = (
-  row: ReadonlyArray<Item>,
-  side: number,
-  areaPerMinute: number,
-) => {
-  const depth = (sumOf(row) * areaPerMinute) / side;
-  return Math.max(
-    ...row.map((item) => {
-      const length = (item.value * areaPerMinute) / depth;
-      return Math.max(length / depth, depth / length);
-    }),
-  );
+/** Tiles, and how far the worst of them is from its picture's shape */
+type Cut = Readonly<{ tiles: ReadonlyArray<WallTile>; worst: number }>;
+
+/** A box cut in two along its width or its height, the first part `share` of it */
+const halvesOf = (
+  { height, width, x, y }: WallBox,
+  share: number,
+): ReadonlyArray<readonly [WallBox, WallBox]> => {
+  const across = width * share;
+  const down = height * share;
+  return [
+    [
+      { height, width: across, x, y },
+      { height, width: width - across, x: x + across, y },
+    ],
+    [
+      { height: down, width, x, y },
+      { height: height - down, width, x, y: y + down },
+    ],
+  ];
 };
 
-/** `items` longest first, laid row by row along the box's shorter side */
-function squarify(
-  items: ReadonlyArray<Item>,
-  box: WallBox,
-): ReadonlyArray<WallTile> {
-  const [first, ...others] = items;
-  if (!first) {
-    return [];
+/**
+ * `items` (longest first) in `box`, cut in two again and again: every way
+ * tried, the longest always in the first part. At most four pictures, so at
+ * most a few hundred ways.
+ */
+function cutOf(items: ReadonlyArray<Item>, box: WallBox): Cut {
+  const [longest, ...rest] = items;
+  if (!longest) {
+    return { tiles: [], worst: 0 };
   }
-  const { height, width, x, y } = box;
-  const total = sumOf(items);
-  const side = Math.min(width, height);
-  const areaPerMinute = (width * height) / total;
-
-  let row = [first];
-  for (const item of others) {
-    const longer = [...row, item];
-    if (
-      worstOf(longer, side, areaPerMinute) > worstOf(row, side, areaPerMinute)
-    ) {
-      break;
+  if (rest.length === 0) {
+    const shape = box.width / box.height;
+    return {
+      tiles: [{ index: longest.index, ...box }],
+      worst: Math.max(shape / BACKDROP, (POSTER / shape) * NARROW),
+    };
+  }
+  let best: Cut = { tiles: [], worst: Number.POSITIVE_INFINITY };
+  for (let split = 0; split < (1 << rest.length) - 1; split++) {
+    const first = [longest, ...rest.filter((_, at) => (split >> at) & 1)];
+    const second = rest.filter((_, at) => !((split >> at) & 1));
+    const share = sumOf(first) / sumOf(items);
+    for (const [one, other] of halvesOf(box, share)) {
+      const a = cutOf(first, one);
+      const b = cutOf(second, other);
+      const worst = Math.max(a.worst, b.worst);
+      if (worst < best.worst) {
+        best = { tiles: [...a.tiles, ...b.tiles], worst };
+      }
     }
-    row = longer;
   }
-
-  const inRow = sumOf(row);
-  const across = width < height;
-  const depth = (inRow / total) * (across ? height : width);
-  let along = 0;
-  const tiles = row.map(({ index, value }): WallTile => {
-    const length = (value / inRow) * side;
-    const start = along;
-    along += length;
-    return across
-      ? { height: depth, index, width: length, x: x + start, y }
-      : { height: length, index, width: depth, x, y: y + start };
-  });
-  const rest = across
-    ? { height: height - depth, width, x, y: y + depth }
-    : { height, width: width - depth, x: x + depth, y };
-  return [...tiles, ...squarify(items.slice(row.length), rest)];
+  return best;
 }
 
-/** Width over height of the poster and the backdrop: past them a picture runs short or is cropped */
-const POSTER = 2 / 3;
-const BACKDROP = 16 / 9;
-
-/** How far a split is from good: the nest's shape, and the picture the furthest from its art's */
-function costOf(
-  nest: WallBox,
-  tiles: ReadonlyArray<WallTile>,
-  { height, width }: WallSize,
-): number {
-  // the nest scales up to the whole wall: a little off its shape doesn't show
-  const nestShape = Math.log(nest.width / nest.height / (width / height));
-  const worst = Math.max(
-    ...tiles.map((tile) => {
-      const shape = tile.width / tile.height;
-      return Math.max(shape / BACKDROP, POSTER / shape);
-    }),
-  );
-  return (
-    nestShape * nestShape * 4 +
-    worst * 1.8 +
-    (nest.width < NARROW_COLUMN ? 9 : 0)
-  );
-}
-
-/** The nested wall in the corner, with room over it and room beside it */
-type Corner = Readonly<{ beside: WallBox; nest: WallBox; over: WallBox }>;
-
-/** One column holds the nest and what is over it; the rest stands beside */
-function cornerInColumn(
-  column: number,
-  nest: number,
-  { height, width }: WallSize,
-): Corner {
-  const columnWidth = width * column;
-  const nestHeight = (height * nest) / column;
-  const y = height - nestHeight;
-  return {
-    beside: { height, width: width - columnWidth, x: columnWidth, y: 0 },
-    nest: { height: nestHeight, width: columnWidth, x: 0, y },
-    over: { height: y, width: columnWidth, x: 0, y: 0 },
-  };
-}
-
-/** One row holds the nest and what is beside it; the rest lies over both */
-function cornerInRow(
-  row: number,
-  nest: number,
-  { height, width }: WallSize,
-): Corner {
-  const rowHeight = height * row;
-  const nestWidth = (width * nest) / row;
-  const y = height - rowHeight;
-  return {
-    beside: { height: rowHeight, width: width - nestWidth, x: nestWidth, y },
-    nest: { height: rowHeight, width: nestWidth, x: 0, y },
-    over: { height: y, width, x: 0, y: 0 },
-  };
-}
+/** The nest in the corner of a strip, what shares the strip with it, and the rest of the wall */
+type Corner = Readonly<{ nest: WallBox; rest: WallBox; strip: WallBox }>;
 
 /**
- * Every split of the pictures into those over the nested wall and those
- * beside it, in a column and in a row, the cheapest kept: at most four
- * pictures, so at most twenty-eight. On a phone a column as narrow as the
- * nest leaves only slivers over it, and a row doesn't.
+ * The two corners for a strip whose pictures take `share` of the time: a
+ * column with them over the nest, and a row with them beside it. The nest has
+ * the wall's own shape, as it grows to the whole wall: with side k its strip
+ * has k(1 - k) for them, of the 1 - k² all the pictures have, so
+ * k = share / (1 - share). Held between its least and its most along the
+ * strip, the strip's breadth follows, and the wall in it shows a little less.
  */
+function cornersFor(
+  share: number,
+  { height, width }: WallSize,
+): ReadonlyArray<Corner> {
+  const along = Math.min(NEST_MOST, Math.max(NEST_LEAST, share / (1 - share)));
+  const breadth = share / (1 - along + share * along);
+  const column = width * breadth;
+  const row = height * breadth;
+  const nestHeight = height * along;
+  const nestWidth = width * along;
+  return [
+    {
+      nest: { height: nestHeight, width: column, x: 0, y: height - nestHeight },
+      rest: { height, width: width - column, x: column, y: 0 },
+      strip: { height: height - nestHeight, width: column, x: 0, y: 0 },
+    },
+    {
+      nest: { height: row, width: nestWidth, x: 0, y: height - row },
+      rest: { height: height - row, width, x: 0, y: 0 },
+      strip: {
+        height: row,
+        width: width - nestWidth,
+        x: nestWidth,
+        y: height - row,
+      },
+    },
+  ];
+}
+
+/** How much of the shorter wall its nest leaves out, 0 when it has the wall's shape */
+const cutOffIn = (nest: WallBox, { height, width }: WallSize) => {
+  const shape = nest.width / width / (nest.height / height);
+  return 1 - Math.min(shape, 1 / shape);
+};
+
+/** Every split of the pictures into those in the nest's strip and the rest, in a column and in a row */
 function nestedLayout(
   items: ReadonlyArray<Item>,
   size: WallSize,
 ): WallLayout | null {
-  const total = sumOf(items) / (1 - NEST_SHARE);
+  const total = sumOf(items);
   let best: Readonly<{ cost: number; layout: WallLayout }> | null = null;
   for (let split = 1; split < (1 << items.length) - 1; split++) {
-    // by the values' own order, not the sorted one: the app counts the same
-    const over = items.filter(({ index }) => (split >> index) & 1);
-    const beside = items.filter(({ index }) => !((split >> index) & 1));
-    const corners = [
-      cornerInColumn(sumOf(over) / total + NEST_SHARE, NEST_SHARE, size),
-      cornerInRow(sumOf(beside) / total + NEST_SHARE, NEST_SHARE, size),
-    ];
-    for (const corner of corners) {
-      const { nest } = corner;
-      const tiles = [
-        ...squarify(over, corner.over),
-        ...squarify(beside, corner.beside),
-      ];
-      const cost = costOf(nest, tiles, size);
+    const inStrip = items.filter((_, at) => (split >> at) & 1);
+    const others = items.filter((_, at) => !((split >> at) & 1));
+    for (const corner of cornersFor(sumOf(inStrip) / total, size)) {
+      const { nest, rest, strip } = corner;
+      const a = cutOf(inStrip, strip);
+      const b = cutOf(others, rest);
+      // a big nest takes from the pictures, a cut one beheads its own
+      const cost =
+        Math.max(a.worst, b.worst) +
+        cutOffIn(nest, size) * 4 +
+        (nest.width / size.width) * (nest.height / size.height) * 2;
       if (!best || cost < best.cost) {
-        best = { cost, layout: { nest, tiles } };
+        best = { cost, layout: { nest, tiles: [...a.tiles, ...b.tiles] } };
       }
     }
   }
@@ -181,8 +162,8 @@ function nestedLayout(
 }
 
 /**
- * `values` (minutes) as pictures in `size`; `nested`: with room for the
- * shorter wall, which needs two pictures to lie between
+ * `values` (minutes) as pictures in `size`. `nested`: with room for the
+ * shorter wall in the corner, which needs two pictures to lie between.
  */
 export function layoutWall(
   values: ReadonlyArray<number>,
@@ -192,10 +173,8 @@ export function layoutWall(
   const items = values
     .map((value, index): Item => ({ index, value }))
     .sort((a, b) => b.value - a.value || a.index - b.index);
+  const nest = nested ? nestedLayout(items, size) : null;
   return (
-    (nested && nestedLayout(items, size)) || {
-      nest: null,
-      tiles: squarify(items, { ...size, x: 0, y: 0 }),
-    }
+    nest ?? { nest: null, tiles: cutOf(items, { ...size, x: 0, y: 0 }).tiles }
   );
 }

@@ -13,7 +13,6 @@ describe('a failing Cache table never fails a shared answer', () => {
   it.each([
     ['premieres', '/premieres'],
     ['one season in stills', `/home/stills?date=${today}`],
-    ['what’s on', `/home/whats-on?date=${today}`],
     ['new this week', `/home/new-this-week?date=${today}`],
   ])('%s', async (_, path) => {
     const expected = (await request(path)).status;

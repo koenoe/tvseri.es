@@ -24,8 +24,9 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  * Spotlight → Continue watching and This week for you (yours, exempt, but
  * claim their shows) → Top Picks → Pick one (the seven dealt) → One season in
  * stills or the Countdown → New this week → Premieres; then What to binge and
- * the viewer's own rows, in page order: Because you watched, More {genre}. They give way to every shared row, wherever they sit, so a shared
- * row waits only for the library and Continue watching.
+ * the viewer's own rows, in page order: Because you watched, More {genre}.
+ * They give way to every shared row, wherever they sit, so a shared row waits
+ * only for the library and Continue watching.
  *
  * The stills claim before the two rows above them on the page: they have one
  * spare where a row has dozens, and the Countdown's premieres are Premieres'

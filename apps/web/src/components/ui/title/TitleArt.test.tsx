@@ -307,14 +307,6 @@ describe('TitleArtShade: the fade under the logo', () => {
     ]);
   });
 
-  it('a Feature adds a top layer for words on the picture’s top edge', () => {
-    render(<TitleArtShade extra="top" variant="feature" />);
-    expect(layers()).toHaveLength(3);
-    expect(layers()[0]).toBe(
-      'absolute inset-0 bg-linear-to-b from-art-shade/70 to-art-shade/0 to-30%',
-    );
-  });
-
   it('a Feature adds the deeper phone layer for a stack that fills a tall card', () => {
     render(<TitleArtShade extra="stack" variant="feature" />);
     expect(layers()).toHaveLength(3);

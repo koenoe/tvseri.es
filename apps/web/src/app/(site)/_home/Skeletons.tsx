@@ -27,7 +27,6 @@ import {
   SPOTLIGHT_TEXT_FRAME,
 } from './spotlight/slideFrame';
 import StillsGhost from './stills/StillsGhost';
-import WhatsOnGhost from './whats-on/WhatsOnGhost';
 
 /**
  * Each mirrors the component that replaces it, with its static copy as real
@@ -145,16 +144,6 @@ export function BingeWallSkeleton({
 }: Readonly<{ day: string; walls: SharedRows['bingeWall'] }>) {
   const laidOut = isUnavailable(walls) ? USUAL_WALLS : walls;
   return <BingeWallGhost day={day} walls={laidOut} />;
-}
-
-/** What's on, a row for each channel the day has; nothing without one */
-export function WhatsOnSkeleton({
-  channels,
-}: Readonly<{ channels: SharedRows['whatsOn'] }>) {
-  if (isUnavailable(channels)) {
-    return <WhatsOnGhost />;
-  }
-  return channels.length > 0 ? <WhatsOnGhost count={channels.length} /> : null;
 }
 
 /**

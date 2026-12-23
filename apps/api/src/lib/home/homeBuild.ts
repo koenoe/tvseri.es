@@ -4,11 +4,11 @@ import { DAY_BUILD_TTL, readDayBuild } from '@/lib/db/cache/readThroughDay';
 import { PARTIAL_TTL } from '@/utils/cacheHeader';
 
 /**
- * How Home's day builds are kept: One season in stills (`stillsOfDay.ts`),
- * What's on (`whatsOn.ts`) and What to binge (`bingeWall.ts`).
+ * How Home's day builds are kept: One season in stills (`stillsOfDay.ts`)
+ * and What to binge (`bingeWall.ts`).
  */
 
-type Slot = 'binge-wall' | 'stills' | 'whats-on';
+type Slot = 'binge-wall' | 'stills';
 
 /** Called with the number of lookups that failed while building */
 export type Report = (failed: number) => void;

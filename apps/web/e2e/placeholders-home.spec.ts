@@ -110,7 +110,6 @@ for (const viewport of VIEWPORTS) {
           'premieres',
           'stills',
           'more-genre',
-          'whats-on',
         ],
       });
       // and inside a block, each part where its placeholder had it
@@ -313,8 +312,7 @@ const drawnSlot = async (page: Page) =>
 
 /**
  * The parts of each block with a placeholder of its own on screen, in document coordinates: the
- * wall's pieces, and in the two cards the heading, the headline and "Open"
- * of the stills, their picture and grid, and What's on's screen and remote.
+ * wall's pieces, and the stills' heading, headline, "Open", picture and grid.
  */
 const partsOf = (
   page: Page,
@@ -337,11 +335,6 @@ const partsOf = (
     parts['stills open'] = open;
     parts['stills picture'] = content?.children[0];
     parts['stills grid'] = content?.children[1];
-    const onAir = shown('whats-on')?.querySelector('h2');
-    const remote = onAir?.parentElement?.parentElement;
-    parts['whats-on label'] = onAir;
-    parts['whats-on remote'] = remote;
-    parts['whats-on screen'] = remote?.previousElementSibling;
     return Object.fromEntries(
       Object.entries(parts).map(([name, element]) => {
         const box = element?.getBoundingClientRect();

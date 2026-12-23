@@ -4,7 +4,6 @@ import { HTTPException } from 'hono/http-exception';
 import { fetchBingeWalls } from '@/lib/home/bingeWall';
 import { fetchNewThisWeekWithStatus } from '@/lib/home/newThisWeek';
 import { fetchStillsOfTheDay } from '@/lib/home/stillsOfDay';
-import { fetchWhatsOn } from '@/lib/home/whatsOn';
 import { cacheHeader, dayBuildCacheControl } from '@/utils/cacheHeader';
 import { DayQuerySchema } from '@/utils/dayParam';
 
@@ -41,11 +40,6 @@ const sendDayBuild = (
 app.get('/stills', vValidator('query', DayQuerySchema), async (c) => {
   const { date } = c.req.valid('query');
   return sendDayBuild(c, date, await fetchStillsOfTheDay(date));
-});
-
-app.get('/whats-on', vValidator('query', DayQuerySchema), async (c) => {
-  const { date } = c.req.valid('query');
-  return sendDayBuild(c, date, await fetchWhatsOn(date));
 });
 
 // What to binge: what fits each wall, the same for everyone that day (the

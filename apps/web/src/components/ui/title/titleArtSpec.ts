@@ -12,8 +12,8 @@ import type { TitleLogoLook } from './TitleTreatment';
  * - **Card**: the logo and a line or two under it (Season in stills,
  *   What to binge's wall, Stats' Finished strip, First and last and Biggest night, a pass's last watched).
  * - **Feature**: a big card where the logo heads a stack of facts, a reason
- *   or buttons (the Countdown, What's on, the accordion slices, Discover's
- *   spotlight, the circle's pick, What to binge's opened picture).
+ *   or buttons (the Countdown, the accordion slices, Discover's spotlight,
+ *   the circle's pick, What to binge's opened picture).
  * - **Hero**: the logo is the heading (the show page at page size, Up next
  *   at card size).
  *
@@ -228,8 +228,6 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
 /**
  * A layer a place adds over its variant's shade (`TitleArtShade`'s `extra`),
  * where its words reach past the variant's fade; the place says which words:
- * - `top`: from the top, for words on the picture's top edge (What's on's
- *   channel and network wordmark)
  * - `stack`: on a phone, a deeper foot and a top, for a stack that fills a
  *   tall card (the Countdown's count, mid-card, and its label; What to
  *   binge's plan)
@@ -239,7 +237,6 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
 export const TITLE_ART_EXTRA = {
   stack:
     'absolute inset-0 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_97%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_82%,transparent)_50%,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_25%,transparent)_82%),linear-gradient(180deg,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_70%,transparent)_0%,transparent_22%)] md:hidden',
-  top: 'absolute inset-0 bg-linear-to-b from-art-shade/70 to-art-shade/0 to-30%',
   written:
     'absolute inset-0 @max-[500px]/pass:bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-art-shade)_97%,transparent)_0%,color-mix(in_srgb,var(--color-art-shade)_82%,transparent)_50%,color-mix(in_srgb,var(--color-art-shade)_25%,transparent)_82%)] @min-[500px]/pass:bg-linear-to-r @min-[500px]/pass:from-art-shade/96 @min-[500px]/pass:via-art-shade/70 @min-[500px]/pass:via-45% @min-[500px]/pass:to-art-shade/10 @min-[500px]/pass:to-85%',
 } as const;

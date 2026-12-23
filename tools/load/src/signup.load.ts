@@ -261,7 +261,6 @@ const homeShared = (): ReadonlyArray<Read> => {
   return [
     trending,
     cachedRead(`stills:${date}`, `/home/stills?date=${date}`, SHORT),
-    cachedRead(`whatsOn:${date}`, `/home/whats-on?date=${date}`, SHORT),
     cachedRead(
       `newThisWeek:${date}`,
       `/home/new-this-week?date=${date}`,

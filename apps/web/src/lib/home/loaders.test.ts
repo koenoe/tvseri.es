@@ -31,9 +31,7 @@ vi.mock('@/lib/api/client', () => ({
     error instanceof ApiError && (error.status === 0 || error.status >= 500),
 }));
 
-const { getSharedRows, getStills, getStillsSlot, getWhatsOn } = await import(
-  './loaders'
-);
+const { getSharedRows, getStills, getStillsSlot } = await import('./loaders');
 
 const ids = (
   row:
@@ -80,15 +78,6 @@ beforeEach(() => {
     },
     '/home/new-this-week': { date: DAY, items: [] },
     '/home/stills': { date: DAY, picks: [season(1), season(9)] },
-    '/home/whats-on': {
-      channels: [
-        {
-          network: { id: 1, logo: '', logoKind: 'icon', name: 'N' },
-          series: show(11),
-        },
-      ],
-      date: DAY,
-    },
     '/premieres': {
       countdown: { isDue: false, items: [] },
       date: '2026-11-11',
@@ -116,10 +105,9 @@ describe('the signed-out page: no show twice', () => {
     });
   });
 
-  it('Premieres counts days from the page’s day; under three left it steps aside and leaves its shows to What’s on', async () => {
+  it('Premieres counts days from the page’s day; under three left it steps aside', async () => {
     const rows = await getSharedRows(DAY);
     expect(rows.premieres).toEqual([]);
-    expect(rows.whatsOn).toMatchObject([{ series: { id: 11 } }]);
     replies['/premieres'] = {
       ...(replies['/premieres'] as object),
       items: [
@@ -137,8 +125,6 @@ describe('the signed-out page: no show twice', () => {
       [12, 7],
       [13, 8],
     ]);
-    // the only channel's show is drawn above it now: no What's on
-    expect(next.whatsOn).toEqual([]);
   });
 });
 
@@ -168,10 +154,8 @@ describe('yesterday’s build standing in for today’s', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the day’s stills and What’s on for their profile', async () => {
+  it('keeps the day’s stills for their profile', async () => {
     await getStills(DAY);
-    expect(cacheLife).toHaveBeenLastCalledWith('medium');
-    await getWhatsOn(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('medium');
   });
 
@@ -183,33 +167,21 @@ describe('yesterday’s build standing in for today’s', () => {
       notFound: 'null',
       query: { date: DAY, v: HOME_BUILDS_VERSION },
     });
-    await getWhatsOn(DAY);
-    expect(apiFetch).toHaveBeenLastCalledWith('/home/whats-on', {
-      notFound: 'null',
-      query: { date: DAY, v: HOME_BUILDS_VERSION },
-    });
     vi.useRealTimers();
   });
 
-  it('keeps another day’s stills, What’s on or premieres only for the outage life', async () => {
+  it('keeps another day’s stills or premieres only for the outage life', async () => {
     const yesterday = '2026-11-11';
     replies['/home/stills'] = {
       ...(replies['/home/stills'] as object),
       date: yesterday,
     };
-    replies['/home/whats-on'] = {
-      ...(replies['/home/whats-on'] as object),
-      date: yesterday,
-    };
 
     await getStills(DAY);
-    expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
-    await getWhatsOn(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
     // The fixture's premieres were computed the day before DAY: the plan
     // built on them is kept only as long
     replies['/home/stills'] = null;
-    replies['/home/whats-on'] = null;
     await getSharedRows(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });

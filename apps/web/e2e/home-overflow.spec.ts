@@ -13,9 +13,9 @@ import { clientSize, pageSettled, phoneScrollbars } from './helpers/viewport';
  * 800 the longest real name once ran out of a card.
  */
 
-/** The page has arrived, down to its last block, and holds its text */
+/** The page has arrived, down to the last block everyone gets, and holds its text */
 async function expectNoOverflow(page: Page) {
-  const last = page.locator('[data-slot="whats-on"]').filter({ visible: true });
+  const last = page.locator('[data-slot="stills"]').filter({ visible: true });
   await expect(last).toBeVisible();
   await pageSettled(page);
   const problems = await findOverflow(page);
@@ -121,16 +121,14 @@ for (const width of [320, 800]) {
       await phoneScrollbars(page, width);
       await page.goto('/');
       await expect(
-        page.getByRole('heading', { level: 2, name: HOME_TITLE['whats-on'] }),
+        page.getByRole('heading', { level: 2, name: HOME_TITLE.stills }),
       ).toBeVisible();
       await pageSettled(page);
       await lengthenTitles(page);
-      for (const slot of ['stills', 'whats-on']) {
-        const open = page
-          .locator(`[data-slot="${slot}"]`)
-          .getByRole('link', { exact: true, name: `Open ${LONGEST_TITLE}` });
-        await expect(open).toBeVisible();
-      }
+      const open = page
+        .locator('[data-slot="stills"]')
+        .getByRole('link', { exact: true, name: `Open ${LONGEST_TITLE}` });
+      await expect(open).toBeVisible();
       await expectNoOverflow(page);
     });
   });

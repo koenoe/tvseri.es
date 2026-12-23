@@ -7,7 +7,6 @@ import type {
   Premiere,
   StillsPick,
   TvSeries,
-  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
@@ -54,9 +53,6 @@ const premiere = (id: number, isBig = false): Premiere => ({
 const season = (id: number) =>
   ({ series: show(id), stills: [] }) as unknown as StillsPick;
 
-const channel = (id: number) =>
-  ({ network: { id }, series: show(id) }) as unknown as WhatsOnChannel;
-
 const picks = (source: number, ...ids: ReadonlyArray<number>) =>
   ({
     items: ids.map((id) => ({
@@ -69,7 +65,7 @@ const picks = (source: number, ...ids: ReadonlyArray<number>) =>
 /**
  * A fixture day with every repeat seen on Home: the spotlight's trending
  * shows again in Top Picks and New this week, the deck's top rated again in
- * the stills, Premieres again on What's on.
+ * the stills, Premieres again on What to binge.
  */
 const DAY = {
   // 1 is the spotlight's, 31 the deck's, 61 and 71 in the rows below
@@ -84,7 +80,6 @@ const DAY = {
   spotlight: shows(...range(1, 10)),
   stills: [season(31), season(51)],
   topPicks: shows(2, 3, ...range(11, 30)),
-  whatsOn: [channel(71), channel(81), channel(82)],
 };
 
 const sharedSources = (
@@ -163,7 +158,6 @@ async function pageShows(rows: HomeRows): Promise<number[]> {
     ...stillsIds(await rows.stills),
     ...seriesIds(listed(await rows.newThisWeek)),
     ...seriesIds(listed(await rows.premieres)),
-    ...seriesIds(listed(await rows.whatsOn)),
     ...idsOf(more?.items ?? []),
   ];
 }
@@ -194,11 +188,6 @@ describe('planHome, signed out (the shared rows)', () => {
   it('the stills stay when their only season’s series is drawn above', async () => {
     const rows = planHome(sharedSources({ stills: [season(31)] }));
     expect(stillsIds(await rows.stills)).toEqual([31]);
-  });
-
-  it('a channel whose show is drawn above is off the remote', async () => {
-    const rows = planHome(sharedSources());
-    expect(seriesIds(listed(await rows.whatsOn))).toEqual([81, 82]);
   });
 
   it('a row under its minimum steps aside and leaves its shows to the rows below', async () => {

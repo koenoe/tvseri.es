@@ -9,7 +9,6 @@ import {
   type Premiere,
   type StillsPick,
   type TvSeries,
-  type WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -96,16 +95,6 @@ const countdownArb = fc.oneof(
   },
 );
 
-const channelOf = (
-  id: number,
-  series: number,
-  others?: ReadonlyArray<number>,
-): WhatsOnChannel => ({
-  network: { id, logo: '', logoKind: 'icon', name: 'N', wordmark: '' },
-  series: show(series),
-  ...(others && { others: others.map(show) }),
-});
-
 const wallsArb: fc.Arbitrary<ReadonlyArray<BingeWall>> = fc
   .tuple(uniqueIds(9), uniqueIds(9), uniqueIds(9), uniqueIds(9))
   .map((lists) =>
@@ -132,7 +121,6 @@ type Day = Readonly<{
   stills: ReadonlyArray<StillsPick> | Unavailable;
   newThisWeek: ReadonlyArray<NewRelease> | Unavailable;
   premieres: ReadonlyArray<Premiere> | Unavailable;
-  whatsOn: ReadonlyArray<WhatsOnChannel> | Unavailable;
 }>;
 
 const dayArb: fc.Arbitrary<Day> = fc.record({
@@ -146,7 +134,6 @@ const dayArb: fc.Arbitrary<Day> = fc.record({
   spotlight: read(showsArb(12)),
   stills: read(uniqueIds(2).map((ids) => ids.map(stillsPick))),
   topPicks: read(showsArb(20)),
-  whatsOn: read(uniqueIds(6).map((ids) => ids.map((id) => channelOf(id, id)))),
 });
 
 const sharedOf = (day: Day): SharedSources => ({
@@ -158,7 +145,6 @@ const sharedOf = (day: Day): SharedSources => ({
   spotlight: Promise.resolve(day.spotlight),
   stills: Promise.resolve(day.stills),
   topPicks: Promise.resolve(day.topPicks),
-  whatsOn: Promise.resolve(day.whatsOn),
 });
 
 /** The API's picks: a source and shows like it, never the source itself (home-16) */
@@ -207,7 +193,31 @@ type Viewer = Readonly<{
   moreGenre: MoreGenre;
 }>;
 
-const viewerArb: fc.Arbitrary<Viewer> = fc.record({
+/**
+ * As the API answers: its picks leave out the member's library, which their
+ * own picks on the wall come from
+ */
+const withoutTheirWall = (viewer: Viewer): Viewer => {
+  const theirs = new Set(
+    viewer.bingeWall.flatMap(({ picks }) => seriesIds(picks)),
+  );
+  const { becauseYouWatched, moreGenre } = viewer;
+  return {
+    ...viewer,
+    becauseYouWatched: {
+      ...becauseYouWatched,
+      items: becauseYouWatched.items.filter(
+        ({ series }) => !theirs.has(series.id),
+      ),
+    },
+    moreGenre: {
+      ...moreGenre,
+      items: moreGenre.items.filter(({ id }) => !theirs.has(id)),
+    },
+  };
+};
+
+const anyViewerArb: fc.Arbitrary<Viewer> = fc.record({
   becauseYouWatched: picksArb,
   bingeWall: fc.oneof(fc.constant([]), ownWallsArb),
   continueWatching: uniqueIds(8),
@@ -216,6 +226,7 @@ const viewerArb: fc.Arbitrary<Viewer> = fc.record({
   // one show airing on two days is two of its ids
   thisWeek: fc.array(anId, { maxLength: 8 }),
 });
+const viewerArb = anyViewerArb.map(withoutTheirWall);
 
 const viewerOf = (viewer: Viewer): ViewerSources => ({
   becauseYouWatched: Promise.resolve(viewer.becauseYouWatched),
@@ -235,7 +246,6 @@ const EMPTY_DAY: Day = {
   spotlight: [],
   stills: [],
   topPicks: [],
-  whatsOn: [],
 };
 
 /** Nothing personal: an unreadable library and no rows of their own */
@@ -316,7 +326,6 @@ async function chainRows(
     row('new this week', seriesIds(listed(await rows.newThisWeek))),
     row('premieres', seriesIds(listed(await rows.premieres))),
   );
-  out.push(row('whats on', seriesIds(listed(await rows.whatsOn))));
   // a season they're in stays on the wall, as in Continue watching: claimed,
   // whatever draws it above
   const picks = listed(await rows.bingeWall).flatMap((wall) => wall.picks);
@@ -355,7 +364,6 @@ const SHARED_ROWS = [
   'newThisWeek',
   'premieres',
   'bingeWall',
-  'whatsOn',
 ] as const satisfies ReadonlyArray<keyof Day & keyof HomeRows>;
 
 const pageArb = fc.tuple(dayArb, fc.option(viewerArb, { nil: undefined }));
@@ -505,7 +513,7 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('a shared shows row keeps its count from further down its own list, past what is drawn above and what the viewer’s library rules out for it (home-6, home-8 for the rows above What’s on, home-12)', async () => {
+  it('a shared shows row keeps its count from further down its own list, past what is drawn above and what the viewer’s library rules out for it (home-6, home-12)', async () => {
     await fc.assert(
       fc.asyncProperty(
         dayArb,
@@ -561,7 +569,6 @@ describe('planHome (properties)', () => {
       premieres: length(25),
       spotlight: length(15),
       topPicks: length(25),
-      whatsOn: length(6),
     });
     const picksFrom = (source: number, count: number): BecauseYouWatched => ({
       items: range(source + 1, count).map((id) => ({
@@ -585,7 +592,6 @@ describe('planHome (properties)', () => {
           spotlight: range(100, n.spotlight).map(show),
           stills: [stillsPick(400), stillsPick(401)],
           topPicks: range(200, n.topPicks).map(show),
-          whatsOn: range(600, n.whatsOn).map((id) => channelOf(id, id)),
         };
         const rows = planHome(
           sharedOf(day),
@@ -625,45 +631,6 @@ describe('planHome (properties)', () => {
         expect(more && ownIds(more.items)).toEqual(
           n.more > 0 ? head(range(1300, n.more), 20) : null,
         );
-        expect(await rows.whatsOn).toEqual(day.whatsOn);
-      }),
-      RUNS,
-    );
-  });
-
-  it('What’s on keeps a channel while one of its picks is free: it takes the first no row above and no channel before it shows, and steps aside only when they show every one (home-33)', async () => {
-    const whatsOnDay = dayArb.chain((day) =>
-      fc
-        .array(fc.tuple(anId, fc.array(anId, { maxLength: 3 })), {
-          maxLength: 6,
-          minLength: 1,
-        })
-        .map((list) => ({
-          ...day,
-          whatsOn: list.map(([id, others], index) =>
-            channelOf(index + 1, id, others),
-          ),
-        })),
-    );
-    await fc.assert(
-      fc.asyncProperty(whatsOnDay, async (day) => {
-        const { page, rows } = await plan(day);
-        const at = page.findIndex((row) => row.name === 'whats on');
-        const used = claimedAbove(page, at < 0 ? page.length : at);
-        const expected: Array<readonly [number, number]> = [];
-        for (const channel of day.whatsOn) {
-          const pick = [channel.series, ...(channel.others ?? [])].find(
-            (series) => !used.has(series.id),
-          );
-          if (pick) {
-            expected.push([channel.network.id, pick.id]);
-            used.add(pick.id);
-          }
-        }
-        const drawn = listed(await rows.whatsOn).map(
-          (channel) => [channel.network.id, channel.series.id] as const,
-        );
-        expect(drawn).toEqual(expected);
       }),
       RUNS,
     );
@@ -717,7 +684,6 @@ describe('planHome (properties)', () => {
       spotlight: never,
       stills: never,
       topPicks: never,
-      whatsOn: never,
     };
     const emptyPicks = fc.oneof(
       fc.constant({ items: [], source: null }),

@@ -13,7 +13,6 @@ import PosterRow from './rows/PosterRow';
 import SharedRow, { copyId, type RowViewProps } from './SharedRow';
 import Spotlight from './spotlight/Spotlight';
 import SeasonInStills from './stills/SeasonInStills';
-import WhatsOn from './whats-on/WhatsOn';
 
 /**
  * The shared sections of home, each its own async server component so a failure
@@ -200,28 +199,5 @@ export const BingeWallSection = ({ day, placeholder }: PlacedProps) => (
     placeholder={placeholder}
     row="bingeWall"
     view={BingeWallsView}
-  />
-);
-
-/** Without a channel to draw it steps aside */
-function WhatsOnView({ placeholder, row }: RowViewProps<'whatsOn'>) {
-  if (isUnavailable(row)) {
-    return (
-      <SectionError
-        placeholder={placeholder}
-        state="unavailable"
-        title={HOME_TITLE['whats-on']}
-      />
-    );
-  }
-  return row.length > 0 ? <WhatsOn channels={row} /> : null;
-}
-
-export const WhatsOnSection = ({ day, placeholder }: PlacedProps) => (
-  <SharedRow
-    day={day}
-    placeholder={placeholder}
-    row="whatsOn"
-    view={WhatsOnView}
   />
 );

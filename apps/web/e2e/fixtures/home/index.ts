@@ -7,7 +7,6 @@ import { PREMIERES_ROUTES } from './premieres.ts';
 import { ok, type StubRoute } from './routes.ts';
 import { STILLS_ROUTES } from './stills.ts';
 import { VIEWERS } from './viewer.ts';
-import { WHATS_ON_ROUTES } from './whatsOn.ts';
 
 export { viewerFromAuthorization } from './viewer.ts';
 
@@ -38,6 +37,5 @@ export const HOME_ROUTES: Readonly<Record<string, StubRoute>> = {
   ...NEW_THIS_WEEK_ROUTES,
   ...PREMIERES_ROUTES,
   ...STILLS_ROUTES,
-  ...WHATS_ON_ROUTES,
   ...PERSONAL_ROUTES,
 };

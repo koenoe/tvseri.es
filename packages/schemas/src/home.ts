@@ -199,36 +199,6 @@ export const BingeWallsSchema = readonlyObject({
 
 export type BingeWalls = v.InferOutput<typeof BingeWallsSchema>;
 
-const WhatsOnChannelSchema = readonlyObject({
-  network: readonlyObject({
-    id: v.number(),
-    /** The channel's mark on the remote; '' when TMDB has none */
-    logo: v.string(),
-    /** `icon`: the square service icon; `wordmark`: the network's logo, drawn white */
-    logoKind: v.picklist(['icon', 'wordmark']),
-    name: v.string(),
-    /** The network's wide logo, in the screen's caption in place of its name; '' when TMDB has none */
-    wordmark: v.string(),
-  }),
-  /**
-   * The network's next picks, in order: Home takes the first a row above
-   * doesn't show, so a channel stays on the remote (`rows.ts`). Absent in
-   * a build stored before them, and never sent on to a page.
-   */
-  others: v.optional(readonlyArray(TvSeriesSchema)),
-  series: TvSeriesSchema,
-});
-
-export type WhatsOnChannel = v.InferOutput<typeof WhatsOnChannelSchema>;
-
-/** `GET /home/whats-on?date=` */
-export const WhatsOnSchema = readonlyObject({
-  channels: readonlyArray(WhatsOnChannelSchema),
-  date: v.string(),
-});
-
-export type WhatsOn = v.InferOutput<typeof WhatsOnSchema>;
-
 /** `GET /me/home/spotlight-lines?ids=`: one line or null per requested id */
 export const SpotlightLinesSchema = readonlyObject({
   lines: readonlyRecord(v.string(), v.nullable(SpotlightLineSchema)),

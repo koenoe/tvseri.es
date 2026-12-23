@@ -63,9 +63,8 @@ export async function fetchLanguages() {
 
 /**
  * A network's TMDB facts (its logo, country), stored for a month (reference
- * data that rarely changes: the network page and What's on's caption read it
- * every day, TMDB is asked once a month per network). With its logo's path,
- * for the logo check.
+ * data that rarely changes: the network page reads it every day, TMDB is
+ * asked once a month per network). With its logo's path, for the logo check.
  */
 export async function fetchNetworkDetails(
   id: number,

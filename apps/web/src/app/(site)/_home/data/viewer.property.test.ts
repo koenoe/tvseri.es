@@ -42,7 +42,6 @@ vi.mock('@/lib/home/loaders', () => ({
     spotlight: Promise.resolve([]),
     stills: Promise.resolve([]),
     topPicks: Promise.resolve([]),
-    whatsOn: Promise.resolve([]),
   }),
 }));
 vi.mock('./personal', () => ({
@@ -66,7 +65,6 @@ const SHARED_ROWS = [
   'newThisWeek',
   'premieres',
   'stills',
-  'whatsOn',
 ] as const;
 
 /** At once, within the wait, past it, or never */

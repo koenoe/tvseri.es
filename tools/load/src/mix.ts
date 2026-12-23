@@ -98,7 +98,6 @@ export const homePage = (date: string): ReadonlyArray<Call> =>
   [
     '/collection/trending',
     `/home/stills?date=${date}`,
-    `/home/whats-on?date=${date}`,
     `/home/new-this-week?date=${date}`,
     '/premieres',
     `/discover/go-deeper?date=${date}`,

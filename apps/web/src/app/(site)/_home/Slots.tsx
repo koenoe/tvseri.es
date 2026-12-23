@@ -23,7 +23,6 @@ import {
   SpotlightSection,
   StillsSection,
   TopPicksSection,
-  WhatsOnSection,
 } from './Sections';
 import {
   BecauseYouWatchedSkeleton,
@@ -36,7 +35,6 @@ import {
   SpotlightSkeleton,
   StillsSkeleton,
   ThisWeekSkeleton,
-  WhatsOnSkeleton,
 } from './Skeletons';
 
 type DayProps = Readonly<{ day: string }>;
@@ -45,7 +43,7 @@ type DayProps = Readonly<{ day: string }>;
  * The placeholder takes the size of what the slot really draws (the section's
  * own cached read); the section fails over the same node, so a failure moves
  * nothing. Each slot waits for its own read only: the rest of the page renders
- * meanwhile. The same for the two slots below.
+ * meanwhile. The same for What to binge below.
  */
 async function StillsSlot({ day }: DayProps) {
   const slot = await getStillsSlot(day);
@@ -74,22 +72,6 @@ async function BingeWallSlot({ day }: DayProps) {
       title={HOME_TITLE['binge-wall']}
     >
       <BingeWallSection day={day} placeholder={placeholder} />
-    </GuardedSection>
-  );
-}
-
-/** Held only on a day with a channel to draw (the same cached read) */
-async function WhatsOnSlot({ day }: DayProps) {
-  const { whatsOn } = await getSharedRows(day);
-  const placeholder = <WhatsOnSkeleton channels={whatsOn} />;
-  return (
-    <GuardedSection
-      fallback={placeholder}
-      id="whats-on"
-      placeholder={placeholder}
-      title={HOME_TITLE['whats-on']}
-    >
-      <WhatsOnSection day={day} placeholder={placeholder} />
     </GuardedSection>
   );
 }
@@ -210,6 +192,5 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <TopPicksSection day={day} placeholder={topPicksRow} />
       </GuardedSection>
     ),
-    'whats-on': <WhatsOnSlot day={day} />,
   };
 }

@@ -23,29 +23,14 @@ public final class DayClock {
 }
 
 extension Home {
-    /// Home as seen on `now`'s UTC day: no premiere that already aired, in
-    /// the Premieres row or the Countdown (the web's `onDay`; the
-    /// answer can be a day old in a cache), so neither says "Tonight" for
-    /// yesterday's.
+    /// Home as seen on `now`'s UTC day: no premiere that already aired in
+    /// the Premieres row (the web's `onDay`; the answer can be a day old in
+    /// a cache), so none says "Tonight" for yesterday's.
     public func onDay(_ now: Date) -> Home {
         var home = self
-        home.sections = sections.map { section in
-            var section = section
-            if section.kind == .premieres {
-                section.items = section.items.filter { Self.notAired($0, now: now) }
-            }
-            if var countdown = section.countdown {
-                let kept = countdown.items.indices.filter { Self.notAired(countdown.items[$0], now: now) }
-                countdown.links = kept.compactMap { countdown.links.indices.contains($0) ? countdown.links[$0] : nil }
-                countdown.items = kept.map { countdown.items[$0] }
-                section.countdown = countdown
-            }
-            return section
+        for index in sections.indices where sections[index].kind == .premieres {
+            home.sections[index].items.removeAll { (RelativeDate.daysTo(airDate: $0.airDate, now: now) ?? 0) < 0 }
         }
         return home
-    }
-
-    private static func notAired(_ tile: Tile, now: Date) -> Bool {
-        (RelativeDate.daysTo(airDate: tile.airDate, now: now) ?? 0) >= 0
     }
 }

@@ -31,16 +31,4 @@ struct DayClockTests {
         let premieres = try #require(day.sections.first { $0.kind == .premieres })
         #expect(premieres.items.map(\.airDate) == ["2026-11-21", "2026-12-02", "2026-12-15"])
     }
-
-    @Test func homeOnADayDropsACountdownThatAired() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/countdown.json"))
-        let before = home.onDay(at("2026-12-02T20:00:00Z"))
-        let after = home.onDay(at("2026-12-03T00:00:01Z"))
-        let countdown: (Home) -> Home.Countdown? = { home in
-            home.sections.first { $0.kind == .countdown }?.countdown
-        }
-        #expect(countdown(before)?.items.count == 1)
-        #expect(countdown(after)?.items.isEmpty == true)
-        #expect(countdown(after)?.links.isEmpty == true)
-    }
 }

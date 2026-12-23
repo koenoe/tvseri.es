@@ -7,10 +7,9 @@ import Foundation
 /// fixtures: the same keys and counts, empty art, neutral words; the
 /// synopsis long enough to fill its three lines and Read more, as a real one.
 /// Home's sections in the page's order. One season in stills is a season of
-/// eight (the web's most common count): another length, or the Countdown in
-/// its place, comes with the answer and may differ in height. New this
-/// week's first backdrop is a non-URL blank, so its wide lead keeps its
-/// ghost (the web's skeleton).
+/// eight (the web's most common count): another length comes with the answer
+/// and may differ in height. New this week's first backdrop is a non-URL
+/// blank, so its wide lead keeps its ghost (the web's skeleton).
 extension Home {
     public static let placeholder: Home = Placeholders.decode(Placeholders.home)
 }

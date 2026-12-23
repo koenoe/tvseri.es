@@ -5,10 +5,9 @@ import Testing
 /// Home's rows stand in the web's order (`HOME_SLOTS`), the member's own two
 /// among the shared ones, whichever of them a day leaves out.
 struct HomePageTests {
-    /// The web's order, the Countdown in the stills' slot.
     private static let order = [
         "spotlight", "top-picks", "pick-one", "new-this-week", "because-you-watched",
-        "binge-wall", "premieres", "stills", "countdown", "more-genre",
+        "binge-wall", "premieres", "stills", "more-genre",
     ]
 
     /// The contract's member with both rows of their own (its answer has
@@ -24,11 +23,11 @@ struct HomePageTests {
         let me = try Self.member()
         let rows = HomePageRow.page(try #require(me.sections), me: me)
 
-        #expect(rows.map(\.id) == Self.order.filter { $0 != "countdown" })
+        #expect(rows.map(\.id) == Self.order)
     }
 
     @Test func signedOutIsTheServersSectionsAlone() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/countdown.json"))
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
         #expect(HomePageRow.page(home.sections, me: nil) == home.sections.map(HomePageRow.section))
     }

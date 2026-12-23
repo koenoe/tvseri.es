@@ -16,7 +16,6 @@ extension Home.Section {
         if failed { return kind != .unknown }
         return switch kind {
         case .stills: !(stills?.stills.isEmpty ?? true)
-        case .countdown: countdown?.items.contains { !$0.backdrop.isEmpty } ?? false
         case .bingeWall: !walls.isEmpty
         case .spotlight, .topPicks, .pickOne, .newThisWeek, .premieres: !items.isEmpty
         case .unknown: false

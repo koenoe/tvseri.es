@@ -12,13 +12,13 @@ struct PageControl: UIViewRepresentable {
     let count: Int
     @Binding var page: Int
     /// How long a page stays before the deck moves on; `nil` for none.
-    var autoAdvance: TimeInterval?
+    let autoAdvance: TimeInterval?
     /// Holds the timer, as a touch on the deck does (the pill stays where it is).
-    var paused = false
+    let paused: Bool
     /// A new value starts the current page's countdown from zero (the
     /// deck came back into view).
-    var run = 0
-    var onAdvance: (Int) -> Void = { _ in }
+    let run: Int
+    let onAdvance: (Int) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)

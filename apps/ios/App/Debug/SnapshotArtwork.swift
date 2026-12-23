@@ -20,14 +20,11 @@ enum SnapshotArtwork {
         await load(pictures + home.sections.flatMap(cards))
     }
 
-    /// The pictures a card of its own draws: What to binge's, the stills'
-    /// and the Countdown's.
-    static func cards(_ section: Home.Section) -> [(String, DecodeSlot)] {
+    /// The pictures a card of its own draws: What to binge's and the stills'.
+    private static func cards(_ section: Home.Section) -> [(String, DecodeSlot)] {
         var pictures = section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.poster, .card), ($0.show.logo, .logo)] }
-        let shows = [section.stills?.show].compactMap(\.self) + (section.countdown?.items ?? [])
-        pictures += shows.flatMap { [($0.backdrop, DecodeSlot.card), ($0.backdrop, .hero), ($0.logo, .logo)] }
         if let stills = section.stills {
-            pictures.append((stills.season.poster, .poster))
+            pictures += [(stills.show.backdrop, .card), (stills.show.backdrop, .hero), (stills.show.logo, .logo), (stills.season.poster, .poster)]
             pictures += stills.stills.map { ($0.image, DecodeSlot.still) }
         }
         return pictures

@@ -13,8 +13,7 @@ struct TitleArt: View {
         case tile
         /// A card: `title2`, two lines, the soft shadow.
         case card
-        /// A feature (a landing's Spotlight, Home's Countdown):
-        /// the display face at `title1`'s size, as the web's `font-display
+        /// A feature (a landing's Spotlight, What to binge's card): the display face at `title1`'s size, as the web's `font-display
         /// text-title-1`, two lines, the soft shadow.
         case feature
         /// A hero (the series page, the Spotlight): `display`, no shadow.

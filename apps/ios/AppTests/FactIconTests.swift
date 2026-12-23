@@ -59,14 +59,4 @@ struct FactIconTests {
             #expect(!decoded.line.isEmpty, "\(name)")
         }
     }
-
-    /// Home's own cards as the snapshots draw them decode with something to
-    /// draw. Their snapshot suite runs only with `SNAPSHOT_DIR`, so this is
-    /// what catches a demo left behind by a model change.
-    @Test func theDemoCardsDecode() throws {
-        for json in [DemoHomeData.stills, DemoHomeData.countdown()] {
-            let section = try JSONDecoder().decode(Home.Section.self, from: Data(json.utf8))
-            #expect(section.isDrawn, "\(section.kind)")
-        }
-    }
 }

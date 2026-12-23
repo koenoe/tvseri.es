@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Icon + label for capsule buttons (`WatchlistCapsule`, `PickResult`,
-/// `OpenSeriesButton`): the icon 8 before the
-/// words (`k-btn` gap), sized to `.callout` so it scales with Dynamic Type.
+/// `StillsCard`): the icon 8 before the words (`k-btn` gap), sized to `.callout` so it scales with Dynamic Type.
 /// Typography comes from the enclosing capsule button style (`PrimaryCapsule`
 /// or `BorderedCapsule`) so vertical leading is applied once.
 struct CapsuleLabel: View {

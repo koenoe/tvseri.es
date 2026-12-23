@@ -48,16 +48,6 @@ struct HomeContractTests {
         #expect((1...12).contains(stills.stills.count))
     }
 
-    /// The Countdown stands in the stills' place when a premiere is near.
-    @Test func theCountdownTakesTheStillsPlace() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/countdown.json"))
-        let countdown = try #require(home.sections.first { $0.kind == .countdown }?.countdown)
-
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .countdown])
-        #expect(countdown.items.count == countdown.links.count)
-        #expect(countdown.items.first?.airDate.isEmpty == false)
-    }
-
     /// What to binge: the walls in their order, each with pictures that have
     /// a time and a place to open.
     @Test func whatToBingeReadsItsWalls() throws {
@@ -115,12 +105,12 @@ struct HomeContractTests {
         let json = #"""
         {"day":"2026-12-07","sections":[
         {"failed":true,"items":[],"kind":"stills","stills":null,"subtitle":"","title":"One season in stills"},
-        {"failed":true,"items":[],"kind":"countdown","countdown":null,"subtitle":"","title":"Next big premiere"}
+        {"bingeWalls":null,"failed":true,"items":[],"kind":"binge-wall","subtitle":"","title":"What to binge"}
         ]}
         """#
         let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
 
-        #expect(home.sections.map(\.kind) == [.stills, .countdown])
+        #expect(home.sections.map(\.kind) == [.stills, .bingeWall])
         #expect(home.sections.map(\.failed) == [true, true])
     }
 }

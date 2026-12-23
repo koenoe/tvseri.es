@@ -27,7 +27,7 @@ struct StillsCard: View {
                     HStack(alignment: .bottom, spacing: Spacing.s16) {
                         heading(stacked: false)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        OpenSeriesButton(show: stills.show, source: Self.source, words: stills.open)
+                        open
                     }
                     HStack(alignment: .top, spacing: Spacing.foldGap) {
                         SeasonPicture(stills: stills)
@@ -43,7 +43,7 @@ struct StillsCard: View {
                         .padding(.top, Spacing.s24)
                     StillsGrid(stills: stills.stills, show: stills.show, seasonNumber: stills.season.number, height: nil)
                         .padding(.top, Spacing.s8)
-                    OpenSeriesButton(show: stills.show, source: Self.source, words: stills.open)
+                    open
                         .padding(.top, Spacing.s24)
                 }
             }
@@ -54,11 +54,29 @@ struct StillsCard: View {
         .padding(.horizontal, Spacing.page)
     }
 
+    /// "Open The Bear" (the web's `<ButtonLink>`): outlined, 44 pt.
+    private var open: some View {
+        let show = stills.show
+        let route = SeriesRoute(id: show.id, source: Self.source, color: show.color, hasAired: show.inferredHasAired())
+        return NavigationLink(value: route) {
+            CapsuleLabel(verbatim: stills.open, glyph: .arrowRight16)
+        }
+        .buttonStyle(.borderedCapsule(.md))
+        .seriesZoomSource(route)
+    }
+
     /// The label, then the headline; closed and held tall the facts take
     /// their own line (the web's `max-md:block`).
     @ViewBuilder private func heading(stacked: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardLabel(title: label, glyph: .variantFilmStrip14)
+            // The web's `MomentLabel`, the card's only heading.
+            IconLine(.variantFilmStrip14, size: Glyph.variantFilmStrip14.pointSize, font: .overline) {
+                Text(verbatim: label)
+                    .kitFont(.overline)
+                    .textCase(.uppercase)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white.opacity(0.6))
             if stacked {
                 Text(verbatim: stills.title)
                     .kitFont(.title1)
@@ -81,5 +99,6 @@ struct StillsCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

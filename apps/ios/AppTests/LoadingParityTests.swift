@@ -15,10 +15,9 @@ extension WindowSuites {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
         /// Home's sections, on a first launch: later ones open on the kept
-        /// answer, never on a placeholder. How many stills the season has, or
-        /// whether the Countdown stands in their place, only the answer says
-        /// (`Home.placeholder`), so that card's height comes with it. It's
-        /// the page's last, so nothing moves with it.
+        /// answer, never on a placeholder. How many stills the season has
+        /// only the answer says (`Home.placeholder`), so that card's height
+        /// comes with it. It's the page's last, so nothing moves with it.
         @Test(arguments: ["closed", "tall", "wide"])
         func homesSectionsLandWhereTheirGhostsWere(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })

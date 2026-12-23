@@ -8,7 +8,7 @@ struct MetaItem: View {
     let glyph: Glyph?
     var color: Color = .white.opacity(0.6)
     var weight: Font.Weight? = nil
-    /// The web's own line box where a place sets one (the countdown's 18).
+    /// The web's own line box where a place sets one (an upcoming tile's 18).
     var lineHeight: CGFloat? = nil
 
     /// Debug builds record the icon and words under this name (`IconLine`).

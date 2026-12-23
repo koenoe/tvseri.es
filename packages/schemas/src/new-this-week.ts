@@ -1,24 +1,27 @@
 import type { TvSeries } from './tv-series';
 
-export type NewReleaseKind = 'new-season' | 'new-series';
-
-/** One show that premiered (a new series or a new season) in the last week */
+/** One series that premiered (a new one, or a new season) in the last week */
 export type NewRelease = Readonly<{
-  /** `YYYY-MM-DD` the series or the season premiered */
-  date: string;
-  kind: NewReleaseKind;
-  /** Its place by popularity among the week's premieres, from 1 */
-  rank: number;
-  /** 1 for a new series */
+  /**
+   * Of the season that premiered, as counted when the list was built; absent
+   * when TMDB doesn't say
+   */
+  episodes?: Readonly<{ out: number; total: number }>;
+  /** Absent when unknown, as `episodes` is while a read of the facts fails */
+  network?: string;
+  /** The season that premiered: 1 for a new series */
   seasonNumber: number;
-  /** With `backdropImage` and `titleTreatmentImage` when TMDB has them */
+  /**
+   * With a backdrop, a poster and the backdrop's colour, and a
+   * `titleTreatmentImage` when TMDB has one
+   */
   series: TvSeries;
 }>;
 
 /**
- * `GET /home/new-this-week?date=`: what premiered in the week up to `date`,
- * most popular first, except that the first item is the lead: the
- * highest-ranked item with a backdrop (`leadFirst` in `@tvseri.es/utils`).
+ * `GET /home/new-this-week?date=`: the twelve most popular series that
+ * premiered in the week up to `date`: those on a streaming service first
+ * (`isServiceNetwork`), the most popular first in each part.
  */
 export type NewThisWeek = Readonly<{
   /** `YYYY-MM-DD` the list was built for (an older day while it stands in) */

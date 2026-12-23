@@ -4,7 +4,6 @@ import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type {
   BingeWalls,
   NewThisWeek,
-  Premiere,
   Premieres,
   TvSeries,
 } from '@tvseri.es/schemas';
@@ -170,8 +169,7 @@ async function bingeWallsOfDay(
 
 /**
  * "New this week": what premiered (a new series or a new season) in the
- * week up to `day`, as the API ranks it (the rank stays the API's: the
- * place among the week's premieres, also when a show above it is left out)
+ * week up to `day`, in the API's order
  */
 async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
   'use cache';
@@ -214,11 +212,14 @@ const mapRead = <T, U>(
   read.then((value) => (isUnavailable(value) ? value : map(value)));
 
 /**
- * Premieres as seen on `day`, each with a backdrop: they are drawn on it (the
- * API leaves out one without; a cached older answer may not)
+ * Those with a backdrop, for a row drawn on it: the API leaves out one
+ * without, a cached older answer may not
  */
-const drawnOn = (premieres: ReadonlyArray<Premiere>, day: string) =>
-  onDay(premieres, day).filter(({ series }) => !!series.backdropImage);
+const withBackdrop = <
+  T extends Readonly<{ series: Pick<TvSeries, 'backdropImage'> }>,
+>(
+  items: ReadonlyArray<T>,
+) => items.filter(({ series }) => !!series.backdropImage);
 
 /** The day's reads as they answered, for a stand-in check */
 const readsOf = (day: string) => ({
@@ -237,9 +238,11 @@ export function homeSources(
 ): SharedSources {
   return {
     bingeWall: mapRead(reads.bingeWall, (result) => result?.walls ?? []),
-    newThisWeek: mapRead(reads.newThisWeek, (answer) => answer.items),
+    newThisWeek: mapRead(reads.newThisWeek, ({ items }) => withBackdrop(items)),
     pick: pickPool(day),
-    premieres: mapRead(reads.premieres, ({ items }) => drawnOn(items, day)),
+    premieres: mapRead(reads.premieres, ({ items }) =>
+      withBackdrop(onDay(items, day)),
+    ),
     spotlight: getSpotlight(),
     topPicks: topPicksPool(day.slice(0, 7)),
   };

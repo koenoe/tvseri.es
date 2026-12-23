@@ -8,7 +8,6 @@ import type {
   Premiere,
   TvSeries,
 } from '@tvseri.es/schemas';
-import { leadFirst } from '@tvseri.es/utils';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { librarySets } from '@/lib/marking/librarySets';
@@ -287,10 +286,9 @@ export function planHome(
     showsRow({ leaveOut: rules.pick, limit: PICK_DEAL })(read, c),
   );
   const newThisWeek = chain.row(shared.newThisWeek, (read, c) =>
-    unless(read, c, (items) => {
-      const row = claimRow(c, items, { idOf: seriesId, min: MIN_POSTERS });
-      return { ...row, shown: leadFirst(row.shown) };
-    }),
+    unless(read, c, (items) =>
+      claimRow(c, items, { idOf: seriesId, min: MIN_POSTERS }),
+    ),
   );
   const premieres = chain.row(shared.premieres, (read, c) =>
     unless(read, c, (items) =>

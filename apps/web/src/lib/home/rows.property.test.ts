@@ -49,10 +49,7 @@ const read = <T>(answer: fc.Arbitrary<T>) =>
 const showsArb = (maxLength: number) =>
   uniqueIds(maxLength).map((ids) => ids.map(show));
 
-const releaseOf = (id: number, rank: number): NewRelease => ({
-  date: '2026-11-10',
-  kind: 'new-series',
-  rank,
+const releaseOf = (id: number): NewRelease => ({
   seasonNumber: 1,
   series: show(id),
 });
@@ -96,9 +93,7 @@ type Day = Readonly<{
 
 const dayArb: fc.Arbitrary<Day> = fc.record({
   bingeWall: read(wallsArb),
-  newThisWeek: read(
-    uniqueIds(8).map((ids) => ids.map((id, index) => releaseOf(id, index + 1))),
-  ),
+  newThisWeek: read(uniqueIds(8).map((ids) => ids.map(releaseOf))),
   pick: read(showsArb(12)),
   premieres: read(premieresArb),
   spotlight: read(showsArb(12)),

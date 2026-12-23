@@ -27,7 +27,6 @@ export {
 export { default as generateTmdbImageUrl } from './generateTmdbImageUrl';
 export { default as generateUsername } from './generateUsername';
 export { mergeHistogramBins } from './histogram';
-export { leadFirst } from './home/leadFirst';
 export {
   countryInSentence,
   languageName,
@@ -206,6 +205,7 @@ export {
   providerKeyOf,
   sameService,
 } from './watchProviders/connectionService';
+export { isServiceNetwork } from './watchProviders/serviceNetwork';
 export {
   buildHistogramBins,
   percentileFromHistogram,

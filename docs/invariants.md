@@ -114,6 +114,9 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-30 | a season counts by its real episode numbers: a count of its episodes is its first ones, in order | `apps/api/src/lib/home/episodeNumbers.property.test.ts` |
 | home-31 | draws only premieres with their image, counted from the page’s day, none aired | `apps/web/src/lib/home/loaders.property.test.ts` |
 | home-32 | getSetup (properties, home-32): draws Finish setting up unless the API hides it, its bars the parts as they came; an answer of the wrong shape draws nothing | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
+| home-33 | New this week is short only when the week is: art counts before the cut, and no series left out is more popular | `apps/api/src/lib/home/weekRelease.property.test.ts` |
+| home-34 | New this week has the same series, those on a streaming service first, each part in the order it came | `apps/api/src/lib/home/weekRelease.property.test.ts` |
+| home-35 | how much is out counts within the season that premiered, wherever TMDB numbers it from, never the series | `apps/api/src/lib/home/weekRelease.property.test.ts` |
 | import-1 | only certain evidence is written: a show whose episode titles are only similar to the cell never matches | `packages/import/src/matcher.property.test.ts` |
 | import-2 | a bare number without a readable season: never matches on a show with two or more regular seasons | `packages/import/src/matcher.property.test.ts` |
 | import-3 | ambiguity is never a match: the same exact title in two seasons, season unknown, is a problem | `packages/import/src/matcher.property.test.ts` |

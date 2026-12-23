@@ -19,7 +19,7 @@ export const AppHomeTileSchema = v.strictObject({
   backdrop: v.string(),
   /**
    * `#rrggbb`: the page colour while a spotlight slide shows, the shade of a
-   * picture card (What to binge's pictures, and the colour the series page
+   * picture card (New this week's and What to binge's, and the colour the series page
    * opens in); '' elsewhere
    */
   color: v.string(),
@@ -28,7 +28,7 @@ export const AppHomeTileSchema = v.strictObject({
   /** Whether the series has aired yet; false hides the Seen-before prompt ghost on navigation */
   hasAired: v.boolean(),
   id: v.number(),
-  /** "#1 trending this week", "Season 9 premiere", "Series premiere · Dec 1"; '' for none */
+  /** "#1 trending this week", "Season 9 premiere", "Series premiere"; '' for none */
   label: v.string(),
   /** One line: the spotlight's hook, a pick's why; '' for none */
   line: v.string(),

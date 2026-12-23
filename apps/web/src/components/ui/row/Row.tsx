@@ -54,7 +54,7 @@ type Props = RowHeading &
  * moves the clip out by `--row-bleed` and pads it back, so the first tile
  * stays where it was and its grow isn't cut.
  */
-export const ROW_RAIL = 'row-rail overflow-x-auto';
+const ROW_RAIL = 'row-rail overflow-x-auto';
 
 /**
  * A tile is the row's width, unless it sets its own (`data-own-width`: a

@@ -106,9 +106,15 @@ describe('GET /api/app/home', () => {
     ).toBe(true);
     expect(pick.items).toHaveLength(7);
     expect(newThisWeek.items[1]).toMatchObject({
-      facts: ['Crime'],
-      label: 'Season 3 premiere · Nov 6',
-      meta: [{ icon: 'tag', kind: 'genres', text: 'Crime' }],
+      // the shade of its picture, as on the page
+      color: '#1c2223',
+      facts: ['Crime', 'Prime Video', 'Season 3'],
+      label: '',
+      meta: [
+        { icon: 'tag', kind: 'genres', text: 'Crime' },
+        { icon: 'network', kind: 'network', text: 'Prime Video' },
+        { icon: 'season', kind: 'seasons', text: 'Season 3' },
+      ],
       title: 'Sneaky Pete',
     });
     // the countdown ("Tonight") is the app's, from the air day

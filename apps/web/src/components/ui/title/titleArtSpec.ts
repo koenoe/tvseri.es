@@ -7,10 +7,9 @@ import type { TitleLogoLook } from './TitleTreatment';
  * always on the bottom left, phones too.
  *
  * - **Tile**: the logo alone on a row tile; the meta line lives under the
- *   frame (More {genre}, New this week's lead at size L, the Premieres
- *   ticket).
- * - **Card**: the logo and a line or two under it (What to binge's wall,
- *   Stats' Finished strip, First and last and Biggest night, a pass's last watched).
+ *   frame (More {genre}, the Premieres ticket).
+ * - **Card**: the logo and a line or two under it (New this week, What to
+ *   binge's wall, Stats' Finished strip, First and last and Biggest night, a pass's last watched).
  * - **Feature**: a big card where the logo heads a stack of facts, a reason
  *   or buttons (the accordion slices, Discover's spotlight, the circle's
  *   pick, What to binge's opened picture).
@@ -28,10 +27,10 @@ export type TitleArtVariant = 'card' | 'feature' | 'hero' | 'tile';
 
 /** The sizes a variant comes in; without one, the first */
 type VariantSize = Readonly<{
-  card: 'm' | 'pass';
+  card: 'm' | 'pass' | 'row';
   feature: 'm' | 'opened';
   hero: 'page' | 'card';
-  tile: 'm' | 'l';
+  tile: 'm';
 }>;
 
 export type TitleArtKind = {
@@ -82,7 +81,7 @@ const SIDE_FADE =
 
 const SIDE_SHADE = `${SIDE_FADE} max-md:hidden`;
 
-/** A foot's offsets come from the tile inset scale (`TILE_INSET`): Tile compact, Card and Tile L small, Feature big */
+/** A foot's offsets come from the tile inset scale (`TILE_INSET`): Tile compact, Card small, Feature big */
 const TILE_FOOT = `absolute z-2 flex items-end ${TILE_INSET.compact.logo}`;
 
 const SPECS = {
@@ -117,6 +116,21 @@ const SPECS = {
     text: {
       text: `${WRITTEN} text-[20px]/7 font-semibold @min-[500px]/pass:text-[24px]/8`,
     },
+  },
+  /**
+   * On a row's picture (an override): the Card's md sizes from sm, where
+   * New this week's tile is at its full size already.
+   */
+  'card-row': {
+    backdrop: BACKDROP,
+    foot: 'absolute right-4 bottom-4 left-4 z-2 flex flex-col items-start gap-3 sm:right-5 sm:bottom-5 sm:left-5',
+    logo: {
+      box: 'relative block h-11 w-45 max-w-full sm:h-14 sm:w-55',
+      logo: LOGO,
+      sizes: '(min-width: 640px) 220px, 180px',
+    },
+    shade: [FOOT_SHADE],
+    text: { text: `${WRITTEN} text-title-2` },
   },
   feature: {
     backdrop: BACKDROP,
@@ -195,33 +209,25 @@ const SPECS = {
     shade: [TILE_FADE],
     text: { text: `${WRITTEN} text-title-3` },
   },
-  /**
-   * New this week's lead, as tall as the posters beside it. The logo never
-   * passes 60% of its foot: a 300px logo would fill a narrow phone tile.
-   */
-  'tile-l': {
-    backdrop: BACKDROP,
-    foot: `absolute z-2 flex items-end ${TILE_INSET.small.logo}`,
-    logo: {
-      box: 'relative block h-14 w-[min(300px,60%)]',
-      logo: LOGO,
-      sizes: '300px',
-    },
-    shade: [TILE_FADE],
-    text: { text: `${WRITTEN} text-title-2` },
-  },
 } as const satisfies Readonly<Record<string, TitleArtSpec>>;
 
 export function titleArt(kind: TitleArtKind): TitleArtSpec {
   switch (kind.variant) {
     case 'card':
-      return kind.size === 'pass' ? SPECS['card-pass'] : SPECS.card;
+      switch (kind.size) {
+        case 'pass':
+          return SPECS['card-pass'];
+        case 'row':
+          return SPECS['card-row'];
+        default:
+          return SPECS.card;
+      }
     case 'feature':
       return kind.size === 'opened' ? SPECS['feature-opened'] : SPECS.feature;
     case 'hero':
       return kind.size === 'card' ? SPECS['hero-card'] : SPECS['hero-page'];
     case 'tile':
-      return kind.size === 'l' ? SPECS['tile-l'] : SPECS.tile;
+      return SPECS.tile;
   }
 }
 

@@ -12,15 +12,9 @@ import showPath from '@/lib/routing/showPath';
 import { CAPTION_STACK_GAP } from './caption/captionStyles';
 import { TILE_HOVER_WIDE } from './tileHover';
 
-/**
- * A backdrop link's frame without its size: the 16:9 tile adds `aspect-video`;
- * Home's New this week lead is as tall as the posters beside it.
- */
-export const BACKDROP_FRAME = `relative block w-full overflow-hidden rounded-12 bg-white/5 shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1)] ${TILE_HOVER_WIDE} image-rim after:z-3 focus-visible:outline-offset-4`;
+const LINK = `relative block aspect-video w-full overflow-hidden rounded-12 bg-white/5 shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1)] ${TILE_HOVER_WIDE} image-rim after:z-3 focus-visible:outline-offset-4`;
 
 const STACK = `flex flex-col ${CAPTION_STACK_GAP}`;
-
-const LINK = `${BACKDROP_FRAME} aspect-video`;
 
 const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
 
@@ -29,13 +23,9 @@ const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
  * together; the fade stays without a backdrop. Decorative: the logo or title
  * names the show.
  */
-export function BackdropImage({
+function BackdropImage({
   backdrop,
-  sizes,
-}: Readonly<{
-  backdrop: string | null | undefined;
-  sizes: string;
-}>) {
+}: Readonly<{ backdrop: string | null | undefined }>) {
   return (
     <span aria-hidden="true" className={PICTURE_LAYER}>
       {backdrop ? (
@@ -43,7 +33,7 @@ export function BackdropImage({
           alt=""
           className={TILE_BACKDROP}
           fill
-          sizes={sizes}
+          sizes={ROW_IMAGE_SIZES.backdrop}
           src={backdrop}
         />
       ) : null}
@@ -78,7 +68,7 @@ export default function BackdropTile({
   return (
     <div className={STACK}>
       <TileLink className={LINK} href={href}>
-        <BackdropImage backdrop={backdrop} sizes={ROW_IMAGE_SIZES.backdrop} />
+        <BackdropImage backdrop={backdrop} />
         <TitleArtFoot variant="tile">
           <TitleArt src={logo} title={title} variant="tile" />
         </TitleArtFoot>

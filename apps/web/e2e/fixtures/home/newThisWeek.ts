@@ -6,21 +6,16 @@ import { ok, type StubRoute } from './routes.ts';
 
 /**
  * "New this week" (`GET /home/new-this-week`) on the sample Wed 11 Nov: the
- * week's premieres, most popular first, the lead (the first with a backdrop)
- * first. It holds the cases the row draws: a new series that leads (logo),
- * a new season ("Season 3"), one with a backdrop but no logo, one without a
- * backdrop (never the lead), and the spotlight's first show, which Home
- * leaves out of the row.
+ * week's premieres, those on a service first. It holds the cases a tile
+ * draws: a new series part out and one all out, a new season ("Season 3"), a
+ * long name without a logo, one without its network and count, and the
+ * spotlight's first show, which Home leaves out of the row.
  */
 
 const release = (
   show: TvSeries,
-  rank: number,
   fields: Partial<NewRelease> = {},
 ): NewRelease => ({
-  date: '2026-11-09',
-  kind: 'new-series',
-  rank,
   seasonNumber: 1,
   series: show,
   ...fields,
@@ -58,6 +53,7 @@ const BILLIONS = series({
 });
 
 const YOUR_HONOR = series({
+  backdrop: 'st_bd_pitt.jpg',
   genre: 'Drama',
   id: 940004,
   poster: 'pp_p_yh.jpg',
@@ -67,42 +63,39 @@ const YOUR_HONOR = series({
 });
 
 const THE_BEAR = series({
+  backdrop: 'ep_bear_bd.jpg',
   genre: 'Drama',
   id: 940005,
+  logo: 'ep_bear_logo.png',
   poster: 'st_p_bear.jpg',
   seasons: 5,
   title: 'The Bear',
   year: '2022',
 });
 
-/** In rank order; the API sends the lead first, and here rank 1 has a backdrop */
+const FAIRWEATHER = series({
+  backdrop: 'st_bd_barry.jpg',
+  genre: 'Crime',
+  id: 940006,
+  poster: 'st_p_barry.jpg',
+  title: 'The Extraordinary Misadventures of the Fairweather Detective Agency',
+  year: '2026',
+});
+
 const NEW_THIS_WEEK_ITEMS: ReadonlyArray<NewRelease> = [
-  release(LIFES_STILL_UNFAIR, 1, { date: '2026-11-09' }),
-  release(SNEAKY_PETE, 2, {
-    date: '2026-11-06',
-    kind: 'new-season',
-    seasonNumber: 3,
+  release(LIFES_STILL_UNFAIR, {
+    episodes: { out: 4, total: 4 },
+    network: 'Disney+',
   }),
-  release(TRENDING[0]!, 3, {
-    date: '2026-11-07',
-    kind: 'new-season',
-    seasonNumber: 2,
+  release(SNEAKY_PETE, { network: 'Prime Video', seasonNumber: 3 }),
+  release(TRENDING[0]!, { network: 'Apple TV', seasonNumber: 2 }),
+  release(BILLIONS, { network: 'Paramount+', seasonNumber: 8 }),
+  release(FAIRWEATHER, {
+    episodes: { out: 2, total: 8 },
+    network: 'Paramount+',
   }),
-  release(BILLIONS, 4, {
-    date: '2026-11-08',
-    kind: 'new-season',
-    seasonNumber: 8,
-  }),
-  release(YOUR_HONOR, 5, {
-    date: '2026-11-10',
-    kind: 'new-season',
-    seasonNumber: 2,
-  }),
-  release(THE_BEAR, 6, {
-    date: '2026-11-04',
-    kind: 'new-season',
-    seasonNumber: 5,
-  }),
+  release(THE_BEAR, { network: 'Hulu', seasonNumber: 5 }),
+  release(YOUR_HONOR),
 ];
 
 export const NEW_THIS_WEEK_ROUTES: Readonly<Record<string, StubRoute>> = {

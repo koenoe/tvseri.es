@@ -196,10 +196,7 @@ describe('What to binge', () => {
 });
 
 describe('New this week', () => {
-  const release = (id: number, rank: number, backdrop = true): NewRelease => ({
-    date: '2026-11-10',
-    kind: 'new-series',
-    rank,
+  const release = (id: number, backdrop = true): NewRelease => ({
     seasonNumber: 1,
     series: { ...show(id), backdropImage: backdrop ? 'b' : '' },
   });
@@ -211,12 +208,12 @@ describe('New this week', () => {
     replies['/home/new-this-week'] = {
       date: DAY,
       items: [
-        release(1, 1),
-        release(13, 2, false),
-        release(2, 3),
-        release(14, 4),
-        release(11, 5),
-        release(15, 6),
+        release(1),
+        release(13, false),
+        release(2),
+        release(14),
+        release(11),
+        release(15),
       ],
     };
   });
@@ -232,18 +229,12 @@ describe('New this week', () => {
     });
   });
 
-  it('gives way to the rows above it, and leads with the first left that has a backdrop', async () => {
+  it('gives way to the rows above it, in the API’s order, without a series that has no backdrop to be drawn on', async () => {
     replies['/premieres'] = { ...(replies['/premieres'] as object), date: DAY };
     const { newThisWeek } = await getSharedRows(DAY);
     expect(
-      Array.isArray(newThisWeek) &&
-        newThisWeek.map((item) => [item.series.id, item.rank]),
-    ).toEqual([
-      [14, 4],
-      [13, 2],
-      [11, 5],
-      [15, 6],
-    ]);
+      Array.isArray(newThisWeek) && newThisWeek.map((item) => item.series.id),
+    ).toEqual([14, 11, 15]);
     expect(cacheLife).toHaveBeenLastCalledWith('short');
   });
 
@@ -272,7 +263,7 @@ describe('New this week', () => {
   it('is the row Premieres gives way to', async () => {
     replies['/home/new-this-week'] = {
       date: DAY,
-      items: [release(11, 1), release(12, 2), release(14, 3)],
+      items: [release(11), release(12), release(14)],
     };
     replies['/premieres'] = {
       ...(replies['/premieres'] as object),

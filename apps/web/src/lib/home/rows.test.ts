@@ -30,10 +30,7 @@ const shows = (...ids: ReadonlyArray<number>) => ids.map(show);
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => from + index);
 
-const release = (id: number, rank: number): NewRelease => ({
-  date: '2026-11-10',
-  kind: 'new-series',
-  rank,
+const release = (id: number): NewRelease => ({
   seasonNumber: 1,
   series: show(id),
 });
@@ -67,7 +64,7 @@ const DAY = {
     testWall('tonight', [1, 201, 202, 203]),
     testWall('weekend', [31, 61, 71, 211, 212, 213, 214]),
   ],
-  newThisWeek: [release(1, 1), release(61, 2), release(62, 3), release(63, 4)],
+  newThisWeek: [1, 61, 62, 63].map(release),
   pick: shows(...range(30, 40)),
   premieres: [premiere(61), premiere(71), premiere(72), premiere(73)],
   spotlight: shows(...range(1, 10)),
@@ -165,9 +162,7 @@ describe('planHome, signed out (the shared rows)', () => {
   });
 
   it('a row under its minimum steps aside and leaves its shows to the rows below', async () => {
-    const rows = planHome(
-      sharedSources({ newThisWeek: [release(1, 1), release(71, 2)] }),
-    );
+    const rows = planHome(sharedSources({ newThisWeek: [1, 71].map(release) }));
     expect(listed(await rows.newThisWeek)).toEqual([]);
     expect(seriesIds(listed(await rows.premieres))).toEqual([61, 71, 72, 73]);
   });

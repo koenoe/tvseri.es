@@ -40,6 +40,15 @@ describe('ROW_IMAGE_SIZES on a phone', () => {
     }
   });
 
+  it('asks for the picture tile at its widest: the row less 40px reaches 340 on most phones', () => {
+    expect(rowUtility(ROW_TILES.picture)).toContain(
+      '[--row-tile:min(calc(100cqw_-_var(--row-start)_-_40px),340px)]',
+    );
+    for (const viewport of PHONES) {
+      expect(phoneSize(ROW_IMAGE_SIZES.picture, viewport)).toBe(340);
+    }
+  });
+
   it('asks for the ranked poster: 72% of a tile after the 32px gutter', () => {
     for (const viewport of PHONES) {
       expect(phoneSize(ROW_IMAGE_SIZES.ranked, viewport)).toBeCloseTo(

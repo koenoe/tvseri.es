@@ -1,7 +1,9 @@
+import { LambdaClient } from '@aws-sdk/client-lambda';
 import type { NewThisWeek } from '@tvseri.es/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { freshHoursLeft, storedRows } from './cacheRows';
+import { db } from './db';
 import {
   onTmdb,
   requestedUrls,
@@ -12,8 +14,8 @@ import { request } from './request';
 
 /**
  * Home's "New this week": what premiered (a new series or a new season) in
- * the week up to the day, today included, most popular first, the lead
- * (the highest-ranked with a backdrop) first.
+ * the week up to the day, today included: what is on a streaming service
+ * first, the most popular first in each part.
  */
 
 const TODAY = '2026-11-14';
@@ -41,7 +43,15 @@ const season = (n: number, airDate: string, count = 8) => ({
 const details = (
   id: number,
   seasons: ReadonlyArray<ReturnType<typeof season>>,
-) => ({ ...show(id), seasons, status: 'Returning Series' });
+  extra: Record<string, unknown> = {},
+) => ({ ...show(id), seasons, status: 'Returning Series', ...extra });
+
+const aired = (seasonNumber: number, episodeNumber: number, date: string) => ({
+  air_date: date,
+  episode_number: episodeNumber,
+  id: seasonNumber * 100 + episodeNumber,
+  season_number: seasonNumber,
+});
 
 const fetchNewThisWeek = async (date = TODAY) => {
   const response = await request(`/home/new-this-week?date=${date}`);
@@ -57,6 +67,10 @@ const ids = (body: NewThisWeek) => body.items.map((item) => item.series.id);
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(`${TODAY}T10:00:00Z`));
+  // the colour Lambda is down: a tile only loses the colour of its shade
+  vi.spyOn(LambdaClient.prototype, 'send').mockRejectedValue(
+    new Error('no Lambda in tests'),
+  );
 
   onTmdb('/genre/tv/list', {
     genres: [
@@ -77,7 +91,7 @@ beforeEach(() => {
           genre_ids: [10765],
           popularity: 300,
         }),
-        // the most popular, but without a backdrop: it can't lead
+        // the most popular, but without a backdrop: the row can't draw it
         show(11, {
           backdrop_path: null,
           first_air_date: '2026-11-13',
@@ -119,11 +133,18 @@ beforeEach(() => {
   // 2: season 3 started three days ago
   onTmdb(
     '/tv/2',
-    details(2, [
-      season(1, '2019-02-01'),
-      season(2, '2022-03-01'),
-      season(3, '2026-11-11'),
-    ]),
+    details(
+      2,
+      [
+        season(1, '2019-02-01'),
+        season(2, '2022-03-01'),
+        season(3, '2026-11-11'),
+      ],
+      {
+        last_episode_to_air: aired(3, 2, '2026-11-12'),
+        networks: [{ id: 213, name: 'Netflix' }],
+      },
+    ),
   );
   // 3: mid-season, the season started last month
   onTmdb('/tv/3', details(3, [season(1, '2026-10-01')]));
@@ -138,6 +159,16 @@ beforeEach(() => {
     details(5, [season(3, '2025-01-01'), season(4, '2026-11-06')]),
   );
 
+  // The new series: 1 on a Chinese channel, two of eight out; 6 says nothing
+  onTmdb(
+    '/tv/1',
+    details(1, [season(1, '2026-11-10')], {
+      last_episode_to_air: aired(1, 2, '2026-11-11'),
+      networks: [{ id: 999, name: 'CCTV-8' }],
+    }),
+  );
+  onTmdb('/tv/6', details(6, []));
+
   onTmdb('/tv/1/images', {
     logos: [{ file_path: '/logo1.png', iso_639_1: 'en', vote_average: 5 }],
   });
@@ -146,37 +177,65 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('GET /home/new-this-week', () => {
-  it('lists the week’s premieres by popularity, the lead (the first with a backdrop) first', async () => {
+  it('lists what is on a service first, the most popular first in each part', async () => {
     const { body, cacheControl, status } = await fetchNewThisWeek();
 
     expect(status).toBe(200);
     expect(body.date).toBe(TODAY);
-    // ranks: 11 (900), 1 (300), 2 (200), 6 (50); 11 has no backdrop
-    expect(body.items.map((item) => [item.series.id, item.rank])).toEqual([
-      [1, 2],
-      [11, 1],
-      [2, 3],
-      [6, 4],
-    ]);
+    // popularity: 1 (300, CCTV-8), 2 (200, Netflix), 6 (50, unknown)
+    expect(ids(body)).toEqual([2, 1, 6]);
     expect(cacheControl).toContain('s-maxage=');
     expect(cacheControl).not.toBe('public, max-age=300, s-maxage=3600');
   });
 
-  it('tells a new series from a new season, with the premiere’s date', async () => {
+  it('says its network and how much of the season that premiered is out', async () => {
     const { body } = await fetchNewThisWeek();
 
     const byId = new Map(body.items.map((item) => [item.series.id, item]));
-    expect(byId.get(1)).toMatchObject({
-      date: '2026-11-10',
-      kind: 'new-series',
-      seasonNumber: 1,
-    });
+    // season 3's own episodes, not the series' eighteen
     expect(byId.get(2)).toMatchObject({
-      date: '2026-11-11',
-      kind: 'new-season',
+      episodes: { out: 2, total: 8 },
+      network: 'Netflix',
       seasonNumber: 3,
     });
+    expect(byId.get(1)).toMatchObject({
+      episodes: { out: 2, total: 8 },
+      network: 'CCTV-8',
+      seasonNumber: 1,
+    });
+    // what TMDB doesn't know is left out
+    expect(byId.get(6)).not.toHaveProperty('episodes');
+    expect(byId.get(6)).not.toHaveProperty('network');
+  });
+
+  it('carries the colour of the backdrop, for the shade of its picture', async () => {
+    const backdrop = show(1).backdrop_path as string;
+    db.seed('Cache', [
+      {
+        pk: `CACHE#detectDominantColorFromImage:v2:${backdrop}`,
+        value: '#3a2210',
+      },
+    ]);
+    const { body } = await fetchNewThisWeek();
+    const first = body.items.find((item) => item.series.id === 1)!;
+    expect(first.series.backdropColor).toBe('#3a2210');
+    // the others' can't be detected, and they are drawn all the same
+    expect(ids(body)).toEqual([2, 1, 6]);
+  });
+
+  it('keeps a tile whose facts can’t be read, without them, for an hour only', async () => {
+    onTmdb('/tv/1', { status_message: 'boom' }, { status: 500 });
+
+    const { body, cacheControl } = await fetchNewThisWeek();
+
+    expect(ids(body)).toEqual([2, 1, 6]);
+    expect(body.items[1]).not.toHaveProperty('network');
+    expect(cacheControl).toBe('public, max-age=300, s-maxage=3600');
   });
 
   it('takes 7 days ago, never 8 days ago or tomorrow', async () => {
@@ -192,30 +251,37 @@ describe('GET /home/new-this-week', () => {
     expect(ids(body)).not.toContain(3);
   });
 
-  it('leaves out a show without a poster', async () => {
-    expect(ids((await fetchNewThisWeek()).body)).not.toContain(10);
+  it('leaves out a show without a poster or a backdrop: a tile is both', async () => {
+    const { body } = await fetchNewThisWeek();
+    expect(ids(body)).not.toContain(10);
+    expect(ids(body)).not.toContain(11);
   });
 
   it('carries the logo, the backdrop and named genres; no logo is fine', async () => {
     const { body } = await fetchNewThisWeek();
 
-    const lead = body.items[0]!;
-    expect(lead.series.titleTreatmentImage).toContain('/logo1.png');
-    expect(lead.series.backdropImage).toContain('/b1.jpg');
-    expect(lead.series.posterImage).toContain('/p1.jpg');
-    expect(lead.series.genres.map((genre) => genre.name)).toEqual([
+    const first = body.items.find((item) => item.series.id === 1)!;
+    expect(first.series.titleTreatmentImage).toContain('/logo1.png');
+    expect(first.series.backdropImage).toContain('/b1.jpg');
+    expect(first.series.posterImage).toContain('/p1.jpg');
+    expect(first.series.genres.map((genre) => genre.name)).toEqual([
       'Sci-Fi & Fantasy',
     ]);
     const noLogo = body.items.find((item) => item.series.id === 6);
     expect(noLogo?.series.titleTreatmentImage).toBeFalsy();
   });
 
-  it('holds at most 12, the most popular', async () => {
+  it('holds the 12 most popular it can draw, however many it can’t', async () => {
     onTmdb(
       '/discover/tv',
       {
+        // every third one, the first included, has no backdrop
         results: Array.from({ length: 20 }, (_, i) =>
-          show(100 + i, { first_air_date: '2026-11-12', popularity: 100 - i }),
+          show(100 + i, {
+            first_air_date: '2026-11-12',
+            popularity: 100 - i,
+            ...(i % 3 === 0 && { backdrop_path: null }),
+          }),
         ),
       },
       { query: { 'first_air_date.gte': '2026-11-07' } },
@@ -228,23 +294,22 @@ describe('GET /home/new-this-week', () => {
 
     const { body } = await fetchNewThisWeek();
 
-    expect(ids(body)).toEqual(Array.from({ length: 12 }, (_, i) => 100 + i));
-    expect(body.items.map((item) => item.rank)).toEqual(
-      Array.from({ length: 12 }, (_, i) => i + 1),
-    );
+    expect(ids(body)).toEqual([
+      101, 102, 104, 105, 107, 108, 110, 111, 113, 114, 116, 117,
+    ]);
   });
 
-  it('is built once a day as new-this-week:v1:<date>; a warm read asks no upstream', async () => {
+  it('is built once a day as new-this-week:v2:<date>; a warm read asks no upstream', async () => {
     await fetchNewThisWeek();
     expect(storedRows().map((row) => row.pk)).toContain(
-      `CACHE#new-this-week:v1:${TODAY}`,
+      `CACHE#new-this-week:v2:${TODAY}`,
     );
-    expect(Math.round(freshHoursLeft('new-this-week:v1'))).toBe(24);
+    expect(Math.round(freshHoursLeft('new-this-week:v2'))).toBe(24);
 
     resetRequests();
     const { body } = await fetchNewThisWeek();
 
-    expect(ids(body)).toEqual([1, 11, 2, 6]);
+    expect(ids(body)).toEqual([2, 1, 6]);
     expect(requestedUrls()).toHaveLength(0);
   });
 
@@ -275,7 +340,7 @@ describe('GET /home/new-this-week', () => {
 
     expect(ids(body)).not.toContain(2);
     expect(cacheControl).toBe('public, max-age=300, s-maxage=3600');
-    expect(Math.round(freshHoursLeft('new-this-week:v1'))).toBe(1);
+    expect(Math.round(freshHoursLeft('new-this-week:v2'))).toBe(1);
   });
 
   it('keeps a list built while the genre list failed for an hour only, unnamed', async () => {

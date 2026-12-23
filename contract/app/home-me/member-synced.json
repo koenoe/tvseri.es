@@ -1281,13 +1281,15 @@
         {
           "airDate": "",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_revival_bd.jpg",
-          "color": "",
+          "color": "#1c2223",
           "facts": [
-            "Comedy"
+            "Comedy",
+            "Disney+",
+            "All 4 out"
           ],
           "hasAired": true,
           "id": 940001,
-          "label": "Series premiere · Nov 9",
+          "label": "",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
           "logoRatio": null,
@@ -1296,6 +1298,16 @@
               "icon": "tag",
               "kind": "genres",
               "text": "Comedy"
+            },
+            {
+              "icon": "network",
+              "kind": "network",
+              "text": "Disney+"
+            },
+            {
+              "icon": "season",
+              "kind": "seasons",
+              "text": "All 4 out"
             }
           ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
@@ -1304,13 +1316,15 @@
         {
           "airDate": "",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_sneaky_bd.jpg",
-          "color": "",
+          "color": "#1c2223",
           "facts": [
-            "Crime"
+            "Crime",
+            "Prime Video",
+            "Season 3"
           ],
           "hasAired": true,
           "id": 940002,
-          "label": "Season 3 premiere · Nov 6",
+          "label": "",
           "line": "",
           "logo": "",
           "logoRatio": null,
@@ -1319,6 +1333,16 @@
               "icon": "tag",
               "kind": "genres",
               "text": "Crime"
+            },
+            {
+              "icon": "network",
+              "kind": "network",
+              "text": "Prime Video"
+            },
+            {
+              "icon": "season",
+              "kind": "seasons",
+              "text": "Season 3"
             }
           ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
@@ -1327,13 +1351,15 @@
         {
           "airDate": "",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_billions.jpg",
-          "color": "",
+          "color": "#1c2223",
           "facts": [
-            "Drama"
+            "Drama",
+            "Paramount+",
+            "Season 8"
           ],
           "hasAired": true,
           "id": 940003,
-          "label": "Season 8 premiere · Nov 8",
+          "label": "",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
           "logoRatio": null,
@@ -1342,6 +1368,16 @@
               "icon": "tag",
               "kind": "genres",
               "text": "Drama"
+            },
+            {
+              "icon": "network",
+              "kind": "network",
+              "text": "Paramount+"
+            },
+            {
+              "icon": "season",
+              "kind": "seasons",
+              "text": "Season 8"
             }
           ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
@@ -1349,14 +1385,84 @@
         },
         {
           "airDate": "",
-          "backdrop": "",
-          "color": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_barry.jpg",
+          "color": "#1c2223",
+          "facts": [
+            "Crime",
+            "Paramount+",
+            "2 of 8 out"
+          ],
+          "hasAired": true,
+          "id": 940006,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Crime"
+            },
+            {
+              "icon": "network",
+              "kind": "network",
+              "text": "Paramount+"
+            },
+            {
+              "icon": "season",
+              "kind": "seasons",
+              "text": "2 of 8 out"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
+          "title": "The Extraordinary Misadventures of the Fairweather Detective Agency"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ep_bear_bd.jpg",
+          "color": "#1c2223",
+          "facts": [
+            "Drama",
+            "Hulu",
+            "Season 5"
+          ],
+          "hasAired": true,
+          "id": 940005,
+          "label": "",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/ep_bear_logo.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Drama"
+            },
+            {
+              "icon": "network",
+              "kind": "network",
+              "text": "Hulu"
+            },
+            {
+              "icon": "season",
+              "kind": "seasons",
+              "text": "Season 5"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
+          "title": "The Bear"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_pitt.jpg",
+          "color": "#1c2223",
           "facts": [
             "Drama"
           ],
           "hasAired": true,
           "id": 940004,
-          "label": "Season 2 premiere · Nov 10",
+          "label": "",
           "line": "",
           "logo": "",
           "logoRatio": null,
@@ -1369,29 +1475,6 @@
           ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
           "title": "Your Honor"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [
-            "Drama"
-          ],
-          "hasAired": true,
-          "id": 940005,
-          "label": "Season 5 premiere · Nov 4",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [
-            {
-              "icon": "tag",
-              "kind": "genres",
-              "text": "Drama"
-            }
-          ],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
-          "title": "The Bear"
         }
       ],
       "kind": "new-this-week",

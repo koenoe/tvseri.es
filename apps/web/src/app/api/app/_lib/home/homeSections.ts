@@ -5,6 +5,7 @@ import type {
   Premiere,
   TvSeries,
 } from '@tvseri.es/schemas';
+import { knownColorOrEmpty } from '@tvseri.es/utils';
 import { releaseLabel } from '@/components/ticket/ticketText';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { firstGenre } from '@/lib/home/genres';
@@ -12,7 +13,7 @@ import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
 import type { HomeSection } from '@/lib/home/order';
 import { pickMeta, pickWhy } from '@/lib/home/pickWhy';
 import { kindLabel, ticketDate } from '@/lib/home/premiereFormat';
-import { releaseLine } from '@/lib/home/releaseLine';
+import { releaseOut } from '@/lib/home/releaseOut';
 import { toSlide } from '@/lib/home/slide';
 
 import { appBingeWall } from './homeBingeWall';
@@ -62,8 +63,12 @@ const pickTile = (series: TvSeries, day: string): AppHomeTile => {
 
 const newThisWeekTile = (release: NewRelease): AppHomeTile =>
   tile(release.series, {
-    ...factsOf(['genres', firstGenre(release.series)]),
-    label: releaseLine(release),
+    color: knownColorOrEmpty(release.series.backdropColor),
+    ...factsOf(
+      ['genres', firstGenre(release.series)],
+      ['network', release.network],
+      ['seasons', releaseOut(release)],
+    ),
   });
 
 /** Its countdown ("Tonight", "3 weeks") is the app's, from the air day */

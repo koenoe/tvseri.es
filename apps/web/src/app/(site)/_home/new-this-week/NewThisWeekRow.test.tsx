@@ -8,9 +8,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MarkingProvider, {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
-import LeadTile from './LeadTile';
-import { LEAD_WIDTH } from './layout';
+import { RELEASE_POSTER } from './layout';
 import NewThisWeekRow, { NewThisWeekSkeleton } from './NewThisWeekRow';
+import ReleaseTile from './ReleaseTile';
 
 // TileLink prefetches on intent; the arrows and Back restore read the router
 vi.mock('next/navigation', () => ({
@@ -53,9 +53,8 @@ const release = (
   fields: Partial<NewRelease> = {},
   series: Partial<TvSeries> = {},
 ): NewRelease => ({
-  date: '2026-11-09',
-  kind: 'new-series',
-  rank: id,
+  episodes: { out: 2, total: 8 },
+  network: 'Apple TV',
   seasonNumber: 1,
   series: {
     backdropImage: `${TMDB}/w1280/b${id}.jpg`,
@@ -73,22 +72,24 @@ const release = (
 
 const ITEMS: ReadonlyArray<NewRelease> = [
   release(1, 'Pluribus'),
-  release(2, 'Silo', { kind: 'new-season', seasonNumber: 3 }),
+  release(2, 'Silo', { seasonNumber: 3 }),
   release(3, 'Paradise'),
   release(4, 'The Penguin'),
 ];
 
-describe('LeadTile', () => {
-  it('links to the show, named by its logo', () => {
-    render(<LeadTile release={ITEMS[0]!} />);
-    const link = screen.getByRole('link', { name: 'Pluribus' });
+describe('ReleaseTile', () => {
+  it('is one link to the series, its logo and its facts inside it', () => {
+    render(<ReleaseTile release={ITEMS[0]!} />);
+    const link = screen.getByRole('link', { name: /^Pluribus/ });
     expect(link.getAttribute('href')).toBe('/1/pluribus');
-    expect(screen.getByRole('img', { name: 'Pluribus' })).toBeTruthy();
+    expect(within(link).getByRole('img', { name: 'Pluribus' })).toBeTruthy();
+    // what → where → how much, so how much drops first
+    expect(link.textContent).toMatch(/Sci-Fi & Fantasy, Apple TV, 2 of 8 out$/);
   });
 
   it('writes the title when there is no logo', () => {
     render(
-      <LeadTile
+      <ReleaseTile
         release={release(5, 'Sneaky Pete', {}, { titleTreatmentImage: '' })}
       />,
     );
@@ -98,27 +99,38 @@ describe('LeadTile', () => {
     ).toBeTruthy();
   });
 
-  it('says its genre and what premiered when, as a premiere ticket does: a new series', () => {
-    render(<LeadTile release={{ ...ITEMS[0]!, rank: 2 }} />);
-    expect(screen.getByText('Sci-Fi & Fantasy')).toBeTruthy();
-    // in the premiere tickets' light pink (AA on Home's ground)
-    expect(
-      screen.getByText('Series premiere · Nov 9').closest('.text-pink-light'),
-    ).not.toBeNull();
-    // no rank (the Spotlight above ranks what trends), no year: the date says it
-    expect(screen.queryByText(/#\d/)).toBeNull();
-    expect(screen.queryByText('2026')).toBeNull();
+  it('names the season of a series that returns', () => {
+    render(<ReleaseTile release={ITEMS[1]!} />);
+    expect(screen.getByText('Season 3')).toBeTruthy();
+    expect(screen.queryByText('2 of 8 out')).toBeNull();
   });
 
-  it('a new season names its season', () => {
-    render(<LeadTile release={ITEMS[1]!} />);
-    expect(screen.getByText('Season 3 premiere · Nov 9')).toBeTruthy();
-    expect(screen.queryByText('Season 3')).toBeNull();
+  it('leaves out a fact it doesn’t have (an answer from before the API sent them)', () => {
+    render(
+      <ReleaseTile
+        release={release(6, 'Task', {
+          episodes: undefined,
+          network: undefined,
+        })}
+      />,
+    );
+    expect(screen.getByRole('link').textContent).toMatch(/Sci-Fi & Fantasy$/);
+  });
+
+  it('shades the picture in its own colour', () => {
+    const { container } = render(
+      <ReleaseTile
+        release={release(7, 'Task', {}, { backdropColor: '#3a2210' })}
+      />,
+    );
+    expect(
+      container.querySelector('[style*="--picture-shade"]'),
+    ).not.toBeNull();
   });
 });
 
 describe('NewThisWeekRow', () => {
-  it('labels the lead and the posters the viewer watched, as other rows', () => {
+  it('labels what the viewer watched, as other rows', () => {
     render(
       <>
         <Watched ids={[1, 3]} />
@@ -128,54 +140,23 @@ describe('NewThisWeekRow', () => {
     expect(screen.getAllByText('Watched')).toHaveLength(2);
   });
 
-  it('is a row named "New this week" with its arrows', () => {
+  it('is a row named "New this week", every tile the same', () => {
     render(<NewThisWeekRow items={ITEMS} />);
     const region = screen.getByRole('region', { name: 'New this week' });
-    expect(
-      within(region).getByRole('heading', { level: 2, name: 'New this week' }),
-    ).toBeTruthy();
     expect(region.getAttribute('data-slot')).toBe('new-this-week');
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links).toHaveLength(4);
+    expect(new Set(links.map((link) => link.className)).size).toBe(1);
   });
 
-  it('draws the lead wide and the rest as posters without a line below', () => {
-    render(<NewThisWeekRow items={ITEMS} />);
-    const tiles = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(tiles).toHaveLength(4);
-    expect(tiles[0]!.className).toContain(LEAD_WIDTH);
-    expect(tiles[0]!.textContent).toContain('Series premiere · Nov 9');
-    for (const tile of tiles.slice(1)) {
-      expect(tile.className).not.toContain(LEAD_WIDTH);
-      expect(tile.textContent).toBe('');
-    }
-    expect(
-      within(tiles[2]!)
-        .getByRole('link', { name: 'Paradise' })
-        .getAttribute('href'),
-    ).toBe('/3/paradise');
-  });
-
-  it('draws only posters when the first has no backdrop (nothing can lead)', () => {
-    render(
-      <NewThisWeekRow
-        items={[
-          release(1, 'Pluribus', {}, { backdropImage: '' }),
-          ...ITEMS.slice(1),
-        ]}
-      />,
-    );
-    const tiles = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(tiles[0]!.className).not.toContain(LEAD_WIDTH);
-    expect(screen.queryByText(/premiere ·/)).toBeNull();
-  });
-
-  it('holds the row’s place while it loads: the title, a wide ghost with its line, posters', () => {
+  it('holds the row’s place while it loads: tiles with a poster and two lines', () => {
     const { container } = render(<NewThisWeekSkeleton />);
     const region = screen.getByRole('region', { name: 'New this week' });
     expect(region.getAttribute('aria-busy')).toBe('true');
     expect(region.getAttribute('data-placeholder')).toBe('new-this-week');
-    const ghosts = [...container.querySelectorAll('span')];
-    expect(ghosts.some((ghost) => ghost.className.includes(LEAD_WIDTH))).toBe(
-      true,
-    );
+    expect(container.querySelectorAll('.animate-ghost')).toHaveLength(1);
+    expect(
+      region.querySelector(`.${RELEASE_POSTER.split(' ')[1]}`),
+    ).not.toBeNull();
   });
 });

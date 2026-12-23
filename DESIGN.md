@@ -52,6 +52,11 @@ The values live in code. This file says how to use them.
 - A tile is `TitleArt`'s Card with the hours first under the logo; what they cover drops where the picture is narrow. The opened picture is its Feature: one press on it opens the series, and only Close and the panel's controls lie over that. In one column the whole card shares one middle.
 - A member's own picks come first; everyone's fill the rest. No other row waits for them.
 
+## New this week
+
+- A sideways row of pictures, all the same size, nothing under them: the backdrop with the series' poster in its corner, and `TitleArt`'s Card (at the row's size) beside it with one line of facts: genre, network, how much is out. What doesn't fit drops from the end; what isn't known is left out.
+- Series on a streaming service come first, the most popular first in each part. The server orders and counts; `lib/home/releaseOut.ts` words how much is out, for the app too.
+
 ## Motion
 
 - Reuse the pieces in `components/motion` (fold, swap, roll, flash, glide, page slide) and the easing tokens (`ease-out`, `ease-sheet`). Don't build a second set.

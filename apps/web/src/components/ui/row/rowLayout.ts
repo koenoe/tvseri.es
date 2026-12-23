@@ -19,7 +19,7 @@
 
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 
-export type RowTiles = 'backdrop' | 'card' | 'poster' | 'ranked';
+export type RowTiles = 'backdrop' | 'card' | 'picture' | 'poster' | 'ranked';
 
 /**
  * `page`: a full-bleed row on the page grid. `column`: a row inside a page
@@ -53,6 +53,12 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
    * 290px column, the 32 gap, the padding and three 20px gaps leave.
    */
   card: 'row-tiles-card',
+  /**
+   * New this week's picture tile, one width at a time so its poster, logo and
+   * facts keep their sizes: 480 on desktop and 440 from 640 at 16:9; on a
+   * phone 3:2, the row less 40px so the next one peeks, at most 340.
+   */
+  picture: 'row-tiles-picture',
   poster: 'row-tiles-poster',
   /**
    * The numbered row: a tile is the numeral's room and the poster, 290 = 110
@@ -73,6 +79,7 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
 export const ROW_IMAGE_SIZES: Readonly<Record<RowTiles, string>> = {
   backdrop: '(min-width: 640px) 422px, 80vw',
   card: '(min-width: 768px) 170px, 30vw',
+  picture: '(min-width: 1024px) 480px, (min-width: 640px) 440px, 340px',
   /** a phone's poster tile is a fixed 140px */
   poster: '(min-width: 768px) 242px, (min-width: 640px) 207px, 140px',
   /**

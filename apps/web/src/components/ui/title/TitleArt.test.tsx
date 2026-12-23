@@ -22,12 +22,6 @@ describe('TitleArt: the logo per variant (the audit board’s boxes)', () => {
     expect(img.getAttribute('sizes')).toBe('(min-width: 768px) 200px, 160px');
   });
 
-  it('Tile, size L (the lead): 300 × 56, never past 60% of its foot', () => {
-    render(<TitleArt size="l" src={LOGO} title="Dark" variant="tile" />);
-    const img = screen.getByRole('img', { name: 'Dark' });
-    expect(boxOf(img)).toBe('relative block h-14 w-[min(300px,60%)]');
-  });
-
   it('Card: 220 × 56, 180 × 44 on a phone', () => {
     render(<TitleArt src={LOGO} title="Dark" variant="card" />);
     const img = screen.getByRole('img', { name: 'Dark' });
@@ -35,6 +29,13 @@ describe('TitleArt: the logo per variant (the audit board’s boxes)', () => {
       'relative block h-11 w-45 max-w-full md:h-14 md:w-55',
     );
     expect(img.getAttribute('sizes')).toBe('(min-width: 768px) 220px, 180px');
+  });
+
+  it('Card on a row’s picture: the Card’s sizes, the bigger one from sm', () => {
+    render(<TitleArt size="row" src={LOGO} title="Dark" variant="card" />);
+    expect(boxOf(screen.getByRole('img', { name: 'Dark' }))).toBe(
+      'relative block h-11 w-45 max-w-full sm:h-14 sm:w-55',
+    );
   });
 
   it('Feature: 260 × 64, 200 × 48 on a phone', () => {
@@ -78,8 +79,8 @@ describe('TitleArt: the logo per variant (the audit board’s boxes)', () => {
   it('anchors every logo on its box’s bottom left, phones too', () => {
     const kinds = [
       { variant: 'tile' },
-      { size: 'l', variant: 'tile' },
       { variant: 'card' },
+      { size: 'row', variant: 'card' },
       { variant: 'feature' },
       { size: 'page', variant: 'hero' },
       { size: 'card', variant: 'hero' },
@@ -125,24 +126,12 @@ describe('TitleArt: the written title, for a show without a logo', () => {
     return screen.getByText('Mare of Easttown');
   };
 
-  it('Tile writes it in title-3, Tile L in title-2, two lines at most', () => {
+  it('Tile writes it in title-3, two lines at most', () => {
     const tile = classes(
       written({ src: null, title: 'Mare of Easttown', variant: 'tile' }),
     );
     expect(tile.has('text-title-3')).toBe(true);
     expect(tile.has('line-clamp-2')).toBe(true);
-  });
-
-  it('Tile L writes it in title-2', () => {
-    const lead = classes(
-      written({
-        size: 'l',
-        src: undefined,
-        title: 'Mare of Easttown',
-        variant: 'tile',
-      }),
-    );
-    expect(lead.has('text-title-2')).toBe(true);
   });
 
   it('Card writes it in title-2, two lines at most', () => {
@@ -244,23 +233,14 @@ describe('TitleArtFoot: the bottom-left stack the logo heads', () => {
     );
   });
 
-  it('Tile sits 16 in (12 on a phone); size L 20 (16)', () => {
-    const { unmount } = render(
+  it('Tile sits 16 in (12 on a phone)', () => {
+    render(
       <TitleArtFoot variant="tile">
         <span>logo</span>
       </TitleArtFoot>,
     );
     expect(screen.getByText('logo').parentElement?.className).toBe(
       `absolute z-2 flex items-end ${TILE_INSET.compact.logo}`,
-    );
-    unmount();
-    render(
-      <TitleArtFoot size="l" variant="tile">
-        <span>logo</span>
-      </TitleArtFoot>,
-    );
-    expect(screen.getByText('logo').parentElement?.className).toBe(
-      `absolute z-2 flex items-end ${TILE_INSET.small.logo}`,
     );
   });
 

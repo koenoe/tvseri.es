@@ -32,8 +32,8 @@ struct TileArt: View {
         .init(color: .black.opacity(0), location: 0.62),
     ]
 
-    /// 170 × 44 closed, 200 × 48 open (`h-12 w-50`).
+    /// The web's tile box: 144 × 36 closed (`h-9 w-36`), 168 × 42 open (`h-10.5 w-42`).
     private var logoBox: CGSize {
-        pose == .closed ? CGSize(width: 170, height: 44) : CGSize(width: 200, height: 48)
+        pose == .closed ? CGSize(width: 144, height: 36) : CGSize(width: 168, height: 42)
     }
 }

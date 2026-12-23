@@ -202,9 +202,9 @@ const SPECS = {
     backdrop: BACKDROP,
     foot: TILE_FOOT,
     logo: {
-      box: 'relative block h-10 w-40 max-w-full md:h-12 md:w-50',
+      box: 'relative block h-9 w-36 max-w-full md:h-10.5 md:w-42',
       logo: LOGO,
-      sizes: '(min-width: 768px) 200px, 160px',
+      sizes: '(min-width: 768px) 168px, 144px',
     },
     shade: [TILE_FADE],
     text: { text: `${WRITTEN} text-title-3` },

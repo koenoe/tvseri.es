@@ -13,13 +13,13 @@ const classes = (element: Element | null | undefined) =>
   new Set((element?.getAttribute('class') ?? '').split(/\s+/));
 
 describe('TitleArt: the logo per variant (the audit board’s boxes)', () => {
-  it('Tile: 200 × 48, 160 × 40 on a phone', () => {
+  it('Tile: 168 × 42, 144 × 36 on a phone', () => {
     render(<TitleArt src={LOGO} title="Dark" variant="tile" />);
     const img = screen.getByRole('img', { name: 'Dark' });
     expect(boxOf(img)).toBe(
-      'relative block h-10 w-40 max-w-full md:h-12 md:w-50',
+      'relative block h-9 w-36 max-w-full md:h-10.5 md:w-42',
     );
-    expect(img.getAttribute('sizes')).toBe('(min-width: 768px) 200px, 160px');
+    expect(img.getAttribute('sizes')).toBe('(min-width: 768px) 168px, 144px');
   });
 
   it('Card: 220 × 56, 180 × 44 on a phone', () => {

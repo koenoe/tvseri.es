@@ -1,7 +1,13 @@
+/*
+ * Which lane of a profile's overview each block stands in, on the web from
+ * 1280px and in the app open wide. The app ports it (Core's `ProfileLanes`,
+ * held to it by `contract/rules/profile-lanes`), with heights it measures.
+ */
+
 /** Between two blocks of a lane, on the page and in these sums */
 const GAP = 20;
 
-/** A block as the lanes see it: how tall it stands from 1280px, and whether it has something in it */
+/** A block as the lanes see it: how tall it stands in a lane, and whether it has something in it */
 export type LaneBlock<Name extends string> = Readonly<{
   empty: boolean;
   height: number;
@@ -105,11 +111,14 @@ export type VisitorLane = (typeof VISITOR_LANES)[number];
 /** The placeholder's, and a profile's whose reads failed */
 export const VISITOR_BUSY: VisitorLane = 'you-both-watch';
 
-/** Three blocks over two lanes: one has a lane to itself, and the other two keep their order */
-export const visitorLanesOf = (alone: VisitorLane): Lanes<VisitorLane> => [
-  [alone],
-  VISITOR_LANES.filter((name) => name !== alone),
-];
+/**
+ * Three blocks over two lanes: one has a lane to itself, the other two keep
+ * their order, and the first block always opens the first lane
+ */
+export function visitorLanesOf(alone: VisitorLane): Lanes<VisitorLane> {
+  const paired = VISITOR_LANES.filter((name) => name !== alone);
+  return alone === VISITOR_LANES[0] ? [[alone], paired] : [paired, [alone]];
+}
 
 /** Which of a visitor's three has a lane to itself */
 export const placeVisitorLanes = (

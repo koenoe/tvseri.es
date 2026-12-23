@@ -17,17 +17,23 @@ extension WindowSuites {
         /// The page's right edge: the vertical bar's room, then the margin.
         private static let contentMaxX = pose.size.width - pose.bar - Spacing.page
 
+        /// The first block of each lane, and the tail's two.
+        private static let ownPairs = [
+            ("lanes", "owner-lane-almostDone", "owner-lane-outNow"),
+            ("tail", "overview-tail-leading", "overview-tail-trailing"),
+        ]
+
         @Test func ownProfileInTheLibraryDetailColumnStacksItsLanes() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let root = LibraryRoot(navigation: LibraryNavigation(selection: .overview)).environment(model)
-            let lanes = try await render(root, name: "profile-wide-library", expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"])
+            let lanes = try await render(root, name: "profile-wide-library", expecting: ["owner-lane-almostDone", "owner-lane-outNow", "overview-tail-leading", "overview-tail-trailing"])
 
             // The detail column is narrower than two lanes: everything stacks,
             // Pick one above the year so far.
-            for pair in ["lanes", "tail"] {
-                let leading = try #require(lanes["\(pair)-leading"])
-                let trailing = try #require(lanes["\(pair)-trailing"])
+            for (pair, first, second) in Self.ownPairs {
+                let leading = try #require(lanes[first])
+                let trailing = try #require(lanes[second])
                 #expect(trailing.minY > leading.maxY, "\(pair)")
                 #expect(abs(trailing.minX - leading.minX) < 1, "\(pair)")
                 #expect(abs(trailing.width - leading.width) < 1, "\(pair)")
@@ -42,12 +48,12 @@ extension WindowSuites {
                 .profilePresenter(presenter)
                 .environment(LibraryNavigation(selection: .overview))
                 .environment(model)
-            let lanes = try await render(root, name: "profile-wide-full", expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"])
+            let lanes = try await render(root, name: "profile-wide-full", expecting: ["owner-lane-almostDone", "owner-lane-outNow", "overview-tail-leading", "overview-tail-trailing"])
 
             // The lanes, and Pick one beside the year so far.
-            for pair in ["lanes", "tail"] {
-                let leading = try #require(lanes["\(pair)-leading"])
-                let trailing = try #require(lanes["\(pair)-trailing"])
+            for (pair, first, second) in Self.ownPairs {
+                let leading = try #require(lanes[first])
+                let trailing = try #require(lanes[second])
                 #expect(abs(trailing.minY - leading.minY) < 1, "\(pair)")
                 #expect(trailing.minX > leading.maxX, "\(pair)")
             }
@@ -61,12 +67,12 @@ extension WindowSuites {
             let lanes = try await render(
                 root,
                 name: "member-wide-library",
-                expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"]
+                expecting: ["visitor-lane-bothWatch", "visitor-lane-tasteSplit", "overview-tail-leading", "overview-tail-trailing"]
             )
 
-            let both = try #require(lanes["lanes-leading"])
-            let also = try #require(lanes["lanes-trailing"])
-            #expect(also.minY > both.maxY)
+            let both = try #require(lanes["visitor-lane-bothWatch"])
+            let split = try #require(lanes["visitor-lane-tasteSplit"])
+            #expect(split.minY > both.maxY)
         }
 
         @Test func memberProfileAcrossTheWholeWindowSplitsAtTheFold() async throws {
@@ -82,12 +88,12 @@ extension WindowSuites {
             let lanes = try await render(
                 root,
                 name: "member-wide-full",
-                expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"]
+                expecting: ["visitor-lane-bothWatch", "visitor-lane-tasteSplit", "overview-tail-leading", "overview-tail-trailing"]
             )
 
-            let both = try #require(lanes["lanes-leading"])
-            let also = try #require(lanes["lanes-trailing"])
-            #expect(abs(also.minY - both.minY) < 1)
+            let both = try #require(lanes["visitor-lane-bothWatch"])
+            let split = try #require(lanes["visitor-lane-tasteSplit"])
+            #expect(abs(split.minY - both.minY) < 1)
         }
 
         /// From your circle across the whole window (the Library's sidebar
@@ -174,12 +180,12 @@ extension WindowSuites {
                     slice += 1
                     try save(window, name: "\(name)-s\(slice)")
                     for key in names {
-                        if let frame = SnapshotFrames.frames["overview-\(key)"] { lanes[key] = frame }
+                        if let frame = SnapshotFrames.frames[key] { lanes[key] = frame }
                     }
                 }
             }
             for key in names {
-                if let frame = SnapshotFrames.frames["overview-\(key)"] { lanes[key] = frame }
+                if let frame = SnapshotFrames.frames[key] { lanes[key] = frame }
             }
 
             for key in names {
@@ -237,7 +243,6 @@ extension WindowSuites {
     struct ProfileOwnerLanesTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
-        private static let leadingLanes: Set = ["almostDone", "seasonLedger", "paused"]
 
         @Test func everyLaneTheAnswerCarriesIsDrawn() async throws {
             let overview = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
@@ -367,25 +372,16 @@ extension WindowSuites {
                         try save(window, name: "\(name)-\(pose.name)-s\(slice)")
                     }
                 }
-                // Paired, both panes keep the minimum; stacked, each lane
+                // Open wide each lane keeps the minimum; stacked, every block
                 // fills the one column the page gives it.
-                let leading = try #require(SnapshotFrames.frames["overview-lanes-leading"])
-                let trailing = try #require(SnapshotFrames.frames["overview-lanes-trailing"])
-                let paired = trailing.minX > leading.maxX
-                if paired {
-                    #expect(leading.width >= ProfileLane.minimumWidth - 1, "\(pose.name): left lanes are \(leading.width) pt wide")
-                    #expect(trailing.width >= ProfileLane.minimumWidth - 1, "\(pose.name): right lanes are \(trailing.width) pt wide")
-                } else {
-                    let lanes = SnapshotFrames.frames.filter { $0.key.hasPrefix("owner-lane-") }
-                        .map { "\($0.key)=\($0.value.width)" }.sorted().joined(separator: " ")
-                    #expect(abs(leading.width - trailing.width) < 1, "\(pose.name): left \(leading.width), right \(trailing.width); \(lanes)")
+                let columns = Set(Self.lanes.dropLast().compactMap { drawn[$0]?.width.rounded() })
+                #expect(columns.count == (pose.name == "wide" ? 2 : 1), "\(pose.name): \(columns)")
+                if pose.name == "wide" {
+                    #expect(columns.allSatisfy { $0 >= ProfileLane.minimumWidth - 1 }, "\(columns)")
                 }
                 for lane in Self.lanes {
-                    let frame = drawn[lane]
-                    #expect(frame != nil, "\(pose.name): \(lane) isn't drawn")
-                    if let frame, lane != "circle" {
-                        let pane = Self.leadingLanes.contains(lane) ? leading : trailing
-                        #expect(frame.width >= pane.width - 1, "\(pose.name): \(lane) is \(frame.width) pt in a \(pane.width) pt pane")
+                    let frame = try #require(drawn[lane], "\(pose.name): \(lane) isn't drawn")
+                    if lane != "circle" {
                         #expect(frame.maxX <= edge + 1, "\(pose.name): \(lane) runs to \(frame.maxX)")
                     }
                 }

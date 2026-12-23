@@ -1,0 +1,398 @@
+{
+  "cases": [
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "also-watching"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "also-watching"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 510,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 285,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 510,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 285,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 178,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 285,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "also-watching"
+        ],
+        [
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 178,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 285,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "also-watching"
+        ],
+        [
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 178,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "also-watching"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 178,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "also-watching"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "where-your-tastes-split"
+        ],
+        [
+          "also-watching"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 454,
+          "name": "also-watching"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "where-your-tastes-split"
+        ],
+        [
+          "also-watching"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 454,
+          "name": "also-watching"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "where-your-tastes-split"
+        ],
+        [
+          "also-watching"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "also-watching"
+        ],
+        [
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch",
+          "also-watching"
+        ],
+        [
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 620,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 454,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 620,
+          "name": "you-both-watch"
+        },
+        {
+          "empty": false,
+          "height": 454,
+          "name": "also-watching"
+        },
+        {
+          "empty": false,
+          "height": 298,
+          "name": "where-your-tastes-split"
+        }
+      ],
+      "expected": [
+        [
+          "you-both-watch"
+        ],
+        [
+          "also-watching",
+          "where-your-tastes-split"
+        ]
+      ]
+    }
+  ],
+  "description": "Where a visitor's three blocks stand side by side: one has a lane to itself, whichever makes the two end nearest each other (the earliest of equals). The page's order is kept and its first block opens the first lane.",
+  "rule": "visitor"
+}

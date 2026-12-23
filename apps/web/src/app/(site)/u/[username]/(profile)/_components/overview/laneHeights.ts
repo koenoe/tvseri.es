@@ -1,9 +1,13 @@
 import type { Overview } from '@tvseri.es/schemas';
 
 import { isDayZero } from '@/lib/profile/dayZero';
+import type {
+  LaneBlock,
+  OwnerLane,
+  VisitorLane,
+} from '@/lib/profile/lanePlacement';
 import { chartColumns, LEDGER_ROWS } from '@/lib/profile/ledgerLines';
 import { LANE_CAPS } from '../blocks/laneCaps';
-import type { LaneBlock, OwnerLane, VisitorLane } from './lanePlacement';
 
 /*
  * How tall each block stands from 1280px, where a lane is 416px at every width:

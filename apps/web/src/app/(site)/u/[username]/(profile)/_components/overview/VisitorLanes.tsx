@@ -1,5 +1,9 @@
 import { unstable_rethrow } from 'next/navigation';
-
+import {
+  placeVisitorLanes,
+  VISITOR_BUSY,
+  type VisitorLane,
+} from '@/lib/profile/lanePlacement';
 import type { Profile } from '../../_data/profile';
 import Hole from '../blocks/Hole';
 import Placeholder from '../blocks/Placeholder';
@@ -11,11 +15,6 @@ import BothWatch, { BothWatchSkeleton } from '../visitor/BothWatch';
 import { loadMatch } from '../visitor/loadMatch';
 import TasteSplit, { TasteSplitSkeleton } from '../visitor/TasteSplit';
 import { visitorLaneBlocks } from './laneHeights';
-import {
-  placeVisitorLanes,
-  VISITOR_BUSY,
-  type VisitorLane,
-} from './lanePlacement';
 import VisitorLaneColumns from './VisitorLaneColumns';
 
 /**

@@ -1,6 +1,12 @@
 import { unstable_rethrow } from 'next/navigation';
 import { type ComponentType, type ReactNode, Suspense } from 'react';
-
+import {
+  type LaneBlock,
+  OWNER_BUSY,
+  OWNER_LANES,
+  type OwnerLane,
+  placeOwnerLanes,
+} from '@/lib/profile/lanePlacement';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import Hole from '../blocks/Hole';
@@ -10,13 +16,6 @@ import AlmostDone, { AlmostDoneSkeleton } from './AlmostDone';
 import CatchingUp, { CatchingUpSkeleton } from './CatchingUp';
 import ComingUp, { ComingUpSkeleton } from './ComingUp';
 import { ownerLaneBlocks } from './laneHeights';
-import {
-  type LaneBlock,
-  OWNER_BUSY,
-  OWNER_LANES,
-  type OwnerLane,
-  placeOwnerLanes,
-} from './lanePlacement';
 import OutNow, { OutNowSkeleton } from './OutNow';
 import OwnerLaneColumns from './OwnerLaneColumns';
 import Paused, { PausedSkeleton } from './Paused';

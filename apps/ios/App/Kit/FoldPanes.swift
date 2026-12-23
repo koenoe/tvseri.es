@@ -82,7 +82,7 @@ struct FoldPanesLayout: Layout {
         return fits ? split : nil
     }
 
-    private func trailingWidth(in width: CGFloat, split: CGFloat) -> CGFloat {
+    func trailingWidth(in width: CGFloat, split: CGFloat) -> CGFloat {
         max(0, width - split - Spacing.foldGap)
     }
 }

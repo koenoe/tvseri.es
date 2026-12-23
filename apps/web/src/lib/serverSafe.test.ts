@@ -145,6 +145,7 @@ const MODULES = {
   'lib/profile/favouriteFacts': () => import('@/lib/profile/favouriteFacts'),
   'lib/profile/filterZero': () => import('@/lib/profile/filterZero'),
   'lib/profile/heroCopy': () => import('@/lib/profile/heroCopy'),
+  'lib/profile/lanePlacement': () => import('@/lib/profile/lanePlacement'),
   'lib/profile/later': () => import('@/lib/profile/later'),
   'lib/profile/ledgerLines': () => import('@/lib/profile/ledgerLines'),
   'lib/profile/matchCopy': () => import('@/lib/profile/matchCopy'),

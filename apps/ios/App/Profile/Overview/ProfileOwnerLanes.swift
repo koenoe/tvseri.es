@@ -2,9 +2,8 @@ import Core
 import SwiftUI
 
 /// The owner's lanes, in the web's order (`OwnerOverview.tsx`): Almost done,
-/// Season ledger and Paused beside Out now, Catching up and Coming up (one
-/// `ProfileLanePair`: side by side where the page has the room, stacked
-/// otherwise), then From your circle. Each lane that didn't decode is its
+/// Season ledger, Paused, Out now, Catching up and Coming up (two lanes where
+/// the page has the room, `ProfileLaneColumns`), then From your circle. Each lane that didn't decode is its
 /// own failed block. Drawn by `ProfileOverviewView` for the owner: the
 /// Library's Overview and the profile shell's.
 struct ProfileOwnerLanes: View {
@@ -22,33 +21,32 @@ struct ProfileOwnerLanes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: sectionGap) {
-            ProfileLanePair(stackSpacing: Spacing.s20, name: "lanes") {
-                VStack(alignment: .leading, spacing: Spacing.s20) {
-                    leadingLanes
-                }
-            } trailing: {
-                VStack(alignment: .leading, spacing: Spacing.s20) {
-                    trailingLanes
-                }
+            ProfileLaneColumns(rule: .owner) {
+                almostDone
+                seasonLedger
+                paused
+                outNow
+                catchingUp
+                comingUp
             }
 
-            lane("circle") {
+            Group {
                 if let circle = owner.circle {
                     ProfileFromCircleSection(circle: circle, isDayZero: isDayZero, onOpenRemote: onOpenRemote)
                 } else {
                     failed("From your circle")
                 }
             }
+            .profileLane("owner-lane-circle", isEmpty: false)
         }
     }
 
-    @ViewBuilder private var leadingLanes: some View {
-        let hasUpNext = !(owner.upNext?.items.isEmpty ?? true)
-        lane("almostDone") {
+    private var almostDone: some View {
+        lane("almostDone", isEmpty: owner.almostDone?.items.isEmpty) {
             if let almostDone = owner.almostDone {
                 ProfileAlmostDoneLane(
                     almostDone: almostDone,
-                    hasUpNext: hasUpNext,
+                    hasUpNext: !(owner.upNext?.items.isEmpty ?? true),
                     isDayZero: isDayZero,
                     toast: toast,
                     onAllInProgress: onAllInProgress
@@ -57,7 +55,10 @@ struct ProfileOwnerLanes: View {
                 failed("Almost done")
             }
         }
-        lane("seasonLedger") {
+    }
+
+    private var seasonLedger: some View {
+        lane("seasonLedger", isEmpty: owner.seasonLedger.map { (session.activeLedger ?? $0.active) == nil }) {
             if let ledger = owner.seasonLedger {
                 ProfileSeasonLedgerLane(
                     session: session,
@@ -70,7 +71,10 @@ struct ProfileOwnerLanes: View {
                 failed("Season ledger")
             }
         }
-        lane("paused") {
+    }
+
+    private var paused: some View {
+        lane("paused", isEmpty: owner.paused?.items.isEmpty) {
             if let paused = owner.paused {
                 ProfilePausedLane(session: session, items: paused.items, isDayZero: isDayZero, toast: toast)
             } else {
@@ -79,15 +83,18 @@ struct ProfileOwnerLanes: View {
         }
     }
 
-    @ViewBuilder private var trailingLanes: some View {
-        lane("outNow") {
+    private var outNow: some View {
+        lane("outNow", isEmpty: owner.outNow?.items.isEmpty) {
             if let outNow = owner.outNow {
                 ProfileOutNowLane(session: session, outNow: outNow, toast: toast, onOpenRemote: onOpenRemote)
             } else {
                 failed("Out now")
             }
         }
-        lane("catchingUp") {
+    }
+
+    private var catchingUp: some View {
+        lane("catchingUp", isEmpty: owner.catchingUp?.items.isEmpty) {
             if let catchingUp = owner.catchingUp {
                 ProfileCatchingUpLane(
                     catchingUp: catchingUp,
@@ -99,7 +106,10 @@ struct ProfileOwnerLanes: View {
                 failed("Catching up")
             }
         }
-        lane("comingUp") {
+    }
+
+    private var comingUp: some View {
+        lane("comingUp", isEmpty: owner.comingUp.map { $0.tickets.isEmpty && $0.later.isEmpty }) {
             if let comingUp = owner.comingUp {
                 ProfileComingUpLane(comingUp: comingUp, onOpenCalendar: onOpenCalendar)
             } else {
@@ -108,12 +118,8 @@ struct ProfileOwnerLanes: View {
         }
     }
 
-    /// One lane, its frame named for the tests (`owner-lane-{name}`).
-    private func lane(_ name: String, @ViewBuilder content: () -> some View) -> some View {
-        // Every lane fills its column, so a stack has one right edge.
-        content()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .recordsSnapshotFrame("owner-lane-\(name)")
+    private func lane(_ name: String, isEmpty: Bool?, @ViewBuilder content: () -> some View) -> some View {
+        content().profileLane("owner-lane-\(name)", isEmpty: isEmpty)
     }
 
     /// A lane this build couldn't read: the web's failed block in its place.

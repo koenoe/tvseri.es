@@ -6,7 +6,7 @@ import {
   OWNER_LANES,
   type OwnerLane,
   type OwnerPlacement,
-} from './lanePlacement';
+} from '@/lib/profile/lanePlacement';
 
 /**
  * Below 1280px the lanes are no boxes of their own (`contents`): one stack with

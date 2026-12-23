@@ -8,9 +8,9 @@ import SwiftUI
 /// not happen is a block twice inside the Library: the menu has no
 /// Overview row (its identity opens this page), and the API keeps a series
 /// out of two decks (`overviewAnswer.ts`: borrowed picks stay out of Pick
-/// one and Seen any of these). `ProfileLanePair` splits the owner's lanes,
-/// a member's and `@tail` at the fold when the page has the whole window,
-/// and stacks them in a narrower column.
+/// one and Seen any of these). The owner's lanes, a member's
+/// (`ProfileLaneColumns`) and `@tail` (`ProfileLanePair`) split at the fold
+/// when the page has the whole window, and stack in a narrower column.
 struct ProfileOverviewView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
@@ -188,18 +188,21 @@ struct ProfileOverviewView: View {
         )
         .recordsSnapshotFrame("overview-watching-now")
 
-        ProfileLanePair(stackSpacing: Spacing.s20, name: "lanes") {
-            if let bothWatch = visitor.bothWatch {
-                ProfileBothWatchLane(
-                    bothWatch: bothWatch,
-                    matchLevel: visitor.match?.level,
-                    onAllShared: { onOpenLibrary(.all, .shared) }
-                )
-            } else {
-                failed("You both watch")
+        ProfileLaneColumns(rule: .visitor) {
+            Group {
+                if let bothWatch = visitor.bothWatch {
+                    ProfileBothWatchLane(
+                        bothWatch: bothWatch,
+                        matchLevel: visitor.match?.level,
+                        onAllShared: { onOpenLibrary(.all, .shared) }
+                    )
+                } else {
+                    failed("You both watch")
+                }
             }
-        } trailing: {
-            VStack(alignment: .leading, spacing: Spacing.s20) {
+            .profileLane("visitor-lane-bothWatch", isEmpty: visitor.bothWatch?.items.isEmpty)
+
+            Group {
                 if let alsoWatching = visitor.alsoWatching {
                     ProfileAlsoWatchingLane(
                         alsoWatching: alsoWatching,
@@ -211,13 +214,17 @@ struct ProfileOverviewView: View {
                 } else {
                     failed("Also watching")
                 }
+            }
+            .profileLane("visitor-lane-alsoWatching", isEmpty: visitor.alsoWatching?.items.isEmpty)
 
+            Group {
                 if let tasteSplit = visitor.tasteSplit {
                     ProfileTasteSplitLane(tasteSplit: tasteSplit)
                 } else {
                     failed("Where your tastes split")
                 }
             }
+            .profileLane("visitor-lane-tasteSplit", isEmpty: visitor.tasteSplit?.items.isEmpty)
         }
     }
 

@@ -27,6 +27,14 @@ import {
   wallShortName,
 } from '@/lib/home/bingeWall/words';
 import { syncedNight } from '@/lib/home/syncNoteWords';
+import {
+  OWNER_LANES,
+  ownerLanesOf,
+  placeOwnerLanes,
+  placeVisitorLanes,
+  VISITOR_LANES,
+  visitorLanesOf,
+} from '@/lib/profile/lanePlacement';
 import { memberSince } from '@/lib/profile/memberSince';
 import { premiereLine } from '@/lib/profile/runway';
 import { formatCountdown } from '@/lib/series/episodes/format';
@@ -761,6 +769,77 @@ describe('contract/rules/binge-wall', () => {
         ),
       ),
       'binge-wall',
+    );
+  });
+});
+
+describe('contract/rules/profile-lanes', () => {
+  /** Blocks of these heights in page order; a 0 is an empty one */
+  const blocksOf = <Name extends string>(
+    names: ReadonlyArray<Name>,
+    heights: ReadonlyArray<number>,
+    emptyHeight: number,
+  ) =>
+    names.map((name, index) => {
+      const height = heights[index] ?? 0;
+      return { empty: height === 0, height: height || emptyHeight, name };
+    });
+
+  it('owner: which lane each of their six stands in', async () => {
+    const table: ReadonlyArray<ReadonlyArray<number>> = [
+      [0, 0, 0, 0, 0, 0],
+      [352, 494, 600, 274, 310, 626],
+      [0, 0, 0, 210, 246, 626],
+      [0, 0, 0, 0, 214, 0],
+      [288, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 618],
+      [288, 0, 369, 0, 271, 0],
+      [0, 502, 0, 210, 0, 0],
+      [288, 502, 543, 210, 271, 618],
+      [288, 502, 0, 0, 0, 618],
+      [0, 0, 543, 0, 0, 230],
+      [180, 502, 543, 0, 271, 0],
+    ];
+    // An empty block is a line on the web and a card in the app
+    await expectRule(
+      'owner',
+      "Where the owner's six blocks stand side by side, by how tall each is (points or px) and whether it has something in it; 20 lies between two. The full ones keep the page's order, cut into two lanes, and the empty ones go under them, in order too, where the two lanes end nearest each other. Of equal answers the latest cut wins, then the fewest empty ones in the first lane.",
+      table.flatMap((heights) =>
+        [102, 194].map((emptyHeight) => {
+          const blocks = blocksOf(OWNER_LANES, heights, emptyHeight);
+          return {
+            blocks,
+            expected: ownerLanesOf(placeOwnerLanes(blocks), blocks),
+          };
+        }),
+      ),
+      'profile-lanes',
+    );
+  });
+
+  it('visitor: which of the three has a lane to itself', async () => {
+    const table: ReadonlyArray<ReadonlyArray<number>> = [
+      [0, 0, 0],
+      [510, 285, 298],
+      [178, 285, 298],
+      [178, 0, 0],
+      [0, 454, 0],
+      [0, 0, 298],
+      [620, 454, 298],
+    ];
+    await expectRule(
+      'visitor',
+      "Where a visitor's three blocks stand side by side: one has a lane to itself, whichever makes the two end nearest each other (the earliest of equals). The page's order is kept and its first block opens the first lane.",
+      table.flatMap((heights) =>
+        [102, 194].map((emptyHeight) => {
+          const blocks = blocksOf(VISITOR_LANES, heights, emptyHeight);
+          return {
+            blocks,
+            expected: visitorLanesOf(placeVisitorLanes(blocks)),
+          };
+        }),
+      ),
+      'profile-lanes',
     );
   });
 });

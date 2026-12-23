@@ -1,0 +1,1110 @@
+{
+  "cases": [
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 352,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 494,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 600,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 274,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 310,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 626,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 352,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 494,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 600,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 274,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 310,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 626,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 210,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 246,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 626,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "out-now",
+          "catching-up",
+          "almost-done",
+          "season-ledger"
+        ],
+        [
+          "coming-up",
+          "paused"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 210,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 246,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 626,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "out-now",
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 214,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "catching-up",
+          "almost-done",
+          "season-ledger"
+        ],
+        [
+          "paused",
+          "out-now",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 214,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "catching-up",
+          "almost-done",
+          "season-ledger"
+        ],
+        [
+          "paused",
+          "out-now",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger"
+        ],
+        [
+          "paused",
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 618,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "coming-up"
+        ],
+        [
+          "almost-done",
+          "season-ledger",
+          "paused",
+          "out-now",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 618,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "coming-up",
+          "almost-done"
+        ],
+        [
+          "season-ledger",
+          "paused",
+          "out-now",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 369,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 271,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "out-now",
+          "coming-up"
+        ],
+        [
+          "paused",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 369,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 271,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "out-now"
+        ],
+        [
+          "paused",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 210,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "season-ledger",
+          "almost-done"
+        ],
+        [
+          "out-now",
+          "paused",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 210,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "season-ledger",
+          "out-now"
+        ],
+        [
+          "almost-done",
+          "paused",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 543,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 210,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 271,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 618,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 543,
+          "name": "paused"
+        },
+        {
+          "empty": false,
+          "height": 210,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 271,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 618,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "out-now",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 618,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "coming-up",
+          "out-now",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 288,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 618,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "paused"
+        ],
+        [
+          "coming-up",
+          "out-now",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 102,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 543,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 230,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "paused",
+          "almost-done"
+        ],
+        [
+          "coming-up",
+          "season-ledger",
+          "out-now",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": true,
+          "height": 194,
+          "name": "almost-done"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 543,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "catching-up"
+        },
+        {
+          "empty": false,
+          "height": 230,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "paused",
+          "coming-up"
+        ],
+        [
+          "almost-done",
+          "season-ledger",
+          "out-now",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 180,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 543,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 271,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 102,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "out-now",
+          "coming-up"
+        ],
+        [
+          "paused",
+          "catching-up"
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "empty": false,
+          "height": 180,
+          "name": "almost-done"
+        },
+        {
+          "empty": false,
+          "height": 502,
+          "name": "season-ledger"
+        },
+        {
+          "empty": false,
+          "height": 543,
+          "name": "paused"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "out-now"
+        },
+        {
+          "empty": false,
+          "height": 271,
+          "name": "catching-up"
+        },
+        {
+          "empty": true,
+          "height": 194,
+          "name": "coming-up"
+        }
+      ],
+      "expected": [
+        [
+          "almost-done",
+          "season-ledger",
+          "out-now"
+        ],
+        [
+          "paused",
+          "catching-up",
+          "coming-up"
+        ]
+      ]
+    }
+  ],
+  "description": "Where the owner's six blocks stand side by side, by how tall each is (points or px) and whether it has something in it; 20 lies between two. The full ones keep the page's order, cut into two lanes, and the empty ones go under them, in order too, where the two lanes end nearest each other. Of equal answers the latest cut wins, then the fewest empty ones in the first lane.",
+  "rule": "owner"
+}

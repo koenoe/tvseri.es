@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// The overview's placeholder has the blocks this profile had here last
-/// (the web's `persistLanesHint`).
+/// (overview-2; the web's `persistLanesHint`).
 struct ProfileLanesHintTests {
     /// Whatever an answer held, the placeholder made from its hint holds the
     /// same: the same empty blocks, rows, Show alls and tall rows.

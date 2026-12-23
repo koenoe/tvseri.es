@@ -81,7 +81,8 @@ extension WindowSuites {
 
         /// A profile's overview on a device that has seen it before, its kept
         /// answer gone: the placeholder has the blocks it had last (the saved
-        /// hint), so each lands in the lane and at the height its ghost had.
+        /// hint), so each lands in the lane and at the height its ghost had
+        /// (overview-2).
         @Test(arguments: [LanesCase.littleWithMore] + LanesCase.all, ["closed", "tall", "wide"])
         func anOverviewsLanesLandWhereTheirGhostsWere(_ page: LanesCase, _ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })

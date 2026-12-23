@@ -191,6 +191,11 @@ describe('planHome, signed out (the shared rows)', () => {
     expect(stillsIds(await rows.stills)).toEqual([51]);
   });
 
+  it('the stills stay when their only season’s series is drawn above', async () => {
+    const rows = planHome(sharedSources({ stills: [season(31)] }));
+    expect(stillsIds(await rows.stills)).toEqual([31]);
+  });
+
   it('a channel whose show is drawn above is off the remote', async () => {
     const rows = planHome(sharedSources());
     expect(seriesIds(listed(await rows.whatsOn))).toEqual([81, 82]);

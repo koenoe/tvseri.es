@@ -217,8 +217,8 @@ async function bingeWallsOfDay(
  * What the stills' slot really draws, for its placeholder: the signed-out
  * page's row (the same cached plan the section renders, so no extra request),
  * the Countdown on its days; a null kind when it draws nothing (no season
- * passes, or a row above already draws its series). `count`: how many stills
- * or premieres, which its layout follows; null when the API is unavailable.
+ * passes). `count`: how many stills or premieres, which its layout follows;
+ * null when the API is unavailable.
  */
 export async function getStillsSlot(day: string): Promise<
   Readonly<{

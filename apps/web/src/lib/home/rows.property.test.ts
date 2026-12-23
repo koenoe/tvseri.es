@@ -361,7 +361,7 @@ const SHARED_ROWS = [
 const pageArb = fc.tuple(dayArb, fc.option(viewerArb, { nil: undefined }));
 
 describe('planHome (properties)', () => {
-  it('no row draws a show a row above it draws or starts from (home-1)', async () => {
+  it('no row draws a show a row above it draws or starts from, but the stills when they have no other (home-1)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { page } = await plan(day, viewer);
@@ -370,6 +370,12 @@ describe('planHome (properties)', () => {
             return;
           }
           const above = claimedAbove(page, index);
+          if (
+            row.name === 'stills' &&
+            listed(day.stills).every(({ series }) => above.has(series.id))
+          ) {
+            return;
+          }
           expect({
             meets: row.ids.filter((id) => above.has(id)),
             row: row.name,
@@ -663,7 +669,7 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('the stills draw the first season no row above does; a Countdown that is due holds the slot while it has a premiere left, never more than it had (home-21)', async () => {
+  it('the stills draw the first season no row above does, else the first; a Countdown that is due holds the slot while it has a premiere left, never more than it had (home-21)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { page, rows } = await plan(day, viewer);
@@ -687,7 +693,7 @@ describe('planHome (properties)', () => {
           expect(drawn.every((item) => item.isBig)).toBe(true);
           return;
         }
-        const pick = listed(day.stills).find(free);
+        const pick = listed(day.stills).find(free) ?? listed(day.stills)[0];
         expect(row).toEqual(
           isUnavailable(day.stills)
             ? day.stills

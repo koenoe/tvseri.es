@@ -181,8 +181,9 @@ const genreRow = (
 
 /**
  * The Countdown when one is due, else the first season whose series no row
- * above draws. The next big premieres of the day's list stand in for one
- * already drawn above.
+ * above draws. When they all are, the first anyway: the day's list is one or
+ * two long, and a series seen twice beats a day without the stills. The next
+ * big premieres of the day’s list stand in for one already drawn above.
  */
 function stillsRow(
   stills: ReadonlyArray<StillsPick> | Unavailable,
@@ -206,7 +207,7 @@ function stillsRow(
   }
   return unless(stills, claimed, (picks) => {
     const row = claimRow(claimed, picks, { idOf: seriesId, limit: 1 });
-    const [pick] = row.shown;
+    const pick = row.shown[0] ?? picks[0];
     return {
       claimed: row.claimed,
       shown: pick ? { kind: 'stills', pick } : null,

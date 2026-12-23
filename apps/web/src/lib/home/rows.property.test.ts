@@ -7,7 +7,6 @@ import {
   type MoreGenre,
   type NewRelease,
   type Premiere,
-  type StillsPick,
   type TvSeries,
 } from '@tvseri.es/schemas';
 import fc from 'fast-check';
@@ -69,16 +68,6 @@ const premiereOf = (id: number): Premiere => ({
 
 const premieresArb = uniqueIds(10).map((ids) => ids.map(premiereOf));
 
-const stillsPick = (id: number): StillsPick => ({
-  season: {
-    airDate: '2020-01-01',
-    numberOfEpisodes: 8,
-    posterImage: 'p',
-    seasonNumber: 1,
-  },
-  series: show(id),
-  stills: [],
-});
 const wallsArb: fc.Arbitrary<ReadonlyArray<BingeWall>> = fc
   .tuple(uniqueIds(9), uniqueIds(9), uniqueIds(9), uniqueIds(9))
   .map((lists) =>
@@ -101,7 +90,6 @@ type Day = Readonly<{
   spotlight: ReadonlyArray<TvSeries> | Unavailable;
   topPicks: ReadonlyArray<TvSeries> | Unavailable;
   pick: ReadonlyArray<TvSeries> | Unavailable;
-  stills: ReadonlyArray<StillsPick> | Unavailable;
   newThisWeek: ReadonlyArray<NewRelease> | Unavailable;
   premieres: ReadonlyArray<Premiere> | Unavailable;
 }>;
@@ -114,7 +102,6 @@ const dayArb: fc.Arbitrary<Day> = fc.record({
   pick: read(showsArb(12)),
   premieres: read(premieresArb),
   spotlight: read(showsArb(12)),
-  stills: read(uniqueIds(2).map((ids) => ids.map(stillsPick))),
   topPicks: read(showsArb(20)),
 });
 
@@ -124,7 +111,6 @@ const sharedOf = (day: Day): SharedSources => ({
   pick: Promise.resolve(day.pick),
   premieres: Promise.resolve(day.premieres),
   spotlight: Promise.resolve(day.spotlight),
-  stills: Promise.resolve(day.stills),
   topPicks: Promise.resolve(day.topPicks),
 });
 
@@ -224,7 +210,6 @@ const EMPTY_DAY: Day = {
   pick: [],
   premieres: [],
   spotlight: [],
-  stills: [],
   topPicks: [],
 };
 
@@ -292,12 +277,6 @@ async function chainRows(
   out.push(
     row('top picks', ownIds(listed(await rows.topPicks))),
     row('pick', ownIds(listed(await rows.pick))),
-  );
-  const stills = await rows.stills;
-  out.push(
-    row('stills', stills && !isUnavailable(stills) ? [stills.series.id] : []),
-  );
-  out.push(
     row('new this week', seriesIds(listed(await rows.newThisWeek))),
     row('premieres', seriesIds(listed(await rows.premieres))),
   );
@@ -335,7 +314,6 @@ const SHARED_ROWS = [
   'spotlight',
   'topPicks',
   'pick',
-  'stills',
   'newThisWeek',
   'premieres',
   'bingeWall',
@@ -344,7 +322,7 @@ const SHARED_ROWS = [
 const pageArb = fc.tuple(dayArb, fc.option(viewerArb, { nil: undefined }));
 
 describe('planHome (properties)', () => {
-  it('no row draws a show a row above it draws or starts from, but the stills when they have no other (home-1)', async () => {
+  it('no row draws a show a row above it draws or starts from (home-1)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { page } = await plan(day, viewer);
@@ -353,12 +331,6 @@ describe('planHome (properties)', () => {
             return;
           }
           const above = claimedAbove(page, index);
-          if (
-            row.name === 'stills' &&
-            listed(day.stills).every(({ series }) => above.has(series.id))
-          ) {
-            return;
-          }
           expect({
             meets: row.ids.filter((id) => above.has(id)),
             row: row.name,
@@ -525,7 +497,7 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('with nothing above it, each row draws the first of its own list up to its count (home-2, home-6, home-21)', async () => {
+  it('with nothing above it, each row draws the first of its own list up to its count (home-2, home-6)', async () => {
     // every row from its own ids, so no claim meets another row's: only
     // each row's count and minimum decide; lengths reach past every count
     const range = (from: number, length: number) =>
@@ -558,7 +530,6 @@ describe('planHome (properties)', () => {
           pick: range(300, n.pick).map(show),
           premieres: range(500, n.premieres).map(premiereOf),
           spotlight: range(100, n.spotlight).map(show),
-          stills: [stillsPick(400), stillsPick(401)],
           topPicks: range(200, n.topPicks).map(show),
         };
         const rows = planHome(
@@ -584,7 +555,6 @@ describe('planHome (properties)', () => {
         expect(ownIds(listed(await rows.pick))).toEqual(
           head(range(300, n.pick), 7),
         );
-        expect(await rows.stills).toEqual(stillsPick(400));
         expect(seriesIds(listed(await rows.premieres))).toEqual(
           n.premieres >= MIN_POSTERS ? head(range(500, n.premieres), 20) : [],
         );
@@ -601,27 +571,6 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('the stills draw the first season no row above does, else the first (home-21)', async () => {
-    await fc.assert(
-      fc.asyncProperty(pageArb, async ([day, viewer]) => {
-        const { page, rows } = await plan(day, viewer);
-        const above = claimedAbove(
-          page,
-          page.findIndex((row) => row.name === 'stills'),
-        );
-        const free = (item: Readonly<{ series: Readonly<{ id: number }> }>) =>
-          !above.has(item.series.id);
-        const seasons = listed(day.stills);
-        expect(await rows.stills).toEqual(
-          isUnavailable(day.stills)
-            ? day.stills
-            : (seasons.find(free) ?? seasons[0] ?? null),
-        );
-      }),
-      RUNS,
-    );
-  });
-
   it('a personal row with nothing of its own is null at once, never waiting for the rows above (home-17)', async () => {
     const never = new Promise<never>(() => {});
     const stuck: SharedSources = {
@@ -630,7 +579,6 @@ describe('planHome (properties)', () => {
       pick: never,
       premieres: never,
       spotlight: never,
-      stills: never,
       topPicks: never,
     };
     const emptyPicks = fc.oneof(

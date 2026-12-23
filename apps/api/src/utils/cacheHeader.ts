@@ -77,7 +77,7 @@ export const isSharedCacheControl = (value: string | null | undefined) => {
 };
 
 /**
- * The Cache-Control of a day build's answer (`GET /home/stills`, `/new-this-week`):
+ * The Cache-Control of a day build's answer (`GET /home/binge-wall`, `/new-this-week`):
  * a stand-in (another day's build) for 30 s, an incomplete build for an hour,
  * else the medium profile
  */

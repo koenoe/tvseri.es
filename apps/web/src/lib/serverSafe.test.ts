@@ -106,7 +106,6 @@ const MODULES = {
   'lib/home/showFacts': () => import('@/lib/home/showFacts'),
   'lib/home/slide': () => import('@/lib/home/slide'),
   'lib/home/spotlightLineText': () => import('@/lib/home/spotlightLineText'),
-  'lib/home/stillsCopy': () => import('@/lib/home/stillsCopy'),
   'lib/home/syncNote': () => import('@/lib/home/syncNote'),
   'lib/home/syncStrip': () => import('@/lib/home/syncStrip'),
   'lib/home/thisWeek': () => import('@/lib/home/thisWeek'),

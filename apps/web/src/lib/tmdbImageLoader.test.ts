@@ -49,7 +49,7 @@ describe('tmdbImageLoader', () => {
     );
   });
 
-  it('gives any plain width (logos, Home’s w300 stills) the plain ladder', () => {
+  it('gives any plain width (logos) the plain ladder', () => {
     expect(load(buildTitleTreatmentImageUrl('/t.png'), 300)).toBe(
       'https://image.tmdb.org/t/p/w300/t.png',
     );
@@ -58,9 +58,6 @@ describe('tmdbImageLoader', () => {
     );
     expect(load(buildLogoImageUrl('/l.png'), 28)).toBe(
       'https://image.tmdb.org/t/p/w45/l.png',
-    );
-    expect(load(buildStillImageUrl('/s.jpg', 'w300'), 400)).toBe(
-      'https://image.tmdb.org/t/p/w500/s.jpg',
     );
   });
 

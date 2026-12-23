@@ -11,7 +11,6 @@ import PremieresRow from './premieres/PremieresRow';
 import PosterRow from './rows/PosterRow';
 import SharedRow, { copyId, type RowViewProps } from './SharedRow';
 import Spotlight from './spotlight/Spotlight';
-import SeasonInStills from './stills/SeasonInStills';
 
 /**
  * The shared sections of home, each its own async server component so a failure
@@ -146,28 +145,6 @@ export const PremieresSection = ({ day, placeholder }: PlacedProps) => (
     placeholder={placeholder}
     row="premieres"
     view={PremieresView}
-  />
-);
-
-function StillsView({ placeholder, row }: RowViewProps<'stills'>) {
-  if (isUnavailable(row)) {
-    return (
-      <SectionError
-        placeholder={placeholder}
-        state="unavailable"
-        title={HOME_TITLE.stills}
-      />
-    );
-  }
-  return row ? <SeasonInStills pick={row} /> : null;
-}
-
-export const StillsSection = ({ day, placeholder }: PlacedProps) => (
-  <SharedRow
-    day={day}
-    placeholder={placeholder}
-    row="stills"
-    view={StillsView}
   />
 );
 

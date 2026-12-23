@@ -1,18 +1,12 @@
 import type {
   Episode,
   EpisodePerson,
-  EpisodeStill,
   EpisodeWithCredits,
   Season,
   SeriesRuntimes,
   TmdbTvSeriesSeason,
 } from '@tvseri.es/schemas';
-import {
-  buildPosterImageUrl,
-  buildProfileImageUrl,
-  chunk,
-  hasAiredAt,
-} from '@tvseri.es/utils';
+import { buildProfileImageUrl, chunk, hasAiredAt } from '@tvseri.es/utils';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { normalizeTvSeriesEpisode } from '@/lib/tmdb/helpers';
 import {
@@ -226,37 +220,6 @@ const normalizeEpisodePeople = (
     job: person.job ?? '',
     name: person.name ?? '',
   }));
-
-/** A season's poster (the season details carry it; the Season type doesn't) */
-export async function fetchTvSeriesSeasonPoster(
-  id: number,
-  season: number,
-): Promise<string | undefined> {
-  const response = await tmdbFetch(`/3/tv/${id}/season/${season}`);
-
-  return response?.poster_path
-    ? buildPosterImageUrl(response.poster_path)
-    : undefined;
-}
-
-export async function fetchTvSeriesEpisodeStills(
-  id: number,
-  season: number,
-  episode: number,
-): Promise<ReadonlyArray<EpisodeStill>> {
-  const response = await tmdbFetch(
-    `/3/tv/${id}/season/${season}/episode/${episode}/images`,
-  );
-
-  return (response?.stills ?? []).map((still) => ({
-    aspectRatio: still.aspect_ratio,
-    height: still.height,
-    path: still.file_path,
-    voteAverage: still.vote_average,
-    voteCount: still.vote_count,
-    width: still.width,
-  }));
-}
 
 export async function fetchTvSeriesEpisode(
   id: number,

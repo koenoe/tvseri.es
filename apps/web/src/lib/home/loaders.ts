@@ -6,7 +6,6 @@ import type {
   NewThisWeek,
   Premiere,
   Premieres,
-  StillsOfTheDay,
   TvSeries,
 } from '@tvseri.es/schemas';
 import { rotationIndex, todayUtc } from '@tvseri.es/utils';
@@ -144,33 +143,11 @@ const cacheLifeForDayBuild = (
 };
 
 /**
- * One season in stills: the day's season, then a spare. `null`: none passes
- * today (the API's cached 404). Asked and cached with the day builds' version
- * (`HOME_BUILDS_VERSION`), so a change in what a day draws misses every older
- * copy: the CDN's (`?v=`) and this loader's.
- */
-export const getStills = (day: string) => stillsOfDay(day, HOME_BUILDS_VERSION);
-
-async function stillsOfDay(
-  day: string,
-  version: number,
-): Promise<StillsOfTheDay | null | Unavailable> {
-  'use cache';
-  cacheTag(tags.home);
-  const result = await tryApi(() =>
-    apiFetch<StillsOfTheDay>('/home/stills', {
-      notFound: 'null',
-      query: { date: day, v: version },
-    }),
-  );
-  cacheLifeForDayBuild('medium', result, day);
-  return result;
-}
-
-/**
  * What to binge: what would fill each wall that day, the same for everyone
  * (`rows.ts` gives each series its one place); null when nothing fits.
- * Asked and cached with the day builds' version, as the stills.
+ * Asked and cached with the day builds' version (`HOME_BUILDS_VERSION`), so a
+ * change in what a day draws misses every older copy: the CDN's (`?v=`) and
+ * this loader's.
  */
 const getBingeWalls = (day: string) =>
   bingeWallsOfDay(day, HOME_BUILDS_VERSION);
@@ -211,7 +188,7 @@ async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
  * day (`?date=`): the API builds today's list either way, but the day in
  * the URL gives each day its own CDN copy, so the first render of a new
  * day never gets yesterday's list served stale. With the day builds' version
- * too, as the stills.
+ * too, as What to binge.
  */
 const getPremieres = (day: string) => premieresOf(day, HOME_BUILDS_VERSION);
 
@@ -248,7 +225,6 @@ const readsOf = (day: string) => ({
   bingeWall: getBingeWalls(day),
   newThisWeek: newThisWeekOf(day),
   premieres: getPremieres(day),
-  stills: getStills(day),
 });
 
 /**
@@ -265,7 +241,6 @@ export function homeSources(
     pick: pickPool(day),
     premieres: mapRead(reads.premieres, ({ items }) => drawnOn(items, day)),
     spotlight: getSpotlight(),
-    stills: mapRead(reads.stills, (result) => result?.picks ?? []),
     topPicks: topPicksPool(day.slice(0, 7)),
   };
 }
@@ -280,14 +255,13 @@ export async function isStandInDay(
   day: string,
   reads: ReturnType<typeof readsOf> = readsOf(day),
 ): Promise<boolean> {
-  const [bingeWall, stills, newThisWeek, premieres] = await Promise.all([
+  const [bingeWall, newThisWeek, premieres] = await Promise.all([
     reads.bingeWall,
-    reads.stills,
     reads.newThisWeek,
     reads.premieres,
   ]);
   return (
-    [bingeWall, stills, newThisWeek].some(
+    [bingeWall, newThisWeek].some(
       (read) => !!read && !isUnavailable(read) && isStandIn(read, day),
     ) ||
     (!isUnavailable(premieres) && isStandIn(premieres, day))
@@ -317,7 +291,6 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     topPicks,
     pick,
     bingeWall,
-    stills,
     newThisWeek,
     premieres,
   ] = await Promise.all([
@@ -326,7 +299,6 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     rows.topPicks,
     rows.pick,
     rows.bingeWall,
-    rows.stills,
     rows.newThisWeek,
     rows.premieres,
   ]);
@@ -336,7 +308,6 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     pick,
     premieres,
     spotlight,
-    stills,
     topPicks,
   };
   // `short`: the spotlight every row gives way to turns over that often

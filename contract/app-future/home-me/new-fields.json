@@ -28,7 +28,6 @@
         }
       ],
       "kind": "top-picks",
-      "stills": null,
       "subtitle": "",
       "title": "Top Picks for November"
     },
@@ -37,7 +36,6 @@
       "failed": false,
       "items": [],
       "kind": "mood-board",
-      "stills": null,
       "subtitle": "",
       "title": "Mood board"
     }

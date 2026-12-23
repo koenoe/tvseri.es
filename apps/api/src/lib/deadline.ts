@@ -67,9 +67,9 @@ export const startDeadline = (): number =>
   deadlineContext.getStore()?.startBy ?? Number.POSITIVE_INFINITY;
 
 /**
- * What a build needs left to start one more optional attempt (another
- * season for One season in stills): one TMDB round with a slow
- * attempt. Below it the build stops and answers with what it has.
+ * What a build needs left to start one more optional attempt (another page
+ * of a duration tile's pool): one TMDB round with a slow attempt. Below it
+ * the build stops and answers with what it has.
  */
 const ANOTHER_ATTEMPT_MS = 2000;
 

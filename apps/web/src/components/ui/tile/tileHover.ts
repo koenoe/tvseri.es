@@ -23,9 +23,8 @@ export const TILE_HOVER = `${MOTION} hover:scale-104`;
 export const TILE_HOVER_WIDE = `${MOTION} hover:scale-103`;
 
 /**
- * A picture link that never grows (an episode tile, Home's stills, the
- * season picture): its text never scales and it draws no
- * ring; the picture comes 3% closer inside its clipping frame instead, so
+ * A picture link that never grows (an episode tile, What to binge's
+ * tiles): its text never scales and it draws no ring; the picture comes 3% closer inside its clipping frame instead, so
  * every picture card answers the pointer alike. Put `PICTURE_ZOOM_GROUP` on
  * the link and `PICTURE_ZOOM` on its image.
  */

@@ -24,9 +24,6 @@ test.describe('home (/)', () => {
       page.getByRole('link', { name: /Severance/ }).first(),
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { level: 2, name: 'One season in stills' }),
-    ).toBeVisible();
-    await expect(
       page.getByRole('heading', { level: 2, name: 'New this week' }),
     ).toBeVisible();
   };

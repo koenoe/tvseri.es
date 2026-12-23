@@ -36,8 +36,7 @@ const widths = (...values: ReadonlyArray<number>): TmdbSize[] =>
 
 /**
  * A plain width (`w500` title treatments and network logos, `w92` provider
- * logos, the `w300` stills Home's feature gets): any plain width keeps the
- * image's own aspect, so the whole plain ladder applies.
+ * logos): any plain width keeps the image's own aspect, so the whole plain ladder applies.
  */
 const PLAIN_SIZES = widths(45, 92, 154, 185, 300, 342, 500, 780, 1280);
 

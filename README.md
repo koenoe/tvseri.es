@@ -4,7 +4,7 @@ Track the TV series you watch, and find the ones you haven't seen yet.
 
 ## Features
 
-- **Home** built for discovery: a spotlight, top picks, what to binge and a season in stills that change daily, plus rows from what you watch
+- **Home** built for discovery: a spotlight, top picks and what to binge that change daily, plus rows from what you watch
 - **Discover** with landings per genre, theme, network, country, language and decade
 - **Series pages** with seasons, specials, IMDb ratings per episode and where to watch in your region
 - **Tracking** per episode, season or series, with Undo on every mark

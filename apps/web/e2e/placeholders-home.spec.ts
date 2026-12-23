@@ -108,7 +108,6 @@ for (const viewport of VIEWPORTS) {
           'because-you-watched',
           'binge-wall',
           'premieres',
-          'stills',
           'more-genre',
         ],
       });
@@ -312,7 +311,7 @@ const drawnSlot = async (page: Page) =>
 
 /**
  * The parts of each block with a placeholder of its own on screen, in document coordinates: the
- * wall's pieces, and the stills' heading, headline, "Open", picture and grid.
+ * wall's pieces.
  */
 const partsOf = (
   page: Page,
@@ -328,13 +327,6 @@ const partsOf = (
     [...(shown('binge-wall')?.children ?? [])].forEach((child, index) => {
       parts[`wall ${index}`] = child;
     });
-    const label = shown('stills')?.querySelector('h2');
-    const [, headline, open, content] = label?.parentElement?.children ?? [];
-    parts['stills label'] = label;
-    parts['stills headline'] = headline;
-    parts['stills open'] = open;
-    parts['stills picture'] = content?.children[0];
-    parts['stills grid'] = content?.children[1];
     return Object.fromEntries(
       Object.entries(parts).map(([name, element]) => {
         const box = element?.getBoundingClientRect();

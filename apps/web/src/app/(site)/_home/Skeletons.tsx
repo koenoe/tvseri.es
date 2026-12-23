@@ -24,7 +24,6 @@ import {
   SPOTLIGHT_STAGE,
   SPOTLIGHT_TEXT_FRAME,
 } from './spotlight/slideFrame';
-import StillsGhost from './stills/StillsGhost';
 
 /**
  * Each mirrors the component that replaces it, with its static copy as real
@@ -79,17 +78,6 @@ export function SpotlightSkeleton() {
       </div>
     </div>
   );
-}
-
-/** One season in stills, laid out as the day's is; nothing on a day without one */
-export function StillsSkeleton({
-  stills,
-}: Readonly<{ stills: SharedRows['stills'] }>) {
-  if (!stills) {
-    return null;
-  }
-  const count = isUnavailable(stills) ? null : stills.stills.length;
-  return <StillsGhost count={count} />;
 }
 
 /** Walls of the usual lengths, for the failed state: that day's couldn't be read */

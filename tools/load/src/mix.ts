@@ -97,7 +97,6 @@ export const personPage = (id: number): ReadonlyArray<Call> =>
 export const homePage = (date: string): ReadonlyArray<Call> =>
   [
     '/collection/trending',
-    `/home/stills?date=${date}`,
     `/home/new-this-week?date=${date}`,
     '/premieres',
     `/discover/go-deeper?date=${date}`,

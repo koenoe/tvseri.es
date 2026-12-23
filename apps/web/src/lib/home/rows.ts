@@ -6,7 +6,6 @@ import type {
   MoreGenre,
   NewRelease,
   Premiere,
-  StillsPick,
   TvSeries,
 } from '@tvseri.es/schemas';
 import { leadFirst } from '@tvseri.es/utils';
@@ -22,14 +21,10 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  * (the page's order is `HOME_SLOTS`, `order.ts`):
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
- * claim their shows) → Top Picks → Pick one (the seven dealt) → One season in
- * stills → New this week → Premieres; then What to binge and the viewer's own
+ * claim their shows) → Top Picks → Pick one (the seven dealt) → New this week → Premieres; then What to binge and the viewer's own
  * rows, in page order: Because you watched, More {genre}. They give way to
  * every shared row, wherever they sit, so a shared row waits only for the
  * library and Continue watching.
- *
- * The stills claim before the two rows above them on the page: they have one
- * spare where a row has dozens.
  *
  * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
@@ -54,8 +49,6 @@ export type SharedSources = Readonly<{
   topPicks: Read<Shows>;
   /** The day's rotation of the top rated list */
   pick: Read<Shows>;
-  /** The day's season, then a spare */
-  stills: Read<ReadonlyArray<StillsPick>>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   /** As seen on the page's day, each with a backdrop */
   premieres: Read<ReadonlyArray<Premiere>>;
@@ -81,7 +74,6 @@ export type HomeRows = Readonly<{
   pick: Read<Shows>;
   bingeWall: Read<ReadonlyArray<BingeWall>>;
   becauseYouWatched: Promise<BecauseYouWatched | null>;
-  stills: Read<StillsPick | null>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   premieres: Read<ReadonlyArray<Premiere>>;
   moreGenre: Promise<MoreGenre | null>;
@@ -167,20 +159,6 @@ const genreRow = (
     shown: row.shown.length > 0 ? { ...data, items: row.shown } : null,
   };
 };
-
-/**
- * The first season whose series no row above draws. When they all are, the
- * first anyway: the day's list is one or two long, and a series seen twice
- * beats a day without the stills.
- */
-const stillsRow = (
-  stills: ReadonlyArray<StillsPick> | Unavailable,
-  claimed: Claimed,
-): Claim<StillsPick | null | Unavailable> =>
-  unless(stills, claimed, (picks) => {
-    const row = claimRow(claimed, picks, { idOf: seriesId, limit: 1 });
-    return { claimed: row.claimed, shown: row.shown[0] ?? picks[0] ?? null };
-  });
 
 /** `claimed`, and the series What to binge draws */
 const withWalls = (
@@ -308,7 +286,6 @@ export function planHome(
   const pick = chain.row(withRules(shared.pick), ([read, rules], c) =>
     showsRow({ leaveOut: rules.pick, limit: PICK_DEAL })(read, c),
   );
-  const stills = chain.row(shared.stills, stillsRow);
   const newThisWeek = chain.row(shared.newThisWeek, (read, c) =>
     unless(read, c, (items) => {
       const row = claimRow(c, items, { idOf: seriesId, min: MIN_POSTERS });
@@ -356,7 +333,6 @@ export function planHome(
     pick,
     premieres,
     spotlight,
-    stills,
     topPicks,
   };
 }

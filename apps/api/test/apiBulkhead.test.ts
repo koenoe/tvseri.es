@@ -50,7 +50,6 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /duration/where-to-start': 'catalogue',
   'GET /home/binge-wall': 'catalogue',
   'GET /home/new-this-week': 'catalogue',
-  'GET /home/stills': 'catalogue',
   'GET /me': 'write',
   'GET /me/calendar': 'catalogue',
   'GET /me/circle': 'catalogue',

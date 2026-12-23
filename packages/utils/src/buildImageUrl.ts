@@ -20,6 +20,6 @@ export function buildProfileImageUrl(path: string, size?: string) {
   return generateTmdbImageUrl(path, size ?? 'w600_and_h900_bestv2');
 }
 
-export function buildStillImageUrl(path: string, size?: string) {
-  return generateTmdbImageUrl(path, size ?? 'w454_and_h254_bestv2');
+export function buildStillImageUrl(path: string) {
+  return generateTmdbImageUrl(path, 'w454_and_h254_bestv2');
 }

@@ -83,7 +83,6 @@ describe('GET /api/app/home/me', () => {
       'new-this-week',
       'binge-wall',
       'premieres',
-      'stills',
     ]);
   });
 

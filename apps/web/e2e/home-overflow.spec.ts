@@ -15,7 +15,9 @@ import { clientSize, pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /** The page has arrived, down to the last block everyone gets, and holds its text */
 async function expectNoOverflow(page: Page) {
-  const last = page.locator('[data-slot="stills"]').filter({ visible: true });
+  const last = page
+    .locator('[data-slot="premieres"]')
+    .filter({ visible: true });
   await expect(last).toBeVisible();
   await pageSettled(page);
   const problems = await findOverflow(page);
@@ -111,8 +113,7 @@ test.describe('home overflow at 1440px', () => {
   });
 });
 
-// "Open Avatar: The Last Airbender" once ran under a card's pager at 800,
-// and out of the card at 320
+// "Open Avatar: The Last Airbender" once ran out of a card at 320 and 800
 for (const width of [320, 800]) {
   test.describe(`home overflow at ${width}px`, () => {
     test.use({ viewport: { height: 900, width } });
@@ -121,14 +122,13 @@ for (const width of [320, 800]) {
       await phoneScrollbars(page, width);
       await page.goto('/');
       await expect(
-        page.getByRole('heading', { level: 2, name: HOME_TITLE.stills }),
+        page.getByRole('heading', { level: 2, name: HOME_TITLE.premieres }),
       ).toBeVisible();
       await pageSettled(page);
       await lengthenTitles(page);
-      const open = page
-        .locator('[data-slot="stills"]')
-        .getByRole('link', { exact: true, name: `Open ${LONGEST_TITLE}` });
-      await expect(open).toBeVisible();
+      await expect(
+        page.locator('main').getByText(LONGEST_TITLE).first(),
+      ).toBeAttached();
       await expectNoOverflow(page);
     });
   });

@@ -24,7 +24,7 @@ describe('rotationIndex', () => {
 
   it('never repeats on consecutive days and visits every index each cycle', () => {
     const picks = days('2026-01-01', 400).map((d) =>
-      rotationIndex(d, 4, 'stills'),
+      rotationIndex(d, 4, 'home'),
     );
 
     for (let i = 1; i < picks.length; i++) {

@@ -5,7 +5,6 @@ import type {
   MoreGenre,
   NewRelease,
   Premiere,
-  StillsPick,
   TvSeries,
   UpNextItem,
 } from '@tvseri.es/schemas';
@@ -30,7 +29,7 @@ export type ContinueWatchingData = Readonly<{
  * Static and the same for everyone, so the shell prerenders; what fills a
  * slot streams into it. The picker and What to binge are pauses between the
  * rows that scroll sideways: each stands between two of them, signed in and
- * signed out. The page ends on More {genre} signed in, on the stills signed
+ * signed out. The page ends on More {genre} signed in, on Premieres signed
  * out. The planner claims in its own order (`rows.ts`).
  */
 export const HOME_SLOTS = [
@@ -43,7 +42,6 @@ export const HOME_SLOTS = [
   'because-you-watched',
   'binge-wall',
   'premieres',
-  'stills',
   'more-genre',
 ] as const;
 
@@ -63,7 +61,6 @@ type SlotData = {
   'because-you-watched': BecauseYouWatched;
   'new-this-week': ReadonlyArray<NewRelease>;
   premieres: ReadonlyArray<Premiere>;
-  stills: StillsPick;
   'more-genre': MoreGenre;
 };
 
@@ -122,7 +119,6 @@ const SLOT: Readonly<
   'pick-one': own('pick-one', (plan) => plan.pick),
   premieres: own('premieres', (plan) => plan.premieres),
   spotlight: own('spotlight', (plan) => plan.spotlight),
-  stills: own('stills', (plan) => plan.stills),
   'this-week': async (_, personal) =>
     personal ? section('this-week', await settled(personal.thisWeek)) : null,
   'top-picks': own('top-picks', (plan) => plan.topPicks),

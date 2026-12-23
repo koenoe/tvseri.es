@@ -5,12 +5,11 @@ import type {
   MoreGenre,
   NewRelease,
   Premiere,
-  StillsPick,
   TvSeries,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import { isUnavailable } from '@/lib/cache/unavailable';
 
 import { testWall } from './bingeWall/testWalls';
 import {
@@ -48,9 +47,6 @@ const premiere = (id: number): Premiere => ({
   series: show(id),
 });
 
-const season = (id: number) =>
-  ({ series: show(id), stills: [] }) as unknown as StillsPick;
-
 const picks = (source: number, ...ids: ReadonlyArray<number>) =>
   ({
     items: ids.map((id) => ({
@@ -62,8 +58,8 @@ const picks = (source: number, ...ids: ReadonlyArray<number>) =>
 
 /**
  * A fixture day with every repeat seen on Home: the spotlight's trending
- * shows again in Top Picks and New this week, the deck's top rated again in
- * the stills, Premieres again on What to binge.
+ * shows again in Top Picks and New this week, the deck's top rated and
+ * Premieres again on What to binge.
  */
 const DAY = {
   // 1 is the spotlight's, 31 the deck's, 61 and 71 in the rows below
@@ -75,7 +71,6 @@ const DAY = {
   pick: shows(...range(30, 40)),
   premieres: [premiere(61), premiere(71), premiere(72), premiere(73)],
   spotlight: shows(...range(1, 10)),
-  stills: [season(31), season(51)],
   topPicks: shows(2, 3, ...range(11, 30)),
 };
 
@@ -125,9 +120,6 @@ const listed = <T>(
   value: ReadonlyArray<T> | Readonly<{ unavailable: true }>,
 ) => (isUnavailable(value) ? [] : value);
 
-const stillsIds = (row: StillsPick | null | Unavailable): number[] =>
-  !row || isUnavailable(row) ? [] : [row.series.id];
-
 const wallsOf = async (rows: HomeRows) =>
   Object.fromEntries(
     listed(await rows.bingeWall).map(({ key, picks }) => [
@@ -148,7 +140,6 @@ async function pageShows(rows: HomeRows): Promise<number[]> {
       picks.map(({ series }) => series.id),
     ),
     ...seriesIds(byw?.items ?? []),
-    ...stillsIds(await rows.stills),
     ...seriesIds(listed(await rows.newThisWeek)),
     ...seriesIds(listed(await rows.premieres)),
     ...idsOf(more?.items ?? []),
@@ -171,16 +162,6 @@ describe('planHome, signed out (the shared rows)', () => {
     expect(idsOf(topPicks).slice(0, 3)).toEqual([11, 12, 13]);
     // the deck's seven come after what Top Picks draws (11-30)
     expect(idsOf(listed(await rows.pick))).toEqual(range(31, 37));
-  });
-
-  it('a season whose series is drawn above gives the slot to the spare', async () => {
-    const rows = planHome(sharedSources());
-    expect(stillsIds(await rows.stills)).toEqual([51]);
-  });
-
-  it('the stills stay when their only season’s series is drawn above', async () => {
-    const rows = planHome(sharedSources({ stills: [season(31)] }));
-    expect(stillsIds(await rows.stills)).toEqual([31]);
   });
 
   it('a row under its minimum steps aside and leaves its shows to the rows below', async () => {

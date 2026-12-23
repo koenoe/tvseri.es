@@ -33,7 +33,7 @@ const aShow = fc
   });
 
 describe('a season counts by its real episode numbers (home-30)', () => {
-  it('the stills ask only for episodes the season has, its first ones in order', () => {
+  it('a count of its episodes is its first ones, in order', () => {
     fc.assert(
       fc.property(aShow, fc.nat(), fc.nat(40), (seasons, pick, asked) => {
         const season = seasons[pick % seasons.length]!;

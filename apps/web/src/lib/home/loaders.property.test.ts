@@ -26,7 +26,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 
 const { ApiError } = await import('@/lib/api/client');
-const { getSharedRows, getSpotlight, getStills } = await import('./loaders');
+const { getSharedRows, getSpotlight } = await import('./loaders');
 
 const RUNS = { numRuns: 60, seed: 20261130 } as const;
 const DAY_MS = 86_400_000;
@@ -83,9 +83,9 @@ const answered = <T>(answer: Answer, day: string, value: T) =>
 const setUp = (
   day: string,
   answers: Readonly<{
+    bingeWall: Answer;
     newThisWeek: Answer;
     premieres: Answer;
-    stills: Answer;
   }>,
   premieres: ReadonlyArray<Premiere> = [],
 ) => {
@@ -98,9 +98,8 @@ const setUp = (
         show(index + 10, index % 3 !== 0),
       ),
     ],
-    '/home/binge-wall': { date: day, walls: [] },
+    '/home/binge-wall': answered(answers.bingeWall, day, { walls: [] }),
     '/home/new-this-week': answered(answers.newThisWeek, day, { items: [] }),
-    '/home/stills': answered(answers.stills, day, { picks: [] }),
     '/premieres': answered(answers.premieres, day, {
       items: premieres,
     }),
@@ -110,9 +109,9 @@ const setUp = (
 };
 
 const ALL_DAY = {
+  bingeWall: 'day',
   newThisWeek: 'day',
   premieres: 'day',
-  stills: 'day',
 } as const;
 
 const queryOf = (path: string) =>
@@ -142,7 +141,7 @@ const buildReply = (day: string, reply: MomentAnswer) => {
   if (reply.kind === 'none') {
     return null;
   }
-  return { date: dayFrom(day, reply.offset), picks: [] };
+  return { date: dayFrom(day, reply.offset), walls: [] };
 };
 
 beforeEach(() => {
@@ -161,23 +160,26 @@ describe('Home’s shared loaders (properties)', () => {
         fc.integer({ max: 1, min: -1 }),
         momentAnswer,
         async (today, dayOffset, reply) => {
-          clockOn(today);
           const day = dayFrom(today, dayOffset);
-          replies = { '/home/stills': buildReply(day, reply) };
-          apiFetch.mockClear();
-          cacheLife.mockClear();
+          setUp(day, ALL_DAY);
+          clockOn(today);
+          replies['/home/binge-wall'] = buildReply(day, reply);
 
-          await getStills(day);
+          await getSharedRows(day);
 
           // The version is in the request URL, so the CDN's copy misses too
-          expect(apiFetch).toHaveBeenCalledTimes(1);
-          expect(queryOf('/home/stills')).toEqual([
+          expect(queryOf('/home/binge-wall')).toEqual([
             { date: day, v: HOME_BUILDS_VERSION },
           ]);
-          const standIn = reply.kind === 'build' && reply.offset !== 0;
-          expect(cacheLife.mock.calls).toEqual([
-            [standIn || reply.kind === 'outage' ? 'unavailable' : 'medium'],
-          ]);
+          const isKept =
+            reply.kind === 'none' ||
+            (reply.kind === 'build' && reply.offset === 0);
+          // `medium` is the build's own life, no other read's
+          const lives = cacheLife.mock.calls.map(([life]) => life);
+          expect(lives.filter((life) => life === 'medium')).toHaveLength(
+            isKept ? 1 : 0,
+          );
+          expect(lives.at(-1)).toBe(isKept ? 'short' : 'unavailable');
         },
       ),
       { ...RUNS, numRuns: 150 },
@@ -191,7 +193,6 @@ describe('Home’s shared loaders (properties)', () => {
         await getSharedRows(day);
         const build = { date: day, v: HOME_BUILDS_VERSION };
         expect(queryOf('/home/binge-wall')).toEqual([build]);
-        expect(queryOf('/home/stills')).toEqual([build]);
         expect(queryOf('/premieres')).toEqual([build]);
         expect(queryOf('/home/new-this-week')).toEqual([{ date: day }]);
       }),
@@ -202,18 +203,14 @@ describe('Home’s shared loaders (properties)', () => {
   it('keeps another day’s stand-in or a failed read only for the outage life (home-25, home-27)', async () => {
     // every one of the 27 ways the three day reads can answer: a lone
     // degraded read is 1 in 27 and a random sample misses most of them
-    const combos = ANSWERS.flatMap((stills) =>
+    const combos = ANSWERS.flatMap((bingeWall) =>
       ANSWERS.flatMap((newThisWeek) =>
-        ANSWERS.map((premieres) => ({ newThisWeek, premieres, stills })),
+        ANSWERS.map((premieres) => ({ bingeWall, newThisWeek, premieres })),
       ),
     );
     await fc.assert(
       fc.asyncProperty(aDay, fc.constantFrom(...combos), async (day, each) => {
         setUp(day, each);
-        await getStills(day);
-        expect(cacheLife).toHaveBeenLastCalledWith(
-          each.stills === 'day' ? 'medium' : 'unavailable',
-        );
         await getSharedRows(day);
         const degraded = Object.values(each).some((answer) => answer !== 'day');
         expect(cacheLife).toHaveBeenLastCalledWith(

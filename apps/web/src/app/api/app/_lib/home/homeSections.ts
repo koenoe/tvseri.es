@@ -16,7 +16,6 @@ import { releaseLine } from '@/lib/home/releaseLine';
 import { toSlide } from '@/lib/home/slide';
 
 import { appBingeWall } from './homeBingeWall';
-import { appStills } from './homeCards';
 import { factsOf, tile } from './homeTile';
 
 /**
@@ -90,7 +89,6 @@ const subtitleOf = (kind: Kind): string =>
 type Filling = Readonly<{
   bingeWalls?: AppHomeSection['bingeWalls'];
   items?: ReadonlyArray<AppHomeTile>;
-  stills?: AppHomeSection['stills'];
 }>;
 
 /** A failed read is null: the section's failed state, nothing in it */
@@ -103,7 +101,6 @@ const sectionOf = (
   failed: filling === null,
   items: [...(filling?.items ?? [])],
   kind,
-  stills: filling?.stills ?? null,
   subtitle: subtitleOf(kind),
   title: titleOf(kind, day),
 });
@@ -142,10 +139,6 @@ function fillingOf(
       return ready(section.data, (releases) => releases.map(newThisWeekTile));
     case 'premieres':
       return ready(section.data, (premieres) => premieres.map(premiereTile));
-    case 'stills':
-      return isUnavailable(section.data)
-        ? null
-        : { stills: appStills(section.data) };
     default:
       // the viewer's own rows: `/home/me`'s
       return undefined;

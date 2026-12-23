@@ -1,29 +1,22 @@
 import { vValidator } from '@hono/valibot-validator';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { fetchBingeWalls } from '@/lib/home/bingeWall';
 import { fetchNewThisWeekWithStatus } from '@/lib/home/newThisWeek';
-import { fetchStillsOfTheDay } from '@/lib/home/stillsOfDay';
 import { cacheHeader, dayBuildCacheControl } from '@/utils/cacheHeader';
 import { DayQuerySchema } from '@/utils/dayParam';
 
 const app = new Hono();
 
-/**
- * Nothing to show is a 404 the CDN keeps; nothing because lookups failed is a
- * 503 (retryable, never cached)
- */
-const sendDayBuild = (
-  c: Context,
-  date: string,
-  {
-    partial,
-    result,
-  }: Readonly<{
-    partial: boolean;
-    result: Readonly<{ date: string }> | undefined;
-  }>,
-) => {
+// What to binge: what fits each wall, the same for everyone that day (the
+// date is in the URL so it caches; the web gives each series one place, below
+// what Home already draws)
+app.get('/binge-wall', vValidator('query', DayQuerySchema), async (c) => {
+  const { date } = c.req.valid('query');
+  const { partial, result } = await fetchBingeWalls(date);
+
+  // Nothing to show is a 404 the CDN keeps; nothing because lookups failed is
+  // a 503 (retryable, never cached)
   if (!result) {
     if (partial) {
       throw new HTTPException(503, { message: 'Try again shortly' });
@@ -34,19 +27,6 @@ const sendDayBuild = (
 
   c.header('Cache-Control', dayBuildCacheControl(date, result, partial));
   return c.json(result);
-};
-
-// The same for everyone on a given day; the date is in the URL so it caches
-app.get('/stills', vValidator('query', DayQuerySchema), async (c) => {
-  const { date } = c.req.valid('query');
-  return sendDayBuild(c, date, await fetchStillsOfTheDay(date));
-});
-
-// What to binge: what fits each wall, the same for everyone that day (the
-// web gives each series one place, below what Home already draws)
-app.get('/binge-wall', vValidator('query', DayQuerySchema), async (c) => {
-  const { date } = c.req.valid('query');
-  return sendDayBuild(c, date, await fetchBingeWalls(date));
 });
 
 // What premiered in the week up to the date, the same for everyone that day;

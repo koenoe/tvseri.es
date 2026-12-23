@@ -7,7 +7,6 @@ import {
   buttonStyles,
   circleButtonStyles,
 } from '@/components/ui/button/buttonStyles';
-import Icon from '@/components/ui/icon/Icon';
 import type { Glyph, IconSize } from '@/components/ui/icon/types';
 import {
   GHOST_FILL,
@@ -160,33 +159,6 @@ export function ButtonFace({
       >
         {children}
       </ButtonContent>
-    </span>
-  );
-}
-
-/**
- * A 36px button whose label comes with the data ("Open Severance"): a flat
- * pill as wide as the icon and a typical label (`width`) would make it.
- */
-export function ButtonGhost({
-  className,
-  icon,
-  width,
-}: Readonly<{
-  className?: string;
-  icon?: Glyph;
-  width: string;
-}>) {
-  const classes = cn(
-    'flex h-9 shrink-0 items-center gap-2 rounded-full pr-3.5 pl-3',
-    FLAT,
-    className,
-  );
-  const label = cn('h-3', width);
-  return (
-    <span className={classes}>
-      {icon ? <Icon glyph={icon} size={16} /> : null}
-      <span className={label} />
     </span>
   );
 }

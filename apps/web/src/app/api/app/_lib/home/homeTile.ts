@@ -1,9 +1,6 @@
 import type { AppHomeTile, TvSeries } from '@tvseri.es/schemas';
-import { knownColorOrEmpty } from '@tvseri.es/utils';
 
 import { FACT_ICON } from '@/components/ui/meta/factIcon';
-import { firstGenre } from '@/lib/home/genres';
-import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { logoRatioOf } from '@/lib/home/slide';
 
 type FactKind = AppHomeTile['meta'][number]['kind'];
@@ -54,22 +51,3 @@ export const tile = (
   title: series.title,
   ...parts,
 });
-
-/**
- * A series as a wide picture draws it: the show facts (`ShowMeta`: its
- * years, seasons and first genre) and its picture's colour, which the web
- * mixes half with black as the shade under its words (`pictureShade`)
- */
-export const showTile = (
-  series: TvSeries,
-  parts: Partial<AppHomeTile> = {},
-): AppHomeTile =>
-  tile(series, {
-    color: knownColorOrEmpty(series.backdropColor),
-    ...factsOf(
-      ['date', showYears(series)],
-      ['seasons', showSeasons(series)],
-      ['genres', firstGenre(series)],
-    ),
-    ...parts,
-  });

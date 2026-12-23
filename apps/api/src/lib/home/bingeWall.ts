@@ -1,3 +1,4 @@
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import {
   BINGE_WALL_KEYS,
   type BingeSeries,
@@ -10,7 +11,7 @@ import { isStopped, rotatedForDay, upNextStates } from '@tvseri.es/utils';
 
 import { getShows } from '@/lib/catalogue';
 import { readThroughMany } from '@/lib/db/cache/readThrough';
-import { DAY_BUILD_TTL } from '@/lib/db/cache/readThroughDay';
+import { DAY_BUILD_TTL, readDayBuild } from '@/lib/db/cache/readThroughDay';
 import { getAllSeriesPrefs } from '@/lib/db/prefs';
 import { candidatesOf } from '@/lib/duration';
 import { STORIES_ONLY } from '@/lib/duration/buckets';
@@ -21,6 +22,7 @@ import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
+import { PARTIAL_TTL } from '@/utils/cacheHeader';
 
 import {
   type BingeFit,
@@ -29,7 +31,6 @@ import {
   type PlacedFit,
   restOfSeason,
 } from './bingeFits';
-import { type HomeBuild, readHomeBuild } from './homeBuild';
 
 /**
  * What to binge: the series that fit an evening, a weekend, a month or a
@@ -164,18 +165,25 @@ const posterFirst = ({ key, picks }: BingeWall): BingeWall => ({
   ],
 });
 
+/** `result` is undefined when nothing fits; `partial`: lookups failed */
+type Build<T> = Readonly<{ partial: boolean; result: T | undefined }>;
+
 /**
- * Everyone's walls of the day: which series is a day build
- * (`readHomeBuild`), their art is read with each answer
+ * Which series are on everyone's walls, made once per day (Cache table, 24 h;
+ * 1 h when lookups failed on the way; nothing built is never stored, so the
+ * next read tries again). Yesterday's stands in while today's is built or when
+ * it can't be, as `partial`. The key's version is shared with the web's request
+ * URL (`HOME_BUILDS_VERSION`).
  */
-export const fetchBingeWalls = async (
-  date: string,
-): Promise<HomeBuild<BingeWalls>> => {
-  const { partial, result } = await readHomeBuild({
-    build: async (report) => {
+const readPlannedWalls = (date: string) =>
+  readDayBuild<
+    Build<Readonly<{ date: string; planned: ReturnType<typeof planWalls> }>>
+  >({
+    day: date,
+    key: (day) => `home:binge-wall:v${HOME_BUILDS_VERSION}:${day}`,
+    load: async () => {
       const pool = await candidatesOf(WELL_LOVED, POOL_PAGES);
       const now = Date.now();
-      report(pool.failed);
       const planned = planWalls(
         rotatedForDay(pool.facts, date, ROTATION_SALT).flatMap((facts) =>
           facts.backdropPath
@@ -184,11 +192,20 @@ export const fetchBingeWalls = async (
         ),
         EVERYONES_PER_WALL,
       );
-      return planned.length > 0 ? { date, planned } : undefined;
+      return {
+        partial: pool.failed > 0,
+        result: planned.length > 0 ? { date, planned } : undefined,
+      };
     },
-    date,
-    slot: 'binge-wall',
+    ttl: ({ partial, result }) =>
+      result ? (partial ? PARTIAL_TTL : DAY_BUILD_TTL) : false,
   });
+
+/** Everyone's walls of the day: a day build, its art read with each answer */
+export const fetchBingeWalls = async (
+  date: string,
+): Promise<Build<BingeWalls>> => {
+  const { partial, result } = await readPlannedWalls(date);
   if (!result) {
     return { partial, result };
   }

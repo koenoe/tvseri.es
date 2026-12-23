@@ -2,7 +2,6 @@ import type {
   BecauseYouWatched,
   ComingUpItem,
   MoreGenre,
-  StillsPick,
   TvSeries,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
@@ -21,7 +20,6 @@ const show = (id: number) => ({ id, title: `Show ${id}` }) as TvSeries;
 const shows = (...ids: ReadonlyArray<number>) => ids.map(show);
 
 const picks = { items: [], source: { id: 1 } } as unknown as BecauseYouWatched;
-const season = { series: show(31), stills: [] } as unknown as StillsPick;
 const genre = { genre: { name: 'Drama' }, items: [] } as unknown as MoreGenre;
 const upNext = { count: 1, items: [] } as unknown as ContinueWatchingData;
 const airing = [{ seriesId: 5 }] as unknown as ReadonlyArray<ComingUpItem>;
@@ -35,7 +33,6 @@ const FULL = {
   pick: shows(30),
   premieres: [{ series: show(71) }],
   spotlight: shows(1),
-  stills: season,
   topPicks: shows(2),
 };
 
@@ -88,12 +85,12 @@ describe('the page’s order', () => {
     ]);
   });
 
-  it('ends on More {genre} signed in, on the stills signed out', async () => {
+  it('ends on More {genre} signed in, on Premieres signed out', async () => {
     const signedOut = plan({ becauseYouWatched: null, moreGenre: null });
     expect(kinds(await resolveHome(plan(), personal())).at(-1)).toBe(
       'more-genre',
     );
-    expect(kinds(await resolveHome(signedOut)).at(-1)).toBe('stills');
+    expect(kinds(await resolveHome(signedOut)).at(-1)).toBe('premieres');
   });
 
   it.each([
@@ -101,6 +98,14 @@ describe('the page’s order', () => {
     [
       'signed out',
       () => resolveHome(plan({ becauseYouWatched: null, moreGenre: null })),
+    ],
+    [
+      'a new member',
+      () =>
+        resolveHome(
+          plan({ becauseYouWatched: null, moreGenre: null }),
+          personal({ continueWatching: null, thisWeek: [] }),
+        ),
     ],
   ])(
     '%s, the picker and What to binge each stand between two scrolling rows',
@@ -126,10 +131,7 @@ describe('resolveHome', () => {
       data: shows(1),
       kind: 'spotlight',
     });
-    expect(sections.find((each) => each.kind === 'stills')).toEqual({
-      data: season,
-      kind: 'stills',
-    });
+    expect(sections.at(-1)).toEqual({ data: genre, kind: 'more-genre' });
   });
 
   it('signed out, the viewer’s own slots and rows are gone', async () => {
@@ -143,7 +145,6 @@ describe('resolveHome', () => {
       'new-this-week',
       'binge-wall',
       'premieres',
-      'stills',
     ]);
   });
 
@@ -155,7 +156,6 @@ describe('resolveHome', () => {
         pick: [],
         premieres: [],
         spotlight: [],
-        stills: null,
         topPicks: [],
       }),
       personal({ continueWatching: null, thisWeek: [] }),
@@ -164,10 +164,10 @@ describe('resolveHome', () => {
   });
 
   it('keeps a failed read in its place, as the section’s failed state', async () => {
-    const sections = await resolveHome(plan({ stills: UNAVAILABLE }));
-    expect(sections.find((each) => each.kind === 'stills')).toEqual({
+    const sections = await resolveHome(plan({ premieres: UNAVAILABLE }));
+    expect(sections.find((each) => each.kind === 'premieres')).toEqual({
       data: UNAVAILABLE,
-      kind: 'stills',
+      kind: 'premieres',
     });
   });
 

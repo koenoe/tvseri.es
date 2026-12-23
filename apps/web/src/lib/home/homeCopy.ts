@@ -19,7 +19,6 @@ export const HOME_TITLE: Readonly<Record<HomeSlot, string>> = {
   'pick-one': 'Can’t decide? Let us pick',
   premieres: 'Premieres',
   spotlight: 'Trending this week',
-  stills: 'One season in stills',
   'this-week': 'This week for you',
   'top-picks': 'Top Picks',
 };
@@ -40,5 +39,5 @@ export const becauseYouWatchedTitle = (show: string) =>
 /** "More Drama" */
 export const moreGenreTitle = (genre: string) => `More ${genre}`;
 
-/** A card's button to its series: "Open The Wire" */
+/** A button to a series: "Open The Wire" */
 export const openLabel = (title: string) => `Open ${title}`;

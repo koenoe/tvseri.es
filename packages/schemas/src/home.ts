@@ -76,51 +76,6 @@ export const PremieresSchema = readonlyObject({
 
 export type Premieres = v.InferOutput<typeof PremieresSchema>;
 
-/**
- * One episode image as TMDB lists it, with what the quality rule looks at
- * (the API's input to Season in stills, never an answer)
- */
-export type EpisodeStill = Readonly<{
-  aspectRatio: number;
-  height: number;
-  path: string;
-  voteAverage: number;
-  voteCount: number;
-  width: number;
-}>;
-
-const SeasonStillSchema = readonlyObject({
-  episodeNumber: v.number(),
-  /** w300 */
-  image: v.string(),
-  title: v.string(),
-});
-
-const StillsPickSchema = readonlyObject({
-  season: readonlyObject({
-    airDate: v.string(),
-    numberOfEpisodes: v.number(),
-    posterImage: v.string(),
-    seasonNumber: v.number(),
-  }),
-  series: TvSeriesSchema,
-  stills: readonlyArray(SeasonStillSchema),
-});
-
-export type StillsPick = v.InferOutput<typeof StillsPickSchema>;
-
-/** `GET /home/stills?date=`: One season in stills */
-export const StillsOfTheDaySchema = readonlyObject({
-  date: v.string(),
-  /**
-   * The day's season, then a spare: the web takes the first one whose series
-   * no row above it on Home already draws
-   */
-  picks: readonlyArray(StillsPickSchema),
-});
-
-export type StillsOfTheDay = v.InferOutput<typeof StillsOfTheDaySchema>;
-
 /** What to binge's walls, shortest first: how long you have */
 export const BINGE_WALL_KEYS = [
   'tonight',

@@ -39,7 +39,6 @@ vi.mock('@/lib/home/loaders', () => ({
     pick: Promise.resolve([]),
     premieres: Promise.resolve([]),
     spotlight: Promise.resolve([]),
-    stills: Promise.resolve([]),
     topPicks: Promise.resolve([]),
   }),
 }));
@@ -63,7 +62,6 @@ const SHARED_ROWS = [
   'bingeWall',
   'newThisWeek',
   'premieres',
-  'stills',
 ] as const;
 
 /** At once, within the wait, past it, or never */

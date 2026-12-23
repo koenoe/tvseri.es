@@ -12,7 +12,6 @@ const today = new Date().toISOString().slice(0, 10);
 describe('a failing Cache table never fails a shared answer', () => {
   it.each([
     ['premieres', '/premieres'],
-    ['one season in stills', `/home/stills?date=${today}`],
     ['new this week', `/home/new-this-week?date=${today}`],
   ])('%s', async (_, path) => {
     const expected = (await request(path)).status;

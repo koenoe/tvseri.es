@@ -21,7 +21,6 @@ import {
   PickOneSection,
   PremieresSection,
   SpotlightSection,
-  StillsSection,
   TopPicksSection,
 } from './Sections';
 import {
@@ -33,34 +32,17 @@ import {
   SetupSkeleton,
   SIGNED_IN_ROW_CAPTION,
   SpotlightSkeleton,
-  StillsSkeleton,
   ThisWeekSkeleton,
 } from './Skeletons';
 
 type DayProps = Readonly<{ day: string }>;
 
 /**
- * The placeholder takes the size of what the slot really draws (the section's
- * own cached read); the section fails over the same node, so a failure moves
- * nothing. Each slot waits for its own read only: the rest of the page renders
- * meanwhile. The same for What to binge below.
+ * The placeholder takes the size of what the slot really draws: laid out as
+ * everyone's wall is (the section's own cached read); the section fails over
+ * the same node, so a failure moves nothing. The slot waits for its own read
+ * only: the rest of the page renders meanwhile.
  */
-async function StillsSlot({ day }: DayProps) {
-  const { stills } = await getSharedRows(day);
-  const placeholder = <StillsSkeleton stills={stills} />;
-  return (
-    <GuardedSection
-      fallback={placeholder}
-      id="stills"
-      placeholder={placeholder}
-      title={HOME_TITLE.stills}
-    >
-      <StillsSection day={day} placeholder={placeholder} />
-    </GuardedSection>
-  );
-}
-
-/** Laid out as everyone's wall is (the same cached read) */
 async function BingeWallSlot({ day }: DayProps) {
   const { bingeWall } = await getSharedRows(day);
   const placeholder = <BingeWallSkeleton day={day} walls={bingeWall} />;
@@ -171,7 +153,6 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <SpotlightSection day={day} placeholder={spotlight} />
       </GuardedSection>
     ),
-    stills: <StillsSlot day={day} />,
     'this-week': (
       <GuardedSection
         fallback={<ThisWeekSkeleton />}

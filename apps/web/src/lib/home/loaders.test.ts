@@ -31,7 +31,7 @@ vi.mock('@/lib/api/client', () => ({
     error instanceof ApiError && (error.status === 0 || error.status >= 500),
 }));
 
-const { getSharedRows, getStills } = await import('./loaders');
+const { getSharedRows } = await import('./loaders');
 
 const ids = (
   row:
@@ -56,11 +56,6 @@ const premiere = (id: number, date: string): Premiere => ({
   series: show(id),
 });
 
-const season = (id: number, stills = 1) => ({
-  series: show(id),
-  stills: Array.from({ length: stills }, () => ({})),
-});
-
 const DAY = '2026-11-12';
 
 beforeEach(() => {
@@ -76,7 +71,6 @@ beforeEach(() => {
       ],
     },
     '/home/new-this-week': { date: DAY, items: [] },
-    '/home/stills': { date: DAY, picks: [season(1), season(9)] },
     '/premieres': {
       date: '2026-11-11',
       items: [
@@ -96,8 +90,6 @@ describe('the signed-out page: no show twice', () => {
     // Top Picks gives way to the spotlight
     expect(ids(rows.topPicks)).toEqual([2, 3]);
     expect(ids(rows.pick)).toEqual(expect.arrayContaining([4, 5]));
-    // the spotlight draws the day's season's series: the spare takes the slot
-    expect(rows.stills).toMatchObject({ series: { id: 9 } });
   });
 
   it('Premieres counts days from the page’s day; under three left it steps aside', async () => {
@@ -149,34 +141,8 @@ describe('yesterday’s build standing in for today’s', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the day’s stills for their profile', async () => {
-    await getStills(DAY);
-    expect(cacheLife).toHaveBeenLastCalledWith('medium');
-  });
-
-  it('asks for the day builds with their version, so an older CDN copy is never reused', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(`${DAY}T12:00:00Z`));
-    await getStills(DAY);
-    expect(apiFetch).toHaveBeenLastCalledWith('/home/stills', {
-      notFound: 'null',
-      query: { date: DAY, v: HOME_BUILDS_VERSION },
-    });
-    vi.useRealTimers();
-  });
-
-  it('keeps another day’s stills or premieres only for the outage life', async () => {
-    const yesterday = '2026-11-11';
-    replies['/home/stills'] = {
-      ...(replies['/home/stills'] as object),
-      date: yesterday,
-    };
-
-    await getStills(DAY);
-    expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
-    // The fixture's premieres were computed the day before DAY: the plan
-    // built on them is kept only as long
-    replies['/home/stills'] = null;
+  it('keeps a page with another day’s premieres only for the outage life', async () => {
+    // The fixture's premieres were computed the day before DAY
     await getSharedRows(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
@@ -247,7 +213,7 @@ describe('New this week', () => {
       items: [
         release(1, 1),
         release(13, 2, false),
-        release(9, 3),
+        release(2, 3),
         release(14, 4),
         release(11, 5),
         release(15, 6),

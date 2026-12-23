@@ -26,7 +26,6 @@ const sharedPlan = async (day: string): Promise<HomeRows> => {
     pick: Promise.resolve(rows.pick),
     premieres: Promise.resolve(rows.premieres),
     spotlight: Promise.resolve(rows.spotlight),
-    stills: Promise.resolve(rows.stills),
     topPicks: Promise.resolve(rows.topPicks),
   };
 };

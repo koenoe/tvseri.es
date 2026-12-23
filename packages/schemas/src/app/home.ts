@@ -19,7 +19,7 @@ export const AppHomeTileSchema = v.strictObject({
   backdrop: v.string(),
   /**
    * `#rrggbb`: the page colour while a spotlight slide shows, the shade of a
-   * picture card (the stills: its ground, and the colour the series page
+   * picture card (What to binge's pictures, and the colour the series page
    * opens in); '' elsewhere
    */
   color: v.string(),
@@ -54,38 +54,8 @@ const AppHomeKindSchema = v.picklist([
   'pick-one',
   'premieres',
   'spotlight',
-  'stills',
   'top-picks',
 ]);
-
-/**
- * One season in stills, in the words the web draws it with. `show` is a tile
- * with the web's show facts (years, seasons, genre).
- */
-const AppStillsSchema = v.strictObject({
-  /** "10 episodes, June 2023" (either part may be missing) */
-  facts: v.string(),
-  /** "Open The Bear" */
-  open: v.string(),
-  season: v.strictObject({
-    number: v.number(),
-    /** TMDB URL, '' without one */
-    poster: v.string(),
-  }),
-  show: AppHomeTileSchema,
-  stills: v.array(
-    v.strictObject({
-      /** "E01" */
-      code: v.string(),
-      episodeNumber: v.number(),
-      image: v.string(),
-      /** Spoken: "The Bear S02E01 Beef" */
-      label: v.string(),
-    }),
-  ),
-  /** "The Bear, season 2 in stills" */
-  title: v.string(),
-});
 
 /**
  * What to binge: up to four walls, shortest first, each with its three or
@@ -124,11 +94,9 @@ export const AppHomeSectionSchema = v.strictObject({
   /** The tiles of a row; [] for a section with a part of its own */
   items: v.array(AppHomeTileSchema),
   kind: AppHomeKindSchema,
-  /** For `stills`; null otherwise */
-  stills: v.nullable(AppStillsSchema),
   /** "New series and new seasons, next 60 days"; '' for none */
   subtitle: v.string(),
-  /** "Top Picks for November", "One season in stills" */
+  /** "Top Picks for November", "What to binge" */
   title: v.string(),
 });
 
@@ -147,4 +115,3 @@ export type AppHome = v.InferOutput<typeof AppHomeSchema>;
 export type AppHomeSection = AppHome['sections'][number];
 export type AppHomeTile = AppHomeSection['items'][number];
 export type AppBingeWall = v.InferOutput<typeof AppBingeWallSchema>;
-export type AppStills = v.InferOutput<typeof AppStillsSchema>;

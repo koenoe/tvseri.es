@@ -26,8 +26,8 @@ export const watchedStatusQueue = new sst.aws.Queue(
       retry: 5, // AWS recommends >= 5 for Lambda consumers (throttles count too)
     },
     // AWS recommends >= 6x the function timeout plus the batching window
-    // (6 x 60s + 60s), so a message never becomes visible again mid-processing.
-    visibilityTimeout: '420 seconds',
+    // (6 x 180s + 60s), so a message never becomes visible again mid-processing.
+    visibilityTimeout: '1140 seconds',
   },
 );
 watchedStatusQueue.subscribe(
@@ -48,17 +48,18 @@ watchedStatusQueue.subscribe(
       secrets.tmdbApiKey,
     ],
     memory: '512 MB',
-    timeout: '60 seconds',
+    timeout: '180 seconds',
   },
   {
     // Default = {size: 10, window: “20 seconds”, partialResponses: false}
     batch: {
       partialResponses: true, // handler returns batchItemFailures per message
-      // Users run one after another in a 60 s Lambda, and a user's check
-      // reads each of their finished shows (a TMDB call when it isn't
-      // cached) at the background budget's 5 a second
-      // (lib/upstream/budget.ts): 5 users leave heavy ones room (SQS
-      // BatchSize, an in-place UpdateEventSourceMapping change)
+      // Users run one after another in a 180 s Lambda. A user's check reads
+      // each of their finished shows (a TMDB call when it isn't cached) at
+      // the background budget's 5 a second (lib/upstream/budget.ts), then
+      // up to 20 s of followed series' facts (listSync/nightly): 5 users
+      // leave heavy ones room (SQS BatchSize, an in-place
+      // UpdateEventSourceMapping change)
       size: 5,
       window: '1 minute',
     },

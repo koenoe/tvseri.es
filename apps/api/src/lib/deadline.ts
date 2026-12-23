@@ -14,6 +14,8 @@ type Deadlines = Readonly<{
   retryBy: number;
   startBy: number;
   startedAt: number;
+  /** Set once `fn` settles: what runs on is no longer waited for */
+  over: { current: boolean };
 }>;
 
 const deadlineContext = new AsyncLocalStorage<Deadlines>();
@@ -26,15 +28,31 @@ export const runWithDeadline = <T>(
   ms: number,
   fn: () => T,
   startMs = Number.POSITIVE_INFINITY,
-): T =>
-  deadlineContext.run(
+): T => {
+  const over = { current: false };
+  const result = deadlineContext.run(
     {
+      over,
       retryBy: Date.now() + ms,
       startBy: Date.now() + startMs,
       startedAt: Date.now(),
     },
     fn,
   );
+  const end = () => {
+    over.current = true;
+  };
+  Promise.resolve(result).then(end, end);
+  return result;
+};
+
+/**
+ * Whether the request that started this work has its answer already. Lambda
+ * freezes work that runs on, so by the time it wakes its timeout or start
+ * deadline has passed: a failure then says nothing about the upstream.
+ */
+export const isAnswered = (): boolean =>
+  deadlineContext.getStore()?.over.current ?? false;
 
 /** Milliseconds left before the current retry deadline; Infinity without one */
 export const remainingMs = (): number => {

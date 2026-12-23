@@ -28,6 +28,7 @@ One rule, used by every writer: `decideListState` (`state.ts`), then `listWrites
    - A listed show whose prefs changed in the last 48 hours (`updatedAt`) is planned again: the backstop for a skip whose in-request placement failed. Unlisted shows are left alone (a hand removal is never undone), and a show already where its plan puts it is not rewritten.
    - An Up to date show (or a running one still in Finished) whose next episode airs within 14 days goes to Resuming soon.
    - A show that is watched but in neither list is put back only when its newest watch is under 48 hours old (a dropped stream batch). Older, it was removed from In progress by hand, and a hand removal is never undone. Shows on the watchlist, kept or stopped are left alone too.
+   - The facts of every series on In progress, Up to date and the watchlist are read again (`refreshSeriesFacts`, 20 s a user, the oldest first), so the day's views find them fresh; what the user is watching now is worked out after that, from the same facts.
    - It is capped at 50 list changes per run and 10 per user (`budget.ts`). A night with more is more likely a bug (a key or count change) than real data, and the cap keeps one from emptying everyone's lists. What it refuses heals on later nights.
 
 Each writer covers a real gap: the request can time out, the stream can lag or drop a batch, and new episodes air without anyone writing.

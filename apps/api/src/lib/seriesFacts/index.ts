@@ -19,7 +19,8 @@ import {
   type StoredRuntimes,
 } from '@/lib/seriesRuntimes';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { logWarn } from '@/utils/logWarn';
+import { findUpstreamUnavailable } from '@/lib/upstream/errors';
+import { logLoadFailure, logWarn } from '@/utils/logWarn';
 import { regularSeasonsOf, toEpisode } from './seasons';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -331,7 +332,7 @@ export const getSeriesFacts = async (
         return await fetchFacts(id, runtimes);
       } catch (error) {
         // A missing show stays absent; a stale one keeps its entry
-        logWarn(`Series facts fetch failed for ${id}`, error);
+        logLoadFailure(`Series facts fetch failed for ${id}`, error);
         return undefined;
       }
     },
@@ -344,6 +345,60 @@ export const getSeriesFacts = async (
   }
 
   return facts;
+};
+
+/**
+ * The nightly job reads facts older than this again: read at night they stay
+ * inside their soft life all day, and a series two members follow is read once
+ */
+const NIGHTLY_MAX_AGE_MS = 12 * HOUR_MS;
+
+/**
+ * Reads the facts of some shows again ahead of the day's views, the oldest
+ * first, starting none after `until` (epoch ms). A view's own refresh often
+ * never ends (Lambda freezes once it has answered), which left facts up to 7
+ * days old. Never throws: a show that fails keeps its entry, and once TMDB
+ * can't be asked the rest wait for a later night.
+ */
+export const refreshSeriesFacts = async (
+  ids: ReadonlyArray<number>,
+  until: number,
+): Promise<void> => {
+  const uniqueIds = [...new Set(ids)];
+  const cached = await readCached(uniqueIds);
+  const readAt = (id: number) =>
+    cached.get(cacheKey(id))?.value?.fetchedAt ?? 0;
+  const old = uniqueIds
+    .filter((id) => Date.now() - readAt(id) >= NIGHTLY_MAX_AGE_MS)
+    .sort((a, b) => readAt(a) - readAt(b));
+  if (old.length === 0) {
+    return;
+  }
+
+  const runtimes = await readStoredRuntimes(old);
+  const limit = createLimiter(TMDB_CONCURRENCY);
+  let refused = false;
+  await Promise.all(
+    old.map((id) =>
+      limit(async () => {
+        if (refused || Date.now() >= until) {
+          return;
+        }
+        // Another member's check may be reading it right now
+        const [mine] = await claimRefreshes([id]);
+        if (mine === undefined) {
+          return;
+        }
+        try {
+          const found = await fetchFacts(id, runtimes);
+          await store(found ? [found] : [], Date.now());
+        } catch (error) {
+          refused ||= findUpstreamUnavailable(error) !== undefined;
+          logWarn(`Series facts fetch failed for ${id}`, error);
+        }
+      }),
+    ),
+  );
 };
 
 /**

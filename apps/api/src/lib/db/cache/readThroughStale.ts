@@ -2,7 +2,7 @@ import { sleep } from '@tvseri.es/utils';
 
 import { atLowPriority } from '@/lib/upstream/budget';
 import { dedupe, isInFlight } from '@/utils/dedupe';
-import { logWarn } from '@/utils/logWarn';
+import { logLoadFailure, logWarn } from '@/utils/logWarn';
 import { within } from '@/utils/within';
 
 import { getCacheEntries, getCacheEntry, setCacheItem } from './index';
@@ -177,9 +177,9 @@ export const readThroughStale = async <T>(
     stored && lowPriority ? atLowPriority(run) : run(),
   );
   if (stored && waitMs !== undefined) {
-    // A late load still stores its value; its failure is only logged
+    // A late load still stores its value; its failure is at most logged
     loading.catch((error: unknown) =>
-      logWarn(`Serving a stored value for ${key}`, error),
+      logLoadFailure(`Serving a stored value for ${key}`, error),
     );
     const ms = typeof waitMs === 'function' ? waitMs() : waitMs;
     const outcome = await within(loading, ms).catch(() => undefined);

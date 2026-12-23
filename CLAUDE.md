@@ -106,7 +106,7 @@ Upstreams: TMDB (series data, watch providers via JustWatch), OMDb (IMDb ratings
 - The Plex scrobble.
 - The streaming-service history sync, `connectionSync`: one resumable loop for every connected service, each read through its reader in `src/lib/connections/readers.ts`. The first sync is the member's own Sync now, from the day they choose ("How far back"); after it, `connectionSyncNightly` queues one a night that reads on from the last. It's the only function that may decrypt stored sessions.
 - Queues for metrics, account deletion and import undo; dominant-colour extraction.
-- Daily crons: watched-status validation and summary repair, metrics aggregation, the nightly connection sync.
+- Daily crons: watched-status validation, summary repair and a fresh read of followed series' facts, metrics aggregation, the nightly connection sync.
 
 Each series in a member's Library sits on one shelf: Watching, Up to date, Watchlist, Stopped or Finished (`LIBRARY_SHELVES` in `packages/schemas/src/library-page.ts`, beside Favourites and All series). Snoozed and waiting-to-binge series stay on Watching, filtered by Status. `src/lib/listSync` decides the shelf; the `watched` stream and the daily watched-status job run it.
 

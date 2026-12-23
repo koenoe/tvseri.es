@@ -8,7 +8,7 @@ import {
   fetchTvSeriesWithFirstSeasons,
 } from '@/lib/tmdb/seasons';
 import { FACTS_READ, readSeriesBundle } from '@/lib/tmdb/seriesBundle';
-import { logWarn } from '@/utils/logWarn';
+import { logLoadFailure, logWarn } from '@/utils/logWarn';
 
 /**
  * A show's episode runtimes (every regular season, index = episode − 1, 0
@@ -239,7 +239,7 @@ const resolve = async (
         };
         return [request.id, read ?? null] as const;
       } catch (error) {
-        logWarn(`Series runtimes fetch failed for ${request.id}`, error);
+        logLoadFailure(`Series runtimes fetch failed for ${request.id}`, error);
         failed.add(request.id);
         return undefined;
       }

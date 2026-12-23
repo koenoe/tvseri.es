@@ -7,8 +7,9 @@ import type { ValidateWatchedStatusMessage } from '@/lib/watchedStatus';
 // Monday (UTC getDay): always count, as TMDB can backfill an older episode without changing lastEpisodeToAir
 const FULL_CHECK_WEEKDAY = 1;
 
-// One heavy user's worst case on a Monday's full check
-const USER_RESERVE_MS = 20_000;
+// One heavy user's worst case: a Monday's full check (20 s), then the facts
+// refresh's own 20 s
+const USER_RESERVE_MS = 40_000;
 
 /**
  * Per message, so one failing user is retried (then sent to the DLQ) without

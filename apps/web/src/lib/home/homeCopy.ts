@@ -23,7 +23,6 @@ export const HOME_TITLE: Readonly<Record<HomeSectionKind, string>> = {
   stills: 'One season in stills',
   'this-week': 'This week for you',
   'top-picks': 'Top Picks',
-  'whats-on': 'What’s on',
 };
 
 export const HOME_SUBTITLE = {

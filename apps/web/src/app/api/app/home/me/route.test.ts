@@ -84,7 +84,6 @@ describe('GET /api/app/home/me', () => {
       'binge-wall',
       'premieres',
       'stills',
-      'whats-on',
     ]);
   });
 

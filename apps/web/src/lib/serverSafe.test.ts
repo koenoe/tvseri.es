@@ -110,7 +110,6 @@ const MODULES = {
   'lib/home/syncNote': () => import('@/lib/home/syncNote'),
   'lib/home/syncStrip': () => import('@/lib/home/syncStrip'),
   'lib/home/thisWeek': () => import('@/lib/home/thisWeek'),
-  'lib/home/whatsOn': () => import('@/lib/home/whatsOn'),
   'lib/import/problems': () => import('@/lib/import/problems'),
   'lib/import/problemWords': () => import('@/lib/import/problemWords'),
   'lib/library/shelfCopy': () => import('@/lib/library/shelfCopy'),

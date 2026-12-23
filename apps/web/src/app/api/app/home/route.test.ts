@@ -33,7 +33,7 @@ beforeEach(async () => {
 type Tile = Readonly<{ logo: string; logoRatio: number | null }>;
 
 type Section = Readonly<
-  Record<'countdown' | 'stills' | 'whatsOn', unknown> & {
+  Record<'countdown' | 'stills', unknown> & {
     failed: boolean;
     items: Tile[];
     kind: string;
@@ -83,7 +83,6 @@ describe('GET /api/app/home', () => {
       ['binge-wall', 'What to binge'],
       ['premieres', 'Premieres'],
       ['stills', 'One season in stills'],
-      ['whats-on', 'What’s on'],
     ]);
     const [spotlight, , pick, newThisWeek, , premieres] = body.sections;
     expect(spotlight.items[0]).toEqual({
@@ -201,7 +200,6 @@ describe('GET /api/app/home', () => {
         ]),
         title: 'The Bear, season 2 in stills',
       },
-      whatsOn: null,
     });
   });
 
@@ -232,36 +230,12 @@ describe('GET /api/app/home', () => {
     await expectContract('home', 'countdown', body);
   });
 
-  it('words What’s on and its controls as the web’s card does', async () => {
-    const { section } = await sectionOf('whats-on');
-    expect(section).toMatchObject({
-      failed: false,
-      items: [],
-      stills: null,
-      whatsOn: {
-        channels: expect.arrayContaining([
-          expect.objectContaining({ number: '01', screen: 'CH 01' }),
-          // "All on HBO" opens the network's landing (`ChannelCaption`)
-          expect.objectContaining({
-            all: {
-              target: { kind: 'network', slug: expect.any(String) },
-              text: expect.stringMatching(/^All on /),
-            },
-          }),
-        ]),
-        down: 'Channel down',
-        list: 'Channels',
-        up: 'Channel up',
-      },
-    });
-  });
-
   it('leaves out a section the web draws as nothing', async () => {
-    changeAnswer('/home/whats-on', (body) => ({
+    changeAnswer('/home/stills', (body) => ({
       ...(body as object),
-      channels: [],
+      picks: [],
     }));
-    expect((await sectionOf('whats-on')).section).toBeUndefined();
+    expect((await sectionOf('stills')).section).toBeUndefined();
   });
 
   // The e2e suite measures every block on `/`, which asks the stub for the
@@ -273,10 +247,9 @@ describe('GET /api/app/home', () => {
       vi.setSystemTime(Date.parse(`${FIXTURE_TODAY}T12:00:00Z`) + day * 864e5);
       const body = await (await home(null)).json();
       kinds.add(body.sections.map(({ kind }: Section) => kind).join(' '));
-      expect(body.sections.at(-1).whatsOn.channels).toHaveLength(6);
     }
     expect([...kinds]).toEqual([
-      'spotlight top-picks pick-one new-this-week binge-wall premieres stills whats-on',
+      'spotlight top-picks pick-one new-this-week binge-wall premieres stills',
     ]);
   });
 
@@ -290,7 +263,7 @@ describe('GET /api/app/home', () => {
   it('keeps a section whose read failed as its failed state, kept by the CDN only 30 s', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/home/whats-on'
+      new URL(String(input)).pathname === '/home/stills'
         ? Promise.resolve(Response.json({}, { status: 500 }))
         : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
     );
@@ -299,18 +272,17 @@ describe('GET /api/app/home', () => {
     const body = await res.json();
     expect(
       body.sections.find(
-        (section: { kind: string }) => section.kind === 'whats-on',
+        (section: { kind: string }) => section.kind === 'stills',
       ),
     ).toEqual({
       bingeWalls: null,
       countdown: null,
       failed: true,
       items: [],
-      kind: 'whats-on',
+      kind: 'stills',
       stills: null,
       subtitle: '',
-      title: 'What’s on',
-      whatsOn: null,
+      title: 'One season in stills',
     });
     expect(res.headers.get('cache-control')).toBe(
       'public, s-maxage=30, stale-while-revalidate=86400',

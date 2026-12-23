@@ -360,8 +360,7 @@
       "kind": "spotlight",
       "stills": null,
       "subtitle": "",
-      "title": "Trending this week",
-      "whatsOn": null
+      "title": "Trending this week"
     },
     {
       "bingeWalls": null,
@@ -552,8 +551,7 @@
       "kind": "top-picks",
       "stills": null,
       "subtitle": "",
-      "title": "Top Picks for November",
-      "whatsOn": null
+      "title": "Top Picks for November"
     },
     {
       "bingeWalls": null,
@@ -809,8 +807,7 @@
       "kind": "pick-one",
       "stills": null,
       "subtitle": "",
-      "title": "Can’t decide? Let us pick",
-      "whatsOn": null
+      "title": "Can’t decide? Let us pick"
     },
     {
       "bingeWalls": null,
@@ -936,8 +933,7 @@
       "kind": "new-this-week",
       "stills": null,
       "subtitle": "",
-      "title": "New this week",
-      "whatsOn": null
+      "title": "New this week"
     },
     {
       "bingeWalls": [
@@ -1598,8 +1594,7 @@
       "kind": "binge-wall",
       "stills": null,
       "subtitle": "",
-      "title": "What to binge",
-      "whatsOn": null
+      "title": "What to binge"
     },
     {
       "bingeWalls": null,
@@ -1720,8 +1715,7 @@
       "kind": "premieres",
       "stills": null,
       "subtitle": "New series and new seasons, next 60 days",
-      "title": "Premieres",
-      "whatsOn": null
+      "title": "Premieres"
     },
     {
       "bingeWalls": null,
@@ -1768,343 +1762,7 @@
       "kind": "countdown",
       "stills": null,
       "subtitle": "",
-      "title": "Next big premiere",
-      "whatsOn": null
-    },
-    {
-      "bingeWalls": null,
-      "countdown": null,
-      "failed": false,
-      "items": [],
-      "kind": "whats-on",
-      "stills": null,
-      "subtitle": "",
-      "title": "What’s on",
-      "whatsOn": {
-        "channels": [
-          {
-            "all": {
-              "target": {
-                "kind": "network",
-                "slug": "netflix"
-              },
-              "text": "All on Netflix"
-            },
-            "label": "Channel 01, Netflix: Narcos",
-            "network": {
-              "icon": "https://image.tmdb.org/t/p/w500/st_prov_netflix.png",
-              "name": "Netflix",
-              "wordmark": "https://image.tmdb.org/t/p/original/st_wm_netflix.png"
-            },
-            "number": "01",
-            "open": "Open Narcos",
-            "screen": "CH 01",
-            "show": {
-              "airDate": "",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_narcos_bd.jpg",
-              "color": "#1c2223",
-              "facts": [
-                "2015–",
-                "3 seasons",
-                "Crime"
-              ],
-              "hasAired": true,
-              "id": 63351,
-              "label": "",
-              "line": "",
-              "logo": "",
-              "logoRatio": null,
-              "meta": [
-                {
-                  "icon": "calendar",
-                  "kind": "date",
-                  "text": "2015–"
-                },
-                {
-                  "icon": "season",
-                  "kind": "seasons",
-                  "text": "3 seasons"
-                },
-                {
-                  "icon": "tag",
-                  "kind": "genres",
-                  "text": "Crime"
-                }
-              ],
-              "poster": "",
-              "title": "Narcos"
-            }
-          },
-          {
-            "all": {
-              "target": {
-                "kind": "network",
-                "slug": "hbo"
-              },
-              "text": "All on HBO"
-            },
-            "label": "Channel 02, HBO: Mare of Easttown",
-            "network": {
-              "icon": "https://image.tmdb.org/t/p/w500/set_prov_hbomax.png",
-              "name": "HBO",
-              "wordmark": "https://image.tmdb.org/t/p/original/st_wm_hbomax.png"
-            },
-            "number": "02",
-            "open": "Open Mare of Easttown",
-            "screen": "CH 02",
-            "show": {
-              "airDate": "",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_mare_bd.jpg",
-              "color": "#1c2223",
-              "facts": [
-                "2021–",
-                "1 season",
-                "Crime"
-              ],
-              "hasAired": true,
-              "id": 115004,
-              "label": "",
-              "line": "",
-              "logo": "",
-              "logoRatio": null,
-              "meta": [
-                {
-                  "icon": "calendar",
-                  "kind": "date",
-                  "text": "2021–"
-                },
-                {
-                  "icon": "season",
-                  "kind": "seasons",
-                  "text": "1 season"
-                },
-                {
-                  "icon": "tag",
-                  "kind": "genres",
-                  "text": "Crime"
-                }
-              ],
-              "poster": "",
-              "title": "Mare of Easttown"
-            }
-          },
-          {
-            "all": {
-              "target": {
-                "kind": "network",
-                "slug": "apple-tv"
-              },
-              "text": "All on Apple TV"
-            },
-            "label": "Channel 03, Apple TV: Ted Lasso",
-            "network": {
-              "icon": "",
-              "name": "Apple TV",
-              "wordmark": "https://image.tmdb.org/t/p/original/ds_appletv_net.png"
-            },
-            "number": "03",
-            "open": "Open Ted Lasso",
-            "screen": "CH 03",
-            "show": {
-              "airDate": "",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_tedlasso_bd.jpg",
-              "color": "#1c2223",
-              "facts": [
-                "2020–",
-                "3 seasons",
-                "Comedy"
-              ],
-              "hasAired": true,
-              "id": 97546,
-              "label": "",
-              "line": "",
-              "logo": "",
-              "logoRatio": null,
-              "meta": [
-                {
-                  "icon": "calendar",
-                  "kind": "date",
-                  "text": "2020–"
-                },
-                {
-                  "icon": "season",
-                  "kind": "seasons",
-                  "text": "3 seasons"
-                },
-                {
-                  "icon": "tag",
-                  "kind": "genres",
-                  "text": "Comedy"
-                }
-              ],
-              "poster": "",
-              "title": "Ted Lasso"
-            }
-          },
-          {
-            "all": {
-              "target": {
-                "kind": "network",
-                "slug": "paramount-plus"
-              },
-              "text": "All on Paramount+"
-            },
-            "label": "Channel 04, Paramount+: Landman",
-            "network": {
-              "icon": "https://image.tmdb.org/t/p/w500/st_prov_paramount.png",
-              "name": "Paramount+",
-              "wordmark": ""
-            },
-            "number": "04",
-            "open": "Open Landman",
-            "screen": "CH 04",
-            "show": {
-              "airDate": "",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_landman_bd.jpg",
-              "color": "#1c2223",
-              "facts": [
-                "2024–",
-                "2 seasons",
-                "Drama"
-              ],
-              "hasAired": true,
-              "id": 157741,
-              "label": "",
-              "line": "",
-              "logo": "",
-              "logoRatio": null,
-              "meta": [
-                {
-                  "icon": "calendar",
-                  "kind": "date",
-                  "text": "2024–"
-                },
-                {
-                  "icon": "season",
-                  "kind": "seasons",
-                  "text": "2 seasons"
-                },
-                {
-                  "icon": "tag",
-                  "kind": "genres",
-                  "text": "Drama"
-                }
-              ],
-              "poster": "",
-              "title": "Landman"
-            }
-          },
-          {
-            "all": {
-              "target": {
-                "kind": "network",
-                "slug": "prime-video"
-              },
-              "text": "All on Prime Video"
-            },
-            "label": "Channel 05, Prime Video: The Boys",
-            "network": {
-              "icon": "https://image.tmdb.org/t/p/w500/st_prov_prime.png",
-              "name": "Prime Video",
-              "wordmark": "https://image.tmdb.org/t/p/original/st_wm_prime.png"
-            },
-            "number": "05",
-            "open": "Open The Boys",
-            "screen": "CH 05",
-            "show": {
-              "airDate": "",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_boys_bd.jpg",
-              "color": "#1c2223",
-              "facts": [
-                "2019–",
-                "5 seasons",
-                "Sci-Fi & Fantasy"
-              ],
-              "hasAired": true,
-              "id": 76479,
-              "label": "",
-              "line": "",
-              "logo": "",
-              "logoRatio": null,
-              "meta": [
-                {
-                  "icon": "calendar",
-                  "kind": "date",
-                  "text": "2019–"
-                },
-                {
-                  "icon": "season",
-                  "kind": "seasons",
-                  "text": "5 seasons"
-                },
-                {
-                  "icon": "tag",
-                  "kind": "genres",
-                  "text": "Sci-Fi & Fantasy"
-                }
-              ],
-              "poster": "",
-              "title": "The Boys"
-            }
-          },
-          {
-            "all": {
-              "target": {
-                "kind": "network",
-                "slug": "disney-plus"
-              },
-              "text": "All on Disney+"
-            },
-            "label": "Channel 06, Disney+: The Bear",
-            "network": {
-              "icon": "",
-              "name": "Disney+",
-              "wordmark": "https://image.tmdb.org/t/p/w500/ep_logo_hulu.png"
-            },
-            "number": "06",
-            "open": "Open The Bear",
-            "screen": "CH 06",
-            "show": {
-              "airDate": "",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ep_bear_bd.jpg",
-              "color": "#1c2223",
-              "facts": [
-                "2022–",
-                "4 seasons",
-                "Comedy"
-              ],
-              "hasAired": true,
-              "id": 136315,
-              "label": "",
-              "line": "",
-              "logo": "https://image.tmdb.org/t/p/w500/ep_bear_logo.png",
-              "logoRatio": null,
-              "meta": [
-                {
-                  "icon": "calendar",
-                  "kind": "date",
-                  "text": "2022–"
-                },
-                {
-                  "icon": "season",
-                  "kind": "seasons",
-                  "text": "4 seasons"
-                },
-                {
-                  "icon": "tag",
-                  "kind": "genres",
-                  "text": "Comedy"
-                }
-              ],
-              "poster": "",
-              "title": "The Bear"
-            }
-          }
-        ],
-        "down": "Channel down",
-        "list": "Channels",
-        "up": "Channel up"
-      }
+      "title": "Next big premiere"
     }
   ]
 }

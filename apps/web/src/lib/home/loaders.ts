@@ -8,7 +8,6 @@ import type {
   Premieres,
   StillsOfTheDay,
   TvSeries,
-  WhatsOn,
 } from '@tvseri.es/schemas';
 import { rotationIndex, todayUtc } from '@tvseri.es/utils';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -169,26 +168,6 @@ async function stillsOfDay(
   return result;
 }
 
-/** What's on; asked and cached with the day builds' version, as the stills */
-export const getWhatsOn = (day: string) =>
-  whatsOnOfDay(day, HOME_BUILDS_VERSION);
-
-async function whatsOnOfDay(
-  day: string,
-  version: number,
-): Promise<WhatsOn | null | Unavailable> {
-  'use cache';
-  cacheTag(tags.home);
-  const result = await tryApi(() =>
-    apiFetch<WhatsOn>('/home/whats-on', {
-      notFound: 'null',
-      query: { date: day, v: version },
-    }),
-  );
-  cacheLifeForDayBuild('medium', result, day);
-  return result;
-}
-
 /**
  * What to binge: what would fill each wall that day, the same for everyone
  * (`rows.ts` gives each series its one place); null when nothing fits.
@@ -296,7 +275,6 @@ const readsOf = (day: string) => ({
   newThisWeek: newThisWeekOf(day),
   premieres: getPremieres(day),
   stills: getStills(day),
-  whatsOn: getWhatsOn(day),
 });
 
 /**
@@ -318,7 +296,6 @@ export function homeSources(
     spotlight: getSpotlight(),
     stills: mapRead(reads.stills, (result) => result?.picks ?? []),
     topPicks: topPicksPool(day.slice(0, 7)),
-    whatsOn: mapRead(reads.whatsOn, (result) => result?.channels ?? []),
   };
 }
 
@@ -332,16 +309,14 @@ export async function isStandInDay(
   day: string,
   reads: ReturnType<typeof readsOf> = readsOf(day),
 ): Promise<boolean> {
-  const [bingeWall, stills, whatsOn, newThisWeek, premieres] =
-    await Promise.all([
-      reads.bingeWall,
-      reads.stills,
-      reads.whatsOn,
-      reads.newThisWeek,
-      reads.premieres,
-    ]);
+  const [bingeWall, stills, newThisWeek, premieres] = await Promise.all([
+    reads.bingeWall,
+    reads.stills,
+    reads.newThisWeek,
+    reads.premieres,
+  ]);
   return (
-    [bingeWall, stills, whatsOn, newThisWeek].some(
+    [bingeWall, stills, newThisWeek].some(
       (read) => !!read && !isUnavailable(read) && isStandIn(read, day),
     ) ||
     (!isUnavailable(premieres) && isStandIn(premieres, day))
@@ -365,9 +340,8 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
   cacheTag(tags.home);
   const reads = readsOf(day);
   const rows = planHome(homeSources(day, reads));
-  const [stills, whatsOn, standIn] = await Promise.all([
+  const [stills, standIn] = await Promise.all([
     reads.stills,
-    reads.whatsOn,
     isStandInDay(day, reads),
   ]);
   const [
@@ -378,7 +352,6 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     stillsRow,
     newThisWeekRow,
     premieresRow,
-    whatsOnRow,
   ] = await Promise.all([
     rows.spotlight,
     rows.topPicks,
@@ -387,7 +360,6 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     rows.stills,
     rows.newThisWeek,
     rows.premieres,
-    rows.whatsOn,
   ]);
   const shared = {
     bingeWall,
@@ -397,14 +369,12 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     spotlight,
     stills: stillsRow,
     topPicks,
-    whatsOn: whatsOnRow,
   };
   // `short`: the spotlight every row gives way to turns over that often
   cacheLifeFor(
     standIn ? 'unavailable' : 'short',
     ...Object.values(shared),
     stills,
-    whatsOn,
   );
   return shared;
 }

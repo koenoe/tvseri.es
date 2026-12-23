@@ -8,7 +8,6 @@ import type {
   StillsPick,
   TvSeries,
   UpNextItem,
-  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import {
@@ -35,7 +34,8 @@ export type ContinueWatchingData = Readonly<{
  * Static and the same for everyone, so the shell prerenders; what fills a
  * slot streams into it. The picker and What to binge are pauses between the
  * rows that scroll sideways: each stands between two of them, signed in and
- * signed out. The planner claims in its own order (`rows.ts`).
+ * signed out. The page ends on More {genre} signed in, on the stills (or the
+ * Countdown) signed out. The planner claims in its own order (`rows.ts`).
  */
 export const HOME_SLOTS = [
   'spotlight',
@@ -49,7 +49,6 @@ export const HOME_SLOTS = [
   'premieres',
   'stills',
   'more-genre',
-  'whats-on',
 ] as const;
 
 export type HomeSlot = (typeof HOME_SLOTS)[number];
@@ -73,7 +72,6 @@ type SectionData = {
   premieres: ReadonlyArray<Premiere>;
   stills: StillsPick;
   countdown: ReadonlyArray<Premiere>;
-  'whats-on': ReadonlyArray<WhatsOnChannel>;
   'more-genre': MoreGenre;
 };
 
@@ -164,7 +162,6 @@ const SLOT: Readonly<
       ? section('this-week', 'this-week', await settled(personal.thisWeek))
       : null,
   'top-picks': own('top-picks', (plan) => plan.topPicks),
-  'whats-on': own('whats-on', (plan) => plan.whatsOn),
 };
 
 /**

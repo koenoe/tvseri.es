@@ -8,7 +8,6 @@ import type {
   Premiere,
   StillsPick,
   TvSeries,
-  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import { leadFirst } from '@tvseri.es/utils';
 
@@ -24,9 +23,8 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
  * claim their shows) → Top Picks → Pick one (the seven dealt) → One season in
- * stills or the Countdown → New this week → Premieres → What's on; then What to
- * binge and the viewer's own rows, in page order: Because you watched, More
- * {genre}. They give way to every shared row, wherever they sit, so a shared
+ * stills or the Countdown → New this week → Premieres; then What to binge and
+ * the viewer's own rows, in page order: Because you watched, More {genre}. They give way to every shared row, wherever they sit, so a shared
  * row waits only for the library and Continue watching.
  *
  * The stills claim before the two rows above them on the page: they have one
@@ -63,7 +61,6 @@ export type SharedSources = Readonly<{
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   /** As seen on the page's day, each with a backdrop */
   premieres: Read<ReadonlyArray<Premiere>>;
-  whatsOn: Read<ReadonlyArray<WhatsOnChannel>>;
   /** What would fill each wall, best first: more than a wall draws */
   bingeWall: Read<ReadonlyArray<BingeWall>>;
 }>;
@@ -94,7 +91,6 @@ export type HomeRows = Readonly<{
   stills: Read<StillsSlotRow | null>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   premieres: Read<ReadonlyArray<Premiere>>;
-  whatsOn: Read<ReadonlyArray<WhatsOnChannel>>;
   moreGenre: Promise<MoreGenre | null>;
 }>;
 
@@ -213,31 +209,6 @@ function stillsRow(
       shown: pick ? { kind: 'stills', pick } : null,
     };
   });
-}
-
-/**
- * What's on: each channel shows the first of its picks no row above shows
- * (nor a channel before it), so it stays on the remote; it steps aside
- * only when a row above shows every one. Its spare picks stay behind.
- */
-function whatsOnRow(
-  claimed: Claimed,
-  channels: ReadonlyArray<WhatsOnChannel>,
-): Claim<ReadonlyArray<WhatsOnChannel>> {
-  const shown: WhatsOnChannel[] = [];
-  let soFar = claimed;
-  for (const channel of channels) {
-    const pick = claimRow(soFar, [channel.series, ...(channel.others ?? [])], {
-      idOf: ownId,
-      limit: 1,
-    });
-    const [series] = pick.shown;
-    if (series) {
-      shown.push({ network: channel.network, series });
-      soFar = pick.claimed;
-    }
-  }
-  return { claimed: soFar, shown };
 }
 
 /** `claimed`, and the series What to binge draws */
@@ -389,9 +360,6 @@ export function planHome(
       }),
     ),
   );
-  const whatsOn = chain.row(shared.whatsOn, (read, c) =>
-    unless(read, c, (channels) => whatsOnRow(c, channels)),
-  );
   const everyones = chain.row(withRules(shared.bingeWall), ([read, rules], c) =>
     everyonesWalls(read, c, rules),
   );
@@ -426,6 +394,5 @@ export function planHome(
     spotlight,
     stills,
     topPicks,
-    whatsOn,
   };
 }

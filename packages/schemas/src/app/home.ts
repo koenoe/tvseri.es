@@ -2,7 +2,6 @@ import * as v from 'valibot';
 
 import { BINGE_WALL_KEYS } from '../home';
 
-import { AppLandingTargetSchema } from './discover';
 import { AppFactSchema } from './parts';
 
 /**
@@ -20,8 +19,8 @@ export const AppHomeTileSchema = v.strictObject({
   backdrop: v.string(),
   /**
    * `#rrggbb`: the page colour while a spotlight slide shows, the shade of a
-   * picture card (the stills, the Countdown, What’s on: its ground, and the colour
-   * the series page opens in); '' elsewhere
+   * picture card (the stills, the Countdown: its ground, and the colour the
+   * series page opens in); '' elsewhere
    */
   color: v.string(),
   /** The meta line: "2026–", "1 season", "Comedy"; "Fri Dec 4", "Full season" */
@@ -58,7 +57,6 @@ const AppHomeKindSchema = v.picklist([
   'spotlight',
   'stills',
   'top-picks',
-  'whats-on',
 ]);
 
 /**
@@ -99,46 +97,6 @@ const AppStillsSchema = v.strictObject({
   ),
   /** "The Bear, season 2 in stills" */
   title: v.string(),
-});
-
-/** What’s on, in the words the web draws it with */
-const AppWhatsOnSchema = v.strictObject({
-  channels: v.array(
-    v.strictObject({
-      /**
-       * "All on HBO" beside Open (`ChannelCaption`), opening the
-       * network's landing; null for a network without one
-       */
-      all: v.nullable(
-        v.strictObject({
-          target: AppLandingTargetSchema,
-          text: v.string(),
-        }),
-      ),
-      /** Spoken: "Channel 01, HBO: The Wire" */
-      label: v.string(),
-      network: v.strictObject({
-        /** The square service icon on the remote, '' without one */
-        icon: v.string(),
-        name: v.string(),
-        /** The wide logo on the screen, drawn white; '' without one (its name instead) */
-        wordmark: v.string(),
-      }),
-      /** "01" */
-      number: v.string(),
-      /** "Open The Wire" */
-      open: v.string(),
-      /** On the screen's top edge: "CH 01" */
-      screen: v.string(),
-      show: AppHomeTileSchema,
-    }),
-  ),
-  /** "Channel down" */
-  down: v.string(),
-  /** The channel list's name: "Channels" */
-  list: v.string(),
-  /** "Channel up" */
-  up: v.string(),
 });
 
 /**
@@ -186,8 +144,6 @@ export const AppHomeSectionSchema = v.strictObject({
   subtitle: v.string(),
   /** "Top Picks for November", "One season in stills" */
   title: v.string(),
-  /** For `whats-on`; null otherwise */
-  whatsOn: v.nullable(AppWhatsOnSchema),
 });
 
 /**
@@ -207,4 +163,3 @@ export type AppHomeTile = AppHomeSection['items'][number];
 export type AppBingeWall = v.InferOutput<typeof AppBingeWallSchema>;
 export type AppCountdown = v.InferOutput<typeof AppCountdownSchema>;
 export type AppStills = v.InferOutput<typeof AppStillsSchema>;
-export type AppWhatsOn = v.InferOutput<typeof AppWhatsOnSchema>;

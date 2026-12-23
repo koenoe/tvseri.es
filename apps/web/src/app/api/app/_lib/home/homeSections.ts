@@ -16,7 +16,7 @@ import { releaseLine } from '@/lib/home/releaseLine';
 import { toSlide } from '@/lib/home/slide';
 
 import { appBingeWall } from './homeBingeWall';
-import { appCountdown, appStills, appWhatsOn } from './homeCards';
+import { appCountdown, appStills } from './homeCards';
 import { factsOf, tile } from './homeTile';
 
 /**
@@ -92,7 +92,6 @@ type Filling = Readonly<{
   countdown?: AppHomeSection['countdown'];
   items?: ReadonlyArray<AppHomeTile>;
   stills?: AppHomeSection['stills'];
-  whatsOn?: AppHomeSection['whatsOn'];
 }>;
 
 /** A failed read is null: the section's failed state, nothing in it */
@@ -109,7 +108,6 @@ const sectionOf = (
   stills: filling?.stills ?? null,
   subtitle: subtitleOf(kind),
   title: titleOf(kind, day),
-  whatsOn: filling?.whatsOn ?? null,
 });
 
 const ready = <T>(
@@ -154,10 +152,6 @@ function fillingOf(
       return isUnavailable(section.data)
         ? null
         : { countdown: appCountdown(section.data) };
-    case 'whats-on':
-      return isUnavailable(section.data)
-        ? null
-        : { whatsOn: appWhatsOn(section.data) };
     default:
       // the viewer's own rows: `/home/me`'s
       return undefined;

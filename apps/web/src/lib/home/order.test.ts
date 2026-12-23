@@ -4,7 +4,6 @@ import type {
   MoreGenre,
   StillsPick,
   TvSeries,
-  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
@@ -23,9 +22,6 @@ const shows = (...ids: ReadonlyArray<number>) => ids.map(show);
 
 const picks = { items: [], source: { id: 1 } } as unknown as BecauseYouWatched;
 const season = { series: show(31), stills: [] } as unknown as StillsPick;
-const channels = [
-  { series: show(81) },
-] as unknown as ReadonlyArray<WhatsOnChannel>;
 const genre = { genre: { name: 'Drama' }, items: [] } as unknown as MoreGenre;
 const upNext = { count: 1, items: [] } as unknown as ContinueWatchingData;
 const airing = [{ seriesId: 5 }] as unknown as ReadonlyArray<ComingUpItem>;
@@ -41,7 +37,6 @@ const FULL = {
   spotlight: shows(1),
   stills: { kind: 'stills', pick: season },
   topPicks: shows(2),
-  whatsOn: channels,
 };
 
 const plan = (rows: Partial<Record<keyof HomeRows, unknown>> = {}) =>
@@ -93,6 +88,14 @@ describe('the page’s order', () => {
     ]);
   });
 
+  it('ends on More {genre} signed in, on the stills signed out', async () => {
+    const signedOut = plan({ becauseYouWatched: null, moreGenre: null });
+    expect(kinds(await resolveHome(plan(), personal())).at(-1)).toBe(
+      'more-genre',
+    );
+    expect(kinds(await resolveHome(signedOut)).at(-1)).toBe('stills');
+  });
+
   it.each([
     ['signed in', () => resolveHome(plan(), personal())],
     [
@@ -129,11 +132,6 @@ describe('resolveHome', () => {
       kind: 'stills',
       slot: 'stills',
     });
-    expect(sections.find((each) => each.slot === 'whats-on')).toEqual({
-      data: channels,
-      kind: 'whats-on',
-      slot: 'whats-on',
-    });
   });
 
   it('signed out, the viewer’s own slots and rows are gone', async () => {
@@ -148,7 +146,6 @@ describe('resolveHome', () => {
       'binge-wall',
       'premieres',
       'stills',
-      'whats-on',
     ]);
   });
 
@@ -162,7 +159,6 @@ describe('resolveHome', () => {
         spotlight: [],
         stills: null,
         topPicks: [],
-        whatsOn: null,
       }),
       personal({ continueWatching: null, thisWeek: [] }),
     );
@@ -170,18 +166,11 @@ describe('resolveHome', () => {
   });
 
   it('keeps a failed read in its place, as the section’s failed state', async () => {
-    const sections = await resolveHome(
-      plan({ stills: UNAVAILABLE, whatsOn: UNAVAILABLE }),
-    );
+    const sections = await resolveHome(plan({ stills: UNAVAILABLE }));
     expect(sections.find((each) => each.slot === 'stills')).toEqual({
       data: UNAVAILABLE,
       kind: 'stills',
       slot: 'stills',
-    });
-    expect(sections.find((each) => each.slot === 'whats-on')).toEqual({
-      data: UNAVAILABLE,
-      kind: 'whats-on',
-      slot: 'whats-on',
     });
   });
 

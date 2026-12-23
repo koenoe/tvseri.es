@@ -8,7 +8,7 @@ import UIKit
 ///   matching iOS 27's native segmented/control scale so full-width buttons
 ///   never look shorter or smaller than the controls above them.
 /// - `md`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
-///   `<ButtonLink>` (`Stills`).
+///   `<ButtonLink>`: Try again and Go back under a whole page.
 /// - `sm`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — unified with
 ///   `md` across all Home row, card and header capsules (`Your profile`,
 ///   `Calendar`, `Watchlist`, `Roll again`).

@@ -59,7 +59,6 @@ extension Glyph {
         case .arrowRight16: "arrow.right"
         case .tv13, .tv16: "tv"
         case .info14: "info.circle"
-        case .variantFilmStrip14: "film"
         case .variantHourglass14: "hourglass"
         case .refresh18: "arrow.clockwise"
         }
@@ -73,7 +72,7 @@ extension Glyph {
         case .binge13, .network13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .tv13, .user13, .users13, .variantBurst13,
             .globe13, .language13, .rule13, .ruler13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantT13, .variantTv13,
             .pin13, .briefcase13, .award13, .mic13, .film13, .variantGridFilm13: 13
-        case .info14, .variantFilmStrip14, .variantHourglass14, .instagram14, .tiktok14, .x14, .youtube14: 14
+        case .info14, .variantHourglass14, .instagram14, .tiktok14, .x14, .youtube14: 14
         case .chevronDown15, .userCheck15, .userPlus15, .users15: 15
         case .variantDice16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .onAir16, .pauseCircle16, .play16, .stop16, .users16, .logOut16, .external16, .trash16, .copy16, .eyeOff16, .history16,
             .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: 16

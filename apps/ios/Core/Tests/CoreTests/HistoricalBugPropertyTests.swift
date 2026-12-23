@@ -34,7 +34,7 @@ struct HistoricalBugPropertyTests {
 
         let encoded = try JSONSerialization.data(withJSONObject: json)
         let decoded = try JSONDecoder().decode(Home.self, from: encoded)
-        #expect(decoded.sections.first { $0.kind == .stills }?.stills != nil)
+        #expect(decoded.sections.first { $0.kind == .bingeWall }?.walls.isEmpty == false)
         #expect(!decoded.sections.contains { $0.kind == .unknown })
     }
 

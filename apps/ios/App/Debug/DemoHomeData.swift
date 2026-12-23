@@ -5,13 +5,13 @@ import Foundation
 // 2026 (typed facts, logo ratios), so every slide's art, logo, facts and
 // line belong to one series. What to binge came after it: its walls are of
 // the recording's own series (their posters have the title on them; the
-// server's have no words). The rest is added below it in the page's order:
-// the board's three Premieres (Home · every other section, 4), real series
-// with their production art, dated from today so the stubs read as drawn:
-// Tonight, Tonight, 5 Weeks; and The Bear's stills. Debug builds only.
+// server's have no words). Premieres are added below it: the board's three
+// (Home · every other section, 4), real series with their production art,
+// dated from today so the stubs read as drawn: Tonight, Tonight, 5 Weeks.
+// Debug builds only.
 nonisolated enum DemoHomeData {
     static var home: String {
-        String(recorded.dropLast(2)) + "," + [premieres(now: .now), stills].joined(separator: ",") + "]}"
+        String(recorded.dropLast(2)) + "," + premieres(now: .now) + "]}"
     }
 
     /// Home with no Spotlight (the web's stub `homeEmptySpotlight`): the
@@ -58,11 +58,6 @@ nonisolated enum DemoHomeData {
         formatter.dateFormat = format
         return formatter
     }
-
-    /// The contract's section on production's art.
-    static let stills = #"""
-{"failed":false,"items":[],"kind":"stills","stills":{"facts":"10 episodes, June 2023","open":"Open The Bear","season":{"number":2,"poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg"},"show":{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg","color":"#41464b","facts":["2022–","4 seasons","Comedy"],"hasAired":true,"id":136315,"label":"","line":"","logo":"https://image.tmdb.org/t/p/w500/8ZTz2Wj0lE5WoSOqRG8GarhhnY4.png","logoRatio":null,"meta":[{"icon":"calendar","kind":"date","text":"2022–"},{"icon":"season","kind":"seasons","text":"4 seasons"},{"icon":"tag","kind":"genres","text":"Comedy"}],"poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg","title":"The Bear"},"stills":[{"code":"E01","episodeNumber":1,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/bV51sdguQRlPyXGnvYXrQ6vqfeL.jpg","label":"The Bear S02E01 Beef"},{"code":"E02","episodeNumber":2,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/qolqC6exsNzIWEXKxdtzJUP6fTa.jpg","label":"The Bear S02E02 Pasta"},{"code":"E03","episodeNumber":3,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/nX3Ss4VHQzI9VkjgbcrCMpu9Q1.jpg","label":"The Bear S02E03 Sundae"},{"code":"E04","episodeNumber":4,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/iLEWUEG5nOZQeNeUY6dKPjuxdOn.jpg","label":"The Bear S02E04 Honeydew"},{"code":"E05","episodeNumber":5,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/gohsyAFvncNUy04R4KAH51BVxHm.jpg","label":"The Bear S02E05 Pop"},{"code":"E06","episodeNumber":6,"image":"https://image.tmdb.org/t/p/w454_and_h254_bestv2/50p0dmUPIW1apDiirprhS0YvNch.jpg","label":"The Bear S02E06 Fishes"}],"title":"The Bear, season 2 in stills"},"subtitle":"","title":"One season in stills"}
-"""#
 
     /// Production's answer as recorded.
     private static let recorded = #"""

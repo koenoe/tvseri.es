@@ -15,7 +15,6 @@ extension Home.Section {
     var isDrawn: Bool {
         if failed { return kind != .unknown }
         return switch kind {
-        case .stills: !(stills?.stills.isEmpty ?? true)
         case .bingeWall: !walls.isEmpty
         case .spotlight, .topPicks, .pickOne, .newThisWeek, .premieres: !items.isEmpty
         case .unknown: false

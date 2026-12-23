@@ -7,7 +7,7 @@ import Testing
 struct HomePageTests {
     private static let order = [
         "spotlight", "top-picks", "pick-one", "new-this-week", "because-you-watched",
-        "binge-wall", "premieres", "stills", "more-genre",
+        "binge-wall", "premieres", "more-genre",
     ]
 
     /// The contract's member with both rows of their own (its answer has

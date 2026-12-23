@@ -31,24 +31,6 @@ struct LayoutRulePropertyTests {
         #expect(Pose(CGSize(width: 678, height: 466)) == .wide)
     }
 
-    /// The Bear's logo ran to the edge of the stills' season picture on the
-    /// closed Duo (23 Dec): its box was 180 wide whatever the picture left
-    /// it. At every width it ends the foot's margin short of the edge, and
-    /// is the full box where there's room.
-    @Test func theSeasonPicturesLogoKeepsItsMargin() {
-        for width in stride(from: CGFloat(200), through: 700, by: 1) {
-            for wide in [false, true] {
-                for hasPoster in [false, true] {
-                    let box = SeasonPicture.logoBox(in: width, wide: wide, hasPoster: hasPoster)
-                    let end = SeasonPicture.logoLeading(wide: wide, hasPoster: hasPoster) + box.width
-                    let edge = width - SeasonPicture.inset(wide: wide)
-                    #expect(end <= edge, "\(width) wide: the logo ends at \(end)")
-                    #expect(box.width == (wide ? 220 : 180) || end == edge, "\(width) wide: \(box.width)")
-                }
-            }
-        }
-    }
-
     /// c4264f34a: the calendar's legend moved between months, as a month
     /// drew five or six weeks. Every month from 1990 to 2060 is six Monday
     /// weeks of consecutive days, its own days each once and in order, the

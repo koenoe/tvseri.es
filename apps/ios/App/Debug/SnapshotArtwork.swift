@@ -17,17 +17,12 @@ enum SnapshotArtwork {
                 [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster)]
             }
         }
-        await load(pictures + home.sections.flatMap(cards))
+        await load(pictures + home.sections.flatMap(walls))
     }
 
-    /// The pictures a card of its own draws: What to binge's and the stills'.
-    private static func cards(_ section: Home.Section) -> [(String, DecodeSlot)] {
-        var pictures = section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.poster, .card), ($0.show.logo, .logo)] }
-        if let stills = section.stills {
-            pictures += [(stills.show.backdrop, .card), (stills.show.backdrop, .hero), (stills.show.logo, .logo), (stills.season.poster, .poster)]
-            pictures += stills.stills.map { ($0.image, DecodeSlot.still) }
-        }
-        return pictures
+    /// The pictures What to binge draws.
+    private static func walls(_ section: Home.Section) -> [(String, DecodeSlot)] {
+        section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.poster, .card), ($0.show.logo, .logo)] }
     }
 
     static func series(bright: Bool = false) async {

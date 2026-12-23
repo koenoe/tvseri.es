@@ -19,7 +19,7 @@ struct HomeContractTests {
     @Test func signedOutHomeReadsItsSectionsInTheWebsOrder() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres, .stills])
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .newThisWeek, .bingeWall, .premieres])
         let spotlight = try #require(home.sections.first)
         #expect(spotlight.items.count == 10)
         #expect(spotlight.items.first?.label == "#1 trending this week")
@@ -39,13 +39,6 @@ struct HomeContractTests {
         let now = Date(timeIntervalSince1970: 1_794_398_400) // Nov 11, 2026, noon UTC
 
         #expect(premiere.countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
-    }
-
-    @Test func theStillsReadTheirParts() throws {
-        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
-        let stills = try #require(home.sections.first { $0.kind == .stills }?.stills)
-
-        #expect((1...12).contains(stills.stills.count))
     }
 
     /// What to binge: the walls in their order, each with pictures that have
@@ -104,13 +97,13 @@ struct HomeContractTests {
     @Test func aFailedCardKeepsItsPlace() throws {
         let json = #"""
         {"day":"2026-12-07","sections":[
-        {"failed":true,"items":[],"kind":"stills","stills":null,"subtitle":"","title":"One season in stills"},
+        {"bingeWalls":null,"failed":true,"items":[],"kind":"pick-one","subtitle":"","title":"Can’t decide? Let us pick"},
         {"bingeWalls":null,"failed":true,"items":[],"kind":"binge-wall","subtitle":"","title":"What to binge"}
         ]}
         """#
         let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
 
-        #expect(home.sections.map(\.kind) == [.stills, .bingeWall])
+        #expect(home.sections.map(\.kind) == [.pickOne, .bingeWall])
         #expect(home.sections.map(\.failed) == [true, true])
     }
 }

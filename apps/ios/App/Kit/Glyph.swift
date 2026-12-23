@@ -98,8 +98,6 @@ enum Glyph: CaseIterable {
     case tv16
     /// `info.svg` at 14 pt
     case info14
-    /// `variant-film-strip.svg` at 14 pt
-    case variantFilmStrip14
     /// `variant-hourglass.svg` at 14 pt
     case variantHourglass14
     /// `refresh.svg` at 18 pt
@@ -340,7 +338,6 @@ enum Glyph: CaseIterable {
         case .arrowRight16: "glyph.arrow-right.16"
         case .tv16: "glyph.tv.16"
         case .info14: "glyph.info.14"
-        case .variantFilmStrip14: "glyph.variant-film-strip.14"
         case .variantHourglass14: "glyph.variant-hourglass.14"
         case .refresh18: "glyph.refresh.18"
         case .warning20: "glyph.warning.20"

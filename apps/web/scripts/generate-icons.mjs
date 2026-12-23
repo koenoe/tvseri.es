@@ -256,10 +256,8 @@ const IOS_GLYPHS = [
   ['chevron-down', 16],
   ['arrow-right', 16],
   ['tv', 16],
-  // The stills' label and a note's mark at 14 (subheadline); an hourglass at
-  // 14 and a refresh at 18.
+  // A note's mark and an hourglass at 14 (subheadline); a refresh at 18.
   ['info', 14],
-  ['variant-film-strip', 14],
   ['variant-hourglass', 14],
   ['refresh', 18],
   // The failed state's marks: a block's warning, a row's series disc.

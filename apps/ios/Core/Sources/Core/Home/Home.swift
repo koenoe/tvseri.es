@@ -13,8 +13,6 @@ public struct Home: Decodable, Sendable, Equatable {
         case pickOne = "pick-one"
         /// What to binge: `Section.bingeWalls` carries it.
         case bingeWall = "binge-wall"
-        /// One season in stills: `Section.stills` carries it.
-        case stills
         case unknown
     }
 
@@ -86,12 +84,9 @@ public struct Home: Decodable, Sendable, Equatable {
         public var kind: Kind
         /// "New series and new seasons, next 60 days"; '' for none.
         public var subtitle: String
-        /// "Top Picks for November", "One season in stills".
+        /// "Top Picks for November", "What to binge".
         public var title: String
-        /// In a `stills` section; nil elsewhere, as `bingeWalls` is outside
-        /// its own.
-        public var stills: Stills?
-        /// What to binge's walls; what's drawn of them: `walls`.
+        /// What to binge's walls, nil elsewhere; what's drawn of them: `walls`.
         public var bingeWalls: [BingeWall]?
     }
 

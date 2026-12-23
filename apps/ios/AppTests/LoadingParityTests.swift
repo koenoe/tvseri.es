@@ -15,9 +15,7 @@ extension WindowSuites {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
         /// Home's sections, on a first launch: later ones open on the kept
-        /// answer, never on a placeholder. How many stills the season has
-        /// only the answer says (`Home.placeholder`), so that card's height
-        /// comes with it. It's the page's last, so nothing moves with it.
+        /// answer, never on a placeholder.
         @Test(arguments: ["closed", "tall", "wide"])
         func homesSectionsLandWhereTheirGhostsWere(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
@@ -25,20 +23,14 @@ extension WindowSuites {
             let loaded = try await FrameParity.frames(of: Self.home(.signedOut, pose: pose), in: pose)
             let loading = try await FrameParity.frames(of: Self.home(.loading, pose: pose), in: pose, prefix: "placeholder-")
             let order = loaded.sorted { $0.value.minY < $1.value.minY }.map(\.key)
-            let misses = FrameParity.misses(
-                loading: loading,
-                loaded: loaded,
-                keys: order,
-                y: Set(order),
-                unsizedHeight: ["stills"]
-            )
-            #expect(order.last == "stills")
+            let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: order, y: Set(order))
+            #expect(order.last == "premieres")
             #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
         }
 
         /// The same page to a member, their own rows still loading as a
-        /// relaunch draws them (the saved hint): every row down to the
-        /// stills lands where its ghost was.
+        /// relaunch draws them (the saved hint): every row lands where
+        /// its ghost was.
         @Test(arguments: ["closed", "tall", "wide"])
         func aMembersRowsLandWhereTheirGhostsWere(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
@@ -56,7 +48,7 @@ extension WindowSuites {
             // The first launch's answer leaves the hint the second draws by.
             let loaded = try await frames(hanging: [])
             let loading = try await frames(hanging: ["/api/app/home/me"])
-            let keys = ["continue-watching", "top-picks", "pick-one", "new-this-week", "because-you-watched", "binge-wall", "premieres", "stills", "more-genre"]
+            let keys = ["continue-watching", "top-picks", "pick-one", "new-this-week", "because-you-watched", "binge-wall", "premieres", "more-genre"]
             #expect(keys.allSatisfy { loaded[$0] != nil }, "drawn: \(loaded.keys.sorted())")
             #expect(keys.compactMap { loaded[$0]?.minY } == keys.compactMap { loaded[$0]?.minY }.sorted(), "out of the page's order")
             let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
@@ -158,18 +150,17 @@ extension WindowSuites {
             }
         }
 
-        /// A failed card (Pick one, What to binge, the stills) keeps the box
+        /// A failed card (Pick one, What to binge) keeps the box
         /// its skeleton takes on the loading page, per kind and pose, so a
         /// retry that lands moves the page below no more than a first load does.
         @Test(arguments: ["closed", "tall", "wide"])
         func aFailedCardKeepsItsSkeletonsHeight(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
-            for kind: Home.Kind in [.pickOne, .bingeWall, .stills] {
+            for kind: Home.Kind in [.pickOne, .bingeWall] {
                 let skeleton = try #require(Home.placeholder.sections.first { $0.kind == kind })
                 var failed = skeleton
                 failed.failed = true
                 failed.items = []
-                failed.stills = nil
                 failed.bingeWalls = nil
                 let drawn = try await FrameParity.frames(of: Self.section(HomeSectionView(section: skeleton, retry: {})), in: pose)
                 let failing = try await FrameParity.frames(of: Self.section(HomeSectionView(section: failed, retry: {})), in: pose)

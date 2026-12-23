@@ -22,8 +22,8 @@ nonisolated enum TMDBImage {
         values.map { Size(segment: "w\($0)", width: $0) }
     }
 
-    /// Title treatments, network and provider logos, Home's `w300` stills:
-    /// any plain width keeps the image's own aspect.
+    /// Title treatments, network and provider logos: any plain width keeps
+    /// the image's own aspect.
     private static let plain = widths(45, 92, 154, 185, 300, 342, 500, 780, 1280)
 
     /// Backdrops and episode stills: both 16:9, so they share one ladder.

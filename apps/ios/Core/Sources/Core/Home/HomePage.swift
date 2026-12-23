@@ -19,7 +19,7 @@ public enum HomePageRow: Identifiable, Sendable, Equatable {
     public static func page(_ sections: [Home.Section], me: HomeMe?) -> [HomePageRow] {
         var rows = sections.map(HomePageRow.section)
         if let because = me?.becauseYouWatched {
-            let below: Set<Home.Kind> = [.bingeWall, .premieres, .stills]
+            let below: Set<Home.Kind> = [.bingeWall, .premieres]
             let place = sections.firstIndex { below.contains($0.kind) }
             rows.insert(.becauseYouWatched(because), at: place ?? rows.endIndex)
         }

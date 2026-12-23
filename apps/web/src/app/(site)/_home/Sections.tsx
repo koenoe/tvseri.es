@@ -7,7 +7,6 @@ import BingeWallView from './binge-wall/BingeWallView';
 import { getHomeControlStates } from './data/controlStates';
 import NewThisWeekRow from './new-this-week/NewThisWeekRow';
 import PickOneForMe from './pick/PickOneForMe';
-import Countdown from './premieres/Countdown';
 import PremieresRow from './premieres/PremieresRow';
 import PosterRow from './rows/PosterRow';
 import SharedRow, { copyId, type RowViewProps } from './SharedRow';
@@ -150,7 +149,6 @@ export const PremieresSection = ({ day, placeholder }: PlacedProps) => (
   />
 );
 
-/** A season's stills, or on its days the Countdown: each headed by its own label */
 function StillsView({ placeholder, row }: RowViewProps<'stills'>) {
   if (isUnavailable(row)) {
     return (
@@ -161,14 +159,7 @@ function StillsView({ placeholder, row }: RowViewProps<'stills'>) {
       />
     );
   }
-  if (!row) {
-    return null;
-  }
-  return row.kind === 'countdown' ? (
-    <Countdown premieres={row.premieres} />
-  ) : (
-    <SeasonInStills pick={row.pick} />
-  );
+  return row ? <SeasonInStills pick={row} /> : null;
 }
 
 export const StillsSection = ({ day, placeholder }: PlacedProps) => (

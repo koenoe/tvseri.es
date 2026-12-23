@@ -19,8 +19,8 @@ export const AppHomeTileSchema = v.strictObject({
   backdrop: v.string(),
   /**
    * `#rrggbb`: the page colour while a spotlight slide shows, the shade of a
-   * picture card (the stills, the Countdown: its ground, and the colour the
-   * series page opens in); '' elsewhere
+   * picture card (the stills: its ground, and the colour the series page
+   * opens in); '' elsewhere
    */
   color: v.string(),
   /** The meta line: "2026–", "1 season", "Comedy"; "Fri Dec 4", "Full season" */
@@ -50,7 +50,6 @@ export const AppHomeTileSchema = v.strictObject({
  */
 const AppHomeKindSchema = v.picklist([
   'binge-wall',
-  'countdown',
   'new-this-week',
   'pick-one',
   'premieres',
@@ -58,17 +57,6 @@ const AppHomeKindSchema = v.picklist([
   'stills',
   'top-picks',
 ]);
-
-/**
- * Next big premiere, which takes One season in stills' place when it is near:
- * each a tile with its air day (the app counts down to it by `countdownOf`)
- * and facts ("Nov 17", "Season 4")
- */
-const AppCountdownSchema = v.strictObject({
-  items: v.array(AppHomeTileSchema),
-  /** Each of `items`, in its order: its button, "Open The Traitors" */
-  links: v.array(v.strictObject({ open: v.string() })),
-});
 
 /**
  * One season in stills, in the words the web draws it with. `show` is a tile
@@ -131,8 +119,6 @@ const AppBingeWallSchema = v.strictObject({
 export const AppHomeSectionSchema = v.strictObject({
   /** For `binge-wall`; null otherwise */
   bingeWalls: v.nullable(v.array(AppBingeWallSchema)),
-  /** For `countdown`; null otherwise */
-  countdown: v.nullable(AppCountdownSchema),
   /** Its read failed: no items, the web's failed row in its place */
   failed: v.boolean(),
   /** The tiles of a row; [] for a section with a part of its own */
@@ -161,5 +147,4 @@ export type AppHome = v.InferOutput<typeof AppHomeSchema>;
 export type AppHomeSection = AppHome['sections'][number];
 export type AppHomeTile = AppHomeSection['items'][number];
 export type AppBingeWall = v.InferOutput<typeof AppBingeWallSchema>;
-export type AppCountdown = v.InferOutput<typeof AppCountdownSchema>;
 export type AppStills = v.InferOutput<typeof AppStillsSchema>;

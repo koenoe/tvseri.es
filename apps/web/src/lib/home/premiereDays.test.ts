@@ -7,7 +7,6 @@ const premiere = (date: string, daysAway: number) =>
   ({
     date,
     daysAway,
-    isBig: true,
     kind: 'season-premiere',
     release: 'weekly',
     seasonNumber: 2,

@@ -3,7 +3,7 @@ import { type ReactNode, Suspense } from 'react';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
-import { getSharedRows, getStillsSlot } from '@/lib/home/loaders';
+import { getSharedRows } from '@/lib/home/loaders';
 import type { HomeSlot } from '@/lib/home/order';
 import { NewThisWeekSkeleton } from './new-this-week/NewThisWeekRow';
 import {
@@ -46,8 +46,8 @@ type DayProps = Readonly<{ day: string }>;
  * meanwhile. The same for What to binge below.
  */
 async function StillsSlot({ day }: DayProps) {
-  const slot = await getStillsSlot(day);
-  const placeholder = <StillsSkeleton count={slot.count} kind={slot.kind} />;
+  const { stills } = await getSharedRows(day);
+  const placeholder = <StillsSkeleton stills={stills} />;
   return (
     <GuardedSection
       fallback={placeholder}

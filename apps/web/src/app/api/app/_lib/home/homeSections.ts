@@ -16,7 +16,7 @@ import { releaseLine } from '@/lib/home/releaseLine';
 import { toSlide } from '@/lib/home/slide';
 
 import { appBingeWall } from './homeBingeWall';
-import { appCountdown, appStills } from './homeCards';
+import { appStills } from './homeCards';
 import { factsOf, tile } from './homeTile';
 
 /**
@@ -89,7 +89,6 @@ const subtitleOf = (kind: Kind): string =>
 /** What fills a section: a row's tiles, or a card's own part */
 type Filling = Readonly<{
   bingeWalls?: AppHomeSection['bingeWalls'];
-  countdown?: AppHomeSection['countdown'];
   items?: ReadonlyArray<AppHomeTile>;
   stills?: AppHomeSection['stills'];
 }>;
@@ -101,7 +100,6 @@ const sectionOf = (
   filling: Filling | null,
 ): AppHomeSection => ({
   bingeWalls: filling?.bingeWalls ?? null,
-  countdown: filling?.countdown ?? null,
   failed: filling === null,
   items: [...(filling?.items ?? [])],
   kind,
@@ -148,10 +146,6 @@ function fillingOf(
       return isUnavailable(section.data)
         ? null
         : { stills: appStills(section.data) };
-    case 'countdown':
-      return isUnavailable(section.data)
-        ? null
-        : { countdown: appCountdown(section.data) };
     default:
       // the viewer's own rows: `/home/me`'s
       return undefined;

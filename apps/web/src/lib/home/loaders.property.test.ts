@@ -64,7 +64,6 @@ const aPremiere = (day: string) =>
       ({ backdrop, id, offset }): Premiere => ({
         date: dayFrom(day, offset),
         daysAway: 99,
-        isBig: true,
         kind: 'season-premiere',
         release: 'weekly',
         seasonNumber: 2,
@@ -103,7 +102,6 @@ const setUp = (
     '/home/new-this-week': answered(answers.newThisWeek, day, { items: [] }),
     '/home/stills': answered(answers.stills, day, { picks: [] }),
     '/premieres': answered(answers.premieres, day, {
-      countdown: { isDue: true, items: premieres },
       items: premieres,
     }),
   };
@@ -240,14 +238,7 @@ describe('Home’s shared loaders (properties)', () => {
       fc.asyncProperty(dayAndPremieres, async ([day, premieres]) => {
         setUp(day, ALL_DAY, premieres);
         const rows = await getSharedRows(day);
-        const drawn = [
-          ...(Array.isArray(rows.premieres) ? rows.premieres : []),
-          ...(rows.stills &&
-          !('unavailable' in rows.stills) &&
-          rows.stills.kind === 'countdown'
-            ? rows.stills.premieres
-            : []),
-        ];
+        const drawn = Array.isArray(rows.premieres) ? rows.premieres : [];
         for (const item of drawn) {
           expect(item.series.backdropImage).toBeTruthy();
           expect(item.daysAway).toBeGreaterThanOrEqual(0);

@@ -58,8 +58,6 @@ const PremiereSchema = readonlyObject({
   date: v.string(),
   /** Whole days from the day the list was built (0 = tonight) */
   daysAway: v.number(),
-  /** Big enough for the Countdown (see BIG_PREMIERE in the API) */
-  isBig: v.boolean(),
   kind: PremiereKindSchema,
   /** All episodes on one day, or spread over weeks; null when TMDB can't tell */
   release: v.nullable(v.picklist(['full-season', 'weekly'])),
@@ -71,12 +69,6 @@ export type Premiere = v.InferOutput<typeof PremiereSchema>;
 
 /** `GET /premieres`: new shows and season premieres in the next 60 days */
 export const PremieresSchema = readonlyObject({
-  /** The next three big premieres, for the Countdown, each with its backdrop's colour */
-  countdown: readonlyObject({
-    /** The first one is 3 days away or less: it takes One season in stills' place */
-    isDue: v.boolean(),
-    items: readonlyArray(PremiereSchema),
-  }),
   /** `YYYY-MM-DD` the list was computed for */
   date: v.string(),
   items: readonlyArray(PremiereSchema),

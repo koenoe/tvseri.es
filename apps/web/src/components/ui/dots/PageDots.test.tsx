@@ -146,16 +146,12 @@ describe('PageDots: one row, a slider', () => {
     expect(scale(8)).toBe('0.5');
   });
 
-  // where the title stands (`tipAlign`, `tipSide`) is CSS: only its inputs
-  // are checked here
+  // where the title stands is CSS: only its inputs are checked here
   it('titles the hovered dot, its edges at the dot’s', () => {
     const { container } = draw(3);
     // current 0: the last dot 48–56, after the row's 12px padding
     fireEvent.pointerMove(row(), { clientX: 12 + 52, pointerType: 'mouse' });
     expect(row().style.getPropertyValue('--tip-end')).toBe('68px');
-    // the row is 80px wide (the dots' 56px, 12px either side): a title
-    // opened below in a clipping card wraps to the room left of this
-    expect(row().style.getPropertyValue('--tip-end-inset')).toBe('12px');
     const tip = container.querySelector('[aria-hidden="true"]');
     expect(tip?.textContent).toBe('Show 3');
   });

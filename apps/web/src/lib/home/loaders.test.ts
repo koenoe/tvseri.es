@@ -31,7 +31,7 @@ vi.mock('@/lib/api/client', () => ({
     error instanceof ApiError && (error.status === 0 || error.status >= 500),
 }));
 
-const { getSharedRows, getStills, getStillsSlot } = await import('./loaders');
+const { getSharedRows, getStills } = await import('./loaders');
 
 const ids = (
   row:
@@ -50,7 +50,6 @@ const show = (id: number) =>
 const premiere = (id: number, date: string): Premiere => ({
   date,
   daysAway: 99,
-  isBig: false,
   kind: 'season-premiere',
   release: 'weekly',
   seasonNumber: 2,
@@ -79,7 +78,6 @@ beforeEach(() => {
     '/home/new-this-week': { date: DAY, items: [] },
     '/home/stills': { date: DAY, picks: [season(1), season(9)] },
     '/premieres': {
-      countdown: { isDue: false, items: [] },
       date: '2026-11-11',
       items: [
         premiere(10, '2026-11-11'),
@@ -99,10 +97,7 @@ describe('the signed-out page: no show twice', () => {
     expect(ids(rows.topPicks)).toEqual([2, 3]);
     expect(ids(rows.pick)).toEqual(expect.arrayContaining([4, 5]));
     // the spotlight draws the day's season's series: the spare takes the slot
-    expect(rows.stills).toMatchObject({
-      kind: 'stills',
-      pick: { series: { id: 9 } },
-    });
+    expect(rows.stills).toMatchObject({ series: { id: 9 } });
   });
 
   it('Premieres counts days from the page’s day; under three left it steps aside', async () => {
@@ -326,58 +321,5 @@ describe('New this week', () => {
     expect(
       Array.isArray(premieres) && premieres.map((item) => item.series.id),
     ).toEqual([16, 17, 18]);
-  });
-});
-
-describe('the Countdown', () => {
-  const due = (...premieres: ReadonlyArray<Premiere>) => {
-    replies['/premieres'] = {
-      countdown: { isDue: true, items: premieres },
-      date: DAY,
-      items: [],
-    };
-  };
-
-  it('takes the stills’ slot when a big premiere is due', async () => {
-    due(premiere(30, '2026-11-14'));
-    expect((await getSharedRows(DAY)).stills).toMatchObject({
-      kind: 'countdown',
-      premieres: [{ daysAway: 2, series: { id: 30 } }],
-    });
-    await expect(getStillsSlot(DAY)).resolves.toEqual({
-      count: 1,
-      kind: 'countdown',
-    });
-  });
-
-  it('leaves the slot to the stills when a row above draws its premieres', async () => {
-    due(premiere(2, '2026-11-14'));
-    expect((await getSharedRows(DAY)).stills).toMatchObject({ kind: 'stills' });
-  });
-});
-
-describe('the stills’ placeholder', () => {
-  it('takes the count of the season drawn', async () => {
-    replies['/home/stills'] = { date: DAY, picks: [season(20, 3)] };
-    await expect(getStillsSlot(DAY)).resolves.toEqual({
-      count: 3,
-      kind: 'stills',
-    });
-  });
-
-  it('draws nothing when the slot draws nothing (the API’s 404)', async () => {
-    replies['/home/stills'] = null;
-    await expect(getStillsSlot(DAY)).resolves.toEqual({
-      count: null,
-      kind: null,
-    });
-  });
-
-  it('is the stills’ when the API is unavailable', async () => {
-    replies['/home/stills'] = new ApiError(503);
-    await expect(getStillsSlot(DAY)).resolves.toEqual({
-      count: null,
-      kind: 'stills',
-    });
   });
 });

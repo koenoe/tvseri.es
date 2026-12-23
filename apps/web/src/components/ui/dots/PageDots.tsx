@@ -43,22 +43,6 @@ type Props = Readonly<{
   /** The pill is pressed, or Space or Enter (the spotlight's pause); without it, nothing happens */
   onPressCurrent?: () => void;
   onSelect: (index: number) => void;
-  /**
-   * Where the hovered dot's title stands: over its middle until md, then
-   * right-aligned to it (a row centred on a phone, at the right edge from
-   * md: the spotlight), or always right-aligned (a row at its box's right
-   * edge)
-   */
-  tipAlign?: 'responsive' | 'end';
-  /**
-   * Which side of the dots the title opens on: above them (a row at its
-   * box's foot), or below them (a row at the top of a card that clips what
-   * leaves it: the Countdown's). Below, a long title wraps to stay inside the
-   * card: the card is a size container (`@container`) and sets
-   * `--tip-card-inset`, the row's right inset plus the margin the title
-   * keeps from the card's left edge.
-   */
-  tipSide?: 'above' | 'below';
   /** Each dot's title, by the dot on hover (fine pointers) or keyboard focus */
   titles: ReadonlyArray<string>;
 }>;
@@ -92,27 +76,15 @@ const SOLID_FILL = (
 /**
  * The title by the hovered dot: hovering the row waits a moment before it
  * shows (`tip-group`); from dot to dot it moves at once. Keyboard focus
- * shows it at once.
+ * shows it at once. Over the dot's middle until md, then right-aligned to it
+ * (the row is centred on a phone, at the right edge from md), 12px clear of
+ * the drawn dots.
  */
 const TIP = cn(
   'pointer-events-none invisible absolute whitespace-nowrap rounded-8 bg-[rgb(15_20_20/0.55)] px-2.5 py-1 text-caption text-white opacity-0 transition-[opacity,visibility] duration-150 group-focus-visible/dots:visible group-focus-visible/dots:opacity-100 pointer-fine:group-hover/dots:visible pointer-fine:group-hover/dots:opacity-100 pointer-fine:group-hover/dots:tip-wait group-focus-visible/dots:delay-0',
+  'bottom-[calc(50%+12px)] left-(--tip-x) -translate-x-1/2 md:left-(--tip-end) md:-translate-x-full',
   GLASS,
 );
-
-const TIP_AT = {
-  end: cn(TIP, 'left-(--tip-end) -translate-x-full'),
-  responsive: cn(
-    TIP,
-    'left-(--tip-x) -translate-x-1/2 md:left-(--tip-end) md:-translate-x-full',
-  ),
-} as const;
-
-/** 12px clear of the drawn dots, either side of the row's middle */
-const TIP_SIDE = {
-  above: 'bottom-[calc(50%+12px)]',
-  below:
-    'top-[calc(50%+12px)] w-max whitespace-normal max-w-[calc(100cqw_-_var(--tip-card-inset,0px)_-_var(--tip-end-inset))]',
-} as const;
 
 const WINDOW_STYLE = {
   width: `${dotsWidth(DOT_WINDOW) + 2 * ROW_PAD_PX}px`,
@@ -137,8 +109,6 @@ export default function PageDots({
   onIntent,
   onPressCurrent,
   onSelect,
-  tipAlign = 'end',
-  tipSide = 'above',
   titles,
 }: Props) {
   const count = titles.length;
@@ -159,12 +129,9 @@ export default function PageDots({
   const tipAt = pointer.hover ?? current;
   const tipLeft = slotStart(tipAt, current) - before + ROW_PAD_PX;
   const tipWidth = tipAt === current ? PILL_PX : DOT_PX;
-  const tipClass = cn(TIP_AT[tipAlign], TIP_SIDE[tipSide]);
-  const rowWidth = dotsWidth(count) + 2 * ROW_PAD_PX;
   const rowStyle = {
     ...(count > DOT_WINDOW ? WINDOW_STYLE : {}),
     '--tip-end': `${tipLeft + tipWidth}px`,
-    '--tip-end-inset': `${rowWidth - tipLeft - tipWidth}px`,
     '--tip-x': `${tipLeft + tipWidth / 2}px`,
   } as CSSProperties;
 
@@ -247,7 +214,7 @@ export default function PageDots({
           );
         })}
       </span>
-      <span aria-hidden="true" className={tipClass}>
+      <span aria-hidden="true" className={TIP}>
         {titles[tipAt]}
       </span>
       {hint ? (

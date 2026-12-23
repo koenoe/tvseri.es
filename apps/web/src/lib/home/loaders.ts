@@ -31,7 +31,6 @@ import {
   planHome,
   type SharedSources,
   SPOTLIGHT_COUNT,
-  type StillsSlotRow,
 } from './rows';
 
 /**
@@ -193,31 +192,6 @@ async function bingeWallsOfDay(
 }
 
 /**
- * What the stills' slot really draws, for its placeholder: the signed-out
- * page's row (the same cached plan the section renders, so no extra request),
- * the Countdown on its days; a null kind when it draws nothing (no season
- * passes). `count`: how many stills or premieres, which its layout follows;
- * null when the API is unavailable.
- */
-export async function getStillsSlot(day: string): Promise<
-  Readonly<{
-    count: number | null;
-    kind: StillsSlotRow['kind'] | null;
-  }>
-> {
-  const { stills } = await getSharedRows(day);
-  if (isUnavailable(stills)) {
-    return { count: null, kind: 'stills' };
-  }
-  if (!stills) {
-    return { count: null, kind: null };
-  }
-  const drawn =
-    stills.kind === 'countdown' ? stills.premieres : stills.pick.stills;
-  return { count: drawn.length, kind: stills.kind };
-}
-
-/**
  * "New this week": what premiered (a new series or a new season) in the
  * week up to `day`, as the API ranks it (the rank stays the API's: the
  * place among the week's premieres, also when a show above it is left out)
@@ -233,7 +207,7 @@ async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
 }
 
 /**
- * Premieres (new shows and new seasons) and the Countdown. Asked with the
+ * Premieres (new shows and new seasons). Asked with the
  * day (`?date=`): the API builds today's list either way, but the day in
  * the URL gives each day its own CDN copy, so the first render of a new
  * day never gets yesterday's list served stale. With the day builds' version
@@ -287,9 +261,6 @@ export function homeSources(
 ): SharedSources {
   return {
     bingeWall: mapRead(reads.bingeWall, (result) => result?.walls ?? []),
-    countdown: mapRead(reads.premieres, ({ countdown }) =>
-      countdown.isDue ? drawnOn(countdown.items, day) : [],
-    ),
     newThisWeek: mapRead(reads.newThisWeek, (answer) => answer.items),
     pick: pickPool(day),
     premieres: mapRead(reads.premieres, ({ items }) => drawnOn(items, day)),
@@ -325,7 +296,7 @@ export async function isStandInDay(
 
 /** Home's rows as every signed-out visitor gets them */
 export type SharedRows = Readonly<{
-  [Row in Exclude<keyof SharedSources, 'countdown'>]: Awaited<HomeRows[Row]>;
+  [Row in keyof SharedSources]: Awaited<HomeRows[Row]>;
 }>;
 
 /**
@@ -340,19 +311,17 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
   cacheTag(tags.home);
   const reads = readsOf(day);
   const rows = planHome(homeSources(day, reads));
-  const [stills, standIn] = await Promise.all([
-    reads.stills,
-    isStandInDay(day, reads),
-  ]);
   const [
+    standIn,
     spotlight,
     topPicks,
     pick,
     bingeWall,
-    stillsRow,
-    newThisWeekRow,
-    premieresRow,
+    stills,
+    newThisWeek,
+    premieres,
   ] = await Promise.all([
+    isStandInDay(day, reads),
     rows.spotlight,
     rows.topPicks,
     rows.pick,
@@ -363,18 +332,14 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
   ]);
   const shared = {
     bingeWall,
-    newThisWeek: newThisWeekRow,
+    newThisWeek,
     pick,
-    premieres: premieresRow,
+    premieres,
     spotlight,
-    stills: stillsRow,
+    stills,
     topPicks,
   };
   // `short`: the spotlight every row gives way to turns over that often
-  cacheLifeFor(
-    standIn ? 'unavailable' : 'short',
-    ...Object.values(shared),
-    stills,
-  );
+  cacheLifeFor(standIn ? 'unavailable' : 'short', ...Object.values(shared));
   return shared;
 }

@@ -1,41 +1,18 @@
-import type {
-  AppCountdown,
-  AppStills,
-  Premiere,
-  StillsPick,
-} from '@tvseri.es/schemas';
+import type { AppStills, StillsPick } from '@tvseri.es/schemas';
 
 import { openLabel } from '@/lib/home/homeCopy';
-import { countdownDate, countdownSeason } from '@/lib/home/premiereFormat';
 import {
   seasonFacts,
   seasonInStills,
   seasonStills,
 } from '@/lib/home/stillsCopy';
 
-import { factsOf, showTile } from './homeTile';
+import { showTile } from './homeTile';
 
 /**
- * One season in stills and the Countdown as the app's answer, in the words
- * the web's cards draw, from the same pure modules.
+ * One season in stills as the app's answer, in the words the web's card draws,
+ * from the same pure modules.
  */
-
-export function appCountdown(premieres: ReadonlyArray<Premiere>): AppCountdown {
-  const items = premieres.map((premiere) =>
-    showTile(premiere.series, {
-      airDate: premiere.date,
-      ...factsOf(
-        ['date', countdownDate(premiere.date)],
-        ['seasons', countdownSeason(premiere.kind, premiere.seasonNumber)],
-      ),
-    }),
-  );
-  return {
-    items,
-    links: items.map(({ title }) => ({ open: openLabel(title) })),
-  };
-}
-
 export function appStills({ season, series, stills }: StillsPick): AppStills {
   return {
     facts: seasonFacts(season),

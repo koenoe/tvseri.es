@@ -20,7 +20,6 @@ import {
   type HomeRows,
   planHome,
   type SharedSources,
-  type StillsSlotRow,
   type ViewerSources,
 } from './rows';
 
@@ -59,22 +58,16 @@ const releaseOf = (id: number, rank: number): NewRelease => ({
   series: show(id),
 });
 
-const premiereOf = (id: number, isBig: boolean): Premiere => ({
+const premiereOf = (id: number): Premiere => ({
   date: '2026-11-20',
   daysAway: 8,
-  isBig,
   kind: 'season-premiere',
   release: 'weekly',
   seasonNumber: 2,
   series: show(id),
 });
 
-const premieresArb = fc
-  .uniqueArray(fc.tuple(anId, fc.boolean()), {
-    maxLength: 10,
-    selector: ([id]) => id,
-  })
-  .map((list) => list.map(([id, isBig]) => premiereOf(id, isBig)));
+const premieresArb = uniqueIds(10).map((ids) => ids.map(premiereOf));
 
 const stillsPick = (id: number): StillsPick => ({
   season: {
@@ -86,15 +79,6 @@ const stillsPick = (id: number): StillsPick => ({
   series: show(id),
   stills: [],
 });
-/** A Countdown that is due: big, with a backdrop, not yet aired (as loaders.ts hands them on) */
-const countdownArb = fc.oneof(
-  { arbitrary: fc.constant([]), weight: 2 },
-  {
-    arbitrary: uniqueIds(3).map((ids) => ids.map((id) => premiereOf(id, true))),
-    weight: 1,
-  },
-);
-
 const wallsArb: fc.Arbitrary<ReadonlyArray<BingeWall>> = fc
   .tuple(uniqueIds(9), uniqueIds(9), uniqueIds(9), uniqueIds(9))
   .map((lists) =>
@@ -117,7 +101,6 @@ type Day = Readonly<{
   spotlight: ReadonlyArray<TvSeries> | Unavailable;
   topPicks: ReadonlyArray<TvSeries> | Unavailable;
   pick: ReadonlyArray<TvSeries> | Unavailable;
-  countdown: ReadonlyArray<Premiere> | Unavailable;
   stills: ReadonlyArray<StillsPick> | Unavailable;
   newThisWeek: ReadonlyArray<NewRelease> | Unavailable;
   premieres: ReadonlyArray<Premiere> | Unavailable;
@@ -125,7 +108,6 @@ type Day = Readonly<{
 
 const dayArb: fc.Arbitrary<Day> = fc.record({
   bingeWall: read(wallsArb),
-  countdown: read(countdownArb),
   newThisWeek: read(
     uniqueIds(8).map((ids) => ids.map((id, index) => releaseOf(id, index + 1))),
   ),
@@ -138,7 +120,6 @@ const dayArb: fc.Arbitrary<Day> = fc.record({
 
 const sharedOf = (day: Day): SharedSources => ({
   bingeWall: Promise.resolve(day.bingeWall),
-  countdown: Promise.resolve(day.countdown),
   newThisWeek: Promise.resolve(day.newThisWeek),
   pick: Promise.resolve(day.pick),
   premieres: Promise.resolve(day.premieres),
@@ -239,7 +220,6 @@ const viewerOf = (viewer: Viewer): ViewerSources => ({
 
 const EMPTY_DAY: Day = {
   bingeWall: [],
-  countdown: [],
   newThisWeek: [],
   pick: [],
   premieres: [],
@@ -274,13 +254,6 @@ const ownIds = (items: ReadonlyArray<Readonly<{ id: number }>>) =>
 const seriesIds = (
   items: ReadonlyArray<Readonly<{ series: Readonly<{ id: number }> }>>,
 ) => items.map((item) => item.series.id);
-
-const stillsIds = (row: StillsSlotRow | null): number[] =>
-  row === null
-    ? []
-    : row.kind === 'countdown'
-      ? seriesIds(row.premieres)
-      : [row.pick.series.id];
 
 type Drawn = Readonly<{
   anchors: ReadonlyArray<number>;
@@ -321,7 +294,9 @@ async function chainRows(
     row('pick', ownIds(listed(await rows.pick))),
   );
   const stills = await rows.stills;
-  out.push(row('stills', isUnavailable(stills) ? [] : stillsIds(stills)));
+  out.push(
+    row('stills', stills && !isUnavailable(stills) ? [stills.series.id] : []),
+  );
   out.push(
     row('new this week', seriesIds(listed(await rows.newThisWeek))),
     row('premieres', seriesIds(listed(await rows.premieres))),
@@ -355,7 +330,7 @@ const plan = async (day: Day, viewer?: Viewer) => {
   return { page: await chainRows(rows, viewer), rows };
 };
 
-/** The rows every visitor gets: the shared reads, the Countdown in the stills' slot */
+/** The rows every visitor gets: the shared reads */
 const SHARED_ROWS = [
   'spotlight',
   'topPicks',
@@ -425,23 +400,17 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('a failed shared read draws its failed state, whoever is looking; the stills’ unless the Countdown does, What to binge’s unless the viewer’s own are enough', async () => {
+  it('a failed shared read draws its failed state, whoever is looking; What to binge’s unless the viewer’s own are enough', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { rows } = await plan(day, viewer);
         for (const key of SHARED_ROWS) {
           const row = await rows[key];
-          // the Countdown holds the slot only with something left to draw
-          const taken =
-            !isUnavailable(row) &&
-            !!row &&
-            'kind' in row &&
-            row.kind === 'countdown';
           // the viewer's own may be enough for What to binge
           const theirs = key === 'bingeWall' && !isUnavailable(row) && !!viewer;
           expect({ key, unavailable: isUnavailable(row) }).toEqual({
             key,
-            unavailable: !taken && !theirs && isUnavailable(day[key]),
+            unavailable: !theirs && isUnavailable(day[key]),
           });
         }
       }),
@@ -585,10 +554,9 @@ describe('planHome (properties)', () => {
       fc.asyncProperty(sparse, async (n) => {
         const day: Day = {
           bingeWall: [],
-          countdown: [],
           newThisWeek: [],
           pick: range(300, n.pick).map(show),
-          premieres: range(500, n.premieres).map((id) => premiereOf(id, false)),
+          premieres: range(500, n.premieres).map(premiereOf),
           spotlight: range(100, n.spotlight).map(show),
           stills: [stillsPick(400), stillsPick(401)],
           topPicks: range(200, n.topPicks).map(show),
@@ -616,10 +584,7 @@ describe('planHome (properties)', () => {
         expect(ownIds(listed(await rows.pick))).toEqual(
           head(range(300, n.pick), 7),
         );
-        expect(await rows.stills).toEqual({
-          kind: 'stills',
-          pick: stillsPick(400),
-        });
+        expect(await rows.stills).toEqual(stillsPick(400));
         expect(seriesIds(listed(await rows.premieres))).toEqual(
           n.premieres >= MIN_POSTERS ? head(range(500, n.premieres), 20) : [],
         );
@@ -636,7 +601,7 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('the stills draw the first season no row above does, else the first; a Countdown that is due holds the slot while it has a premiere left, never more than it had (home-21)', async () => {
+  it('the stills draw the first season no row above does, else the first (home-21)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { page, rows } = await plan(day, viewer);
@@ -646,27 +611,11 @@ describe('planHome (properties)', () => {
         );
         const free = (item: Readonly<{ series: Readonly<{ id: number }> }>) =>
           !above.has(item.series.id);
-        const due = listed(day.countdown);
-        const big = listed(day.premieres).filter((item) => item.isBig);
-        const row = await rows.stills;
-        if (due.length > 0 && [...due, ...big].some(free)) {
-          const drawn =
-            !isUnavailable(row) && row?.kind === 'countdown'
-              ? row.premieres
-              : [];
-          expect(drawn.length).toBeGreaterThan(0);
-          expect(drawn.length).toBeLessThanOrEqual(due.length);
-          expect(new Set(seriesIds(drawn)).size).toBe(drawn.length);
-          expect(drawn.every((item) => item.isBig)).toBe(true);
-          return;
-        }
-        const pick = listed(day.stills).find(free) ?? listed(day.stills)[0];
-        expect(row).toEqual(
+        const seasons = listed(day.stills);
+        expect(await rows.stills).toEqual(
           isUnavailable(day.stills)
             ? day.stills
-            : pick
-              ? { kind: 'stills', pick }
-              : null,
+            : (seasons.find(free) ?? seasons[0] ?? null),
         );
       }),
       RUNS,
@@ -677,7 +626,6 @@ describe('planHome (properties)', () => {
     const never = new Promise<never>(() => {});
     const stuck: SharedSources = {
       bingeWall: never,
-      countdown: never,
       newThisWeek: never,
       pick: never,
       premieres: never,

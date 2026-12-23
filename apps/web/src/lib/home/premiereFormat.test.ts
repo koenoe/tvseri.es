@@ -2,11 +2,6 @@ import type { Premiere, TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
-  countdownChip,
-  countdownDate,
-  countdownFill,
-  countdownSeason,
-  countdownUnit,
   kindLabel,
   ticketDate,
   ticketLabel,
@@ -72,7 +67,6 @@ describe('kindLabel', () => {
 const premiere = (fields: Partial<Premiere>, network?: string): Premiere => ({
   date: '2026-11-12',
   daysAway: 1,
-  isBig: false,
   kind: 'season-premiere',
   release: 'full-season',
   seasonNumber: 2,
@@ -109,32 +103,5 @@ describe('ticketLabel', () => {
         ),
       ),
     ).toBe('Dept. Q, New series, Thu Nov 19, on HBO Max');
-  });
-});
-
-describe('countdown labels', () => {
-  it('formats the date and unit', () => {
-    expect(countdownDate('2026-11-17')).toBe('Nov 17');
-    expect(countdownUnit(3)).toBe('days to go');
-    expect(countdownUnit(1)).toBe('day to go');
-  });
-
-  it('names the season ("Season 4", else New series)', () => {
-    expect(countdownSeason('season-premiere', 4)).toBe('Season 4');
-    expect(countdownSeason('new-series', 1)).toBe('New series');
-  });
-
-  it('counts the chips in days', () => {
-    expect(countdownChip(3)).toBe('In 3 days');
-    expect(countdownChip(18)).toBe('In 18 days');
-    expect(countdownChip(1)).toBe('In 1 day');
-    expect(countdownChip(0)).toBe('Tonight');
-  });
-
-  it('fills the line over the last 30 days, at least 4%', () => {
-    expect(countdownFill(3)).toBe(90);
-    expect(countdownFill(18)).toBe(40);
-    expect(countdownFill(30)).toBe(4);
-    expect(countdownFill(0)).toBe(100);
   });
 });

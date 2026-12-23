@@ -17,7 +17,6 @@ import {
   type HomeRows,
   planHome,
   type SharedSources,
-  type StillsSlotRow,
   type ViewerSources,
 } from './rows';
 
@@ -40,10 +39,9 @@ const release = (id: number, rank: number): NewRelease => ({
   series: show(id),
 });
 
-const premiere = (id: number, isBig = false): Premiere => ({
+const premiere = (id: number): Premiere => ({
   date: '2026-11-20',
   daysAway: 8,
-  isBig,
   kind: 'season-premiere',
   release: 'weekly',
   seasonNumber: 2,
@@ -73,7 +71,6 @@ const DAY = {
     testWall('tonight', [1, 201, 202, 203]),
     testWall('weekend', [31, 61, 71, 211, 212, 213, 214]),
   ],
-  countdown: [],
   newThisWeek: [release(1, 1), release(61, 2), release(62, 3), release(63, 4)],
   pick: shows(...range(30, 40)),
   premieres: [premiere(61), premiere(71), premiere(72), premiere(73)],
@@ -128,12 +125,8 @@ const listed = <T>(
   value: ReadonlyArray<T> | Readonly<{ unavailable: true }>,
 ) => (isUnavailable(value) ? [] : value);
 
-const stillsIds = (row: StillsSlotRow | null | Unavailable): number[] =>
-  !row || isUnavailable(row)
-    ? []
-    : row.kind === 'countdown'
-      ? seriesIds(row.premieres)
-      : [row.pick.series.id];
+const stillsIds = (row: StillsPick | null | Unavailable): number[] =>
+  !row || isUnavailable(row) ? [] : [row.series.id];
 
 const wallsOf = async (rows: HomeRows) =>
   Object.fromEntries(
@@ -196,17 +189,6 @@ describe('planHome, signed out (the shared rows)', () => {
     );
     expect(listed(await rows.newThisWeek)).toEqual([]);
     expect(seriesIds(listed(await rows.premieres))).toEqual([61, 71, 72, 73]);
-  });
-
-  it('the Countdown stands in the next big premiere for one drawn above', async () => {
-    const rows = planHome(
-      sharedSources({
-        countdown: [premiere(5, true), premiere(91, true)],
-        premieres: [premiere(5, true), premiere(91, true), premiere(92, true)],
-      }),
-    );
-    expect(await rows.stills).toMatchObject({ kind: 'countdown' });
-    expect(stillsIds(await rows.stills)).toEqual([91, 92]);
   });
 
   it('an unavailable row draws its failed state and claims nothing', async () => {

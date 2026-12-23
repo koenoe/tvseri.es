@@ -96,7 +96,6 @@ export default function Dots({
         onIntent={onIntent}
         onPressCurrent={onPressCurrent}
         onSelect={onSelect}
-        tipAlign="responsive"
         titles={titles}
       />
     </div>

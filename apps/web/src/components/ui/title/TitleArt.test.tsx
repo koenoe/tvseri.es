@@ -173,7 +173,7 @@ describe('TitleArt: the written title, for a show without a logo', () => {
   });
 
   it('keeps it to one line where only the box’s height is free (the override)', () => {
-    const countdown = classes(
+    const title = classes(
       written({
         oneLine: true,
         src: null,
@@ -181,9 +181,9 @@ describe('TitleArt: the written title, for a show without a logo', () => {
         variant: 'feature',
       }),
     );
-    expect(countdown.has('line-clamp-1')).toBe(true);
-    expect(countdown.has('line-clamp-2')).toBe(false);
-    expect(countdown.has('text-title-1')).toBe(true);
+    expect(title.has('line-clamp-1')).toBe(true);
+    expect(title.has('line-clamp-2')).toBe(false);
+    expect(title.has('text-title-1')).toBe(true);
   });
 
   it('Hero writes the page’s h1 in the display style', () => {
@@ -305,12 +305,6 @@ describe('TitleArtShade: the fade under the logo', () => {
       'absolute inset-0 bg-linear-to-r from-art-shade/96 via-art-shade/70 via-45% to-art-shade/10 to-85% max-md:hidden',
       'absolute inset-0 bg-linear-to-t from-art-shade/96 via-art-shade/60 via-45% to-art-shade/0 to-80% md:via-art-shade/72 md:via-42% md:to-78%',
     ]);
-  });
-
-  it('a Feature adds the deeper phone layer for a stack that fills a tall card', () => {
-    render(<TitleArtShade extra="stack" variant="feature" />);
-    expect(layers()).toHaveLength(3);
-    expect(layers()[0]).toContain('md:hidden');
   });
 
   it('is decoration', () => {

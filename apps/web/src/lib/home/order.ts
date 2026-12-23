@@ -10,11 +10,7 @@ import type {
   UpNextItem,
 } from '@tvseri.es/schemas';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
-import {
-  isUnavailable,
-  UNAVAILABLE,
-  type Unavailable,
-} from '@/lib/cache/unavailable';
+import { UNAVAILABLE, type Unavailable } from '@/lib/cache/unavailable';
 
 import type { HomeRows } from './rows';
 
@@ -34,8 +30,8 @@ export type ContinueWatchingData = Readonly<{
  * Static and the same for everyone, so the shell prerenders; what fills a
  * slot streams into it. The picker and What to binge are pauses between the
  * rows that scroll sideways: each stands between two of them, signed in and
- * signed out. The page ends on More {genre} signed in, on the stills (or the
- * Countdown) signed out. The planner claims in its own order (`rows.ts`).
+ * signed out. The page ends on More {genre} signed in, on the stills signed
+ * out. The planner claims in its own order (`rows.ts`).
  */
 export const HOME_SLOTS = [
   'spotlight',
@@ -55,11 +51,8 @@ export type HomeSlot = (typeof HOME_SLOTS)[number];
 
 type Shows = ReadonlyArray<TvSeries>;
 
-/**
- * What can fill a slot, with its data. A slot draws its own kind, except the
- * stills': the Countdown takes it when a big premiere is near.
- */
-type SectionData = {
+/** What each slot draws */
+type SlotData = {
   spotlight: Shows;
   'continue-watching': ContinueWatchingData;
   'this-week': ReadonlyArray<ComingUpItem>;
@@ -71,19 +64,12 @@ type SectionData = {
   'new-this-week': ReadonlyArray<NewRelease>;
   premieres: ReadonlyArray<Premiere>;
   stills: StillsPick;
-  countdown: ReadonlyArray<Premiere>;
   'more-genre': MoreGenre;
 };
 
-export type HomeSectionKind = keyof SectionData;
-
 export type HomeSection = {
-  [K in HomeSectionKind]: Readonly<{
-    data: SectionData[K] | Unavailable;
-    kind: K;
-    slot: HomeSlot;
-  }>;
-}[HomeSectionKind];
+  [K in HomeSlot]: Readonly<{ data: SlotData[K] | Unavailable; kind: K }>;
+}[HomeSlot];
 
 /** The viewer's own slots, which the planner doesn't plan (signed in only) */
 type PersonalSlots = Readonly<{
@@ -92,7 +78,7 @@ type PersonalSlots = Readonly<{
   thisWeek: Promise<ReadonlyArray<ComingUpItem>>;
 }>;
 
-type Drawn<K extends HomeSectionKind> = SectionData[K] | Unavailable | null;
+type Drawn<K extends HomeSlot> = SlotData[K] | Unavailable | null;
 
 /** A read that throws is its section's failed state, as the page's error card */
 const settled = <T>(read: Promise<T>): Promise<T | Unavailable> =>
@@ -102,32 +88,16 @@ const settled = <T>(read: Promise<T>): Promise<T | Unavailable> =>
 const isEmpty = (data: unknown) =>
   data === null || (Array.isArray(data) && data.length === 0);
 
-const section = <K extends HomeSectionKind>(
-  slot: HomeSlot,
+const section = <K extends HomeSlot>(
   kind: K,
   data: Drawn<K>,
 ): HomeSection | null =>
-  isEmpty(data)
-    ? null
-    : ({ data, kind, slot } as Extract<HomeSection, { kind: K }>);
+  isEmpty(data) ? null : ({ data, kind } as Extract<HomeSection, { kind: K }>);
 
 const own =
-  <K extends HomeSectionKind & HomeSlot>(
-    kind: K,
-    row: (plan: HomeRows) => Promise<Drawn<K>>,
-  ) =>
+  <K extends HomeSlot>(kind: K, row: (plan: HomeRows) => Promise<Drawn<K>>) =>
   async (plan: HomeRows) =>
-    section(kind, kind, await settled(row(plan)));
-
-async function stillsSlot(plan: HomeRows): Promise<HomeSection | null> {
-  const row = await settled(plan.stills);
-  if (!row || isUnavailable(row)) {
-    return section('stills', 'stills', row);
-  }
-  return row.kind === 'countdown'
-    ? section('stills', 'countdown', row.premieres)
-    : section('stills', 'stills', row.pick);
-}
+    section(kind, await settled(row(plan)));
 
 const SLOT: Readonly<
   Record<
@@ -145,29 +115,23 @@ const SLOT: Readonly<
   'binge-wall': own('binge-wall', (plan) => plan.bingeWall),
   'continue-watching': async (_, personal) =>
     personal
-      ? section(
-          'continue-watching',
-          'continue-watching',
-          await settled(personal.continueWatching),
-        )
+      ? section('continue-watching', await settled(personal.continueWatching))
       : null,
   'more-genre': own('more-genre', (plan) => plan.moreGenre),
   'new-this-week': own('new-this-week', (plan) => plan.newThisWeek),
   'pick-one': own('pick-one', (plan) => plan.pick),
   premieres: own('premieres', (plan) => plan.premieres),
   spotlight: own('spotlight', (plan) => plan.spotlight),
-  stills: stillsSlot,
+  stills: own('stills', (plan) => plan.stills),
   'this-week': async (_, personal) =>
-    personal
-      ? section('this-week', 'this-week', await settled(personal.thisWeek))
-      : null,
+    personal ? section('this-week', await settled(personal.thisWeek)) : null,
   'top-picks': own('top-picks', (plan) => plan.topPicks),
 };
 
 /**
  * Home as a list for a client that isn't the web page: the planned rows
  * (`planHome`) and the viewer's own slots, awaited, in page order, each
- * naming the kind that fills its slot. A slot with nothing to draw is left
+ * naming its slot (`kind`). A slot with nothing to draw is left
  * out, as the page leaves it out; a failed one stays, as its failed state.
  * Without `personal` (signed out) the viewer's slots are left out.
  */

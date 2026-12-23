@@ -9,7 +9,6 @@ import PremiereTicket from './PremiereTicket';
 const premiere: Premiere = {
   date: '2026-11-17',
   daysAway: 3,
-  isBig: false,
   kind: 'season-premiere',
   release: 'weekly',
   seasonNumber: 2,

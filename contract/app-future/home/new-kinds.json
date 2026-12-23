@@ -4,7 +4,6 @@
   "sections": [
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [
         {
@@ -42,7 +41,6 @@
     },
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [],
       "kind": "top-picks",

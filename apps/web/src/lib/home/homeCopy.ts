@@ -1,19 +1,18 @@
 import { monthName } from '@/lib/format/months';
 
-import type { HomeSectionKind } from './order';
+import type { HomeSlot } from './order';
 
 /**
  * Home's words, in one pure module: each section, its placeholder and its
  * error card draw the same title, and a client other than the web page can
- * name a section by its kind (`order.ts`).
+ * name a section by its slot (`order.ts`).
  */
 
-/** Each kind's title; a kind titled from its data builds on its own */
-export const HOME_TITLE: Readonly<Record<HomeSectionKind, string>> = {
+/** Each slot's title; one titled from its data builds on its own */
+export const HOME_TITLE: Readonly<Record<HomeSlot, string>> = {
   'because-you-watched': 'Because you watched',
   'binge-wall': 'What to binge',
   'continue-watching': 'Continue watching',
-  countdown: 'Next big premiere',
   /** the label's words before the show's title (the placeholder draws them too) */
   'more-genre': 'More for you',
   'new-this-week': 'New this week',
@@ -28,7 +27,7 @@ export const HOME_TITLE: Readonly<Record<HomeSectionKind, string>> = {
 export const HOME_SUBTITLE = {
   premieres: 'New series and new seasons, next 60 days',
   'this-week': 'From the series you follow',
-} as const satisfies Partial<Record<HomeSectionKind, string>>;
+} as const satisfies Partial<Record<HomeSlot, string>>;
 
 /** "Top Picks for November" */
 export const topPicksTitle = (day: string) =>

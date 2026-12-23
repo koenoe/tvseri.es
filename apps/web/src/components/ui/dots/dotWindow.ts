@@ -69,7 +69,7 @@ export function nearestDot(
 }
 
 /** `step` dots on from `from`, stopping at the ends (the dots never wrap) */
-export const stepWithin = (from: number, step: number, count: number) =>
+const stepWithin = (from: number, step: number, count: number) =>
   Math.min(Math.max(from + step, 0), count - 1);
 
 /** A drag of `dx` px along the row from the dot it started on: a dot per pitch, within the ends */

@@ -9,7 +9,6 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import type { TimedWall } from '@/lib/home/bingeWall/places';
 import type { SharedRows } from '@/lib/home/loaders';
-import type { StillsSlotRow } from '@/lib/home/rows';
 import BingeWallGhost from './binge-wall/BingeWallGhost';
 import ContinueGhost from './personal/ContinueGhost';
 import {
@@ -19,7 +18,6 @@ import {
 import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import SyncStripGhost from './personal/SyncStripGhost';
 import ThisWeekGhost from './personal/ThisWeekGhost';
-import CountdownGhost from './premieres/CountdownGhost';
 import {
   SLIDE_BODY,
   SPOTLIGHT_DOTS,
@@ -83,23 +81,15 @@ export function SpotlightSkeleton() {
   );
 }
 
-/** What the stills' slot draws today (`getStillsSlot`), none when it draws nothing */
+/** One season in stills, laid out as the day's is; nothing on a day without one */
 export function StillsSkeleton({
-  count = null,
-  kind,
-}: Readonly<{
-  /** the stills or the Countdown's premieres the day draws */
-  count?: number | null;
-  kind: StillsSlotRow['kind'] | null;
-}>) {
-  if (!kind) {
+  stills,
+}: Readonly<{ stills: SharedRows['stills'] }>) {
+  if (!stills) {
     return null;
   }
-  return kind === 'countdown' ? (
-    <CountdownGhost count={count} />
-  ) : (
-    <StillsGhost count={count} />
-  );
+  const count = isUnavailable(stills) ? null : stills.stills.length;
+  return <StillsGhost count={count} />;
 }
 
 /** Walls of the usual lengths, for the failed state: that day's couldn't be read */

@@ -23,14 +23,13 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
  * claim their shows) → Top Picks → Pick one (the seven dealt) → One season in
- * stills or the Countdown → New this week → Premieres; then What to binge and
- * the viewer's own rows, in page order: Because you watched, More {genre}.
- * They give way to every shared row, wherever they sit, so a shared row waits
- * only for the library and Continue watching.
+ * stills → New this week → Premieres; then What to binge and the viewer's own
+ * rows, in page order: Because you watched, More {genre}. They give way to
+ * every shared row, wherever they sit, so a shared row waits only for the
+ * library and Continue watching.
  *
  * The stills claim before the two rows above them on the page: they have one
- * spare where a row has dozens, and the Countdown's premieres are Premieres'
- * own, which would leave it nothing.
+ * spare where a row has dozens.
  *
  * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
@@ -57,8 +56,6 @@ export type SharedSources = Readonly<{
   pick: Read<Shows>;
   /** The day's season, then a spare */
   stills: Read<ReadonlyArray<StillsPick>>;
-  /** The next big premieres when the first is near, as `premieres`; else [] */
-  countdown: Read<ReadonlyArray<Premiere>>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   /** As seen on the page's day, each with a backdrop */
   premieres: Read<ReadonlyArray<Premiere>>;
@@ -78,18 +75,13 @@ export type ViewerSources = Readonly<{
   moreGenre: Promise<MoreGenre>;
 }>;
 
-/** What the stills' slot draws: a season's, or the Countdown when a big premiere is near */
-export type StillsSlotRow =
-  | Readonly<{ kind: 'countdown'; premieres: ReadonlyArray<Premiere> }>
-  | Readonly<{ kind: 'stills'; pick: StillsPick }>;
-
 export type HomeRows = Readonly<{
   spotlight: Read<Shows>;
   topPicks: Read<Shows>;
   pick: Read<Shows>;
   bingeWall: Read<ReadonlyArray<BingeWall>>;
   becauseYouWatched: Promise<BecauseYouWatched | null>;
-  stills: Read<StillsSlotRow | null>;
+  stills: Read<StillsPick | null>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   premieres: Read<ReadonlyArray<Premiere>>;
   moreGenre: Promise<MoreGenre | null>;
@@ -177,40 +169,18 @@ const genreRow = (
 };
 
 /**
- * The Countdown when one is due, else the first season whose series no row
- * above draws. When they all are, the first anyway: the day's list is one or
- * two long, and a series seen twice beats a day without the stills. The next
- * big premieres of the day’s list stand in for one already drawn above.
+ * The first season whose series no row above draws. When they all are, the
+ * first anyway: the day's list is one or two long, and a series seen twice
+ * beats a day without the stills.
  */
-function stillsRow(
+const stillsRow = (
   stills: ReadonlyArray<StillsPick> | Unavailable,
-  due: ReadonlyArray<Premiere>,
-  premieres: ReadonlyArray<Premiere>,
   claimed: Claimed,
-): Claim<StillsSlotRow | null | Unavailable> {
-  if (due.length > 0) {
-    // a premiere of both lists is claimed once, in the first's place
-    const row = claimRow(
-      claimed,
-      [...due, ...premieres.filter((premiere) => premiere.isBig)],
-      { idOf: seriesId, limit: due.length },
-    );
-    if (row.shown.length > 0) {
-      return {
-        claimed: row.claimed,
-        shown: { kind: 'countdown', premieres: row.shown },
-      };
-    }
-  }
-  return unless(stills, claimed, (picks) => {
+): Claim<StillsPick | null | Unavailable> =>
+  unless(stills, claimed, (picks) => {
     const row = claimRow(claimed, picks, { idOf: seriesId, limit: 1 });
-    const pick = row.shown[0] ?? picks[0];
-    return {
-      claimed: row.claimed,
-      shown: pick ? { kind: 'stills', pick } : null,
-    };
+    return { claimed: row.claimed, shown: row.shown[0] ?? picks[0] ?? null };
   });
-}
 
 /** `claimed`, and the series What to binge draws */
 const withWalls = (
@@ -289,9 +259,6 @@ function withOwnWalls(
 
 const NONE: Promise<null> = Promise.resolve(null);
 
-const orNone = <T>(read: ReadonlyArray<T> | Unavailable): ReadonlyArray<T> =>
-  isUnavailable(read) ? [] : read;
-
 /**
  * A personal row whose own read has nothing to draw is null at once: it
  * never waits for the rows above it, so its placeholder goes as soon as it
@@ -341,11 +308,7 @@ export function planHome(
   const pick = chain.row(withRules(shared.pick), ([read, rules], c) =>
     showsRow({ leaveOut: rules.pick, limit: PICK_DEAL })(read, c),
   );
-  const stills = chain.row(
-    Promise.all([shared.stills, shared.countdown, shared.premieres]),
-    ([read, due, premieres], c) =>
-      stillsRow(read, orNone(due), orNone(premieres), c),
-  );
+  const stills = chain.row(shared.stills, stillsRow);
   const newThisWeek = chain.row(shared.newThisWeek, (read, c) =>
     unless(read, c, (items) => {
       const row = claimRow(c, items, { idOf: seriesId, min: MIN_POSTERS });

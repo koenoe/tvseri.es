@@ -35,7 +35,6 @@ vi.mock('@/lib/marking/server/api', () => ({
 vi.mock('@/lib/home/loaders', () => ({
   homeSources: (): SharedSources => ({
     bingeWall: Promise.resolve([]),
-    countdown: Promise.resolve([]),
     newThisWeek: Promise.resolve([]),
     pick: Promise.resolve([]),
     premieres: Promise.resolve([]),

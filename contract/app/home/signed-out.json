@@ -3,7 +3,6 @@
   "sections": [
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [
         {
@@ -364,7 +363,6 @@
     },
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [
         {
@@ -555,7 +553,6 @@
     },
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [
         {
@@ -811,7 +808,6 @@
     },
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [
         {
@@ -1588,7 +1584,6 @@
           ]
         }
       ],
-      "countdown": null,
       "failed": false,
       "items": [],
       "kind": "binge-wall",
@@ -1598,7 +1593,6 @@
     },
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [
         {
@@ -1748,7 +1742,6 @@
     },
     {
       "bingeWalls": null,
-      "countdown": null,
       "failed": false,
       "items": [],
       "kind": "stills",

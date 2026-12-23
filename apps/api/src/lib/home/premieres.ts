@@ -12,28 +12,14 @@ import {
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
 import { readDayBuild } from '@/lib/db/cache/readThroughDay';
-import { detectDominantColorsFromImages } from '@/lib/detectDominantColorFromImage';
 import { fetchTvSeriesSeason } from '@/lib/tmdb/seasons';
 import { mapSettledPartial } from '@/utils/limit';
-import { logWarn } from '@/utils/logWarn';
 import { withTitleTreatment } from './artwork';
 import { discoverWindow } from './discoverWindow';
 
 const WINDOW_DAYS = 60;
 const MAX_DETAILS = 30;
 const MAX_ITEMS = 20;
-const COUNTDOWN_DAYS = 3;
-
-/**
- * "Big": a new series or a season premiere of a show with this much pull.
- * TMDB popularity is a rolling score (the top shows sit in the hundreds),
- * vote count is lifetime attention, which suits returning shows.
- */
-const BIG_PREMIERE = Object.freeze({ popularity: 150, voteCount: 3000 });
-
-const isBig = (series: TvSeries) =>
-  series.popularity >= BIG_PREMIERE.popularity ||
-  series.voteCount >= BIG_PREMIERE.voteCount;
 
 /** Every episode on one day is a binge drop; spread over days is weekly */
 const releasePattern = async (
@@ -52,54 +38,6 @@ const releasePattern = async (
   return dates.size === 1 ? 'full-season' : 'weekly';
 };
 
-/**
- * Premieres are drawn on their backdrop (the row's tickets, the Countdown's
- * card), so one without it is left out. `skippedCountdown` names a big
- * premiere close enough for the Countdown that was left out for it: One
- * season in stills then keeps its place.
- */
-export const withArtwork = (
-  items: ReadonlyArray<Premiere>,
-): Readonly<{ items: Premiere[]; skippedCountdown: string | null }> => {
-  const skipped = items.find(
-    (item) =>
-      !item.series.backdropImage &&
-      item.isBig &&
-      item.daysAway <= COUNTDOWN_DAYS,
-  );
-  return {
-    items: items.filter((item) => !!item.series.backdropImage),
-    skippedCountdown: skipped?.series.title ?? null,
-  };
-};
-
-/**
- * The next three big premieres, each with its backdrop's colour, the card's
- * shade. Detected once per image and stored for good; one that can't be read
- * keeps '#000000', unknown, and the card its near-black shade.
- */
-const countdownOf = async (
-  items: ReadonlyArray<Premiere>,
-): Promise<Premieres['countdown']> => {
-  const big = items.filter((item) => item.isBig).slice(0, 3);
-  const colors = await detectDominantColorsFromImages({
-    paths: big.flatMap(({ series }) => series.backdropPath ?? []),
-    size: 'w780',
-  }).catch((error: unknown) => {
-    logWarn('Backdrop colours failed, the Countdown keeps its shade', error);
-    return new Map<string, string>();
-  });
-  return {
-    isDue: (big[0]?.daysAway ?? Number.POSITIVE_INFINITY) <= COUNTDOWN_DAYS,
-    items: big.map((item) => {
-      const color = colors.get(item.series.backdropPath ?? '');
-      return color
-        ? { ...item, series: { ...item.series, backdropColor: color } }
-        : item;
-    }),
-  };
-};
-
 type Draft = Readonly<{
   date: string;
   kind: PremiereKind;
@@ -112,7 +50,7 @@ const compute = async (
 ): Promise<Readonly<{ failed: number; premieres: Premieres }>> => {
   const end = addDaysUtc(today, WINDOW_DAYS);
 
-  // Two pages of returning shows are enough to find the big premieres
+  // Two pages hold more returning shows than are looked up (MAX_DETAILS)
   const discovered = await discoverWindow({
     airingPages: 2,
     end,
@@ -166,7 +104,6 @@ const compute = async (
     return {
       date: draft.date,
       daysAway: daysBetweenUtc(today, draft.date),
-      isBig: isBig(series),
       kind: draft.kind,
       release,
       seasonNumber: draft.seasonNumber,
@@ -174,19 +111,10 @@ const compute = async (
     } satisfies Premiere;
   });
   failed += enriched.failed;
-  const { items, skippedCountdown } = withArtwork(enriched.values);
-  items.sort((a, b) => a.date.localeCompare(b.date));
-  if (skippedCountdown) {
-    logWarn(
-      `Countdown: ${skippedCountdown} has no artwork, One season in stills keeps its place`,
-      '',
-    );
-  }
+  // A premiere is drawn on its backdrop, so one without it is left out
+  const items = enriched.values.filter(({ series }) => !!series.backdropImage);
 
-  return {
-    failed,
-    premieres: { countdown: await countdownOf(items), date: today, items },
-  };
+  return { failed, premieres: { date: today, items } };
 };
 
 type Cached = Readonly<{ partial: boolean; premieres: Premieres }>;

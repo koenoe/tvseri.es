@@ -1,8 +1,7 @@
 import type { Premiere, PremiereKind } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
 import { premiereLabel, releaseLabel } from '@/components/ticket/ticketText';
 import { countdownOf, type StubUnit, stubUnit } from '@/lib/format/countdown';
-import { DAY_MONTH_PATTERN, WEEKDAY_PATTERN } from '@/lib/format/date';
+import { WEEKDAY_PATTERN } from '@/lib/format/date';
 
 import { formatDay } from '@/lib/format/datePattern';
 
@@ -60,29 +59,3 @@ export function ticketLabel(premiere: Premiere): string {
     .filter(Boolean)
     .join(', ');
 }
-
-/** The Countdown's season: "Season 4" for a new season, else "New series" */
-export const countdownSeason = (kind: PremiereKind, seasonNumber: number) =>
-  kind === 'season-premiere'
-    ? `Season ${seasonNumber}`
-    : kindLabel(kind, seasonNumber);
-
-/** The Countdown's date: "Nov 17" */
-export function countdownDate(date: string): string {
-  return formatDay(date, DAY_MONTH_PATTERN);
-}
-
-export const countdownUnit = (daysAway: number) =>
-  daysAway === 1 ? 'day to go' : 'days to go';
-
-/** A chip's line: "In 3 days" */
-export function countdownChip(daysAway: number): string {
-  if (daysAway <= 0) {
-    return 'Tonight';
-  }
-  return `In ${plural(daysAway, 'day')}`;
-}
-
-/** The progress line over the last 30 days, never under 4% */
-export const countdownFill = (daysAway: number) =>
-  Math.max(4, Math.min(100, Math.round(100 - (daysAway / 30) * 100)));

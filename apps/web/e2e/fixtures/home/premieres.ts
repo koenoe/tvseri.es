@@ -5,8 +5,7 @@ import { PICK_POOL } from './core.ts';
 import { ok, type StubRoute } from './routes.ts';
 
 /**
- * The Premieres row (Wed 11 Nov) and the Countdown
- * (Sat 14 Nov), with the sample shows, images and services.
+ * The Premieres row (Wed 11 Nov), with the sample shows, images and services.
  */
 
 const HBO_MAX = { id: 3186, logo: 'set_prov_hbomax.png', name: 'HBO Max' };
@@ -60,7 +59,6 @@ const premiere = (
 ): Premiere => ({
   date,
   daysAway,
-  isBig: false,
   kind: 'season-premiere',
   release: 'weekly',
   seasonNumber: 1,
@@ -68,20 +66,8 @@ const premiere = (
   ...fields,
 });
 
-/** The three big ones, counted from Wed 11 (the row's day) */
-const BIG_FROM_WED: ReadonlyArray<Premiere> = [
-  premiere(WHITE_LOTUS, '2026-11-17', 6, { isBig: true, seasonNumber: 4 }),
-  premiere(BARRY, '2026-11-19', 8, {
-    isBig: true,
-    release: null,
-    seasonNumber: 6,
-  }),
-  premiere(TRAITORS, '2026-12-02', 21, { isBig: true, seasonNumber: 5 }),
-];
-
 /** `GET /premieres` on Wed 11 Nov: the row's tickets, in date order */
 const PREMIERES: Premieres = {
-  countdown: { isDue: false, items: BIG_FROM_WED },
   date: FIXTURE_TODAY,
   items: [
     premiere(MOCRO, '2026-11-11', 0, {
@@ -92,46 +78,17 @@ const PREMIERES: Premieres = {
       release: 'full-season',
       seasonNumber: 2,
     }),
-    BIG_FROM_WED[0]!,
-    BIG_FROM_WED[1]!,
+    premiere(WHITE_LOTUS, '2026-11-17', 6, { seasonNumber: 4 }),
+    premiere(BARRY, '2026-11-19', 8, { release: null, seasonNumber: 6 }),
     premiere(CELEBRITY_TRAITORS, '2026-11-21', 10, {
       release: null,
       seasonNumber: 2,
     }),
-    BIG_FROM_WED[2]!,
+    premiere(TRAITORS, '2026-12-02', 21, { seasonNumber: 5 }),
     premiere(TASK, '2026-12-15', 34, { seasonNumber: 2 }),
     premiere(PITT, '2027-01-08', 58, { seasonNumber: 3 }),
   ],
 };
-
-/**
- * The Countdown as Sat 14 draws it: in 3, 5 and 18 days. Barry without its
- * logo (the written title stands in) and the third with a long title (the
- * dots' title tip runs long).
- */
-const COUNTDOWN_EDGES: Readonly<Record<string, Partial<TvSeries>>> = {
-  Barry: { titleTreatmentImage: undefined },
-  'The Traitors': { title: 'The Traitors: The Celebrity Edition Returns' },
-};
-
-/** The Countdown's shows carry their backdrop's colour: the API's detection on the sample images */
-const COUNTDOWN_COLORS: Readonly<Record<string, string>> = {
-  Barry: '#080808',
-  'The Traitors': '#080808',
-  'The White Lotus': '#080808',
-};
-
-export const COUNTDOWN_PREMIERES: ReadonlyArray<Premiere> = BIG_FROM_WED.map(
-  (item) => ({
-    ...item,
-    daysAway: item.daysAway - 3,
-    series: {
-      ...item.series,
-      backdropColor: COUNTDOWN_COLORS[item.series.title] ?? '#000000',
-      ...COUNTDOWN_EDGES[item.series.title],
-    },
-  }),
-);
 
 /**
  * The deck, with its lines written out: the pick
@@ -190,10 +147,6 @@ export function premieresOn(day: string): Premieres {
     date: plusDays(item.date, offset),
   });
   return {
-    countdown: {
-      ...PREMIERES.countdown,
-      items: PREMIERES.countdown.items.map(moved),
-    },
     date: day,
     items: PREMIERES.items.map(moved),
   };

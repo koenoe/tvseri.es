@@ -6,11 +6,8 @@ test.describe('canonical URL', () => {
     page,
   }) => {
     await page.goto('/136315/wrong-slug?season=2&episode=6');
-    await page.waitForURL(
-      (url) =>
-        url.pathname === '/136315/the-bear' &&
-        url.search === '?season=2&episode=6',
-    );
+    // Not waitForURL: the redirect can start twice, and the replaced one fails it
+    await expect(page).toHaveURL('/136315/the-bear?season=2&episode=6');
   });
 
   test('the canonical page has its own canonical and Open Graph', async ({

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_TODAY } from '../../../../../e2e/fixtures/home/base.ts';
-import { COUNTDOWN_PREMIERES } from '../../../../../e2e/fixtures/home/premieres.ts';
 
 import {
   appRequest,
@@ -33,7 +32,7 @@ beforeEach(async () => {
 type Tile = Readonly<{ logo: string; logoRatio: number | null }>;
 
 type Section = Readonly<
-  Record<'countdown' | 'stills', unknown> & {
+  Record<'stills', unknown> & {
     failed: boolean;
     items: Tile[];
     kind: string;
@@ -189,7 +188,6 @@ describe('GET /api/app/home', () => {
   it('words One season in stills as the web’s card does', async () => {
     const { section } = await sectionOf('stills');
     expect(section).toMatchObject({
-      countdown: null,
       failed: false,
       items: [],
       stills: {
@@ -201,33 +199,6 @@ describe('GET /api/app/home', () => {
         title: 'The Bear, season 2 in stills',
       },
     });
-  });
-
-  it('answers the Countdown in the stills’ place before a big premiere, in the words its card draws', async () => {
-    changeAnswer('/premieres', (body) => ({
-      ...(body as object),
-      countdown: { isDue: true, items: COUNTDOWN_PREMIERES },
-    }));
-    const { body, section } = await sectionOf('countdown');
-    // the first two are drawn above it (no series twice on Home)
-    expect(section).toMatchObject({
-      countdown: {
-        items: [
-          {
-            airDate: '2026-12-02',
-            facts: ['Dec 2', 'Season 5'],
-            title: 'The Traitors: The Celebrity Edition Returns',
-          },
-        ],
-        links: [{ open: 'Open The Traitors: The Celebrity Edition Returns' }],
-      },
-      failed: false,
-      items: [],
-      stills: null,
-      title: 'Next big premiere',
-    });
-    expect(body.sections.map(({ kind }) => kind)).not.toContain('stills');
-    await expectContract('home', 'countdown', body);
   });
 
   it('leaves out a section the web draws as nothing', async () => {
@@ -276,7 +247,6 @@ describe('GET /api/app/home', () => {
       ),
     ).toEqual({
       bingeWalls: null,
-      countdown: null,
       failed: true,
       items: [],
       kind: 'stills',

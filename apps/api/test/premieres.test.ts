@@ -1,6 +1,5 @@
-import { LambdaClient } from '@aws-sdk/client-lambda';
 import { PremieresSchema } from '@tvseri.es/schemas';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readAnswer } from './answer';
 import { freshHoursLeft } from './cacheRows';
@@ -50,31 +49,7 @@ const fetchPremieres = async () => {
   };
 };
 
-/** The DominantColor Lambda's answer for a backdrop: `/b3.jpg` → #1a2b03 */
-const colorOf = (url: string) =>
-  `#1a2b${(/\/b(\d+)\.jpg/.exec(url)?.[1] ?? '').padStart(2, '0')}`;
-
-/** The DominantColor Lambda detects every backdrop (`colorOf`) */
-const detectColors = () =>
-  vi
-    .spyOn(LambdaClient.prototype, 'send')
-    .mockImplementation(async (command: unknown) => {
-      const { Payload } = (command as Readonly<{ input: { Payload: string } }>)
-        .input;
-      const { url } = JSON.parse(Payload) as Readonly<{ url: string }>;
-      return {
-        Payload: new TextEncoder().encode(
-          JSON.stringify({ color: colorOf(url) }),
-        ),
-      };
-    });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 beforeEach(() => {
-  detectColors();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-12T10:00:00Z'));
 
@@ -227,57 +202,16 @@ describe('GET /premieres', () => {
     ]);
   });
 
-  it('flags big premieres and builds the countdown', async () => {
-    const { body } = await fetchPremieres();
-
-    expect(body.items.map((i) => [i.series.id, i.isBig])).toEqual([
-      [1, true],
-      [2, true],
-      [9, false],
-    ]);
-    expect(body.countdown.items.map((i) => i.series.id)).toEqual([1, 2]);
-    expect(body.countdown.isDue).toBe(true);
-  });
-
-  it('gives each of the countdown’s shows its backdrop’s colour', async () => {
-    const { body } = await fetchPremieres();
-
-    expect(
-      body.countdown.items.map(({ series }) => series.backdropColor),
-    ).toEqual([colorOf('/b1.jpg'), colorOf('/b2.jpg')]);
-  });
-
-  it('keeps the default colour, and the list, when the detection fails', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(LambdaClient.prototype, 'send').mockRejectedValue(
-      new Error('timed out'),
-    );
+  it('leaves out a premiere without a backdrop to draw it on', async () => {
+    onTmdb('/tv/2', {
+      ...show(2, { backdrop_path: null }),
+      next_episode_to_air: episode(4, 1, '2026-11-17'),
+      seasons: [season(4, 8)],
+    });
 
     const { body } = await fetchPremieres();
 
-    expect(
-      body.countdown.items.map(({ series }) => series.backdropColor),
-    ).toEqual(['#000000', '#000000']);
-    expect(body.items).toHaveLength(3);
-  });
-
-  it('is not due when the next big premiere is more than 3 days away', async () => {
-    vi.setSystemTime(new Date('2026-11-12T10:00:00Z'));
-    onTmdb(
-      '/discover/tv',
-      { results: [] },
-      { query: { 'first_air_date.gte': '2026-11-12' } },
-    );
-    onTmdb(
-      '/discover/tv',
-      { results: [show(2)] },
-      { query: { 'air_date.gte': '2026-11-12' } },
-    );
-
-    const { body } = await fetchPremieres();
-
-    expect(body.countdown.items.map((i) => i.series.id)).toEqual([2]);
-    expect(body.countdown.isDue).toBe(false);
+    expect(body.items.map((i) => i.series.id)).toEqual([1, 9]);
   });
 
   it('is computed once a day and cached as premieres:v6:<date>', async () => {

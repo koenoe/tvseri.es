@@ -104,7 +104,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-16 | The API's picks: a source and shows like it, never the source itself */ | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/lib/home/rows.property.test.ts` |
 | home-17 | a personal row with nothing of its own is null at once, never waiting for the rows above | `apps/web/src/lib/home/rows.property.test.ts` |
 | home-18 | sends the web row enough shows to keep its count when TMDB has them | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/lib/home/claims.property.test.ts` |
-| home-21 | the stills draw the first season no row above does; a Countdown that is due holds the slot while it has a premiere left, never more than it had | `apps/web/src/lib/home/rows.property.test.ts` |
+| home-21 | the stills draw the first season no row above does, else the first | `apps/web/src/lib/home/rows.property.test.ts` |
 | home-22 | is date-pure: the same library on the same day picks the same source and shows | `apps/api/test/homePicks.property.test.ts` |
 | home-23 | withGenreNames (properties, home-23): every genre left is named, in the order it came, from the ids it had | `apps/api/src/lib/home/pickItems.property.test.ts`, `apps/api/test/homePicks.property.test.ts` |
 | home-24 | asks every day read with the page’s day, and the day builds with their version | `apps/web/src/lib/home/loaders.property.test.ts` |

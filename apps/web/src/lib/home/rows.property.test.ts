@@ -1207,6 +1207,30 @@ describe('planHome (what a claim changes)', () => {
     );
   });
 
+  it('the viewer’s own part of What to binge never costs a wall, or a picture on one', async () => {
+    const sizes = async (day: Day, viewer: Viewer) => {
+      const rows = planHome(sharedOf(day), viewerOf(viewer));
+      return new Map(
+        listed(await rows.bingeWall).map(({ key, picks }) => [
+          key,
+          picks.length,
+        ]),
+      );
+    };
+    await fc.assert(
+      fc.asyncProperty(dayArb, viewerArb, async (day, viewer) => {
+        const [withTheirs, without] = await Promise.all([
+          sizes(day, viewer),
+          sizes(day, { ...viewer, bingeWall: [] }),
+        ]);
+        for (const [key, pictures] of without) {
+          expect(withTheirs.get(key) ?? 0).toBeGreaterThanOrEqual(pictures);
+        }
+      }),
+      RUNS,
+    );
+  });
+
   it('a toy If you liked hides claims nothing: More genre draws the Versus pair’s shows (home-8a)', async () => {
     const { page } = await plan(
       {

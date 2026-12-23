@@ -5,7 +5,6 @@ import { AnimatePresence } from 'motion/react';
 import { type CSSProperties, useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import cn from '@/lib/cn';
 import type { PlacedWall } from '@/lib/home/bingeWall/places';
 import {
   wallHeading,
@@ -16,17 +15,11 @@ import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { useBrowserCountry } from '@/lib/region/browserCountry';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
 
-import {
-  NEST_NAME,
-  nestClass,
-  WALL,
-  WALL_COVERED,
-  WALL_SECTION,
-  WALL_TITLE,
-} from './layout';
+import { WALL, WALL_SECTION, WALL_TITLE } from './layout';
 import OpenedPicture, { type Opened } from './OpenedPicture';
 import useWallPinch from './useWallPinch';
 import useWallZoom, { WALL_Z } from './useWallZoom';
+import WallCorners from './WallCorners';
 import WallLayer from './WallLayer';
 import WallSlider from './WallSlider';
 
@@ -132,13 +125,14 @@ export default function BingeWall({
           const { key } = wall.wall;
           const drawn = index <= zoom.reach;
           const away = index !== level || covered;
+          const label = names[index]?.long ?? '';
           return warm || index <= start ? (
             <WallLayer
               covered={covered}
               drawn={drawn}
               inert={away}
               key={key}
-              label={names[index]?.long ?? ''}
+              label={label}
               level={index}
               onOpen={open}
               placed={wall}
@@ -146,23 +140,12 @@ export default function BingeWall({
             />
           ) : null;
         })}
-        {placed.slice(1).map(({ wall }, index) => {
-          const longer = index + 1;
-          const away = longer !== level || covered;
-          const corner = cn(nestClass(longer), covered && WALL_COVERED);
-          const zoomIn = () => zoom.glideTo(index);
-          return (
-            <button
-              className={corner}
-              inert={away}
-              key={wall.key}
-              onClick={zoomIn}
-              type="button"
-            >
-              <span className={NEST_NAME}>{names[index]?.long}</span>
-            </button>
-          );
-        })}
+        <WallCorners
+          covered={covered}
+          level={level}
+          names={names}
+          onZoom={zoom.glideTo}
+        />
         <AnimatePresence custom={toTile}>
           {opened ? (
             <OpenedPicture

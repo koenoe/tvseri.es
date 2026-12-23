@@ -61,62 +61,6 @@ const AppHomeKindSchema = v.picklist([
   'top-picks',
 ]);
 
-const AppBingeNightsSchema = v.picklist(['every', 'weekends', 'weeknights']);
-
-/** One pace's plan for a Binge calculator show, as the web's card draws it */
-const AppBingePlanSchema = v.strictObject({
-  /** "Mon Nov 23" (", 2027" when it isn't this year) */
-  finish: v.string(),
-  /** "1 year 3 months from tonight" for a plan of a year or more; null under a year */
-  fromTonight: v.nullable(v.string()),
-  ladder: v.strictObject({
-    /** On a grouped ladder (past ten seasons): the night half is watched */
-    halfway: v.nullable(
-      v.strictObject({
-        /** 0 (tonight) to 1 (the last night) */
-        at: v.number(),
-        /** "Halfway · Mar 4" */
-        label: v.string(),
-        /** Spoken: "Halfway on March 4, 2027" */
-        text: v.string(),
-      }),
-    ),
-    /** "When each one is done", "seasons in fives" */
-    note: v.string(),
-    /** A row per season, or S1 then fives past ten */
-    rows: v.array(
-      v.strictObject({
-        /** "Jan 16"; a group's month "Jul ’27" */
-        date: v.string(),
-        /** Where its bar starts and ends, 0 (tonight) to 1 (the last night) */
-        from: v.number(),
-        /** "S3", "S6–10" */
-        label: v.string(),
-        last: v.boolean(),
-        /** Spoken: "Season 3 done January 16, 2027" */
-        text: v.string(),
-        to: v.number(),
-      }),
-    ),
-    /** The axis' month lines; `narrow`: also on the narrow axis */
-    ticks: v.array(
-      v.strictObject({
-        at: v.number(),
-        label: v.string(),
-        narrow: v.boolean(),
-      }),
-    ),
-    /** "5 seasons, 62 episodes" */
-    title: v.string(),
-  }),
-  /** Under its Each night option: "Nov 23", past three months "Mar ’27" */
-  landing: v.string(),
-  /** The hero's line, drawn with dots: "1h 39m a night", "weekends", "47 nights" */
-  line: v.array(v.string()),
-  nights: AppBingeNightsSchema,
-  perNight: v.number(),
-});
-
 /**
  * Today's feature, one card a day: its kind and that kind's part (the rest
  * null), each in the words the web draws it with. "Show" is a tile with
@@ -130,51 +74,6 @@ const AppHomeFeatureSchema = v.strictObject({
       show: AppHomeTileSchema,
       /** "24 years old, not trending this week" */
       why: v.string(),
-    }),
-  ),
-  /**
-   * The Binge calculator's shows, the day's pick first, each with its plan
-   * for every pace (`planBinge` from the answer's `day`: stale after
-   * midnight like the rest of Home), and the calculator's words
-   */
-  binge: v.nullable(
-    v.strictObject({
-      choices: v.array(
-        v.strictObject({
-          /** "186 episodes · 76h 39m" */
-          facts: v.string(),
-          /** "Open Dark" */
-          open: v.string(),
-          /** One per pace: each `perNight` (1–4) × each `nights` */
-          plans: v.array(AppBingePlanSchema),
-          show: AppHomeTileSchema,
-        }),
-      ),
-      words: v.strictObject({
-        /** "Another series" */
-        another: v.string(),
-        /** The switches' first choice */
-        defaults: v.strictObject({
-          nights: AppBingeNightsSchema,
-          perNight: v.number(),
-        }),
-        /** "All done", over the finish day */
-        done: v.string(),
-        /** "Each night" and its note "· where it lands" */
-        eachNight: v.string(),
-        eachNightNote: v.string(),
-        /** "Nights" and its options: "Every night", "Weeknights", "Weekends" */
-        nights: v.string(),
-        nightsOptions: v.array(
-          v.strictObject({ label: v.string(), nights: AppBingeNightsSchema }),
-        ),
-        /** The Each night options: "1 ep" … "4 eps" */
-        perNightOptions: v.array(
-          v.strictObject({ label: v.string(), perNight: v.number() }),
-        ),
-        /** "Tonight", the axis' start */
-        tonight: v.string(),
-      }),
     }),
   ),
   /**
@@ -205,7 +104,7 @@ const AppHomeFeatureSchema = v.strictObject({
       ),
     }),
   ),
-  kind: v.picklist(['archive', 'binge', 'countdown', 'did-you-know', 'stills']),
+  kind: v.picklist(['archive', 'countdown', 'did-you-know', 'stills']),
   /** The card's label: "From the archive", "Next big premiere" */
   label: v.string(),
   stills: v.nullable(

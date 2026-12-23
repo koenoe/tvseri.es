@@ -579,15 +579,14 @@ describe('planHome, signed in', () => {
     });
     const drawn = seriesIds((await rows.becauseYouWatched)?.items ?? []);
     expect(drawn).toEqual([215]);
-    // 211 moves to another of their walls: 215, next on the weekend's list,
-    // is on the page already
+    // 211 is on the weekend's wall already, and stays there
     answer([
       testWall('tonight', [211], 'watchlist'),
       testWall('weekend', [401], 'watchlist'),
     ]);
     expect(await wallsOf(rows)).toEqual({
-      tonight: [[211, 'watchlist'], 201, 202],
-      weekend: [[401, 'watchlist'], 212, 213, 214],
+      tonight: [201, 202, 203],
+      weekend: [[401, 'watchlist'], 211, 212, 213],
     });
   });
 

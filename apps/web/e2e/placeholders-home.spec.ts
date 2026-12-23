@@ -121,6 +121,31 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
+    test('What to binge: the placeholder has the wall’s boxes', async ({
+      page,
+    }) => {
+      await page.goto('/dev/home');
+      // visible, not attached: see Today's feature below
+      await expect(page.locator('#binge-wall-ghost > *')).toBeVisible();
+      const [loaded, ghost] = await page.evaluate(() =>
+        ['#binge-wall', '#binge-wall-ghost'].map((id) => {
+          const frame = document.querySelector(`${id} > *`);
+          const from = frame?.getBoundingClientRect();
+          return [frame, ...(frame?.children ?? [])].map((element) => {
+            const box = element?.getBoundingClientRect();
+            return [
+              (box?.x ?? 0) - (from?.x ?? 0),
+              (box?.y ?? 0) - (from?.y ?? 0),
+              box?.width ?? 0,
+              box?.height ?? 0,
+            ].map(Math.round);
+          });
+        }),
+      );
+      expect(loaded?.[0]?.[3]).toBeGreaterThan(0);
+      expect(ghost).toEqual(loaded);
+    });
+
     // the rest of Finish setting up and the day's moments once, at 1440
     if (viewport.name !== 'desktop') {
       return;

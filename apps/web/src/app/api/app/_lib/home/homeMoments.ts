@@ -69,8 +69,6 @@ type ToyParts = Omit<AppHomeToy, 'kind' | 'label'>;
 
 const NO_FEATURE: FeatureParts = {
   archive: null,
-  // the Binge calculator's, which older app builds still decode
-  binge: null,
   countdown: null,
   didYouKnow: null,
   stills: null,

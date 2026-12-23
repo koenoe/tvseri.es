@@ -389,6 +389,26 @@ const everyonesWalls = (
 };
 
 /**
+ * The viewer's own picks that are not on another of everyone's walls. One
+ * that is stays there, marked as theirs: moved, it would leave that wall a
+ * picture short, or below the least a wall can have.
+ */
+const withoutMoves = (
+  mine: ReadonlyArray<BingeWall>,
+  walls: ReadonlyArray<BingeWall>,
+): ReadonlyArray<BingeWall> => {
+  const placed = new Map(
+    walls.flatMap(({ key, picks }) =>
+      picks.map(({ series }) => [series.id, key] as const),
+    ),
+  );
+  return mine.map(({ key, picks }) => ({
+    key,
+    picks: picks.filter(({ series }) => (placed.get(series.id) ?? key) === key),
+  }));
+};
+
+/**
  * What to binge: the viewer's own first, then everyone's, and of everyone's
  * only what would be up without theirs. So the rows that give way to the
  * wall know its series before the viewer's own part is read, and never wait
@@ -399,9 +419,11 @@ function withOwnWalls(
   mine: ReadonlyArray<BingeWall>,
   { above, rules, walls }: EveryonesWalls,
 ): ReadonlyArray<BingeWall> | Unavailable {
-  const failed = isUnavailable(walls);
-  const composed = composeWalls(mine, failed ? [] : walls, above, rules);
-  return failed && composed.length === 0 ? walls : composed;
+  if (isUnavailable(walls)) {
+    const own = composeWalls(mine, [], above, rules);
+    return own.length === 0 ? walls : own;
+  }
+  return composeWalls(withoutMoves(mine, walls), walls, above, rules);
 }
 
 const NONE: Promise<null> = Promise.resolve(null);

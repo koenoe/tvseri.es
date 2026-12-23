@@ -1,7 +1,6 @@
 import type { BingePick, BingeWallKey } from '@tvseri.es/schemas';
-import { usePresence, usePresenceData } from 'motion/react';
 import Image from 'next/image';
-import { type KeyboardEvent, useLayoutEffect, useRef } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import CircleButton from '@/components/ui/button/CircleButton';
 import {
@@ -25,7 +24,7 @@ import showPath from '@/lib/routing/showPath';
 
 import { OPENED, OPENED_CLOSE, OPENED_FLOOR, OPENED_PICTURE } from './layout';
 import NightsPanel from './NightsPanel';
-import { closeTo, type OpenedParts, openFrom } from './openMotion';
+import useOpening from './useOpening';
 
 const FEATURE = { size: 'opened', variant: 'feature' } as const;
 
@@ -46,8 +45,7 @@ export type Opened = Readonly<{
 /**
  * A picture opened from its tile over the whole wall: the title, what the
  * hours cover, and when you would be done. The whole of it opens the series;
- * Close and the panel's own controls lie over that link. On the way out
- * (`AnimatePresence`, its `custom`: whether it goes back to its tile) it is
+ * Close and the panel's own controls lie over that link. On the way out it is
  * out of reach at once.
  */
 export default function OpenedPicture({
@@ -56,58 +54,7 @@ export default function OpenedPicture({
   today,
 }: Readonly<{ onClose: () => void; opened: Opened; today: string }>) {
   const { covers, minutes, series } = pick;
-  const [present, leave] = usePresence();
-  const toTile: boolean = usePresenceData() ?? true;
-  const frame = useRef<HTMLDivElement>(null);
-  const picture = useRef<HTMLSpanElement>(null);
-  const shade = useRef<HTMLSpanElement>(null);
-  const opening = useRef<ReadonlyArray<Animation>>([]);
-
-  const parts = (): OpenedParts | null =>
-    frame.current && picture.current && shade.current
-      ? {
-          frame: frame.current,
-          picture: picture.current,
-          shade: shade.current,
-          words: [
-            ...frame.current.querySelectorAll<HTMLElement>(
-              '[data-opened-words]',
-            ),
-          ],
-        }
-      : null;
-
-  // Before the first paint: the picture starts where its tile is, and moves
-  // out of the tree when the way back is done. Layout effects, as both read
-  // boxes that only exist once it is in the page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once per opening
-  useLayoutEffect(() => {
-    const drawn = parts();
-    if (drawn) {
-      opening.current = openFrom(drawn, tile);
-      drawn.frame
-        .querySelector<HTMLElement>('button')
-        ?.focus({ preventScroll: true });
-    }
-    return () => {
-      for (const animation of opening.current) {
-        animation.cancel();
-      }
-    };
-  }, []);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once per closing
-  useLayoutEffect(() => {
-    if (present) {
-      return;
-    }
-    const drawn = parts();
-    if (drawn) {
-      closeTo(drawn, tile, opening.current, toTile, leave);
-    } else {
-      leave();
-    }
-  }, [present]);
+  const { frame, picture, present, shade } = useOpening(tile);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -121,11 +68,12 @@ export default function OpenedPicture({
     : undefined;
   const href = showPath(series.id, series.slug);
   const open = openLabel(series.title);
+  const leaving = !present;
   return (
     <div
       aria-label={series.title}
       className={OPENED}
-      inert={!present}
+      inert={leaving}
       onKeyDown={onKeyDown}
       ref={frame}
       role="group"

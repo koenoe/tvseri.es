@@ -13,8 +13,8 @@ import RowErrorBoundary from './RowErrorBoundary';
  * nothing below it.
  *
  * @example
- * <GuardedSection id="hidden-gems" fallback={<RowSkeleton id="hidden-gems" title="Hidden gems" />} title="Hidden gems">
- *   <HiddenGems />
+ * <GuardedSection id="top-picks" fallback={<RowSkeleton id="top-picks" title="Top Picks" />} title="Top Picks">
+ *   <TopPicks />
  * </GuardedSection>
  */
 export default function GuardedSection({

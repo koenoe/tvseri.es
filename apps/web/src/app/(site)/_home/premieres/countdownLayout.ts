@@ -26,7 +26,7 @@ export const COUNTDOWN_LABEL =
   'text-white/80 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] [&_svg]:drop-shadow-[0_1px_4px_rgb(0_0_0/0.6)]';
 
 /**
- * The label and the dots (`OverlineRow`), as Did you know's: the label's 20px
+ * The label and the dots (`OverlineRow`): the label's 20px
  * line 24px down (32px from md), the drawn dots at the label's inset from the
  * right edge (20px, 40px from md). The card clips what leaves it, so the
  * dots' title opens below them, kept 16px from the card's left edge with the

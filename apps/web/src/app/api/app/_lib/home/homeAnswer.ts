@@ -21,15 +21,14 @@ const sharedPlan = async (day: string): Promise<HomeRows> => {
   return {
     becauseYouWatched: Promise.resolve(null),
     bingeWall: Promise.resolve(rows.bingeWall),
-    feature: Promise.resolve(rows.feature),
-    hiddenGems: Promise.resolve(rows.hiddenGems),
     moreGenre: Promise.resolve(null),
     newThisWeek: Promise.resolve(rows.newThisWeek),
     pick: Promise.resolve(rows.pick),
     premieres: Promise.resolve(rows.premieres),
     spotlight: Promise.resolve(rows.spotlight),
+    stills: Promise.resolve(rows.stills),
     topPicks: Promise.resolve(rows.topPicks),
-    toy: Promise.resolve(rows.toy),
+    whatsOn: Promise.resolve(rows.whatsOn),
   };
 };
 
@@ -41,11 +40,7 @@ const sharedPlan = async (day: string): Promise<HomeRows> => {
  */
 export async function sharedHome(): Promise<AppHome> {
   const day = await getHomeDay();
-  const sections = appSections(
-    await resolveHome(await sharedPlan(day)),
-    day,
-    false,
-  );
+  const sections = appSections(await resolveHome(await sharedPlan(day)), day);
   if (sections.length > 0 && sections.every((section) => section.failed)) {
     throw new ApiError(503, 'Unavailable');
   }

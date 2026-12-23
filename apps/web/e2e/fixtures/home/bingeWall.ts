@@ -1,7 +1,6 @@
 import type { BingePick, BingeWall } from '@tvseri.es/schemas';
 
 import { FIXTURE_TODAY, img, slugify } from './base.ts';
-import { isLongTitleDay, withLongTitles } from './longTitles.ts';
 import { ok, type StubRoute } from './routes.ts';
 
 /**
@@ -68,7 +67,7 @@ const pick = ({
   };
 };
 
-export const BINGE_WALLS: ReadonlyArray<BingeWall> = [
+const BINGE_WALLS: ReadonlyArray<BingeWall> = [
   {
     key: 'tonight',
     picks: [
@@ -306,7 +305,7 @@ const ownWalls = (saved: BingePick): ReadonlyArray<BingeWall> => [
 ];
 
 /** Home's member (`library.ts`) */
-export const MEMBER_WALLS = ownWalls(
+const MEMBER_WALLS = ownWalls(
   pick({
     color: '#20303a',
     covers: all(6),
@@ -347,15 +346,8 @@ const wallsOfViewer = (viewer: string | undefined) => {
 };
 
 export const BINGE_WALL_ROUTES: Readonly<Record<string, StubRoute>> = {
-  '/home/binge-wall': (url, state) => {
-    const date = url.searchParams.get('date') ?? '';
-    const walls =
-      isLongTitleDay(date) || state.longTitles
-        ? withLongTitles(BINGE_WALLS)
-        : BINGE_WALLS;
-    return ok({ date: FIXTURE_TODAY, walls });
-  },
-  '/me/home/binge-wall': (url, _state, viewer) =>
+  '/home/binge-wall': () => ok({ date: FIXTURE_TODAY, walls: BINGE_WALLS }),
+  '/me/home/binge-wall': (url, viewer) =>
     ok({
       date: url.searchParams.get('date') ?? FIXTURE_TODAY,
       walls: wallsOfViewer(viewer),

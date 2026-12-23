@@ -15,10 +15,7 @@ import WatchlistToggleRow, { type ToggleProps } from './WatchlistToggleRow';
 
 type Props = ToggleProps &
   Readonly<{
-    /**
-     * The page's one read (`loadSeriesStates`) where the series may already
-     * be on the viewer's watchlist; none where it never is (Versus)
-     */
+    /** The page's one read (`loadSeriesStates`) */
     states?: ControlStatesRead;
   }>;
 

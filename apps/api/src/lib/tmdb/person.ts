@@ -107,8 +107,8 @@ export async function fetchPersonKnownFor(
 }
 
 /**
- * `/person/:id/tv_credits` as TMDB answers it: the person page, Go deeper,
- * Connected by and the created-shows lookup each shape it their own way
+ * `/person/:id/tv_credits` as TMDB answers it: the person page, Go deeper
+ * and the created-shows lookup each shape it their own way
  */
 export const fetchRawPersonTvCredits = (id: number) =>
   tmdbFetch(`/3/person/${id}/tv_credits`);

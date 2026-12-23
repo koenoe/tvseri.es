@@ -14,7 +14,6 @@ export const RESERVED_SEGMENTS = [
   'api',
   'country',
   'decade',
-  'dev',
   'discover',
   // Discover's length landings (`/duration/one-season`)
   'duration',
@@ -61,7 +60,6 @@ export const NOT_FOUND_REWRITE = {
 const OWN_SUBPATHS: Readonly<Record<string, ReadonlyArray<string> | 'slug'>> = {
   country: 'slug',
   decade: 'slug',
-  dev: ['home', 'style-guide'],
   discover: [],
   duration: 'slug',
   extension: [],

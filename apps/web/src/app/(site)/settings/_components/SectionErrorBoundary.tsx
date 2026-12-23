@@ -49,8 +49,8 @@ const warningDisc = (
   </span>
 );
 
-/** The section's "didn't load" card (also drawn in the style guide) */
-export function SectionError({
+/** The section's "didn't load" card */
+function SectionError({
   placeholder,
   retry,
   what,

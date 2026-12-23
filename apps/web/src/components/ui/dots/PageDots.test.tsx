@@ -146,8 +146,8 @@ describe('PageDots: one row, a slider', () => {
     expect(scale(8)).toBe('0.5');
   });
 
-  // where the title stands (`tipAlign`, `tipSide`) is CSS: the e2e measures
-  // it (home-overflow.spec.ts: Did you know's stays inside its card)
+  // where the title stands (`tipAlign`, `tipSide`) is CSS: only its inputs
+  // are checked here
   it('titles the hovered dot, its edges at the dot’s', () => {
     const { container } = draw(3);
     // current 0: the last dot 48–56, after the row's 12px padding

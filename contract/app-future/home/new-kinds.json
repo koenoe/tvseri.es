@@ -4,8 +4,8 @@
   "sections": [
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -36,20 +36,22 @@
         }
       ],
       "kind": "watch-party",
+      "stills": null,
       "subtitle": "",
       "title": "Watch together",
-      "toy": null
+      "whatsOn": null
     },
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [],
       "kind": "top-picks",
       "more": "See all",
+      "stills": null,
       "subtitle": "",
       "title": "Top Picks for November",
-      "toy": null
+      "whatsOn": null
     }
   ]
 }

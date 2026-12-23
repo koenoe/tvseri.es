@@ -12,8 +12,7 @@ import { HIT_ALL, HIT_Y } from './hitArea';
  * button's HTML and RSC payload. Each takes an optional
  * `className` that wins over the variant (merged by `cn`), so a page can
  * express a one-off state without a new variant. Focus rings come from the
- * global `:focus-visible` rule. The style guide (ButtonSection) shows each
- * variant.
+ * global `:focus-visible` rule.
  *
  * A press scales a control to 0.96 (never while disabled); a place where
  * that would distract opts out with `active:scale-none` in its `className`.

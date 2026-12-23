@@ -12,7 +12,7 @@ const MOMENT_LABEL =
   'flex min-w-0 items-center gap-2 text-overline text-white/60 uppercase';
 
 /**
- * A moment's heading inside its block, where each block puts it (inside its
+ * A block's heading inside it, where each block puts it (inside its
  * card or as its first line) instead of a title above the block. It is the
  * block's only heading, so it is an h2 like the rows' titles. The same kicker
  * heads a panel that has a heading of its own above it (the Connected apps

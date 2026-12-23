@@ -1,23 +1,16 @@
 import 'server-only';
 
-import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type {
   BingeWalls,
-  Feature,
-  FeatureOfTheDay,
   NewThisWeek,
+  Premiere,
   Premieres,
-  ToyOfTheDay,
+  StillsOfTheDay,
   TvSeries,
+  WhatsOn,
 } from '@tvseri.es/schemas';
-import {
-  featureKindOfDay,
-  isoWeekOf,
-  rotationIndex,
-  type ToyKind,
-  todayUtc,
-  toyKindOfDay,
-} from '@tvseri.es/utils';
+import { rotationIndex, todayUtc } from '@tvseri.es/utils';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { apiFetch } from '@/lib/api/client';
@@ -33,13 +26,13 @@ import { untilUtcMidnight } from '@/lib/cache/untilUtcMidnight';
 import { loadTopRatedShows } from '@/lib/series/topRated';
 import { loadTrendingShows } from '@/lib/series/trending';
 
-import { apiDate } from './day';
 import { onDay } from './premiereDays';
 import {
   type HomeRows,
   planHome,
   type SharedSources,
   SPOTLIGHT_COUNT,
+  type StillsSlotRow,
 } from './rows';
 
 /**
@@ -140,108 +133,69 @@ async function pickPool(day: string): Promise<Shows | Unavailable> {
 }
 
 /**
- * "Hidden gems": rated 8 or more by 50 to 1,000 voters, first aired
- * in the last ten years. A different set each ISO week (UTC),
- * never last week's; the API picks it from its cached pool and keeps it in
- * its Cache table under the week, so the URL (one CDN key) changes weekly.
- */
-async function hiddenGemsPool(week: string): Promise<Shows | Unavailable> {
-  'use cache';
-  cacheTag(tags.home);
-  const gems = await tryApi(() =>
-    apiFetch<TvSeries[]>('/home/hidden-gems', { query: { week } }),
-  );
-  cacheLifeFor('medium', gems);
-  return isUnavailable(gems)
-    ? gems
-    : gems.filter((item) => Boolean(item.posterImage));
-}
-
-/**
- * The API's query for a moment of `day`: the day itself, or (the dev
- * preview of a day outside the API's window, `apiDate`) today's build of the
- * kind that day plans (`?kind=`)
- */
-const momentQuery = (day: string, planned: string, version: number) => {
-  const date = apiDate(day);
-  return date === day
-    ? { date, v: version }
-    : { date, kind: planned, v: version };
-};
-
-/**
  * A day build's life: its profile, or only the outage life when the read
  * failed or answered with another day's build (the API's stand-in)
  */
 const cacheLifeForDayBuild = (
   profile: 'medium' | 'short',
   answer: Readonly<{ date: string }> | null | Unavailable,
-  date: string,
+  day: string,
 ) => {
-  const standIn = !isUnavailable(answer) && !!answer && isStandIn(answer, date);
+  const standIn = !isUnavailable(answer) && !!answer && isStandIn(answer, day);
   cacheLifeFor(standIn ? 'unavailable' : profile, answer);
 };
 
-/** The Countdown counts from the page's day too */
-const featureOnDay = (feature: Feature, day: string): Feature =>
-  feature.kind === 'countdown'
-    ? { ...feature, premieres: onDay(feature.premieres, day) }
-    : feature;
-
 /**
- * The feature of the day (the Countdown takes the slot when it's due).
- * `null`: nothing today (the API's cached 404). Asked and cached with the
- * moments' version (`HOME_MOMENTS_VERSION`), so a change in what a day draws
- * misses every older copy: the CDN's (`?v=`) and this loader's.
+ * One season in stills: the day's season, then a spare. `null`: none passes
+ * today (the API's cached 404). Asked and cached with the day builds' version
+ * (`HOME_BUILDS_VERSION`), so a change in what a day draws misses every older
+ * copy: the CDN's (`?v=`) and this loader's.
  */
-export const getFeature = (day: string) =>
-  featureOfDay(day, HOME_MOMENTS_VERSION);
+export const getStills = (day: string) => stillsOfDay(day, HOME_BUILDS_VERSION);
 
-async function featureOfDay(
+async function stillsOfDay(
   day: string,
   version: number,
-): Promise<FeatureOfTheDay | null | Unavailable> {
+): Promise<StillsOfTheDay | null | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const query = momentQuery(day, featureKindOfDay(day), version);
   const result = await tryApi(() =>
-    apiFetch<FeatureOfTheDay>('/home/feature', { notFound: 'null', query }),
+    apiFetch<StillsOfTheDay>('/home/stills', {
+      notFound: 'null',
+      query: { date: day, v: version },
+    }),
   );
-  cacheLifeForDayBuild('medium', result, query.date);
-  if (isUnavailable(result)) {
-    return result;
-  }
-  return result && { ...result, feature: featureOnDay(result.feature, day) };
+  cacheLifeForDayBuild('medium', result, day);
+  return result;
 }
 
-/**
- * The toy of the day (signed in, If you liked X may take it:
- * `isIfYouLikedDay`); asked
- * and cached with the moments' version, as the feature
- */
-export const getToy = (day: string) => toyOfDay(day, HOME_MOMENTS_VERSION);
+/** What's on; asked and cached with the day builds' version, as the stills */
+export const getWhatsOn = (day: string) =>
+  whatsOnOfDay(day, HOME_BUILDS_VERSION);
 
-async function toyOfDay(
+async function whatsOnOfDay(
   day: string,
   version: number,
-): Promise<ToyOfTheDay | null | Unavailable> {
+): Promise<WhatsOn | null | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const query = momentQuery(day, toyKindOfDay(day), version);
   const result = await tryApi(() =>
-    apiFetch<ToyOfTheDay>('/home/toy', { notFound: 'null', query }),
+    apiFetch<WhatsOn>('/home/whats-on', {
+      notFound: 'null',
+      query: { date: day, v: version },
+    }),
   );
-  cacheLifeForDayBuild('medium', result, query.date);
+  cacheLifeForDayBuild('medium', result, day);
   return result;
 }
 
 /**
  * What to binge: what would fill each wall that day, the same for everyone
  * (`rows.ts` gives each series its one place); null when nothing fits.
- * Asked and cached with the moments' version, as the feature.
+ * Asked and cached with the day builds' version, as the stills.
  */
 const getBingeWalls = (day: string) =>
-  bingeWallsOfDay(day, HOME_MOMENTS_VERSION);
+  bingeWallsOfDay(day, HOME_BUILDS_VERSION);
 
 async function bingeWallsOfDay(
   day: string,
@@ -249,66 +203,39 @@ async function bingeWallsOfDay(
 ): Promise<BingeWalls | null | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const date = apiDate(day);
   const result = await tryApi(() =>
     apiFetch<BingeWalls>('/home/binge-wall', {
       notFound: 'null',
-      query: { date, v: version },
+      query: { date: day, v: version },
     }),
   );
-  cacheLifeForDayBuild('medium', result, date);
+  cacheLifeForDayBuild('medium', result, day);
   return result;
 }
 
-export type FeatureSlotKind = Feature['kind'];
-
 /**
- * What the day's feature slot really draws, for its placeholder: the
- * signed-out page's row (the same cached plan the section renders, so no
- * extra request), which differs from the date's plan when the planned kind
- * had nothing (a fall-through), on a Countdown day, or when a row above
- * already draws its show; a null kind when the slot draws nothing. When the
- * API is unavailable, the plan (`featureKindOfDay`), the best guess for
- * when it answers.
+ * What the stills' slot really draws, for its placeholder: the signed-out
+ * page's row (the same cached plan the section renders, so no extra request),
+ * the Countdown on its days; a null kind when it draws nothing (no season
+ * passes, or a row above already draws its series). `count`: how many stills
+ * or premieres, which its layout follows; null when the API is unavailable.
  */
-export async function getFeatureSlot(day: string): Promise<
+export async function getStillsSlot(day: string): Promise<
   Readonly<{
-    /** How many the feature draws where its layout follows the count (stills, Countdown chips) */
     count: number | null;
-    kind: FeatureSlotKind | null;
+    kind: StillsSlotRow['kind'] | null;
   }>
 > {
-  const { feature } = await getSharedRows(day);
-  if (isUnavailable(feature)) {
-    return { count: null, kind: featureKindOfDay(day) };
+  const { stills } = await getSharedRows(day);
+  if (isUnavailable(stills)) {
+    return { count: null, kind: 'stills' };
   }
-  return {
-    count: feature ? slotCount(feature) : null,
-    kind: feature?.kind ?? null,
-  };
-}
-
-/** The count a feature's placeholder follows (`getFeatureSlot`) */
-function slotCount(feature: Feature): number | null {
-  switch (feature.kind) {
-    case 'stills':
-      return feature.stills.length;
-    case 'countdown':
-      return feature.premieres.filter(
-        (premiere) => !!premiere.series.backdropImage,
-      ).length;
-    default:
-      return null;
+  if (!stills) {
+    return { count: null, kind: null };
   }
-}
-
-/** The toy slot's kind on a day, for its placeholder: as `getFeatureSlot` */
-export async function getToySlot(day: string): Promise<ToyKind | null> {
-  const { toy } = await getSharedRows(day);
-  if (isUnavailable(toy)) {
-    return toyKindOfDay(day);
-  }
-  return toy?.kind === 'toy' ? toy.toy.kind : null;
+  const drawn =
+    stills.kind === 'countdown' ? stills.premieres : stills.pick.stills;
+  return { count: drawn.length, kind: stills.kind };
 }
 
 /**
@@ -319,25 +246,32 @@ export async function getToySlot(day: string): Promise<ToyKind | null> {
 async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const date = apiDate(day);
   const answer = await tryApi(() =>
-    apiFetch<NewThisWeek>('/home/new-this-week', { query: { date } }),
+    apiFetch<NewThisWeek>('/home/new-this-week', { query: { date: day } }),
   );
-  cacheLifeForDayBuild('short', answer, date);
+  cacheLifeForDayBuild('short', answer, day);
   return answer;
 }
 
 /**
- * Premieres (new shows and new seasons) as seen on `day`. Asked with the
+ * Premieres (new shows and new seasons) and the Countdown. Asked with the
  * day (`?date=`): the API builds today's list either way, but the day in
  * the URL gives each day its own CDN copy, so the first render of a new
- * day never gets yesterday's list served stale.
+ * day never gets yesterday's list served stale. With the day builds' version
+ * too, as the stills.
  */
-async function premieresOf(day: string): Promise<Premieres | Unavailable> {
+const getPremieres = (day: string) => premieresOf(day, HOME_BUILDS_VERSION);
+
+async function premieresOf(
+  day: string,
+  version: number,
+): Promise<Premieres | Unavailable> {
   'use cache';
   cacheTag(tags.home);
   const premieres = await tryApi(() =>
-    apiFetch<Premieres>('/premieres', { query: { date: apiDate(day) } }),
+    apiFetch<Premieres>('/premieres', {
+      query: { date: day, v: version },
+    }),
   );
   cacheLifeForDayBuild('short', premieres, day);
   return premieres;
@@ -349,13 +283,20 @@ const mapRead = <T, U>(
 ): Promise<U | Unavailable> =>
   read.then((value) => (isUnavailable(value) ? value : map(value)));
 
+/**
+ * Premieres as seen on `day`, each with a backdrop: they are drawn on it (the
+ * API leaves out one without; a cached older answer may not)
+ */
+const drawnOn = (premieres: ReadonlyArray<Premiere>, day: string) =>
+  onDay(premieres, day).filter(({ series }) => !!series.backdropImage);
+
 /** The day's reads as they answered, for a stand-in check */
 const readsOf = (day: string) => ({
   bingeWall: getBingeWalls(day),
-  feature: getFeature(day),
   newThisWeek: newThisWeekOf(day),
-  premieres: premieresOf(day),
-  toy: getToy(day),
+  premieres: getPremieres(day),
+  stills: getStills(day),
+  whatsOn: getWhatsOn(day),
 });
 
 /**
@@ -368,18 +309,16 @@ export function homeSources(
 ): SharedSources {
   return {
     bingeWall: mapRead(reads.bingeWall, (result) => result?.walls ?? []),
-    feature: mapRead(reads.feature, (result) => result?.feature ?? null),
-    hiddenGems: hiddenGemsPool(isoWeekOf(day)),
+    countdown: mapRead(reads.premieres, ({ countdown }) =>
+      countdown.isDue ? drawnOn(countdown.items, day) : [],
+    ),
     newThisWeek: mapRead(reads.newThisWeek, (answer) => answer.items),
     pick: pickPool(day),
-    // drawn on their backdrop: one without it is left out (the API already
-    // does; a cached older answer may not)
-    premieres: mapRead(reads.premieres, (answer) =>
-      onDay(answer.items, day).filter((item) => !!item.series.backdropImage),
-    ),
+    premieres: mapRead(reads.premieres, ({ items }) => drawnOn(items, day)),
     spotlight: getSpotlight(),
+    stills: mapRead(reads.stills, (result) => result?.picks ?? []),
     topPicks: topPicksPool(day.slice(0, 7)),
-    toy: mapRead(reads.toy, (result) => result?.toy ?? null),
+    whatsOn: mapRead(reads.whatsOn, (result) => result?.channels ?? []),
   };
 }
 
@@ -393,17 +332,17 @@ export async function isStandInDay(
   day: string,
   reads: ReturnType<typeof readsOf> = readsOf(day),
 ): Promise<boolean> {
-  const date = apiDate(day);
-  const [bingeWall, feature, toy, newThisWeek, premieres] = await Promise.all([
-    reads.bingeWall,
-    reads.feature,
-    reads.toy,
-    reads.newThisWeek,
-    reads.premieres,
-  ]);
+  const [bingeWall, stills, whatsOn, newThisWeek, premieres] =
+    await Promise.all([
+      reads.bingeWall,
+      reads.stills,
+      reads.whatsOn,
+      reads.newThisWeek,
+      reads.premieres,
+    ]);
   return (
-    [bingeWall, feature, toy, newThisWeek].some(
-      (read) => !!read && !isUnavailable(read) && isStandIn(read, date),
+    [bingeWall, stills, whatsOn, newThisWeek].some(
+      (read) => !!read && !isUnavailable(read) && isStandIn(read, day),
     ) ||
     (!isUnavailable(premieres) && isStandIn(premieres, day))
   );
@@ -411,7 +350,7 @@ export async function isStandInDay(
 
 /** Home's rows as every signed-out visitor gets them */
 export type SharedRows = Readonly<{
-  [Row in keyof SharedSources]: Awaited<HomeRows[Row]>;
+  [Row in Exclude<keyof SharedSources, 'countdown'>]: Awaited<HomeRows[Row]>;
 }>;
 
 /**
@@ -426,9 +365,9 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
   cacheTag(tags.home);
   const reads = readsOf(day);
   const rows = planHome(homeSources(day, reads));
-  const [feature, toy, standIn] = await Promise.all([
-    reads.feature,
-    reads.toy,
+  const [stills, whatsOn, standIn] = await Promise.all([
+    reads.stills,
+    reads.whatsOn,
     isStandInDay(day, reads),
   ]);
   const [
@@ -436,39 +375,36 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     topPicks,
     pick,
     bingeWall,
-    hiddenGems,
-    featureRow,
+    stillsRow,
     newThisWeekRow,
     premieresRow,
-    toyRow,
+    whatsOnRow,
   ] = await Promise.all([
     rows.spotlight,
     rows.topPicks,
     rows.pick,
     rows.bingeWall,
-    rows.hiddenGems,
-    rows.feature,
+    rows.stills,
     rows.newThisWeek,
     rows.premieres,
-    rows.toy,
+    rows.whatsOn,
   ]);
   const shared = {
     bingeWall,
-    feature: featureRow,
-    hiddenGems,
     newThisWeek: newThisWeekRow,
     pick,
     premieres: premieresRow,
     spotlight,
+    stills: stillsRow,
     topPicks,
-    toy: toyRow,
+    whatsOn: whatsOnRow,
   };
   // `short`: the spotlight every row gives way to turns over that often
   cacheLifeFor(
     standIn ? 'unavailable' : 'short',
     ...Object.values(shared),
-    feature,
-    toy,
+    stills,
+    whatsOn,
   );
   return shared;
 }

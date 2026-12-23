@@ -22,7 +22,7 @@ vi.mock('next/link', () => import('@/test/policyLink'));
  * prefetches on intent only (`PERSON_PREFETCH`), never as it scrolls into
  * view. A cost guard: the viewport default there would multiply the
  * functions and API reads a show page costs. The places render their own
- * check where they can (`personLinks.test.tsx`, `Nodes.test.tsx`).
+ * check where they can (`personLinks.test.tsx`).
  */
 
 const SRC = path.join(import.meta.dirname, '../../..');
@@ -30,7 +30,6 @@ const SRC = path.join(import.meta.dirname, '../../..');
 const PERSON_LINK_PLACES = [
   'app/(site)/[id]/[[...slug]]/_components/cast/CreatedBy.tsx',
   'app/(site)/[id]/[[...slug]]/_components/episode-modal/CreditBlocks.tsx',
-  'app/(site)/_home/toy/connected-by/Nodes.tsx',
   'app/(site)/discover/_components/GoDeeperCard.tsx',
   'app/(site)/person/[id]/[[...slug]]/_components/Collaborators.tsx',
   'components/ui/faces/Face.tsx',

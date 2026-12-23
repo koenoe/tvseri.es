@@ -15,7 +15,7 @@ export const VIEWER_REVEAL_CLASS = 'viewer-reveal';
 /** Space held for a signed-in section that streams in (Home's Continue watching) */
 const SIGNED_IN_ONLY = 'data-signed-in-only';
 
-/** The placeholder of what a signed-in viewer gets instead (Home's toy on "If you liked" days) */
+/** The placeholder of what a signed-in viewer gets instead */
 const SIGNED_OUT_ONLY = 'data-signed-out-only';
 
 /** Spread on an element shown to a signed-in viewer only, from the first paint */

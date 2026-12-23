@@ -13,7 +13,6 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { apiDate } from '@/lib/home/day';
 import type { ContinueWatchingData } from '@/lib/home/order';
 import { thisWeekOf } from '@/lib/home/thisWeek';
 import {
@@ -163,7 +162,7 @@ export const getSetup = (
 export const readBecauseYouWatched = (accessToken: string, day: string) =>
   apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
     accessToken,
-    query: { date: apiDate(day) },
+    query: { date: day },
   });
 
 /** What to binge's own part: their seasons and watchlist, by the wall each fits */
@@ -171,16 +170,9 @@ export const readBingeWalls = async (accessToken: string, day: string) =>
   (
     await apiFetch<BingeWalls>('/me/home/binge-wall', {
       accessToken,
-      query: { date: apiDate(day) },
+      query: { date: day },
     })
   ).walls;
-
-/** If you liked X (the signed-in toy on its days), as the API picks it */
-export const getIfYouLiked = (accessToken: string, day: string) =>
-  apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
-    accessToken,
-    query: { date: apiDate(day) },
-  });
 
 export const readMoreGenre = (accessToken: string) =>
   apiFetch<MoreGenre>('/me/home/more-genre', { accessToken });

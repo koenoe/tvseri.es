@@ -9,16 +9,15 @@
 export type Claimed = ReadonlySet<number>;
 
 export type RowRule<T> = Readonly<{
-  /** The shows a candidate puts on screen: skipped when one is claimed, claimed when drawn */
-  idsOf: (candidate: T) => ReadonlyArray<number>;
+  /** The show a candidate puts on screen: skipped when claimed, claimed when drawn */
+  idOf: (candidate: T) => number;
   limit?: number;
   /** Fewer than this: the row steps aside, drawing and claiming nothing */
   min?: number;
   /** Your own state in your order (Continue watching): never skips, still claims */
   exempt?: boolean;
   /**
-   * The shows a row starts from (Because you watched X, Connected by's
-   * start): claimed when the row draws, never a reason to skip
+   * The shows a row starts from (Because you watched X): claimed when the row draws, never a reason to skip
    */
   anchors?: ReadonlyArray<number>;
   /** Shows this viewer isn't offered (their library), left out before counting */
@@ -33,7 +32,7 @@ export function claimRow<T>(
   {
     anchors = [],
     exempt = false,
-    idsOf,
+    idOf,
     leaveOut,
     limit = Number.POSITIVE_INFINITY,
     min = 1,
@@ -45,17 +44,11 @@ export function claimRow<T>(
     if (shown.length >= limit) {
       break;
     }
-    const ids = idsOf(candidate);
-    // a candidate the row already drew (every show of it taken here) is a
-    // repeat; one sharing a show with another (paths through one bridge) isn't
-    const repeat = ids.length > 0 && ids.every((id) => taken.has(id));
-    const free =
-      exempt || ids.every((id) => !claimed.has(id) && !leaveOut?.(id));
-    if (free && !repeat) {
+    const id = idOf(candidate);
+    const free = exempt || (!claimed.has(id) && !leaveOut?.(id));
+    if (free && !taken.has(id)) {
       shown.push(candidate);
-      for (const id of ids) {
-        taken.add(id);
-      }
+      taken.add(id);
     }
   }
   if (shown.length < min) {
@@ -68,16 +61,11 @@ export function claimRow<T>(
  * Rows in page order, each a promise of its own: a row waits only for its
  * own read and the rows above it, so a slow read low on the page holds up
  * nothing above it. A row whose read fails rejects (its section shows its
- * failed state) and claims nothing. `above`: what rows before the chain
- * claim.
+ * failed state) and claims nothing.
  */
-export function claimChain(
-  above: Promise<Claimed> = Promise.resolve(new Set()),
-) {
-  let claimed = above;
+export function claimChain() {
+  let claimed: Promise<Claimed> = Promise.resolve(new Set());
   return {
-    /** What the rows so far claim: where a second chain can start */
-    claimed: () => claimed,
     row<S, D>(
       source: Promise<S>,
       step: (source: S, claimed: Claimed) => Claim<D>,
@@ -91,7 +79,7 @@ export function claimChain(
         () => above,
       );
       const shown = result.then((claim) => claim.shown);
-      // a row nobody draws (If you liked on a toy day) must not fail the request
+      // a row nobody draws (its own read had nothing) must not fail the request
       shown.catch(() => undefined);
       return shown;
     },

@@ -79,8 +79,6 @@ describe('GET /me/home/because-you-watched', () => {
     expect(body.source).toMatchObject({
       from: 'favorite',
       id: 100,
-      // the show itself, for the If you liked card's poster
-      series: { id: 100, title: 'Severance' },
       title: 'Severance',
     });
     expect(
@@ -120,10 +118,8 @@ describe('GET /me/home/because-you-watched', () => {
       (await get('/me/home/because-you-watched?date=tomorrow')).status,
     ).toBe(400);
   });
-});
 
-describe('GET /me/home/if-you-liked', () => {
-  it('starts from a finished show', async () => {
+  it('starts from a finished show without a favourite', async () => {
     seedUser();
     db.seed('Lists', [listItem('WATCHED', 5)]);
     onTmdb('/tv/5', {
@@ -133,14 +129,13 @@ describe('GET /me/home/if-you-liked', () => {
     });
 
     const { body } = await get(
-      '/me/home/if-you-liked?date=2026-11-12',
+      '/me/home/because-you-watched?date=2026-11-12',
       BecauseYouWatchedSchema,
     );
 
     expect(body.source).toMatchObject({
       from: 'watched',
       id: 5,
-      series: { id: 5 },
       title: 'The Bear',
     });
     expect(body.items.map((i) => i.series.id)).toEqual([8]);

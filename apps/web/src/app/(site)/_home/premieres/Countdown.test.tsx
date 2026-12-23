@@ -3,6 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import Countdown from './Countdown';
+import CountdownGhost from './CountdownGhost';
+import {
+  COUNTDOWN_BODY,
+  COUNTDOWN_CARD,
+  COUNTDOWN_COUNT,
+  COUNTDOWN_FOOT,
+  COUNTDOWN_NUMBER,
+  COUNTDOWN_OVERLINE,
+  COUNTDOWN_TRACK,
+} from './countdownLayout';
 
 const premiere = (id: number, title: string): Premiere => ({
   date: '2026-11-17',
@@ -60,13 +70,13 @@ describe('Countdown', () => {
     expect(many).not.toContain('The overview of Northern Lights.');
   });
 
-  it('heads the card with the moment label, the section’s heading', () => {
+  it('heads the card with its label, the section’s heading', () => {
     const html = renderToStaticMarkup(<Countdown premieres={three} />);
     const label = element(html, '<h2');
 
     expect(label).toContain('Next big premiere');
     // the section takes the label's words as its name (no id: signed in,
-    // Home draws the moment twice)
+    // Home draws the card twice)
     expect(html).toContain('<section aria-label="Next big premiere"');
     // the card wears no glass; only the dots' title tip does
     const dots = element(html, 'aria-label="Next premieres"');
@@ -121,4 +131,32 @@ describe('Countdown', () => {
     );
     expect(plain).not.toContain('--picture-shade:');
   });
+
+  // No Home on the stub API has it (a big premiere is days away), so no e2e
+  // measures it: the card and its placeholder read one layout
+  it.each([1, 3])(
+    'its placeholder has the card’s boxes, with %i premieres',
+    (count) => {
+      const card = renderToStaticMarkup(
+        <Countdown premieres={three.slice(0, count)} />,
+      );
+      const ghost = renderToStaticMarkup(<CountdownGhost count={count} />);
+      for (const layout of [
+        COUNTDOWN_CARD,
+        COUNTDOWN_BODY,
+        COUNTDOWN_COUNT,
+        COUNTDOWN_NUMBER,
+        COUNTDOWN_TRACK,
+        COUNTDOWN_OVERLINE,
+      ]) {
+        expect(card).toContain(layout);
+        expect(ghost).toContain(layout);
+      }
+      const alone = count === 1;
+      for (const html of [card, ghost]) {
+        expect(html.includes(COUNTDOWN_FOOT)).toBe(alone);
+        expect(html.includes('data-overline-dots')).toBe(!alone);
+      }
+    },
+  );
 });

@@ -16,7 +16,7 @@ import { releaseLine } from '@/lib/home/releaseLine';
 import { toSlide } from '@/lib/home/slide';
 
 import { appBingeWall } from './homeBingeWall';
-import { appFeature, appToy } from './homeMoments';
+import { appCountdown, appStills, appWhatsOn } from './homeCards';
 import { factsOf, tile } from './homeTile';
 
 /**
@@ -86,12 +86,13 @@ const subtitleOf = (kind: Kind): string =>
     ? HOME_SUBTITLE[kind as keyof typeof HOME_SUBTITLE]
     : '';
 
-/** What fills a section: a row's tiles, the walls, the feature or the toy */
+/** What fills a section: a row's tiles, or a card's own part */
 type Filling = Readonly<{
   bingeWalls?: AppHomeSection['bingeWalls'];
-  feature?: AppHomeSection['feature'];
+  countdown?: AppHomeSection['countdown'];
   items?: ReadonlyArray<AppHomeTile>;
-  toy?: AppHomeSection['toy'];
+  stills?: AppHomeSection['stills'];
+  whatsOn?: AppHomeSection['whatsOn'];
 }>;
 
 /** A failed read is null: the section's failed state, nothing in it */
@@ -101,13 +102,14 @@ const sectionOf = (
   filling: Filling | null,
 ): AppHomeSection => ({
   bingeWalls: filling?.bingeWalls ?? null,
+  countdown: filling?.countdown ?? null,
   failed: filling === null,
-  feature: filling?.feature ?? null,
   items: [...(filling?.items ?? [])],
   kind,
+  stills: filling?.stills ?? null,
   subtitle: subtitleOf(kind),
   title: titleOf(kind, day),
-  toy: filling?.toy ?? null,
+  whatsOn: filling?.whatsOn ?? null,
 });
 
 const ready = <T>(
@@ -117,13 +119,11 @@ const ready = <T>(
 
 /**
  * What fills a section the app draws: null for a failed read, undefined
- * for a kind it doesn't draw (yet), or the day's feature or toy the web
- * draws as nothing
+ * for a kind it doesn't draw (yet)
  */
 function fillingOf(
   section: HomeSection,
   day: string,
-  signedIn: boolean,
 ): Filling | null | undefined {
   switch (section.kind) {
     case 'spotlight':
@@ -131,7 +131,6 @@ function fillingOf(
         shows.map((series, index) => spotlightTile(series, index, day)),
       );
     case 'top-picks':
-    case 'hidden-gems':
       return ready(section.data, (shows) =>
         shows.map((series) => tile(series)),
       );
@@ -147,20 +146,18 @@ function fillingOf(
       return ready(section.data, (releases) => releases.map(newThisWeekTile));
     case 'premieres':
       return ready(section.data, (premieres) => premieres.map(premiereTile));
-    case 'feature': {
-      if (isUnavailable(section.data)) {
-        return null;
-      }
-      const feature = appFeature(section.data);
-      return feature ? { feature } : undefined;
-    }
-    case 'toy': {
-      if (isUnavailable(section.data)) {
-        return null;
-      }
-      const toy = appToy(section.data, signedIn);
-      return toy ? { toy } : undefined;
-    }
+    case 'stills':
+      return isUnavailable(section.data)
+        ? null
+        : { stills: appStills(section.data) };
+    case 'countdown':
+      return isUnavailable(section.data)
+        ? null
+        : { countdown: appCountdown(section.data) };
+    case 'whats-on':
+      return isUnavailable(section.data)
+        ? null
+        : { whatsOn: appWhatsOn(section.data) };
     default:
       // the viewer's own rows: `/home/me`'s
       return undefined;
@@ -168,16 +165,14 @@ function fillingOf(
 }
 
 /**
- * The kinds the app's answer carries, in the page's order; `signedIn`: a
- * viewer's own plan (`/home/me`), whose words may speak to them
+ * The kinds the app's answer carries, in the page's order
  */
 export function appSections(
   sections: ReadonlyArray<HomeSection>,
   day: string,
-  signedIn: boolean,
 ): ReadonlyArray<AppHomeSection> {
   return sections.flatMap((section) => {
-    const filling = fillingOf(section, day, signedIn);
+    const filling = fillingOf(section, day);
     return filling === undefined
       ? []
       : [sectionOf(section.kind as Kind, day, filling)];

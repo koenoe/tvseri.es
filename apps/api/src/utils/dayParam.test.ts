@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DayQuerySchema, WeekQuerySchema } from './dayParam';
+import { DayQuerySchema } from './dayParam';
 
 const accepts = (date: string) => v.safeParse(DayQuerySchema, { date }).success;
 
@@ -38,28 +38,5 @@ describe('DayQuerySchema', () => {
     expect(accepts('tomorrow')).toBe(false);
     expect(accepts('2026-13-01')).toBe(false);
     expect(accepts('')).toBe(false);
-  });
-});
-
-describe('WeekQuerySchema', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-  const acceptsWeek = (week: string) =>
-    v.safeParse(WeekQuerySchema, { week }).success;
-
-  it('accepts only the weeks of yesterday, today and tomorrow', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    // Monday: yesterday is last week's Sunday
-    vi.setSystemTime(new Date('2026-11-16T08:00:00Z'));
-    expect(acceptsWeek('2026-W45')).toBe(false);
-    expect(acceptsWeek('2026-W46')).toBe(true);
-    expect(acceptsWeek('2026-W47')).toBe(true);
-    expect(acceptsWeek('2026-W48')).toBe(false);
-  });
-
-  it('rejects things that are not weeks', () => {
-    expect(acceptsWeek('2026-46')).toBe(false);
-    expect(acceptsWeek('next')).toBe(false);
   });
 });

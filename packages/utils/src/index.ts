@@ -27,7 +27,6 @@ export {
 export { default as generateTmdbImageUrl } from './generateTmdbImageUrl';
 export { default as generateUsername } from './generateUsername';
 export { mergeHistogramBins } from './histogram';
-export { factDeck, minutesPerEpisode } from './home/facts';
 export { leadFirst } from './home/leadFirst';
 export {
   countryInSentence,
@@ -37,10 +36,7 @@ export {
 } from './intl/displayNames';
 export { ipNetwork } from './ipNetwork';
 export {
-  addIsoWeeks,
   firstMondayOf,
-  isoWeekOf,
-  mondayOfIsoWeek,
   yearWeekIndex,
 } from './isoWeek';
 export {
@@ -101,16 +97,8 @@ export {
   computeRealExperienceScore,
 } from './realExperienceScore';
 export {
-  FEATURE_KINDS,
-  type FeatureKind,
-  fallThroughOrder,
-  featureKindOfDay,
-  isIfYouLikedDay,
   rotatedForDay,
   rotationIndex,
-  TOY_KINDS,
-  type ToyKind,
-  toyKindOfDay,
 } from './rotation';
 export {
   episodeMinutes,

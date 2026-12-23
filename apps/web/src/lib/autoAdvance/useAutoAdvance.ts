@@ -55,8 +55,6 @@ const isCovered = (element: HTMLElement) =>
 type Options = Readonly<{
   /** back in view after being off screen, unless the reader paused it (the countdown restarts); keep it stable */
   onBackInView?: () => void;
-  /** never runs (a preview) */
-  still?: boolean;
 }>;
 
 /**
@@ -70,10 +68,7 @@ type Options = Readonly<{
  * `observe` is a callback ref for the element; `handlers` are its focus
  * listeners; `pause` sets any other reason (touch, the pause button).
  */
-export default function useAutoAdvance({
-  onBackInView,
-  still = false,
-}: Options = {}) {
+export default function useAutoAdvance({ onBackInView }: Options = {}) {
   const [holds, setHolds] = useState(NO_HOLDS);
   const [userPaused, setUserPaused] = useState(false);
   const reduceMotion = useMediaQuery(REDUCED_MOTION);
@@ -171,6 +166,6 @@ export default function useAutoAdvance({
     pause,
     pauses,
     reducedMotion: reduceMotion,
-    running: hydrated && !hidden && !still && !paused && !reduceMotion,
+    running: hydrated && !hidden && !paused && !reduceMotion,
   };
 }

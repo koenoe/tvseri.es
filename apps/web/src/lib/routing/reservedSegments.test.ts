@@ -182,7 +182,6 @@ describe('the static 404 under a reserved segment no route of its own serves', (
     '/settings/profile/x',
     '/privacy/x',
     '/discover/x',
-    '/dev/x',
     '/sign-in/x',
     '/welcome/x',
     '/genre/drama/x',

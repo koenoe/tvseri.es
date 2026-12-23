@@ -2,24 +2,20 @@ import { MIN_POSTERS } from '@tvseri.es/constants';
 import type {
   BecauseYouWatched,
   BingeWall,
-  ConnectedPath,
-  DidYouKnowFact,
-  Feature,
   LibraryIds,
   MoreGenre,
   NewRelease,
   Premiere,
-  Toy,
+  StillsPick,
   TvSeries,
   WhatsOnChannel,
 } from '@tvseri.es/schemas';
-import { factDeck, leadFirst } from '@tvseri.es/utils';
+import { leadFirst } from '@tvseri.es/utils';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
-import { isNewToViewer, librarySets } from '@/lib/marking/librarySets';
+import { librarySets } from '@/lib/marking/librarySets';
 import { composeBingeWalls } from './bingeWall/compose';
 import { type Claim, type Claimed, claimChain, claimRow } from './claims';
-import { endOf, startOf } from './viewerPaths';
 
 /**
  * Home's rows in claim order, each drawing no show a row above it already
@@ -27,20 +23,22 @@ import { endOf, startOf } from './viewerPaths';
  * (the page's order is `HOME_SLOTS`, `order.ts`):
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
- * claim their shows) → Top Picks → Pick one (the seven dealt) → Hidden gems → the feature → New this
- * week → Premieres → the toy; then What to binge and the viewer's own rows,
- * in page order: Because you watched, If you liked X (in the toy's slot on
- * its days), More {genre}. They give way to every shared row, wherever they
- * sit, so a shared row waits only for the library and Continue watching; a
- * toy If you liked hides claims nothing.
+ * claim their shows) → Top Picks → Pick one (the seven dealt) → One season in
+ * stills or the Countdown → New this week → Premieres → What's on; then What to
+ * binge and the viewer's own rows, in page order: Because you watched, More
+ * {genre}. They give way to every shared row, wherever they sit, so a shared
+ * row waits only for the library and Continue watching.
+ *
+ * The stills claim before the two rows above them on the page: they have one
+ * spare where a row has dozens, and the Countdown's premieres are Premieres'
+ * own, which would leave it nothing.
  *
  * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
- * places and their library (`_home/data/viewer.ts`): Top Picks and Hidden
- * gems leave out what they finished or have on their watchlist; Pick one
- * deals only what they haven't started or finished; Versus and Connected
- * by's ends only what is in none of their lists; What to binge puts theirs
- * first (`bingeWall/compose.ts`); New this week and Premieres keep the
+ * places and their library (`_home/data/viewer.ts`): Top Picks leaves out
+ * what they finished or have on their watchlist; Pick one deals only what
+ * they haven't started or finished; What to binge puts
+ * theirs first (`bingeWall/compose.ts`); New this week and Premieres keep the
  * viewer's own shows (a new season of a show you watch is the news).
  */
 
@@ -48,8 +46,6 @@ const ROW_LIMIT = 20;
 export const SPOTLIGHT_COUNT = 10;
 /** The cards dealt: the day's seven, or the first seven new to the viewer */
 const PICK_DEAL = 7;
-const IF_YOU_LIKED_SHOWN = 4;
-const PATHS_SHOWN = 3;
 
 type Shows = ReadonlyArray<TvSeries>;
 type Read<T> = Promise<T | Unavailable>;
@@ -60,12 +56,14 @@ export type SharedSources = Readonly<{
   topPicks: Read<Shows>;
   /** The day's rotation of the top rated list */
   pick: Read<Shows>;
-  hiddenGems: Read<Shows>;
-  feature: Read<Feature | null>;
+  /** The day's season, then a spare */
+  stills: Read<ReadonlyArray<StillsPick>>;
+  /** The next big premieres when the first is near, as `premieres`; else [] */
+  countdown: Read<ReadonlyArray<Premiere>>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   /** As seen on the page's day, each with a backdrop */
   premieres: Read<ReadonlyArray<Premiere>>;
-  toy: Read<Toy | null>;
+  whatsOn: Read<ReadonlyArray<WhatsOnChannel>>;
   /** What would fill each wall, best first: more than a wall draws */
   bingeWall: Read<ReadonlyArray<BingeWall>>;
 }>;
@@ -79,23 +77,13 @@ export type ViewerSources = Readonly<{
   /** Their own seasons and watchlist by wall; []: none, or unreadable */
   bingeWall: Promise<ReadonlyArray<BingeWall>>;
   becauseYouWatched: Promise<BecauseYouWatched>;
-  /** null: not an If you liked day */
-  ifYouLiked: Promise<BecauseYouWatched | null> | null;
   moreGenre: Promise<MoreGenre>;
-  /** Connected by from the viewer's own start; none on other days */
-  ownPaths: Promise<ReadonlyArray<ConnectedPath>>;
-  /**
-   * How long the toy slot waits for If you liked's plan, which waits for
-   * its read and Because you watched's (`_home/data/viewer.ts`: the plan's wait); past
-   * it the slot draws the toy. Without it, as long as the reads take.
-   */
-  inTime?: <T>(plan: Promise<T>, fallback: T) => Promise<T>;
 }>;
 
-/** What the toy slot draws: the toy of the day, or signed in on its days, If you liked X */
-export type ToySlotRow =
-  | Readonly<{ kind: 'toy'; toy: Toy }>
-  | Readonly<{ data: BecauseYouWatched; kind: 'if-you-liked' }>;
+/** What the stills' slot draws: a season's, or the Countdown when a big premiere is near */
+export type StillsSlotRow =
+  | Readonly<{ kind: 'countdown'; premieres: ReadonlyArray<Premiere> }>
+  | Readonly<{ kind: 'stills'; pick: StillsPick }>;
 
 export type HomeRows = Readonly<{
   spotlight: Read<Shows>;
@@ -103,11 +91,10 @@ export type HomeRows = Readonly<{
   pick: Read<Shows>;
   bingeWall: Read<ReadonlyArray<BingeWall>>;
   becauseYouWatched: Promise<BecauseYouWatched | null>;
-  hiddenGems: Read<Shows>;
-  feature: Read<Feature | null>;
+  stills: Read<StillsSlotRow | null>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
   premieres: Read<ReadonlyArray<Premiere>>;
-  toy: Read<ToySlotRow | null>;
+  whatsOn: Read<ReadonlyArray<WhatsOnChannel>>;
   moreGenre: Promise<MoreGenre | null>;
 }>;
 
@@ -115,15 +102,13 @@ export type HomeRows = Readonly<{
 type LeaveOut = (id: number) => boolean;
 
 type Rules = Readonly<{
-  /** Finished or on the watchlist: Top Picks, Hidden gems */
-  page?: LeaveOut;
+  /** Finished or on the watchlist: Top Picks */
+  topPicks?: LeaveOut;
   /**
    * Pick one deals only shows they haven't started or finished; one on
    * their watchlist stays (a pick from it answers "can't decide")
    */
   pick?: LeaveOut;
-  /** In none of their lists: Versus, Connected by's ends */
-  unseen?: LeaveOut;
   /** What to binge's shared part: not one they started, finished or stopped */
   wall?: LeaveOut;
   /** On their watchlist: What to binge says so */
@@ -135,36 +120,19 @@ function rulesFor(ids: LibraryIds | null): Rules {
     return {};
   }
   const { inProgress, watched, watchlist } = librarySets(ids);
-  const page = (id: number) => watched.has(id) || watchlist.has(id);
   const pick = (id: number) => watched.has(id) || inProgress.has(id);
   const stopped = new Set(ids.stopped);
   return {
-    page,
     pick,
     saved: (id) => watchlist.has(id),
-    unseen: (id) => !isNewToViewer(ids, id),
+    topPicks: (id) => watched.has(id) || watchlist.has(id),
     wall: (id) => pick(id) || stopped.has(id),
   };
 }
 
-const seriesId = (item: Readonly<{ series: Readonly<{ id: number }> }>) => [
-  item.series.id,
-];
-const ownId = (item: Readonly<{ id: number }>) => [item.id];
-
-/**
- * Did you know's facts dealt again by the API's rule (`factDeck`), each show
- * keeping the minutes it was timed by
- */
-const dealAgain = (facts: ReadonlyArray<DidYouKnowFact>) => {
-  const runtimes = new Map(
-    facts.map((fact) => [fact.series.id, fact.episodeRuntime]),
-  );
-  return factDeck(
-    facts.map((fact) => fact.series),
-    (id) => runtimes.get(id),
-  );
-};
+const seriesId = (item: Readonly<{ series: Readonly<{ id: number }> }>) =>
+  item.series.id;
+const ownId = (item: Readonly<{ id: number }>) => item.id;
 
 /** An unavailable read draws its failed state and claims nothing */
 const unless = <T, D>(
@@ -178,116 +146,72 @@ const showsRow =
   (rule: Readonly<{ leaveOut?: LeaveOut; limit: number; min?: number }>) =>
   (read: Shows | Unavailable, claimed: Claimed) =>
     unless(read, claimed, (shows) =>
-      claimRow(claimed, shows, { idsOf: ownId, ...rule }),
+      claimRow(claimed, shows, { idOf: ownId, ...rule }),
     );
 
-/** The personal rows' shape: a source show and picks like it */
+/** The shows picked like one of theirs; that one is on screen too, in the title */
 const picksRow = (
-  data: BecauseYouWatched | null,
+  data: BecauseYouWatched,
   claimed: Claimed,
-  limit: number,
 ): Claim<BecauseYouWatched | null> => {
-  if (!data?.source) {
+  if (!data.source) {
     return { claimed, shown: null };
   }
   const row = claimRow(claimed, data.items, {
     anchors: [data.source.id],
-    idsOf: seriesId,
-    limit,
+    idOf: seriesId,
+    limit: ROW_LIMIT,
   });
-  return row.shown.length > 0
-    ? { claimed: row.claimed, shown: { ...data, items: row.shown } }
-    : { claimed, shown: null };
+  return {
+    claimed: row.claimed,
+    shown: row.shown.length > 0 ? { ...data, items: row.shown } : null,
+  };
 };
 
-/** A feature that draws one show takes the first of its picks no row above draws */
-function onePick<P extends Readonly<{ series: TvSeries }>>(
-  picks: ReadonlyArray<P>,
+const genreRow = (
+  data: MoreGenre,
   claimed: Claimed,
-): Claim<P | null> {
-  const row = claimRow(claimed, picks, { idsOf: seriesId, limit: 1 });
-  return { claimed: row.claimed, shown: row.shown[0] ?? null };
-}
+): Claim<MoreGenre | null> => {
+  const row = claimRow(claimed, data.items, { idOf: ownId, limit: ROW_LIMIT });
+  return {
+    claimed: row.claimed,
+    shown: row.shown.length > 0 ? { ...data, items: row.shown } : null,
+  };
+};
 
-function featureRow(
-  feature: Feature,
+/**
+ * The Countdown when one is due, else the first season whose series no row
+ * above draws. The next big premieres of the day's list stand in for one
+ * already drawn above.
+ */
+function stillsRow(
+  stills: ReadonlyArray<StillsPick> | Unavailable,
+  due: ReadonlyArray<Premiere>,
   premieres: ReadonlyArray<Premiere>,
   claimed: Claimed,
-): Claim<Feature | null> {
-  switch (feature.kind) {
-    case 'archive': {
-      const { alternates = [], kind, ...pick } = feature;
-      const row = onePick([pick, ...alternates], claimed);
-      return { ...row, shown: row.shown && { ...row.shown, kind } };
-    }
-    case 'stills': {
-      const { alternates = [], kind, ...pick } = feature;
-      const row = onePick([pick, ...alternates], claimed);
-      return { ...row, shown: row.shown && { ...row.shown, kind } };
-    }
-    case 'did-you-know': {
-      const row = claimRow(claimed, feature.facts, { idsOf: seriesId });
-      // a dropped fact can leave two of a kind side by side: the shows left
-      // are dealt again by the API's rule
-      const facts =
-        row.shown.length < feature.facts.length
-          ? dealAgain(row.shown)
-          : row.shown;
-      return {
-        claimed: row.claimed,
-        shown: facts.length > 0 ? { ...feature, facts } : null,
-      };
-    }
-    case 'countdown': {
-      // the next big premieres of the day's list stand in for one already drawn above
-      const own = new Set(feature.premieres.map((each) => each.series.id));
-      const more = premieres.filter(
-        (each) =>
-          each.isBig && !!each.series.backdropImage && !own.has(each.series.id),
-      );
-      const row = claimRow(claimed, [...feature.premieres, ...more], {
-        idsOf: seriesId,
-        limit: feature.premieres.length,
-      });
-      return {
-        claimed: row.claimed,
-        shown:
-          row.shown.length > 0 ? { ...feature, premieres: row.shown } : null,
-      };
-    }
-  }
-}
-
-/** The shows of a path a row above could draw: the start is its anchor */
-const pathPicks = (path: ConnectedPath) =>
-  path.nodes.flatMap((node, index) =>
-    node.type === 'show' && index > 0 ? [node.series.id] : [],
-  );
-
-/** Connected by: the first start (the viewer's own, then the day's) with a path left */
-function pathsRow(
-  starts: ReadonlyArray<ReadonlyArray<ConnectedPath>>,
-  claimed: Claimed,
-  rules: Rules,
-): Claim<ReadonlyArray<ConnectedPath>> {
-  for (const paths of starts) {
-    const offered = rules.unseen
-      ? paths.filter((path) => {
-          const end = endOf(path);
-          return end !== undefined && !rules.unseen?.(end.id);
-        })
-      : paths;
-    const start = offered[0] && startOf(offered[0]);
-    const row = claimRow(claimed, offered, {
-      anchors: start ? [start.id] : [],
-      idsOf: pathPicks,
-      limit: PATHS_SHOWN,
-    });
+): Claim<StillsSlotRow | null | Unavailable> {
+  if (due.length > 0) {
+    // a premiere of both lists is claimed once, in the first's place
+    const row = claimRow(
+      claimed,
+      [...due, ...premieres.filter((premiere) => premiere.isBig)],
+      { idOf: seriesId, limit: due.length },
+    );
     if (row.shown.length > 0) {
-      return row;
+      return {
+        claimed: row.claimed,
+        shown: { kind: 'countdown', premieres: row.shown },
+      };
     }
   }
-  return { claimed, shown: [] };
+  return unless(stills, claimed, (picks) => {
+    const row = claimRow(claimed, picks, { idOf: seriesId, limit: 1 });
+    const [pick] = row.shown;
+    return {
+      claimed: row.claimed,
+      shown: pick ? { kind: 'stills', pick } : null,
+    };
+  });
 }
 
 /**
@@ -295,7 +219,7 @@ function pathsRow(
  * (nor a channel before it), so it stays on the remote; it steps aside
  * only when a row above shows every one. Its spare picks stay behind.
  */
-function channelsRow(
+function whatsOnRow(
   claimed: Claimed,
   channels: ReadonlyArray<WhatsOnChannel>,
 ): Claim<ReadonlyArray<WhatsOnChannel>> {
@@ -303,7 +227,7 @@ function channelsRow(
   let soFar = claimed;
   for (const channel of channels) {
     const pick = claimRow(soFar, [channel.series, ...(channel.others ?? [])], {
-      idsOf: ownId,
+      idOf: ownId,
       limit: 1,
     });
     const [series] = pick.shown;
@@ -315,42 +239,6 @@ function channelsRow(
   return { claimed: soFar, shown };
 }
 
-function toyRow(
-  toy: Toy,
-  claimed: Claimed,
-  rules: Rules,
-  ownPaths: ReadonlyArray<ConnectedPath>,
-): Claim<Toy | null> {
-  const unlessEmpty = <T>(row: Claim<ReadonlyArray<T>>, made: () => Toy) => ({
-    claimed: row.claimed,
-    shown: row.shown.length > 0 ? made() : null,
-  });
-  switch (toy.kind) {
-    case 'whats-on': {
-      const row = channelsRow(claimed, toy.channels);
-      return unlessEmpty(row, () => ({ ...toy, channels: row.shown }));
-    }
-    case 'where-set': {
-      const row = claimRow(claimed, toy.places, { idsOf: seriesId });
-      const featured = row.shown.some((place) => place.slug === toy.featured)
-        ? toy.featured
-        : (row.shown[0]?.slug ?? toy.featured);
-      return unlessEmpty(row, () => ({ ...toy, featured, places: row.shown }));
-    }
-    case 'versus': {
-      const row = claimRow(claimed, toy.pairs, {
-        idsOf: ({ left, right }) => [left.id, right.id],
-        leaveOut: rules.unseen,
-      });
-      return unlessEmpty(row, () => ({ ...toy, pairs: row.shown }));
-    }
-    case 'connected-by': {
-      const row = pathsRow([ownPaths, toy.paths], claimed, rules);
-      return unlessEmpty(row, () => ({ ...toy, paths: row.shown }));
-    }
-  }
-}
-
 /** `claimed`, and the series What to binge draws */
 const withWalls = (
   claimed: Claimed,
@@ -360,7 +248,7 @@ const withWalls = (
     ? claimed
     : new Set([
         ...claimed,
-        ...walls.flatMap(({ picks }) => picks.flatMap(seriesId)),
+        ...walls.flatMap(({ picks }) => picks.map(seriesId)),
       ]);
 
 /** Everyone's part of What to binge, and what the member's own is added by */
@@ -428,43 +316,8 @@ function withOwnWalls(
 
 const NONE: Promise<null> = Promise.resolve(null);
 
-type PersonalRows = Readonly<{
-  becauseYouWatched: Promise<BecauseYouWatched | null>;
-  ifYouLiked: Promise<BecauseYouWatched | null>;
-  moreGenre: Promise<MoreGenre | null>;
-}>;
-
-/**
- * The viewer's own rows in page order below what `above` claims: Because
- * you watched, If you liked X (in the toy's slot, on its days), More genre
- */
-function personalRows(
-  viewer: ViewerSources,
-  above: Promise<Claimed>,
-  ifYouLiked: Promise<BecauseYouWatched | null> | null,
-): PersonalRows {
-  const chain = claimChain(above);
-  return {
-    becauseYouWatched: chain.row(viewer.becauseYouWatched, (data, c) =>
-      picksRow(data, c, ROW_LIMIT),
-    ),
-    ifYouLiked: ifYouLiked
-      ? chain.row(ifYouLiked, (data, c) =>
-          picksRow(data, c, IF_YOU_LIKED_SHOWN),
-        )
-      : NONE,
-    moreGenre: chain.row(
-      viewer.moreGenre,
-      (data, c): Claim<MoreGenre | null> => {
-        const row = claimRow(c, data.items, { idsOf: ownId, limit: ROW_LIMIT });
-        return {
-          claimed: row.claimed,
-          shown: row.shown.length > 0 ? { ...data, items: row.shown } : null,
-        };
-      },
-    ),
-  };
-}
+const orNone = <T>(read: ReadonlyArray<T> | Unavailable): ReadonlyArray<T> =>
+  isUnavailable(read) ? [] : read;
 
 /**
  * A personal row whose own read has nothing to draw is null at once: it
@@ -504,61 +357,39 @@ export function planHome(
         claimRow(
           claimed,
           ids.map((id) => ({ id })),
-          { exempt: true, idsOf: ownId },
+          { exempt: true, idOf: ownId },
         ),
       );
     }
   }
   const topPicks = chain.row(withRules(shared.topPicks), ([read, rules], c) =>
-    showsRow({ leaveOut: rules.page, limit: ROW_LIMIT })(read, c),
+    showsRow({ leaveOut: rules.topPicks, limit: ROW_LIMIT })(read, c),
   );
   const pick = chain.row(withRules(shared.pick), ([read, rules], c) =>
     showsRow({ leaveOut: rules.pick, limit: PICK_DEAL })(read, c),
   );
-  const hiddenGems = chain.row(
-    withRules(shared.hiddenGems),
-    ([read, rules], c) =>
-      showsRow({ leaveOut: rules.page, limit: ROW_LIMIT })(read, c),
-  );
-  const feature = chain.row(
-    Promise.all([shared.feature, shared.premieres]),
-    ([read, premieres], c) =>
-      unless(read, c, (value) =>
-        value
-          ? featureRow(value, isUnavailable(premieres) ? [] : premieres, c)
-          : { claimed: c, shown: null },
-      ),
+  const stills = chain.row(
+    Promise.all([shared.stills, shared.countdown, shared.premieres]),
+    ([read, due, premieres], c) =>
+      stillsRow(read, orNone(due), orNone(premieres), c),
   );
   const newThisWeek = chain.row(shared.newThisWeek, (read, c) =>
     unless(read, c, (items) => {
-      const row = claimRow(c, items, { idsOf: seriesId, min: MIN_POSTERS });
+      const row = claimRow(c, items, { idOf: seriesId, min: MIN_POSTERS });
       return { ...row, shown: leadFirst(row.shown) };
     }),
   );
   const premieres = chain.row(shared.premieres, (read, c) =>
     unless(read, c, (items) =>
       claimRow(c, items, {
-        idsOf: seriesId,
+        idOf: seriesId,
         limit: ROW_LIMIT,
         min: MIN_POSTERS,
       }),
     ),
   );
-  // the viewer's rows are also planned from here (`planPersonal`)
-  const aboveToy = chain.claimed();
-  const sharedToy = chain.row(
-    withRules(
-      Promise.all([shared.toy, viewer?.ownPaths.catch(() => []) ?? []]),
-    ),
-    ([[read, ownPaths], rules], c) =>
-      unless(
-        read,
-        c,
-        (value): Claim<Toy | null> =>
-          value
-            ? toyRow(value, c, rules, ownPaths)
-            : { claimed: c, shown: null },
-      ),
+  const whatsOn = chain.row(shared.whatsOn, (read, c) =>
+    unless(read, c, (channels) => whatsOnRow(c, channels)),
   );
   const everyones = chain.row(withRules(shared.bingeWall), ([read, rules], c) =>
     everyonesWalls(read, c, rules),
@@ -569,87 +400,31 @@ export function planHome(
   ]).then(([mine, walls]) => withOwnWalls(mine, walls));
   // a section nobody draws must not fail the request
   bingeWall.catch(() => undefined);
-  const personal = viewer
-    ? planPersonal(
-        viewer,
-        Promise.all([aboveToy, everyones.catch(() => null)]).then(
-          ([claimed, wall]) =>
-            wall ? withWalls(claimed, wall.walls) : claimed,
-        ),
-        chain.claimed(),
+  const becauseYouWatched = viewer
+    ? unlessEmpty(
+        viewer.becauseYouWatched,
+        (data) => !data.source || data.items.length === 0,
+        chain.row(viewer.becauseYouWatched, picksRow),
       )
-    : { becauseYouWatched: NONE, ifYouLiked: NONE, moreGenre: NONE };
+    : NONE;
+  const moreGenre = viewer
+    ? unlessEmpty(
+        viewer.moreGenre,
+        (data) => !data.genre || data.items.length === 0,
+        chain.row(viewer.moreGenre, genreRow),
+      )
+    : NONE;
 
   return {
-    becauseYouWatched: personal.becauseYouWatched,
+    becauseYouWatched,
     bingeWall,
-    feature,
-    hiddenGems,
-    moreGenre: personal.moreGenre,
+    moreGenre,
     newThisWeek,
     pick,
     premieres,
     spotlight,
+    stills,
     topPicks,
-    toy: Promise.all([personal.ifYouLiked, sharedToy]).then(
-      ([mine, read]): ToySlotRow | null | Unavailable => {
-        if (mine) {
-          return { data: mine, kind: 'if-you-liked' };
-        }
-        return isUnavailable(read) || !read ? read : { kind: 'toy', toy: read };
-      },
-    ),
-  };
-}
-
-/**
- * The viewer's own rows. They give way to every shared row, below them
- * too, so no shared row ever waits for a personal read. On an If you liked
- * day the toy is on screen only when If you liked has nothing left to draw
- * without it, and a toy drawn nowhere claims nothing: the rows are planned
- * from above the toy and from below it, and follow the slot.
- */
-function planPersonal(
-  viewer: ViewerSources,
-  aboveToy: Promise<Claimed>,
-  belowToy: Promise<Claimed>,
-): PersonalRows {
-  const withToy = personalRows(viewer, belowToy, null);
-  const withoutToy =
-    viewer.ifYouLiked && personalRows(viewer, aboveToy, viewer.ifYouLiked);
-  const inTime = viewer.inTime ?? ((plan) => plan);
-  // what the slot draws for If you liked: null gives it to the toy
-  const liked =
-    viewer.ifYouLiked && withoutToy
-      ? inTime(
-          unlessEmpty(
-            // its failure gives the slot back to the toy
-            viewer.ifYouLiked.catch(() => null),
-            (data) => !data?.source || data.items.length === 0,
-            withoutToy.ifYouLiked,
-          ).catch(() => null),
-          null,
-        )
-      : NONE;
-  const followSlot = <T>(row: (rows: PersonalRows) => Promise<T>) => {
-    const planned = liked.then((mine) =>
-      row(mine && withoutToy ? withoutToy : withToy),
-    );
-    // a row nobody draws (its own read had nothing) must not fail the request
-    planned.catch(() => undefined);
-    return planned;
-  };
-  return {
-    becauseYouWatched: unlessEmpty(
-      viewer.becauseYouWatched,
-      (data) => !data.source || data.items.length === 0,
-      followSlot((rows) => rows.becauseYouWatched),
-    ),
-    ifYouLiked: liked,
-    moreGenre: unlessEmpty(
-      viewer.moreGenre,
-      (data) => !data.genre || data.items.length === 0,
-      followSlot((rows) => rows.moreGenre),
-    ),
+    whatsOn,
   };
 }

@@ -12,7 +12,6 @@
  *
  * Output: one JSON line on stdout (and LOAD_OUT), per path pattern.
  */
-import { isoWeekOf } from '@tvseri.es/utils';
 import { describe, it, vi } from 'vitest';
 
 import { db } from '../../../apps/api/test/db';
@@ -62,10 +61,10 @@ const kindOf = (call: Call) => {
   return `${path.replace(/\/\d+/g, '/:id')}${view ? `?view=${view}` : ''}`;
 };
 
-const calls = (date: string, week: string): ReadonlyArray<Call> => {
+const calls = (date: string): ReadonlyArray<Call> => {
   const shows = Array.from({ length: SHOWS }, (_, index) => index + 1);
   return [
-    ...homePage(date, week),
+    ...homePage(date),
     ...shows.flatMap((id) => showPage(id)),
     ...shows.flatMap((id) =>
       castOf(id)
@@ -164,7 +163,7 @@ const runHot = async () => {
   fleet.warming(true);
 
   const date = new Date(START).toISOString().slice(0, 10);
-  const list = calls(date, isoWeekOf(date));
+  const list = calls(date);
   const request = (call: Call) => {
     const headers: Record<string, string> = { 'x-api-key': 'test-api-key' };
     if (call.as) headers.authorization = `Bearer test-token:${call.as}`;

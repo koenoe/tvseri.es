@@ -38,8 +38,7 @@ export { OFFLINE_SCENE } from './errorScenes/offline';
 export { SERVER_ERROR_SCENE } from './errorScenes/serverError';
 export { UPDATE_SCENE } from './errorScenes/update';
 export { genreLine } from './genres';
-export { HOME_MOMENTS_VERSION } from './homeMoments';
-export { WHATS_ON_NETWORKS, WHERE_SET_PLACES } from './homeToys';
+export { HOME_BUILDS_VERSION } from './homeBuilds';
 export {
   allOf,
   DISCOVER_FILTER_KEYS,

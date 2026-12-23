@@ -1,11 +1,15 @@
 import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
 import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { BECAUSE_YOU_WATCHED, MORE_GENRE } from './fixtures/home/personal';
 import { storedHint } from './helpers/hints';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import {
+  type Boxes,
   expectParity,
+  expectSameBox,
+  NONE,
   parityTable,
   readShifts,
   SHIFT_OBSERVER,
@@ -21,22 +25,19 @@ import {
 } from './helpers/setupSteps';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
+import { fontsSettled } from './helpers/viewport';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); the shell is the prerendered page `instant()` holds, with the viewer's pre-paint hint applied.
 
 /**
- * Placeholder parity for Home's viewer holes (`helpers/shellParity.ts`). The
- * shared sections (the spotlight, the rows, the day's moments) are
- * `use cache` content prerendered into the shell, so what streams in per
- * viewer is Finish setting up, Continue watching or (an empty Up next) nothing.
- * The pre-paint script says which (`data-home-slot`, `htmlHints.ts`: what
- * the slot drew on the viewer's last visit, else as their library says), so
- * the shell shows the right size before the first paint.
- *
- * The shared sections' own placeholders (Premieres, Today's feature and toy
- * by the day's kind, the rows' caption lines, Go deeper, Weekend…) only show
- * when the API cannot answer in time: they are measured against the loaded
- * sections on a dev server with a slow stub API.
+ * Placeholder parity for Home (`helpers/shellParity.ts`). Signed out, the
+ * shared sections are `use cache` content prerendered into the shell. Signed
+ * in, each holds its placeholder until the viewer's own plan streams in
+ * (`SharedRow`), beside their own rows: Finish setting up, Continue watching
+ * or (an empty Up next) nothing. The pre-paint script says which
+ * (`data-home-slot`, `htmlHints.ts`: what the slot drew on the viewer's last
+ * visit, else as their library says), so the shell shows the right size
+ * before the first paint.
  */
 
 const VIEWPORTS = namedViewports('desktop', 'phone');
@@ -45,41 +46,80 @@ for (const viewport of VIEWPORTS) {
   test.describe(`home ${viewport.name}`, () => {
     test.use({ viewport });
 
-    if (viewport.name === 'phone') {
-      // One width per page type: the phone, where This week also draws its
-      // ticket placeholders from the stored count
-      test('Continue watching, a member (alex)', async ({
-        baseURL,
-        context,
-        page,
-      }) => {
-        await signInAs(context, 'alex');
-        await setLibraryHint(context, 'alex', [136315]);
-        await routeTrendingLogos(context);
-        // a first visit stores This week's ticket count: on a phone the second
-        // draws that many ticket placeholders (alex has three, so no fold pill)
-        await page.goto('/');
-        await expect(page.locator('[data-slot="this-week"]')).toBeVisible();
-        await expect
-          .poll(async () => (await storedHint(page, WEEK_HINT_KEY))?.n)
-          .toBe(3);
-        const parity = await measureParity(page, {
-          baseURL,
-          goto: () => page.goto('/'),
-          ready: () =>
-            expect(page.locator('[data-placeholder="continue"]')).toBeVisible(),
-          shot: `home-continue-${viewport.name}`,
-        });
-        console.log(parityTable(parity, `home continue ${viewport.name}`));
-        // the section, and inside it the Up next card (the shared card's own
-        // ghost, `components/up-next`) and the In progress lane (built from
-        // the same layout, `continueLayout.ts`): the ghosts are where the
-        // content lands; and This week for you under it
-        expectParity(parity, {
-          names: ['continue', 'up-next-card', 'continue-lane', 'this-week'],
-        });
+    test('every section, a member (alex)', async ({
+      baseURL,
+      context,
+      page,
+    }) => {
+      await signInAs(context, 'alex');
+      await setLibraryHint(context, 'alex', [136315]);
+      await routeTrendingLogos(context);
+      // everyone's wall, as the placeholder is laid out: their own pictures
+      // change its boxes, never its height (`BingeWall`)
+      await stubFault('alex', {
+        body: { date: '', walls: [] },
+        mode: 'answer',
+        path: '/me/home/binge-wall',
       });
-    }
+      // and rows from what they watched, which hold their place until then
+      await stubFault('alex', {
+        body: BECAUSE_YOU_WATCHED,
+        mode: 'answer',
+        path: '/me/home/because-you-watched',
+      });
+      await stubFault('alex', {
+        body: MORE_GENRE,
+        mode: 'answer',
+        path: '/me/home/more-genre',
+      });
+      // a first visit stores This week's ticket count: on a phone the second
+      // draws that many ticket placeholders (alex has three, so no fold pill)
+      await page.goto('/');
+      await expect(page.locator('[data-slot="this-week"]')).toBeVisible();
+      await expect
+        .poll(async () => (await storedHint(page, WEEK_HINT_KEY))?.n)
+        .toBe(3);
+      let held: Awaited<ReturnType<typeof partsOf>> = {};
+      const parity = await measureParity(page, {
+        baseURL,
+        goto: () => page.goto('/'),
+        ready: async () => {
+          await expect(
+            page.locator('[data-placeholder="continue"]'),
+          ).toBeVisible();
+          await fontsSettled(page);
+          held = await partsOf(page, 'data-placeholder');
+        },
+        shot: `home-${viewport.name}`,
+      });
+      console.log(parityTable(parity, `home ${viewport.name}`));
+      // Continue watching, and inside it the Up next card (the shared card's
+      // own ghost, `components/up-next`) and the In progress lane (built from
+      // the same layout, `continueLayout.ts`), then every row under it
+      expectParity(parity, {
+        names: [
+          'continue',
+          'up-next-card',
+          'continue-lane',
+          'this-week',
+          'top-picks',
+          'pick-one',
+          'new-this-week',
+          'because-you-watched',
+          'binge-wall',
+          'premieres',
+          'stills',
+          'more-genre',
+          'whats-on',
+        ],
+      });
+      // and inside a block, each part where its placeholder had it
+      const drawn = await partsOf(page, 'data-slot');
+      expect(Object.keys(held)).toEqual(Object.keys(drawn));
+      for (const [part, box] of Object.entries(held)) {
+        expectSameBox(part, box, drawn[part] ?? NONE);
+      }
+    });
 
     // A new viewer with setup open gets Finish setting up (and the empty states
     // under it) held on the next first paint (`SETUP_HINT_KEY` -> `data-setup`).
@@ -121,32 +161,7 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    test('What to binge: the placeholder has the wall’s boxes', async ({
-      page,
-    }) => {
-      await page.goto('/dev/home');
-      // visible, not attached: see Today's feature below
-      await expect(page.locator('#binge-wall-ghost > *')).toBeVisible();
-      const [loaded, ghost] = await page.evaluate(() =>
-        ['#binge-wall', '#binge-wall-ghost'].map((id) => {
-          const frame = document.querySelector(`${id} > *`);
-          const from = frame?.getBoundingClientRect();
-          return [frame, ...(frame?.children ?? [])].map((element) => {
-            const box = element?.getBoundingClientRect();
-            return [
-              (box?.x ?? 0) - (from?.x ?? 0),
-              (box?.y ?? 0) - (from?.y ?? 0),
-              box?.width ?? 0,
-              box?.height ?? 0,
-            ].map(Math.round);
-          });
-        }),
-      );
-      expect(loaded?.[0]?.[3]).toBeGreaterThan(0);
-      expect(ghost).toEqual(loaded);
-    });
-
-    // the rest of Finish setting up and the day's moments once, at 1440
+    // the rest of Finish setting up once, at 1440
     if (viewport.name !== 'desktop') {
       return;
     }
@@ -261,61 +276,6 @@ for (const viewport of VIEWPORTS) {
         TOLERANCE,
       );
     });
-
-    test("Today's feature: the placeholder has the loaded card's boxes", async ({
-      page,
-    }) => {
-      await page.goto('/dev/home');
-      // visible, not attached: the preview streams in (a Suspense hole after
-      // `connection()`) and waits in a hidden template until React swaps it
-      // in; measured there every box is 0
-      await expect(page.locator('#feature-ghost-countdown')).toBeVisible();
-      for (const kind of FEATURE_KINDS) {
-        const boxes = await page.evaluate(featureBoxes, kind);
-        console.log(`${kind} ${viewport.name}`, JSON.stringify(boxes));
-        expect(boxes.loaded.frame.height).toBeGreaterThan(0);
-        for (const part of Object.keys(boxes.loaded) as FeaturePart[]) {
-          for (const side of ['x', 'y', 'width', 'height'] as const) {
-            expect(
-              Math.abs(boxes.loaded[part][side] - boxes.ghost[part][side]),
-              `${kind} ${part} ${side}`,
-            ).toBeLessThanOrEqual(TOLERANCE);
-          }
-        }
-      }
-    });
-
-    test("Today's toy: each kind's placeholder has the loaded toy's boxes", async ({
-      page,
-    }) => {
-      await page.goto('/dev/home');
-      // visible, not attached: see the feature test above
-      await expect(page.locator('#toy-ghost-connected-by')).toBeVisible();
-      // every frame is there first: What's on's comes from its island
-      for (const kind of TOY_KINDS) {
-        await expect(
-          page.locator(`#toy-${kind} [data-slot^="toy"]`).first(),
-        ).toBeVisible();
-        await expect(
-          page.locator(`#toy-ghost-${kind} [data-placeholder^="toy"]`).first(),
-        ).toBeAttached();
-      }
-      for (const kind of TOY_KINDS) {
-        const boxes = await page.evaluate(toyBoxes, kind);
-        console.log(`${kind} ${viewport.name}`, JSON.stringify(boxes));
-        expect(boxes.loaded.frame.height).toBeGreaterThan(0);
-        for (const part of Object.keys(boxes.loaded) as ToyPart[]) {
-          const loaded = boxes.loaded[part];
-          const ghost = boxes.ghost[part];
-          for (const side of ['x', 'y', 'width', 'height'] as const) {
-            expect(
-              Math.abs(loaded[side] - ghost[side]),
-              `${kind} ${part} ${side}`,
-            ).toBeLessThanOrEqual(TOLERANCE);
-          }
-        }
-      }
-    });
   });
 }
 
@@ -351,165 +311,49 @@ const topOf = async (page: Page) => {
 const drawnSlot = async (page: Page) =>
   (await storedHint(page, SLOT_HINT_KEY))?.s ?? null;
 
-/** The toys, and the signed-in card that takes the slot on If you liked days */
-const TOY_KINDS = [
-  'whats-on',
-  'where-set',
-  'connected-by',
-  'versus',
-  'if-you-liked',
-] as const;
-
-/** The features whose placeholder `/dev/home` draws beside the loaded card */
-const FEATURE_KINDS = [
-  'stills',
-  'archive',
-  'did-you-know',
-  'countdown',
-] as const;
-
-type FeaturePart =
-  | 'controls'
-  | 'frame'
-  | 'heading'
-  | 'headline'
-  | 'open'
-  | 'picture'
-  | 'stills';
-
 /**
- * Runs in the page (serialised): the feature's frame and its heading (its
- * label, `MomentLabel`), relative to the frame,
- * loaded (`#feature-<kind>`) and placeholder (`#feature-ghost-<kind>`).
- * For One season in stills also the card's other parts (its grid: the
- * headline, "Open {series}", then the season picture and the stills); for
- * Did you know "Open {series}" (its width follows the title: left out); for
- * Did you know and the countdown the dots opposite the label (`OverlineRow`).
+ * The parts of each block with a placeholder of its own on screen, in document coordinates: the
+ * wall's pieces, and in the two cards the heading, the headline and "Open"
+ * of the stills, their picture and grid, and What's on's screen and remote.
  */
-const featureBoxes = (kind: string) => {
-  const read = (root: string) => {
-    const frame = document.querySelector(
-      `#${root} [data-slot="feature"], #${root} [data-placeholder="feature"]`,
-    );
-    const zero = { height: 0, width: 0, x: 0, y: 0 };
-    if (!frame) {
-      return { frame: zero, heading: zero };
-    }
-    const origin = frame.getBoundingClientRect();
-    const box = (element: Element | null) => {
-      if (!element) {
-        return zero;
-      }
-      const rect = element.getBoundingClientRect();
-      return {
-        height: Math.round(rect.height),
-        width: Math.round(rect.width),
-        x: Math.round(rect.x - origin.x),
-        y: Math.round(rect.y - origin.y),
-      };
-    };
-    const heading = frame.querySelector('h2');
-    const parts: Record<string, ReturnType<typeof box>> = {
-      frame: { ...box(frame), x: 0, y: 0 },
-      heading: box(heading),
-    };
-    if (kind === 'stills') {
-      const card = heading?.parentElement;
-      const content = card?.children[3];
-      parts.headline = box(card?.children[1] ?? null);
-      parts.open = box(card?.children[2] ?? null);
-      parts.picture = box(content?.children[0] ?? null);
-      parts.stills = box(content?.children[1] ?? null);
-    }
-    if (kind === 'did-you-know' || kind === 'countdown') {
-      parts.controls = box(frame.querySelector('[data-overline-dots]'));
-    }
-    if (kind === 'did-you-know') {
-      // the card: the label and the dots' row, (the deck's live region,) the
-      // fact on show (in the placeholder its one fact)
-      const card = heading?.closest('[data-overline]')?.parentElement;
-      const slide =
-        card?.querySelector('[data-shown="true"]')?.firstElementChild ??
-        card?.children[1];
-      // the slide's text block, its text column, "Open {series}" last
-      const column = slide?.lastElementChild?.lastElementChild;
-      parts.open = { ...box(column?.lastElementChild ?? null), width: 0 };
-    }
-    return parts;
-  };
-  return {
-    ghost: read(`feature-ghost-${kind}`),
-    loaded: read(`feature-${kind}`),
-  } as Record<
-    'ghost' | 'loaded',
-    Record<FeaturePart, { height: number; width: number; x: number; y: number }>
-  >;
-};
-
-type ToyPart = 'frame' | 'heading' | 'screen' | 'remote' | 'another';
-
-/**
- * Runs in the page (serialised): the toy's frame (If you liked X's is
- * `toy-if-you-liked`) and, inside it, its heading (and for What's on the screen and the remote, the label row's
- * parent and its sibling; for Connected by Another path on screen), relative to the frame, for the loaded toy
- * (`#toy-<kind>`) and its placeholder (`#toy-ghost-<kind>`) on `/dev/home`.
- */
-const toyBoxes = (kind: string) => {
-  const read = (root: string) => {
-    const frame = document.querySelector(
-      `#${root} [data-slot^="toy"], #${root} [data-placeholder^="toy"]`,
-    );
-    const zero = { height: 0, width: 0, x: 0, y: 0 };
-    if (!frame) {
-      return { frame: zero };
-    }
-    const origin = frame.getBoundingClientRect();
-    const box = (element: Element | null | undefined) => {
-      if (!element) {
-        return zero;
-      }
-      const rect = element.getBoundingClientRect();
-      return {
-        height: Math.round(rect.height),
-        width: Math.round(rect.width),
-        x: Math.round(rect.x - origin.x),
-        y: Math.round(rect.y - origin.y),
-      };
-    };
-    const heading = frame.querySelector('h2');
-    const parts: Record<string, ReturnType<typeof box>> = {
-      frame: { ...box(frame), x: 0, y: 0 },
-      heading: box(heading),
-    };
-    if (kind === 'whats-on') {
-      const remote = heading?.parentElement?.parentElement;
-      parts.remote = box(remote);
-      parts.screen = box(remote?.previousElementSibling);
-    }
-    if (kind === 'connected-by') {
-      // the pill on screen (a button, or its flat face)
-      parts.another = box(
-        [...frame.querySelectorAll('button, span')].find(
-          (element) =>
-            element.textContent?.trim() === 'Another path' &&
-            getComputedStyle(element).borderRadius !== '0px' &&
-            element.getBoundingClientRect().width > 0,
-        ),
+const partsOf = (
+  page: Page,
+  attribute: 'data-placeholder' | 'data-slot',
+): Promise<Boxes> =>
+  page.evaluate((attr) => {
+    // signed in, the page holds a hidden copy too (`SharedRow`)
+    const shown = (name: string) =>
+      [...document.querySelectorAll(`[${attr}="${name}"]`)].find(
+        (element) => element.getClientRects().length > 0,
       );
-    }
-    return parts;
-  };
-  return {
-    ghost: read(`toy-ghost-${kind}`),
-    loaded: read(`toy-${kind}`),
-  } as {
-    ghost: Record<
-      ToyPart,
-      { height: number; width: number; x: number; y: number }
-    >;
-    loaded: Record<
-      ToyPart,
-      { height: number; width: number; x: number; y: number }
-    >;
-  };
-};
+    const parts: Record<string, Element | null | undefined> = {};
+    [...(shown('binge-wall')?.children ?? [])].forEach((child, index) => {
+      parts[`wall ${index}`] = child;
+    });
+    const label = shown('stills')?.querySelector('h2');
+    const [, headline, open, content] = label?.parentElement?.children ?? [];
+    parts['stills label'] = label;
+    parts['stills headline'] = headline;
+    parts['stills open'] = open;
+    parts['stills picture'] = content?.children[0];
+    parts['stills grid'] = content?.children[1];
+    const onAir = shown('whats-on')?.querySelector('h2');
+    const remote = onAir?.parentElement?.parentElement;
+    parts['whats-on label'] = onAir;
+    parts['whats-on remote'] = remote;
+    parts['whats-on screen'] = remote?.previousElementSibling;
+    return Object.fromEntries(
+      Object.entries(parts).map(([name, element]) => {
+        const box = element?.getBoundingClientRect();
+        return [
+          name,
+          {
+            height: box?.height ?? 0,
+            width: box?.width ?? 0,
+            x: (box?.x ?? 0) + window.scrollX,
+            y: (box?.y ?? 0) + window.scrollY,
+          },
+        ];
+      }),
+    );
+  }, attribute);

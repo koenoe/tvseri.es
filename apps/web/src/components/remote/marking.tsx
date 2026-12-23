@@ -89,7 +89,7 @@ export type UseRemoteMarking = (seriesId: number) => RemoteMarking;
 const RemoteMarkingContext = createContext<UseRemoteMarking | null>(null);
 
 /**
- * Injects another adapter (the style guide's and the tests' fakes). `value`
+ * Injects another adapter (the tests' fakes). `value`
  * must be a stable, module-level hook.
  */
 export function RemoteMarkingProvider({

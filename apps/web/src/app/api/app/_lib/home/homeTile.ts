@@ -56,7 +56,7 @@ export const tile = (
 });
 
 /**
- * A series as a feature or toy draws it: the show facts (`ShowMeta`: its
+ * A series as a wide picture draws it: the show facts (`ShowMeta`: its
  * years, seasons and first genre) and its picture's colour, which the web
  * mixes half with black as the shade under its words (`pictureShade`)
  */

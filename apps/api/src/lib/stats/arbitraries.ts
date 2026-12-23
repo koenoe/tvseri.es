@@ -4,12 +4,17 @@
  * night) and watches as the year read returns them.
  */
 
+import { addDaysUtc } from '@tvseri.es/utils';
 import fc from 'fast-check';
 
 import type { SegmentItem } from './segments';
 
 /** One fixed seed for every Stats property, so a failure replays */
 export const SEED = 20261130;
+
+/** The Monday a day's week starts on, both `YYYY-MM-DD` */
+export const mondayOf = (day: string) =>
+  addDaysUtc(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 /**
  * Zones from `timeZoneForCountry` either side of UTC, with and without DST,

@@ -29,7 +29,7 @@ import {
   type PlacedFit,
   restOfSeason,
 } from './bingeFits';
-import { type MomentOfDay, readMomentOfDay } from './momentOfDay';
+import { type HomeBuild, readHomeBuild } from './homeBuild';
 
 /**
  * What to binge: the series that fit an evening, a weekend, a month or a
@@ -166,12 +166,12 @@ const posterFirst = ({ key, picks }: BingeWall): BingeWall => ({
 
 /**
  * Everyone's walls of the day: which series is a day build
- * (`readMomentOfDay`), their art is read with each answer
+ * (`readHomeBuild`), their art is read with each answer
  */
 export const fetchBingeWalls = async (
   date: string,
-): Promise<MomentOfDay<BingeWalls>> => {
-  const { partial, result } = await readMomentOfDay({
+): Promise<HomeBuild<BingeWalls>> => {
+  const { partial, result } = await readHomeBuild({
     build: async (report) => {
       const pool = await candidatesOf(WELL_LOVED, POOL_PAGES);
       const now = Date.now();

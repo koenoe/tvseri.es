@@ -29,7 +29,6 @@ The values live in code. This file says how to use them.
 
 ## Components
 
-- `/dev/style-guide` shows the `components/ui` primitives in `next dev`.
 - One component with variants (see "Code style" in `CLAUDE.md`). When a newer design replaces an older one, update the component; don't add a variant for the old drawing.
 - A line of text gets a small icon beside it. Outline by default; the filled drawing marks an "on" state (favourite, watchlist).
 - Placeholders mirror what they stand in for: the same blocks, tiles and lines, never one big grey panel.

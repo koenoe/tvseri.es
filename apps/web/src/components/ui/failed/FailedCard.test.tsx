@@ -24,12 +24,12 @@ describe('FailedCard', () => {
         look={COLUMN}
         mark={<span data-testid="mark" />}
         role="alert"
-        title="Hidden gems didn’t load."
+        title="Top Picks didn’t load."
       />,
     );
     const card = screen.getByRole('alert');
     expect(card.contains(screen.getByTestId('mark'))).toBe(true);
-    expect(card.textContent).toContain('Hidden gems didn’t load.');
+    expect(card.textContent).toContain('Top Picks didn’t load.');
     expect(card.textContent).toContain('The rest of the page is fine.');
     const button = screen.getByRole('button', { name: 'Try again' });
     fireEvent.click(button);

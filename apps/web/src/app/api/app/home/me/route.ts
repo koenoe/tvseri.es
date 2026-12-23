@@ -7,7 +7,7 @@ import { answerHomeMe } from '../../_lib/home/homeMeAnswer';
 /**
  * `GET /api/app/home/me`: the signed-in viewer's personal Home overlay
  * (Continue watching / Finish setting up, This week for you, Because you watched,
- * More {genre}, If you liked X, personalised Spotlight lines, and library ids).
+ * More {genre}, personalised Spotlight lines, and library ids).
  */
 export const GET = appRoute(
   async (viewer, req): Promise<AppHomeMe> =>

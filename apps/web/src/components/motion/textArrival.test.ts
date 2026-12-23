@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EASE_OUT } from './ease';
-import {
-  TEXT_ARRIVAL,
-  TEXT_ARRIVAL_GROUP,
-  TEXT_ARRIVAL_VARIANTS,
-  textArrival,
-} from './textArrival';
+import { TEXT_ARRIVAL, TEXT_ARRIVAL_GROUP, textArrival } from './textArrival';
 
 const tokens = (classes: string) => classes.split(/\s+/).filter(Boolean);
 
@@ -54,19 +48,5 @@ describe('text arriving behind its picture (the favourites accordion’s values)
     expect(tokens(textArrival(false)).sort()).toEqual(
       [...plain(TEXT_ARRIVAL), 'opacity-0', 'translate-y-1.5'].sort(),
     );
-  });
-
-  it('in Motion, for text replaced in place: the same rise, wait and pace', () => {
-    expect(TEXT_ARRIVAL_VARIANTS.from).toEqual({ opacity: 0, y: 6 });
-    expect(TEXT_ARRIVAL_VARIANTS.in).toEqual({
-      opacity: 1,
-      transition: { delay: 0.08, duration: 0.2, ease: EASE_OUT },
-      y: 0,
-    });
-    expect(TEXT_ARRIVAL_VARIANTS.out).toEqual({
-      opacity: 0,
-      transition: { duration: 0.2, ease: EASE_OUT },
-      y: 6,
-    });
   });
 });

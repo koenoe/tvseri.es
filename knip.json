@@ -29,10 +29,7 @@
         "scripts/*.ts",
         "e2e/stub-api/fixtures/**/*.ts"
       ],
-      "project": [
-        "**/*.{js,mjs,cjs,ts,tsx,css}",
-        "!src/app/(site)/dev/style-guide/_sections/IconSection.tsx"
-      ]
+      "project": ["**/*.{js,mjs,cjs,ts,tsx,css}"]
     },
     "packages/constants": {
       "includeEntryExports": true

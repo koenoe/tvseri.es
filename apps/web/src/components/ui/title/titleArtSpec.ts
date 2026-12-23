@@ -9,9 +9,8 @@ import type { TitleLogoLook } from './TitleTreatment';
  * - **Tile**: the logo alone on a row tile; the meta line lives under the
  *   frame (More {genre}, New this week's lead at size L, the Premieres
  *   ticket).
- * - **Card**: the logo and a line or two under it (Where are they set?,
- *   Season in stills, What to binge's wall, Stats' Finished strip, First and last and Biggest
- *   night, a pass's last watched).
+ * - **Card**: the logo and a line or two under it (Season in stills,
+ *   What to binge's wall, Stats' Finished strip, First and last and Biggest night, a pass's last watched).
  * - **Feature**: a big card where the logo heads a stack of facts, a reason
  *   or buttons (the Countdown, What's on, the accordion slices, Discover's
  *   spotlight, the circle's pick, What to binge's opened picture).

@@ -298,8 +298,8 @@ const scan = (): OverflowProblem[] => {
     }
   }
 
-  // a control drawn under something else (Did you know's pager
-  // over the "Open …" button at 800): each visible control is brought to the
+  // a control drawn under something else (a pager over
+  // an "Open …" button): each visible control is brought to the
   // middle of the window and hit-tested at five points; whatever is on top
   // there must be the control, inside it, or one of its own ancestors (a
   // control that lets clicks through). Points under the sticky header and

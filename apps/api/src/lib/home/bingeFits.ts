@@ -2,7 +2,6 @@ import type { BingePick, BingeWallKey, SeriesFacts } from '@tvseri.es/schemas';
 import {
   allOutSeasonsAt,
   isOver,
-  minutesPerEpisode,
   type ShowState,
   seasonCountAt,
 } from '@tvseri.es/utils';
@@ -41,6 +40,17 @@ const firstLongEnough = (minutes: number) =>
     : BANDS.find(({ to }) => minutes <= to)?.key;
 
 type Part = Omit<BingeFit, 'own'>;
+
+/**
+ * Minutes an episode by a series' length (the facts' total, each episode's
+ * own runtime summed), unrounded: times its episodes it gives that total
+ * back, so a wall, the Library and Duration all show the same length.
+ * Undefined without a total.
+ */
+const minutesPerEpisode = ({ numberOfEpisodes, totalRuntime }: SeriesFacts) =>
+  totalRuntime && numberOfEpisodes > 0
+    ? totalRuntime / numberOfEpisodes
+    : undefined;
 
 /** The first season, once all of it is out */
 function firstSeason(facts: SeriesFacts, now: number): Part | null {

@@ -1,34 +1,12 @@
 import { vValidator } from '@hono/valibot-validator';
-import { FEATURE_KINDS, TOY_KINDS } from '@tvseri.es/utils';
 import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import * as v from 'valibot';
 import { fetchBingeWalls } from '@/lib/home/bingeWall';
-import { fetchConnectedFrom } from '@/lib/home/connectedFrom';
-import { fetchFeatureOfTheDay } from '@/lib/home/feature';
-import { fetchHiddenGems } from '@/lib/home/hiddenGems';
 import { fetchNewThisWeekWithStatus } from '@/lib/home/newThisWeek';
-import { fetchToyOfTheDay } from '@/lib/home/toy';
+import { fetchStillsOfTheDay } from '@/lib/home/stillsOfDay';
+import { fetchWhatsOn } from '@/lib/home/whatsOn';
 import { cacheHeader, dayBuildCacheControl } from '@/utils/cacheHeader';
-import { DayQuerySchema, WeekQuerySchema } from '@/utils/dayParam';
-import { NumericIdSchema } from '@/utils/params';
-
-// `?kind=` builds that kind alone, never another (the web's /dev/home
-// preview of every kind with real data); same day window as the default
-const FeatureQuerySchema = v.object({
-  ...DayQuerySchema.entries,
-  kind: v.optional(v.picklist(FEATURE_KINDS)),
-});
-const ToyQuerySchema = v.object({
-  ...DayQuerySchema.entries,
-  kind: v.optional(v.picklist(TOY_KINDS)),
-});
-
-// The start show of Connected by's paths
-const ConnectedQuerySchema = v.object({
-  ...DayQuerySchema.entries,
-  from: NumericIdSchema,
-});
+import { DayQuerySchema } from '@/utils/dayParam';
 
 const app = new Hono();
 
@@ -60,14 +38,14 @@ const sendDayBuild = (
 };
 
 // The same for everyone on a given day; the date is in the URL so it caches
-app.get('/feature', vValidator('query', FeatureQuerySchema), async (c) => {
-  const { date, kind } = c.req.valid('query');
-  return sendDayBuild(c, date, await fetchFeatureOfTheDay(date, kind));
+app.get('/stills', vValidator('query', DayQuerySchema), async (c) => {
+  const { date } = c.req.valid('query');
+  return sendDayBuild(c, date, await fetchStillsOfTheDay(date));
 });
 
-app.get('/toy', vValidator('query', ToyQuerySchema), async (c) => {
-  const { date, kind } = c.req.valid('query');
-  return sendDayBuild(c, date, await fetchToyOfTheDay(date, kind));
+app.get('/whats-on', vValidator('query', DayQuerySchema), async (c) => {
+  const { date } = c.req.valid('query');
+  return sendDayBuild(c, date, await fetchWhatsOn(date));
 });
 
 // What to binge: what fits each wall, the same for everyone that day (the
@@ -75,22 +53,6 @@ app.get('/toy', vValidator('query', ToyQuerySchema), async (c) => {
 app.get('/binge-wall', vValidator('query', DayQuerySchema), async (c) => {
   const { date } = c.req.valid('query');
   return sendDayBuild(c, date, await fetchBingeWalls(date));
-});
-
-// Connected by's two-step paths from one show, the same for everyone that
-// day (the web leaves out what a viewer has seen); built once per show and
-// day, so the show and the date are in the URL and it caches
-app.get('/connected', vValidator('query', ConnectedQuerySchema), async (c) => {
-  const { date, from } = c.req.valid('query');
-  return sendDayBuild(c, date, await fetchConnectedFrom(from, date));
-});
-
-// The week's Hidden gems, the same for everyone that week; the week is in the
-// URL so it caches. A failed TMDB read throws (a 5xx, never cached).
-app.get('/hidden-gems', vValidator('query', WeekQuerySchema), async (c) => {
-  const items = await fetchHiddenGems(c.req.valid('query').week);
-  c.header('Cache-Control', cacheHeader('medium'));
-  return c.json(items);
 });
 
 // What premiered in the week up to the date, the same for everyone that day;

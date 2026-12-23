@@ -1,8 +1,8 @@
 import type { Episode, Genre, TvSeries } from '@tvseri.es/schemas';
 
 /**
- * Fixture plumbing for the home page. The stub API (e2e/stub-api)
- * and the dev preview (/dev/home) render the sample shows. Images are
+ * Fixture plumbing for the home page, whose sample shows the stub API
+ * (e2e/stub-api) serves. Images are
  * TMDB-shaped URLs named after sample image files, so the page's CSP and
  * the TMDB loader treat them like the real thing. In tests they don't load.
  *

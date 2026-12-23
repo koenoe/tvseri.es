@@ -9,10 +9,9 @@ import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import TileLink from '@/components/ui/tile/TileLink';
 import MomentLabel from '@/components/ui/title/MomentLabel';
-import { COUNTDOWN_TITLE, openLabel } from '@/lib/home/homeCopy';
+import { HOME_TITLE, openLabel } from '@/lib/home/homeCopy';
 import { countdownChip } from '@/lib/home/premiereFormat';
 import showPath from '@/lib/routing/showPath';
-import { MomentFrame } from '../feature/Moment';
 import CountdownBody from './CountdownBody';
 import CountdownSwitch, { type CountdownSlide } from './CountdownSwitch';
 import { COUNTDOWN_LABEL } from './countdownLayout';
@@ -21,21 +20,19 @@ import { COUNTDOWN_LABEL } from './countdownLayout';
 const OPEN_BUTTON = buttonStyles({ size: 'sm' });
 
 /**
- * Takes the feature slot when the nearest big premiere is 3 days away or less
+ * Takes One season in stills' place when the nearest big premiere is 3 days away or less
  * (the API's rule). Rendered here on the server; only the switch is a client
  * island. The logo and "Open" open the show whole.
  */
 export default function Countdown({
   premieres,
 }: Readonly<{ premieres: ReadonlyArray<Premiere> }>) {
-  // never without artwork (the API leaves those out; an older answer may not)
-  const drawn = premieres.filter((premiere) => !!premiere.series.backdropImage);
-  const first = drawn[0];
+  const [first] = premieres;
   if (!first) {
     return null;
   }
-  const alone = drawn.length === 1;
-  const slides: ReadonlyArray<CountdownSlide> = drawn.map((premiere) => ({
+  const alone = premieres.length === 1;
+  const slides: ReadonlyArray<CountdownSlide> = premieres.map((premiere) => ({
     backdrop: premiere.series.backdropImage ?? '',
     body: <CountdownBody premiere={premiere} />,
     color: premiere.series.backdropColor,
@@ -61,14 +58,16 @@ export default function Countdown({
     <MomentLabel
       className={COUNTDOWN_LABEL}
       glyph={calendarGlyph}
-      title={COUNTDOWN_TITLE}
+      title={HOME_TITLE.countdown}
     />
   );
   return (
-    <MomentFrame name="feature">
-      <section aria-label={COUNTDOWN_TITLE} className={PAGE_COLUMN}>
-        <CountdownSwitch label={label} open={open} slides={slides} />
-      </section>
-    </MomentFrame>
+    <section
+      aria-label={HOME_TITLE.countdown}
+      className={PAGE_COLUMN}
+      data-slot="countdown"
+    >
+      <CountdownSwitch label={label} open={open} slides={slides} />
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type { Premiere, TvSeries } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 
 const { ApiError } = await import('@/lib/api/client');
-const { getFeature, getSharedRows, getSpotlight, getToy } = await import(
+const { getSharedRows, getSpotlight, getStills, getWhatsOn } = await import(
   './loaders'
 );
 
@@ -86,10 +86,10 @@ const answered = <T>(answer: Answer, day: string, value: T) =>
 const setUp = (
   day: string,
   answers: Readonly<{
-    feature: Answer;
     newThisWeek: Answer;
     premieres: Answer;
-    toy: Answer;
+    stills: Answer;
+    whatsOn: Answer;
   }>,
   premieres: ReadonlyArray<Premiere> = [],
 ) => {
@@ -103,19 +103,11 @@ const setUp = (
       ),
     ],
     '/home/binge-wall': { date: day, walls: [] },
-    '/home/feature': answered(answers.feature, day, {
-      feature: {
-        kind: 'countdown',
-        premieres: premieres.filter((item) => !!item.series.backdropImage),
-      },
-    }),
-    '/home/hidden-gems': [show(5)],
     '/home/new-this-week': answered(answers.newThisWeek, day, { items: [] }),
-    '/home/toy': answered(answers.toy, day, {
-      toy: { kind: 'versus', pairs: [] },
-    }),
+    '/home/stills': answered(answers.stills, day, { picks: [] }),
+    '/home/whats-on': answered(answers.whatsOn, day, { channels: [] }),
     '/premieres': answered(answers.premieres, day, {
-      countdown: { isDue: false, items: [] },
+      countdown: { isDue: true, items: premieres },
       items: premieres,
     }),
   };
@@ -124,10 +116,10 @@ const setUp = (
 };
 
 const ALL_DAY = {
-  feature: 'day',
   newThisWeek: 'day',
   premieres: 'day',
-  toy: 'day',
+  stills: 'day',
+  whatsOn: 'day',
 } as const;
 
 const queryOf = (path: string) =>
@@ -150,8 +142,8 @@ const momentAnswer: fc.Arbitrary<MomentAnswer> = fc.oneof(
   fc.constant({ kind: 'outage' as const }),
 );
 
-const momentReply = (
-  moment: 'feature' | 'toy',
+const buildReply = (
+  build: 'stills' | 'whats-on',
   day: string,
   reply: MomentAnswer,
 ) => {
@@ -162,9 +154,7 @@ const momentReply = (
     return null;
   }
   const date = dayFrom(day, reply.offset);
-  return moment === 'feature'
-    ? { date, feature: { kind: 'spotlight', series: [] } }
-    : { date, toy: { kind: 'versus' } };
+  return build === 'stills' ? { date, picks: [] } : { channels: [], date };
 };
 
 beforeEach(() => {
@@ -175,28 +165,28 @@ afterEach(() => {
 });
 
 describe('Home’s shared loaders (properties)', () => {
-  it('a moment asks once with its version, for any day in the API’s window, and keeps a stand-in or an outage only for the outage life (home-25, home-27)', async () => {
+  it('a day build asks once with its version, for any day in the API’s window, and keeps a stand-in or an outage only for the outage life (home-25, home-27)', async () => {
     await fc.assert(
       fc.asyncProperty(
         aDay,
-        fc.constantFrom('feature' as const, 'toy' as const),
+        fc.constantFrom('stills' as const, 'whats-on' as const),
         // Home asks for yesterday, today or tomorrow (the API's window)
         fc.integer({ max: 1, min: -1 }),
         momentAnswer,
-        async (today, moment, dayOffset, reply) => {
+        async (today, build, dayOffset, reply) => {
           clockOn(today);
           const day = dayFrom(today, dayOffset);
-          const path = moment === 'feature' ? '/home/feature' : '/home/toy';
-          replies = { [path]: momentReply(moment, day, reply) };
+          const path = `/home/${build}`;
+          replies = { [path]: buildReply(build, day, reply) };
           apiFetch.mockClear();
           cacheLife.mockClear();
 
-          await (moment === 'feature' ? getFeature(day) : getToy(day));
+          await (build === 'stills' ? getStills(day) : getWhatsOn(day));
 
           // The version is in the request URL, so the CDN's copy misses too
           expect(apiFetch).toHaveBeenCalledTimes(1);
           expect(queryOf(path)).toEqual([
-            { date: day, v: HOME_MOMENTS_VERSION },
+            { date: day, v: HOME_BUILDS_VERSION },
           ]);
           const standIn = reply.kind === 'build' && reply.offset !== 0;
           expect(cacheLife.mock.calls).toEqual([
@@ -208,16 +198,16 @@ describe('Home’s shared loaders (properties)', () => {
     );
   });
 
-  it('asks every day read with the page’s day, and the moments with their version (home-24, home-27)', async () => {
+  it('asks every day read with the page’s day, and the day builds with their version (home-24, home-27)', async () => {
     await fc.assert(
       fc.asyncProperty(aDay, async (day) => {
         setUp(day, ALL_DAY);
         await getSharedRows(day);
-        const moment = { date: day, v: HOME_MOMENTS_VERSION };
-        expect(queryOf('/home/binge-wall')).toEqual([moment]);
-        expect(queryOf('/home/feature')).toEqual([moment]);
-        expect(queryOf('/home/toy')).toEqual([moment]);
-        expect(queryOf('/premieres')).toEqual([{ date: day }]);
+        const build = { date: day, v: HOME_BUILDS_VERSION };
+        expect(queryOf('/home/binge-wall')).toEqual([build]);
+        expect(queryOf('/home/stills')).toEqual([build]);
+        expect(queryOf('/home/whats-on')).toEqual([build]);
+        expect(queryOf('/premieres')).toEqual([build]);
         expect(queryOf('/home/new-this-week')).toEqual([{ date: day }]);
       }),
       RUNS,
@@ -227,23 +217,28 @@ describe('Home’s shared loaders (properties)', () => {
   it('keeps another day’s stand-in or a failed read only for the outage life (home-25, home-27)', async () => {
     // every one of the 81 ways the four day reads can answer: a lone
     // degraded read is 1 in 81 and a random sample misses most of them
-    const combos = ANSWERS.flatMap((feature) =>
+    const combos = ANSWERS.flatMap((stills) =>
       ANSWERS.flatMap((newThisWeek) =>
         ANSWERS.flatMap((premieres) =>
-          ANSWERS.map((toy) => ({ feature, newThisWeek, premieres, toy })),
+          ANSWERS.map((whatsOn) => ({
+            newThisWeek,
+            premieres,
+            stills,
+            whatsOn,
+          })),
         ),
       ),
     );
     await fc.assert(
       fc.asyncProperty(aDay, fc.constantFrom(...combos), async (day, each) => {
         setUp(day, each);
-        await getFeature(day);
+        await getStills(day);
         expect(cacheLife).toHaveBeenLastCalledWith(
-          each.feature === 'day' ? 'medium' : 'unavailable',
+          each.stills === 'day' ? 'medium' : 'unavailable',
         );
-        await getToy(day);
+        await getWhatsOn(day);
         expect(cacheLife).toHaveBeenLastCalledWith(
-          each.toy === 'day' ? 'medium' : 'unavailable',
+          each.whatsOn === 'day' ? 'medium' : 'unavailable',
         );
         await getSharedRows(day);
         const degraded = Object.values(each).some((answer) => answer !== 'day');
@@ -271,10 +266,10 @@ describe('Home’s shared loaders (properties)', () => {
         const rows = await getSharedRows(day);
         const drawn = [
           ...(Array.isArray(rows.premieres) ? rows.premieres : []),
-          ...(rows.feature &&
-          !('unavailable' in rows.feature) &&
-          rows.feature.kind === 'countdown'
-            ? rows.feature.premieres
+          ...(rows.stills &&
+          !('unavailable' in rows.stills) &&
+          rows.stills.kind === 'countdown'
+            ? rows.stills.premieres
             : []),
         ];
         for (const item of drawn) {

@@ -1,18 +1,16 @@
 {
   "becauseYouWatched": null,
-  "connectedBy": null,
   "continueWatching": null,
   "continueWatchingFailed": false,
   "extraFutureField": true,
   "hiddenIds": [136315],
-  "ifYouLiked": null,
   "inProgressIds": [],
   "moreGenre": null,
   "sections": [
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -31,19 +29,21 @@
         }
       ],
       "kind": "top-picks",
+      "stills": null,
       "subtitle": "",
       "title": "Top Picks for November",
-      "toy": null
+      "whatsOn": null
     },
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [],
       "kind": "mood-board",
+      "stills": null,
       "subtitle": "",
       "title": "Mood board",
-      "toy": null
+      "whatsOn": null
     }
   ],
   "setup": null,

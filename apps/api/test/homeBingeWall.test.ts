@@ -1,5 +1,5 @@
 import { LambdaClient } from '@aws-sdk/client-lambda';
-import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import { type BingeWalls, BingeWallsSchema } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -105,7 +105,7 @@ describe('GET /home/binge-wall', () => {
     });
     expect(cacheControl).toContain('s-maxage=604800');
     expect(db.dump('Cache').map((item) => item.pk)).toContain(
-      `CACHE#home:binge-wall:v${HOME_MOMENTS_VERSION}:${DATE}`,
+      `CACHE#home:binge-wall:v${HOME_BUILDS_VERSION}:${DATE}`,
     );
   });
 

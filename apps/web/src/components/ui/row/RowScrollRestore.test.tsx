@@ -42,9 +42,9 @@ describe('RowScrollRestore', () => {
   });
 
   it('starts at 0 on a forward navigation', () => {
-    leaveScrolledTo('hidden-gems', 488);
+    leaveScrolledTo('top-picks', 488);
     onEntry('entry-a', { back: false });
-    expect(mountRow('hidden-gems').rail.scrollLeft).toBe(0);
+    expect(mountRow('top-picks').rail.scrollLeft).toBe(0);
   });
 
   it('keeps one offset per history entry', () => {

@@ -21,7 +21,7 @@ type HeaderActions = Readonly<{
 
 export type HeaderStore = HeaderState & HeaderActions;
 
-export const createHeaderStore = (initialMode: HeaderMode = 'static') =>
+export const createHeaderStore = () =>
   createStore<HeaderStore>((set, get) => ({
     closeMenu: () => {
       if (get().menuOpen) {
@@ -29,8 +29,8 @@ export const createHeaderStore = (initialMode: HeaderMode = 'static') =>
       }
     },
     menuOpen: false,
-    mode: initialMode,
-    previousMode: initialMode,
+    mode: 'static',
+    previousMode: 'static',
     resetMode: () => {
       if (get().mode !== 'static' || get().previousMode !== 'static') {
         set({ mode: 'static', previousMode: 'static' });

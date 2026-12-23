@@ -94,14 +94,13 @@ export const personPage = (id: number): ReadonlyArray<Call> =>
     `/person/${id}/known-for/ranked`,
   ].map((path) => ({ kind: 'person', path }));
 
-export const homePage = (date: string, week: string): ReadonlyArray<Call> =>
+export const homePage = (date: string): ReadonlyArray<Call> =>
   [
     '/collection/trending',
-    `/home/feature?date=${date}`,
-    `/home/toy?date=${date}`,
+    `/home/stills?date=${date}`,
+    `/home/whats-on?date=${date}`,
     `/home/new-this-week?date=${date}`,
     '/premieres',
-    `/home/hidden-gems?week=${week}`,
     `/discover/go-deeper?date=${date}`,
     '/duration',
   ].map((path) => ({ kind: 'home', path }));
@@ -113,7 +112,6 @@ export const signedInHome = (
   [
     '/me/overview?view=up-next',
     `/me/home/because-you-watched?date=${date}`,
-    `/me/home/if-you-liked?date=${date}`,
     '/me/home/more-genre',
   ].map((path) => ({ as: userId, kind: 'home-me', path }));
 
@@ -124,13 +122,13 @@ export const profilePage = (userId: string): ReadonlyArray<Call> => [
 export const createMix = (
   random: () => number,
   users: ReadonlyArray<string>,
-  today: () => Readonly<{ date: string; week: string }>,
+  today: () => string,
 ) => {
   const anyUser = () => users[Math.floor(random() * users.length)] as string;
 
   return (): Visit => {
     const roll = random();
-    const { date, week } = today();
+    const date = today();
     if (roll < 0.45) {
       const id = pickShow(random);
       // Half the show views scroll the cast row into view: up to 10 person
@@ -144,7 +142,7 @@ export const createMix = (
       return { calls: [...showPage(id), ...prefetched], kind: 'reads' };
     }
     if (roll < 0.75) {
-      return { calls: homePage(date, week), kind: 'reads' };
+      return { calls: homePage(date), kind: 'reads' };
     }
     if (roll < 0.9) {
       const personId = castOf(pickShow(random))[Math.floor(random() * 12)];
@@ -154,7 +152,7 @@ export const createMix = (
     const userId = anyUser();
     if (roll < 0.94) {
       return {
-        calls: [...homePage(date, week), ...signedInHome(userId, date)],
+        calls: [...homePage(date), ...signedInHome(userId, date)],
         kind: 'reads',
       };
     }

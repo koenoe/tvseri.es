@@ -13,15 +13,12 @@ import { describe, expect, it } from 'vitest';
  * another.
  *
  * A parallel-route slot (`@aside/history`) renders for its sibling route
- * (`history`), so it counts as part of it. The style guide (`/dev/style-guide`,
- * `next dev` only) shows page parts as they are, so it may import them.
+ * (`history`), so it counts as part of it.
  */
 
 const WEB = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(WEB, 'src');
 const SCANNED = ['src', 'e2e', 'test'].map((dir) => path.join(WEB, dir));
-
-const MAY_IMPORT_PAGE_PARTS = ['src/app/(site)/dev/style-guide/'];
 
 const SPECIFIER =
   /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+|\bvi\.(?:mock|doMock|importActual|importMock)(?:<[^>]*>)?\(\s*|\brequire\(\s*)['"]([^'"]+)['"]/g;
@@ -61,9 +58,6 @@ function privateImportViolations(
   sources: ReadonlyArray<Source>,
 ): ReadonlyArray<Violation> {
   return sources.flatMap(({ file, text }) => {
-    if (MAY_IMPORT_PAGE_PARTS.some((dir) => file.startsWith(dir))) {
-      return [];
-    }
     return [...text.matchAll(SPECIFIER)].flatMap(([, specifier = '']) => {
       const target = resolveSpecifier(file, specifier);
       const owner = target && privateOwner(target);
@@ -142,10 +136,6 @@ describe('privateImportViolations', () => {
       {
         file: `${PROFILE}/@aside/history/layout.tsx`,
         text: `import JumpTo from '../../history/_components/JumpTo';`,
-      },
-      {
-        file: 'src/app/(site)/dev/style-guide/_sections/HistorySection.tsx',
-        text: `import DiaryEnd from '@/app/(site)/u/[username]/(profile)/history/_components/DiaryEnd';`,
       },
       {
         file: 'src/lib/series/loaders.ts',

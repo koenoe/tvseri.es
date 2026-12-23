@@ -14,15 +14,11 @@ import { textArrival } from '@/components/motion/textArrival';
 import { deckSwipe } from '@/components/ui/dots/deckSwipe';
 import { stepWithin } from '@/components/ui/dots/dotWindow';
 import cn from '@/lib/cn';
-import OverlineRow from '../feature/OverlineRow';
-import useWarmSet from '../toy/useWarmSet';
+import useWarmSet from '../useWarmSet';
 import CountdownBackdrop from './CountdownBackdrop';
 import CountdownDots, { type CountdownDot } from './CountdownDots';
-import {
-  COUNTDOWN_CARD,
-  COUNTDOWN_FOOT,
-  COUNTDOWN_OVERLINE,
-} from './countdownLayout';
+import { COUNTDOWN_CARD, COUNTDOWN_FOOT } from './countdownLayout';
+import OverlineRow from './OverlineRow';
 
 export type CountdownSlide = Readonly<{
   backdrop: string;
@@ -162,11 +158,7 @@ export default function CountdownSwitch({
         {slides.length > 1 ? null : (
           <div className={COUNTDOWN_FOOT}>{open}</div>
         )}
-        <OverlineRow
-          className={COUNTDOWN_OVERLINE}
-          dots={pager}
-          label={label}
-        />
+        <OverlineRow dots={pager} label={label} />
       </m.div>
     </MaxMotion>
   );

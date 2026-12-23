@@ -1,13 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import {
-  addIsoWeeks,
-  isoWeekOf,
-  mondayOfIsoWeek,
-  yearWeekIndex,
-} from './isoWeek';
-import { addDaysUtc, DAY_MS } from './time/utc';
+import { yearWeekIndex } from './isoWeek';
+import { addDaysUtc } from './time/utc';
 
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 
@@ -25,6 +20,10 @@ const dayOf = (of: number) =>
     .filter((day) => day.startsWith(`${of}-`));
 
 const ms = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+/** The Monday on or before a day: two days share one when their ISO week is the same */
+const mondayOf = (day: string) =>
+  addDaysUtc(day, -((new Date(ms(day)).getUTCDay() + 6) % 7));
 
 describe('yearWeekIndex', () => {
   it('is 0 on 1 January and stays in 0..52', () => {
@@ -51,43 +50,11 @@ describe('yearWeekIndex', () => {
           expect(yearWeekIndex(ms(early), of)).toBeLessThanOrEqual(
             yearWeekIndex(ms(late), of),
           );
-          if (isoWeekOf(a) === isoWeekOf(b)) {
+          if (mondayOf(a) === mondayOf(b)) {
             expect(yearWeekIndex(ms(a), of)).toBe(yearWeekIndex(ms(b), of));
           }
         },
       ),
-      RUNS,
-    );
-  });
-});
-
-describe('ISO weeks', () => {
-  const day = year.chain(dayOf);
-
-  it('puts a day in the week from its Monday', () => {
-    fc.assert(
-      fc.property(day, (date) => {
-        const monday = mondayOfIsoWeek(isoWeekOf(date));
-        expect(new Date(ms(monday)).getUTCDay()).toBe(1);
-        expect(ms(monday)).toBeLessThanOrEqual(ms(date));
-        expect(ms(date)).toBeLessThan(ms(monday) + 7 * DAY_MS);
-        expect(isoWeekOf(monday)).toBe(isoWeekOf(date));
-      }),
-      RUNS,
-    );
-  });
-
-  it('adds and takes away weeks without drifting', () => {
-    fc.assert(
-      fc.property(day, fc.integer({ max: 120, min: -120 }), (date, weeks) => {
-        const week = isoWeekOf(date);
-        expect(addIsoWeeks(addIsoWeeks(week, weeks), -weeks)).toBe(week);
-        expect(
-          (ms(mondayOfIsoWeek(addIsoWeeks(week, weeks))) -
-            ms(mondayOfIsoWeek(week))) /
-            (7 * DAY_MS),
-        ).toBe(weeks);
-      }),
       RUNS,
     );
   });

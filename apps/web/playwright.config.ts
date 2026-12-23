@@ -95,8 +95,7 @@ const chromium = {
  * (e2e-suite.yml). A new spec that measures a placeholder against its
  * content belongs here.
  */
-const MACOS_TEXT =
-  /(placeholders-[a-z-]+|extension|header-shift|home-shift)\.spec\.ts$/;
+const MACOS_TEXT = /(placeholders-[a-z-]+|extension|header-shift)\.spec\.ts$/;
 
 export default defineConfig({
   expect: { timeout: 10_000 * slowFactor },

@@ -68,7 +68,7 @@ export const startDeadline = (): number =>
 
 /**
  * What a build needs left to start one more optional attempt (another
- * Connected by pair, another fall-through kind): one TMDB round with a slow
+ * season for One season in stills): one TMDB round with a slow
  * attempt. Below it the build stops and answers with what it has.
  */
 const ANOTHER_ATTEMPT_MS = 2000;

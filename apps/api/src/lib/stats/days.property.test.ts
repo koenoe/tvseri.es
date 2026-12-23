@@ -1,14 +1,14 @@
-import {
-  addDaysUtc,
-  dayKeyIn,
-  isoWeekOf,
-  mondayOfIsoWeek,
-  zonedParts,
-} from '@tvseri.es/utils';
+import { addDaysUtc, dayKeyIn, zonedParts } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { instant2025, SEED, segmentItems, statsZone } from './arbitraries';
+import {
+  instant2025,
+  mondayOf,
+  SEED,
+  segmentItems,
+  statsZone,
+} from './arbitraries';
 import { calculateMetrics } from './calculations';
 import { dayMs, daysInYearSoFar, localWeekIndex, longestRun } from './days';
 import { calculateDaily, calculateShows } from './segments';
@@ -161,7 +161,7 @@ describe('the days a year counts', () => {
         const busiestWeek = calculateDaily([item], zone).busiestWeek;
         const index = localWeekIndex(watchedAt, zone, 2025);
 
-        expect(busiestWeek?.from).toBe(mondayOfIsoWeek(isoWeekOf(day)));
+        expect(busiestWeek?.from).toBe(mondayOf(day));
         expect(
           localWeekIndex(dayMs(busiestWeek?.from ?? ''), 'UTC', 2025),
         ).toBe(index);

@@ -23,8 +23,6 @@ const GENRES_CONCURRENCY = 8;
 
 type Candidates = Readonly<{
   items: ReadonlyArray<PickItem>;
-  /** The source show itself (the "If you liked" card draws its poster) */
-  series: TvSeries;
   title: string;
 }>;
 
@@ -115,12 +113,7 @@ const fetchCandidates = async (
         }
       }
 
-      const candidates = {
-        items,
-        series: named(source.series),
-        title: source.series.title,
-      };
-      return candidates;
+      return { items, title: source.series.title };
     },
   );
 };
@@ -133,38 +126,36 @@ const inLibrary = (ids: LibraryIds) =>
     ...ids.watchlist,
   ]);
 
-/**
- * One of the viewer's shows by a date-pure rotation, and shows like it in none
- * of their lists.
- */
-export const becauseYouWatched = async (
-  ids: LibraryIds,
+/** One show of `pool` by a date-pure rotation, and shows like it not in `owned` */
+const picksLike = async (
+  pool: ReadonlyArray<number>,
+  from: NonNullable<BecauseYouWatched['source']>['from'],
   date: string,
-  { from, salt }: Readonly<{ from: 'favorite' | 'watched'; salt: string }>,
+  owned: ReadonlySet<number>,
 ): Promise<BecauseYouWatched> => {
-  const pool = from === 'favorite' ? ids.favorites : ids.watched;
-  const sourceId = pool[rotationIndex(date, pool.length, salt)];
-  if (sourceId === undefined) {
+  const id = pool[rotationIndex(date, pool.length, 'because')];
+  const candidates = id === undefined ? undefined : await fetchCandidates(id);
+  if (id === undefined || !candidates) {
     return { items: [], source: null };
   }
-
-  const candidates = await fetchCandidates(sourceId);
-  if (!candidates) {
-    return { items: [], source: null };
-  }
-
-  const owned = inLibrary(ids);
   return {
     // every candidate, not a row's worth: the web row skips what the rows
     // above it draw and draws further down this list to keep its count
     items: candidates.items.filter((item) => !owned.has(item.series.id)),
-    source: {
-      from,
-      id: sourceId,
-      series: candidates.series,
-      title: candidates.title,
-    },
+    source: { from, id, title: candidates.title },
   };
+};
+
+/** Shows like one of the viewer's favourites; without one, like a show they finished */
+export const becauseYouWatched = async (
+  ids: LibraryIds,
+  date: string,
+): Promise<BecauseYouWatched> => {
+  const owned = inLibrary(ids);
+  const favourite = await picksLike(ids.favorites, 'favorite', date, owned);
+  return favourite.source
+    ? favourite
+    : picksLike(ids.watched, 'watched', date, owned);
 };
 
 /** Genre ids per show, cached 30 days each: what a show is about doesn't move */

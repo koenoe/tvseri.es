@@ -14,16 +14,16 @@ describe('RowError', () => {
     const onRetry = vi.fn();
     render(
       <RowError
-        id="hidden-gems"
+        id="top-picks"
         onRetry={onRetry}
         state="failed"
         subtitle="Loved by the few who found them"
-        title="Hidden gems"
+        title="Top Picks"
       />,
     );
-    expect(screen.getByRole('region', { name: 'Hidden gems' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Top Picks' })).toBeTruthy();
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Hidden gems didn’t load.');
+    expect(alert.textContent).toContain('Top Picks didn’t load.');
     expect(alert.textContent).toContain('The rest of the page is fine.');
     // plain, functional copy (no jokes)
     expect(alert.textContent).not.toContain('cue');
@@ -32,10 +32,10 @@ describe('RowError', () => {
   });
 
   it('keeps its Try again in place, aria-disabled and saying it is trying, while it retries', () => {
-    render(<RowError id="hidden-gems" state="retrying" title="Hidden gems" />);
-    const region = screen.getByRole('region', { name: 'Hidden gems' });
+    render(<RowError id="top-picks" state="retrying" title="Top Picks" />);
+    const region = screen.getByRole('region', { name: 'Top Picks' });
     expect(region.getAttribute('aria-busy')).toBe('true');
-    expect(region.textContent).toContain('Hidden gems didn’t load.');
+    expect(region.textContent).toContain('Top Picks didn’t load.');
     expect(region.textContent).toContain('Only this row reloads.');
     const button = screen.getByRole('button', { name: 'Loading…' });
     expect(button.getAttribute('aria-disabled')).toBe('true');
@@ -45,12 +45,10 @@ describe('RowError', () => {
 
 describe('RowError unavailable', () => {
   it('says the row didn’t load, settled (not busy), with a Try again that refreshes the route', () => {
-    render(
-      <RowError id="hidden-gems" state="unavailable" title="Hidden gems" />,
-    );
-    const region = screen.getByRole('region', { name: 'Hidden gems' });
+    render(<RowError id="top-picks" state="unavailable" title="Top Picks" />);
+    const region = screen.getByRole('region', { name: 'Top Picks' });
     expect(region.getAttribute('aria-busy')).not.toBe('true');
-    expect(region.textContent).toContain('Hidden gems didn’t load.');
+    expect(region.textContent).toContain('Top Picks didn’t load.');
     expect(region.textContent).toContain('The rest of the page is fine.');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     // static content from the prerender, not a change to announce
@@ -59,7 +57,7 @@ describe('RowError unavailable', () => {
 
   it('draws the failed slots (dashed), not the loading fill', () => {
     const { container } = render(
-      <RowError id="hidden-gems" state="unavailable" title="Hidden gems" />,
+      <RowError id="top-picks" state="unavailable" title="Top Picks" />,
     );
     const slot = container.querySelector('[aria-hidden] > span > span');
     expect(slot?.className).toContain('border-dashed');

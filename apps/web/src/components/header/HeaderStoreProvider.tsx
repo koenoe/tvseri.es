@@ -3,7 +3,6 @@
 import { createContext, type ReactNode, use, useState } from 'react';
 import { useStore } from 'zustand';
 
-import type { HeaderMode } from './headerMode';
 import { createHeaderStore, type HeaderStore } from './store';
 
 type HeaderStoreApi = ReturnType<typeof createHeaderStore>;
@@ -16,13 +15,10 @@ const HeaderStoreContext = createContext<HeaderStoreApi | null>(null);
  */
 export function HeaderStoreProvider({
   children,
-  initialMode,
 }: Readonly<{
   children: ReactNode;
-  /** Only for the style guide, which shows each mode without scrolling. */
-  initialMode?: HeaderMode;
 }>) {
-  const [store] = useState(() => createHeaderStore(initialMode));
+  const [store] = useState(() => createHeaderStore());
 
   return <HeaderStoreContext value={store}>{children}</HeaderStoreContext>;
 }

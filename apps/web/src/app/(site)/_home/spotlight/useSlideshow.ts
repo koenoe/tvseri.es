@@ -33,9 +33,6 @@ type Options = Readonly<{
   prepare: (index: number) => Promise<unknown>;
   /** whether a slide's backdrop is decoded and can show at once */
   ready: (index: number) => boolean;
-  startAt?: number;
-  /** preview: never runs, never restores */
-  still?: boolean;
 }>;
 
 /**
@@ -43,23 +40,17 @@ type Options = Readonly<{
  * countdown element's `animationend` advances (one finite CSS animation per
  * slide, no timers to drift; paused, it freezes, so the page colour stays put).
  */
-export default function useSlideshow({
-  count,
-  prepare,
-  ready,
-  startAt = 0,
-  still = false,
-}: Options) {
+export default function useSlideshow({ count, prepare, ready }: Options) {
   // `run` restarts the countdown: it is part of the countdown element's key;
   // `instant` shows the slide without its crossfade (Back restore)
   const [slide, setSlide] = useState({
-    index: startAt,
+    index: 0,
     instant: true,
     run: 0,
   });
   // The dots follow a press at once; the slide follows once its backdrop
   // is decoded (in the same frame when it was preloaded)
-  const [target, setTarget] = useState(startAt);
+  const [target, setTarget] = useState(0);
   const requestRef = useRef(0);
   // back in view: the current fill restarts from zero (not while the reader
   // has paused it: `useAutoAdvance` skips the call back)
@@ -67,16 +58,13 @@ export default function useSlideshow({
     () => setSlide((current) => ({ ...current, run: current.run + 1 })),
     [],
   );
-  const advance = useAutoAdvance({ onBackInView: restart, still });
+  const advance = useAutoAdvance({ onBackInView: restart });
   const { hydrated, pause } = advance;
   const historyKeyRef = useRef<string | null>(null);
 
   // Back returns to the slide this history entry left on (read before paint,
   // never during render); the page colour is restored by the background system.
   useLayoutEffect(() => {
-    if (still) {
-      return;
-    }
     const historyKey = getHistoryKey();
     historyKeyRef.current = historyKey;
     const index =
@@ -90,7 +78,7 @@ export default function useSlideshow({
     return () => {
       historyKeyRef.current = null;
     };
-  }, [still]);
+  }, []);
 
   // Every switch (a press, a swipe, the countdown) takes this one path: the
   // dots move at once; the slide (backdrop, text and page colour, one

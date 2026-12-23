@@ -64,9 +64,8 @@ const CARD_ROOM =
 
 /**
  * What a row shows when its data failed: the header stays, dashed slots keep
- * the row's space. Use it through RowErrorBoundary; render it directly only to
- * show it (style guide) or, `state="unavailable"`, for a cached section whose
- * data is `Unavailable`.
+ * the row's space. Use it through RowErrorBoundary; render it directly only for
+ * a cached section whose data is `Unavailable` (`state="unavailable"`).
  */
 export default function RowError({
   caption,

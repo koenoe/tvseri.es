@@ -1,23 +1,10 @@
 import * as v from 'valibot';
 import { ConnectionServiceSchema } from '../connection-service';
 import { WatchSourceSchema } from '../watch-source';
-import {
-  AppConnectedBySchema,
-  AppHomeSectionSchema,
-  AppHomeTileSchema,
-} from './home';
+import { AppHomeSectionSchema, AppHomeTileSchema } from './home';
 import { AppBrandColoursSchema, AppPassPosterSchema } from './lineParts';
-import { AppFactSchema } from './parts';
 import { AppContinueItemSchema, AppThisWeekItemSchema } from './profileParts';
 import { AppSetupSchema } from './welcome';
-
-const AppIfYouLikedItemSchema = v.strictObject({
-  id: v.number(),
-  poster: v.string(),
-  reason: v.string(),
-  reasonKind: v.nullable(v.picklist(['genre', 'network', 'theme'])),
-  title: v.string(),
-});
 
 /**
  * One piece of the sync note's line, as the web words it (`syncNoteParts`):
@@ -83,7 +70,7 @@ const AppSyncStripSchema = v.strictObject({
 /**
  * `GET /api/app/home/me`: the signed-in viewer's personal Home overlay:
  * Finish setting up, Continue watching, This week for you, Because you watched,
- * More {genre}, If you liked X, personalised Spotlight lines, Home's sections
+ * More {genre}, personalised Spotlight lines, Home's sections
  * as the viewer's plan draws them, and library ids for live Watchlist buttons
  * and Watched poster badges.
  */
@@ -95,7 +82,6 @@ export const AppHomeMeSchema = v.strictObject({
       title: v.string(),
     }),
   ),
-  connectedBy: v.nullable(AppConnectedBySchema),
   /** null: nothing to continue */
   continueWatching: v.nullable(
     v.strictObject({
@@ -118,21 +104,6 @@ export const AppHomeMeSchema = v.strictObject({
    * shared rows by them; kept until it draws `sections` instead
    */
   hiddenIds: v.array(v.number()),
-  ifYouLiked: v.nullable(
-    v.strictObject({
-      items: v.array(AppIfYouLikedItemSchema),
-      source: v.strictObject({
-        from: v.string(),
-        fromKind: v.picklist(['favorite', 'watched']),
-        id: v.number(),
-        meta: v.array(AppFactSchema),
-        poster: v.string(),
-        title: v.string(),
-      }),
-      subline: v.string(),
-      title: v.string(),
-    }),
-  ),
   /** Series ids currently in progress (the current app's Pick one filter, until it draws `sections`) */
   inProgressIds: v.array(v.number()),
   moreGenre: v.nullable(

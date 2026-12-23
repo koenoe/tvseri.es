@@ -1,41 +1,47 @@
 import type {
   BecauseYouWatched,
   ComingUpItem,
-  Feature,
   MoreGenre,
-  Toy,
+  StillsPick,
   TvSeries,
+  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { UNAVAILABLE } from '@/lib/cache/unavailable';
 import type { ContinueWatchingData } from './order';
-import { HOME_SLOTS, type HomeSection, resolveHome } from './order';
+import {
+  HOME_SLOTS,
+  type HomeSection,
+  type HomeSectionKind,
+  resolveHome,
+} from './order';
 import type { HomeRows } from './rows';
 
 const show = (id: number) => ({ id, title: `Show ${id}` }) as TvSeries;
 const shows = (...ids: ReadonlyArray<number>) => ids.map(show);
 
 const picks = { items: [], source: { id: 1 } } as unknown as BecauseYouWatched;
-const archive = { kind: 'archive', series: show(31) } as unknown as Feature;
-const versus = { kind: 'versus', pairs: [] } as unknown as Toy;
+const season = { series: show(31), stills: [] } as unknown as StillsPick;
+const channels = [
+  { series: show(81) },
+] as unknown as ReadonlyArray<WhatsOnChannel>;
 const genre = { genre: { name: 'Drama' }, items: [] } as unknown as MoreGenre;
 const upNext = { count: 1, items: [] } as unknown as ContinueWatchingData;
 const airing = [{ seriesId: 5 }] as unknown as ReadonlyArray<ComingUpItem>;
 
-/** Every row drawing something, signed in on an If you liked day off */
+/** Every row drawing something */
 const FULL = {
   becauseYouWatched: picks,
   bingeWall: [{ key: 'tonight', picks: [] }],
-  feature: archive,
-  hiddenGems: shows(41),
   moreGenre: genre,
   newThisWeek: [{ series: show(61) }],
   pick: shows(30),
   premieres: [{ series: show(71) }],
   spotlight: shows(1),
+  stills: { kind: 'stills', pick: season },
   topPicks: shows(2),
-  toy: { kind: 'toy', toy: versus },
+  whatsOn: channels,
 };
 
 const plan = (rows: Partial<Record<keyof HomeRows, unknown>> = {}) =>
@@ -68,24 +74,45 @@ const personal = (
 const kinds = (sections: ReadonlyArray<HomeSection>) =>
   sections.map((section) => section.kind);
 
-describe('HOME_SLOTS', () => {
-  it('is the page order: the spotlight, the viewer’s own slots, then the rows (What to binge and Because you watched above Hidden gems, though they claim after it)', () => {
-    expect(HOME_SLOTS).toEqual([
+/** The rows that scroll sideways: posters or tickets, one after another */
+const SCROLLS: ReadonlySet<HomeSectionKind> = new Set([
+  'this-week',
+  'top-picks',
+  'new-this-week',
+  'because-you-watched',
+  'premieres',
+  'more-genre',
+]);
+
+describe('the page’s order', () => {
+  it('starts with the spotlight and the viewer’s own slots', () => {
+    expect(HOME_SLOTS.slice(0, 3)).toEqual([
       'spotlight',
       'continue-watching',
       'this-week',
-      'top-picks',
-      'pick-one',
-      'binge-wall',
-      'because-you-watched',
-      'hidden-gems',
-      'feature',
-      'new-this-week',
-      'premieres',
-      'toy',
-      'more-genre',
     ]);
   });
+
+  it.each([
+    ['signed in', () => resolveHome(plan(), personal())],
+    [
+      'signed out',
+      () => resolveHome(plan({ becauseYouWatched: null, moreGenre: null })),
+    ],
+  ])(
+    '%s, the picker and What to binge each stand between two scrolling rows',
+    async (_, page) => {
+      const order = kinds(await page());
+      for (const pause of ['pick-one', 'binge-wall'] as const) {
+        const at = order.indexOf(pause);
+        const around = [order[at - 1], order[at + 1]];
+        expect(
+          around.every((kind) => kind !== undefined && SCROLLS.has(kind)),
+          `${pause} stands between ${around.join(' and ')}`,
+        ).toBe(true);
+      }
+    },
+  );
 });
 
 describe('resolveHome', () => {
@@ -97,15 +124,15 @@ describe('resolveHome', () => {
       kind: 'spotlight',
       slot: 'spotlight',
     });
-    expect(sections.find((each) => each.slot === 'feature')).toEqual({
-      data: archive,
-      kind: 'feature',
-      slot: 'feature',
+    expect(sections.find((each) => each.slot === 'stills')).toEqual({
+      data: season,
+      kind: 'stills',
+      slot: 'stills',
     });
-    expect(sections.find((each) => each.slot === 'toy')).toEqual({
-      data: versus,
-      kind: 'toy',
-      slot: 'toy',
+    expect(sections.find((each) => each.slot === 'whats-on')).toEqual({
+      data: channels,
+      kind: 'whats-on',
+      slot: 'whats-on',
     });
   });
 
@@ -117,12 +144,11 @@ describe('resolveHome', () => {
       'spotlight',
       'top-picks',
       'pick-one',
-      'binge-wall',
-      'hidden-gems',
-      'feature',
       'new-this-week',
+      'binge-wall',
       'premieres',
-      'toy',
+      'stills',
+      'whats-on',
     ]);
   });
 
@@ -130,14 +156,13 @@ describe('resolveHome', () => {
     const sections = await resolveHome(
       plan({
         bingeWall: [],
-        feature: null,
-        hiddenGems: [],
         newThisWeek: [],
         pick: [],
         premieres: [],
         spotlight: [],
+        stills: null,
         topPicks: [],
-        toy: null,
+        whatsOn: null,
       }),
       personal({ continueWatching: null, thisWeek: [] }),
     );
@@ -146,17 +171,17 @@ describe('resolveHome', () => {
 
   it('keeps a failed read in its place, as the section’s failed state', async () => {
     const sections = await resolveHome(
-      plan({ hiddenGems: UNAVAILABLE, toy: UNAVAILABLE }),
+      plan({ stills: UNAVAILABLE, whatsOn: UNAVAILABLE }),
     );
-    expect(sections.find((each) => each.slot === 'hidden-gems')).toEqual({
+    expect(sections.find((each) => each.slot === 'stills')).toEqual({
       data: UNAVAILABLE,
-      kind: 'hidden-gems',
-      slot: 'hidden-gems',
+      kind: 'stills',
+      slot: 'stills',
     });
-    expect(sections.find((each) => each.slot === 'toy')).toEqual({
+    expect(sections.find((each) => each.slot === 'whats-on')).toEqual({
       data: UNAVAILABLE,
-      kind: 'toy',
-      slot: 'toy',
+      kind: 'whats-on',
+      slot: 'whats-on',
     });
   });
 
@@ -174,14 +199,15 @@ describe('resolveHome', () => {
     expect(kinds(sections)).toEqual(HOME_SLOTS);
   });
 
-  it('names what fills the toy slot: If you liked X on its days', async () => {
+  it('names what fills the stills’ slot: the Countdown before a big premiere', async () => {
+    const due = [{ series: show(91) }];
     const sections = await resolveHome(
-      plan({ toy: { data: picks, kind: 'if-you-liked' } }),
+      plan({ stills: { kind: 'countdown', premieres: due } }),
     );
-    expect(sections.find((each) => each.slot === 'toy')).toEqual({
-      data: picks,
-      kind: 'if-you-liked',
-      slot: 'toy',
+    expect(sections.find((each) => each.slot === 'stills')).toEqual({
+      data: due,
+      kind: 'countdown',
+      slot: 'stills',
     });
   });
 

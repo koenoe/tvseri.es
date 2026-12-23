@@ -104,8 +104,7 @@ export async function pageSettled(page: Page): Promise<void> {
 
 /**
  * The fonts are in, and the document's size and its loading images have
- * held still for 300ms. On its own for a page whose ghosts are its content
- * (`/dev/home`).
+ * held still for 300ms
  */
 export async function layoutSettled(page: Page): Promise<void> {
   await fontsSettled(page);

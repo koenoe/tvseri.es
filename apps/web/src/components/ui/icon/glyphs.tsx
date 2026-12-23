@@ -146,12 +146,6 @@ export const databaseGlyph: Glyph = {
   ),
 };
 
-export const domeGlyph: Glyph = {
-  outline: (
-    <path d="M2 18h20M4 18v-6a8 8 0 0 1 16 0v6M12 4v14M8 6.5V18M16 6.5V18" />
-  ),
-};
-
 export const downloadGlyph: Glyph = {
   outline: (
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
@@ -606,10 +600,6 @@ export const sunGlyph: Glyph = {
       <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
     </>
   ),
-};
-
-export const swapGlyph: Glyph = {
-  outline: <path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4" />,
 };
 
 export const tagGlyph: Glyph = {

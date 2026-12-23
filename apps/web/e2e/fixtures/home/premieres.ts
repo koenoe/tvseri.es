@@ -80,7 +80,7 @@ const BIG_FROM_WED: ReadonlyArray<Premiere> = [
 ];
 
 /** `GET /premieres` on Wed 11 Nov: the row's tickets, in date order */
-export const PREMIERES: Premieres = {
+const PREMIERES: Premieres = {
   countdown: { isDue: false, items: BIG_FROM_WED },
   date: FIXTURE_TODAY,
   items: [
@@ -114,10 +114,7 @@ const COUNTDOWN_EDGES: Readonly<Record<string, Partial<TvSeries>>> = {
   'The Traitors': { title: 'The Traitors: The Celebrity Edition Returns' },
 };
 
-/**
- * The Countdown's shows carry their backdrop's colour (the API's detection
- * on the sample images; `GET /premieres` sends none)
- */
+/** The Countdown's shows carry their backdrop's colour: the API's detection on the sample images */
 const COUNTDOWN_COLORS: Readonly<Record<string, string>> = {
   Barry: '#080808',
   'The Traitors': '#080808',

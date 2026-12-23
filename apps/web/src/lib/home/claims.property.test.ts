@@ -9,11 +9,8 @@ const RUNS = { numRuns: 300, seed: 20261130 } as const;
 const anId = fc.integer({ max: 12, min: 0 });
 const someIds = fc.uniqueArray(anId, { maxLength: 6 });
 
-/** A candidate puts up to three shows on screen (a pair, a path); some none */
-type Candidate = Readonly<{ ids: ReadonlyArray<number> }>;
-const aCandidate: fc.Arbitrary<Candidate> = fc.record({
-  ids: fc.array(anId, { maxLength: 3 }),
-});
+type Candidate = Readonly<{ id: number }>;
+const aCandidate: fc.Arbitrary<Candidate> = fc.record({ id: anId });
 const candidatesArb = fc.array(aCandidate, { maxLength: 12 });
 
 type Rule = Readonly<{
@@ -38,7 +35,7 @@ const ruleOf = (rule: Rule): RowRule<Candidate> => {
   return {
     anchors: rule.anchors,
     exempt: rule.exempt,
-    idsOf: (candidate) => candidate.ids,
+    idOf: (candidate) => candidate.id,
     leaveOut: (id) => leftOut.has(id),
     limit: rule.limit,
     min: rule.min,
@@ -62,7 +59,7 @@ const positions = (
 
 const blocked = (candidate: Candidate, claimed: Claimed, rule: Rule): boolean =>
   !rule.exempt &&
-  candidate.ids.some((id) => claimed.has(id) || rule.leftOut.includes(id));
+  (claimed.has(candidate.id) || rule.leftOut.includes(candidate.id));
 
 describe('claimRow (properties)', () => {
   it('draws an order-kept part of its own list, never more than its limit (home-2)', () => {
@@ -103,7 +100,7 @@ describe('claimRow (properties)', () => {
             new Set([
               ...ids,
               ...rule.anchors,
-              ...row.shown.flatMap((item) => item.ids),
+              ...row.shown.map((item) => item.id),
             ]),
           ),
         );
@@ -140,16 +137,11 @@ describe('claimRow (properties)', () => {
     );
   });
 
-  it('within a row, drops only a candidate whose every show it already drew (home-5)', () => {
+  it('never draws one show twice in a row (home-5)', () => {
     fc.assert(
       fc.property(someIds, candidatesArb, aRule, (ids, list, rule) => {
         const { shown } = claimRow(new Set(ids), list, ruleOf(rule));
-        shown.forEach((item, index) => {
-          const before = new Set(shown.slice(0, index).flatMap((s) => s.ids));
-          const repeat =
-            item.ids.length > 0 && item.ids.every((id) => before.has(id));
-          expect(repeat).toBe(false);
-        });
+        expect(new Set(shown.map((item) => item.id)).size).toBe(shown.length);
       }),
       RUNS,
     );
@@ -162,35 +154,19 @@ describe('claimRow (properties)', () => {
         const { shown } = claimRow(claimed, list, ruleOf(rule));
         if (!rule.exempt) {
           for (const item of shown) {
-            expect(item.ids.some((id) => rule.leftOut.includes(id))).toBe(
-              false,
-            );
+            expect(rule.leftOut).not.toContain(item.id);
           }
         }
         // short of its limit (and drawn), every candidate it passed over was
         // claimed, left out or a repeat: nothing drawable is left behind
         fc.pre(shown.length > 0 && shown.length < (rule.limit ?? Infinity));
-        const drawn = new Set(shown.flatMap((item) => item.ids));
+        const drawn = new Set(shown.map((item) => item.id));
         for (const item of list) {
           if (shown.includes(item)) {
             continue;
           }
-          const repeat =
-            item.ids.length > 0 && item.ids.every((id) => drawn.has(id));
-          expect(blocked(item, claimed, rule) || repeat).toBe(true);
+          expect(blocked(item, claimed, rule) || drawn.has(item.id)).toBe(true);
         }
-      }),
-      RUNS,
-    );
-  });
-
-  it('a candidate with no shows is never a repeat (home-5)', () => {
-    fc.assert(
-      fc.property(fc.integer({ max: 6, min: 1 }), (count) => {
-        const list = Array.from({ length: count }, () => ({ ids: [] }));
-        expect(
-          claimRow(new Set(), list, { idsOf: (c) => c.ids }).shown,
-        ).toHaveLength(count);
       }),
       RUNS,
     );

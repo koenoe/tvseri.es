@@ -1,6 +1,5 @@
-import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type { NewRelease, Premiere, TvSeries } from '@tvseri.es/schemas';
-import { featureKindOfDay, toyKindOfDay } from '@tvseri.es/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { testWall } from './bingeWall/testWalls';
@@ -32,8 +31,9 @@ vi.mock('@/lib/api/client', () => ({
     error instanceof ApiError && (error.status === 0 || error.status >= 500),
 }));
 
-const { getFeature, getFeatureSlot, getSharedRows, getToy, getToySlot } =
-  await import('./loaders');
+const { getSharedRows, getStills, getStillsSlot, getWhatsOn } = await import(
+  './loaders'
+);
 
 const ids = (
   row:
@@ -59,6 +59,11 @@ const premiere = (id: number, date: string): Premiere => ({
   series: show(id),
 });
 
+const season = (id: number, stills = 1) => ({
+  series: show(id),
+  stills: Array.from({ length: stills }, () => ({})),
+});
+
 const DAY = '2026-11-12';
 
 beforeEach(() => {
@@ -73,30 +78,16 @@ beforeEach(() => {
         testWall('weekend', [4, 211, 212, 213]),
       ],
     },
-    '/home/feature': {
-      date: DAY,
-      feature: {
-        allTime: null,
-        alternates: [{ allTime: null, rank: 2, series: show(9), yearsOld: 30 }],
-        kind: 'archive',
-        rank: 1,
-        series: show(7),
-        yearsOld: 24,
-      },
-    },
-    '/home/hidden-gems': [show(4), show(6), show(7), show(8)],
     '/home/new-this-week': { date: DAY, items: [] },
-    '/home/toy': {
+    '/home/stills': { date: DAY, picks: [season(1), season(9)] },
+    '/home/whats-on': {
+      channels: [
+        {
+          network: { id: 1, logo: '', logoKind: 'icon', name: 'N' },
+          series: show(11),
+        },
+      ],
       date: DAY,
-      toy: {
-        channels: [
-          {
-            network: { id: 1, logo: '', logoKind: 'icon', name: 'N' },
-            series: show(11),
-          },
-        ],
-        kind: 'whats-on',
-      },
     },
     '/premieres': {
       countdown: { isDue: false, items: [] },
@@ -111,19 +102,6 @@ beforeEach(() => {
   cacheLife.mockClear();
 });
 
-describe('Hidden gems', () => {
-  it('asks the API for the ISO week of the page’s day (one key a week)', async () => {
-    await getSharedRows('2026-11-15');
-    expect(apiFetch).toHaveBeenCalledWith('/home/hidden-gems', {
-      query: { week: '2026-W46' },
-    });
-    await getSharedRows('2026-11-16');
-    expect(apiFetch).toHaveBeenCalledWith('/home/hidden-gems', {
-      query: { week: '2026-W47' },
-    });
-  });
-});
-
 describe('the signed-out page: no show twice', () => {
   it('each row skips the shows of the rows above it, in page order', async () => {
     const rows = await getSharedRows(DAY);
@@ -131,19 +109,17 @@ describe('the signed-out page: no show twice', () => {
     // Top Picks gives way to the spotlight
     expect(ids(rows.topPicks)).toEqual([2, 3]);
     expect(ids(rows.pick)).toEqual(expect.arrayContaining([4, 5]));
-    // Hidden gems gives way to the deck above it
-    expect(ids(rows.hiddenGems)).toEqual([6, 7, 8]);
-    // the archive's show is in Hidden gems: its next pick takes the slot
-    expect(rows.feature).toMatchObject({ kind: 'archive', series: { id: 9 } });
+    // the spotlight draws the day's season's series: the spare takes the slot
+    expect(rows.stills).toMatchObject({
+      kind: 'stills',
+      pick: { series: { id: 9 } },
+    });
   });
 
-  it('Premieres counts days from the page’s day; under three left it steps aside and leaves its shows to the toy', async () => {
+  it('Premieres counts days from the page’s day; under three left it steps aside and leaves its shows to What’s on', async () => {
     const rows = await getSharedRows(DAY);
     expect(rows.premieres).toEqual([]);
-    expect(rows.toy).toMatchObject({
-      kind: 'toy',
-      toy: { channels: [{ series: { id: 11 } }] },
-    });
+    expect(rows.whatsOn).toMatchObject([{ series: { id: 11 } }]);
     replies['/premieres'] = {
       ...(replies['/premieres'] as object),
       items: [
@@ -161,16 +137,16 @@ describe('the signed-out page: no show twice', () => {
       [12, 7],
       [13, 8],
     ]);
-    // the toy's only channel is drawn above it now: no toy
-    expect(next.toy).toBeNull();
+    // the only channel's show is drawn above it now: no What's on
+    expect(next.whatsOn).toEqual([]);
   });
 });
 
 describe('a failed API read', () => {
   it('draws its row’s failed state, kept for the unavailable life, and never throws', async () => {
-    replies['/home/hidden-gems'] = new ApiError(503);
+    replies['/collection/most-popular-this-month'] = new ApiError(503);
     const rows = await getSharedRows('2026-11-13');
-    expect(rows.hiddenGems).toEqual({ unavailable: true });
+    expect(rows.topPicks).toEqual({ unavailable: true });
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 
@@ -192,48 +168,48 @@ describe('yesterday’s build standing in for today’s', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the day’s feature and toy for their profile', async () => {
-    await getFeature(DAY);
+  it('keeps the day’s stills and What’s on for their profile', async () => {
+    await getStills(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('medium');
-    await getToy(DAY);
+    await getWhatsOn(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('medium');
   });
 
-  it('asks for the day’s moments with their version, so an older CDN copy is never reused', async () => {
+  it('asks for the day builds with their version, so an older CDN copy is never reused', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(`${DAY}T12:00:00Z`));
-    await getFeature(DAY);
-    expect(apiFetch).toHaveBeenLastCalledWith('/home/feature', {
+    await getStills(DAY);
+    expect(apiFetch).toHaveBeenLastCalledWith('/home/stills', {
       notFound: 'null',
-      query: { date: DAY, v: HOME_MOMENTS_VERSION },
+      query: { date: DAY, v: HOME_BUILDS_VERSION },
     });
-    await getToy(DAY);
-    expect(apiFetch).toHaveBeenLastCalledWith('/home/toy', {
+    await getWhatsOn(DAY);
+    expect(apiFetch).toHaveBeenLastCalledWith('/home/whats-on', {
       notFound: 'null',
-      query: { date: DAY, v: HOME_MOMENTS_VERSION },
+      query: { date: DAY, v: HOME_BUILDS_VERSION },
     });
     vi.useRealTimers();
   });
 
-  it('keeps another day’s feature, toy or premieres only for the outage life', async () => {
+  it('keeps another day’s stills, What’s on or premieres only for the outage life', async () => {
     const yesterday = '2026-11-11';
-    replies['/home/feature'] = {
-      ...(replies['/home/feature'] as object),
+    replies['/home/stills'] = {
+      ...(replies['/home/stills'] as object),
       date: yesterday,
     };
-    replies['/home/toy'] = {
-      ...(replies['/home/toy'] as object),
+    replies['/home/whats-on'] = {
+      ...(replies['/home/whats-on'] as object),
       date: yesterday,
     };
 
-    await getFeature(DAY);
+    await getStills(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
-    await getToy(DAY);
+    await getWhatsOn(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
     // The fixture's premieres were computed the day before DAY: the plan
     // built on them is kept only as long
-    replies['/home/feature'] = null;
-    replies['/home/toy'] = null;
+    replies['/home/stills'] = null;
+    replies['/home/whats-on'] = null;
     await getSharedRows(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
@@ -249,11 +225,11 @@ describe('What to binge', () => {
     vi.useRealTimers();
   });
 
-  it('is the day’s walls, asked for with the moments’ version, without what the page draws elsewhere', async () => {
+  it('is the day’s walls, asked for with the day builds’ version, without what the page draws elsewhere', async () => {
     const { bingeWall } = await getSharedRows(DAY);
     expect(apiFetch).toHaveBeenCalledWith('/home/binge-wall', {
       notFound: 'null',
-      query: { date: DAY, v: HOME_MOMENTS_VERSION },
+      query: { date: DAY, v: HOME_BUILDS_VERSION },
     });
     expect(
       Array.isArray(bingeWall) &&
@@ -304,7 +280,7 @@ describe('New this week', () => {
       items: [
         release(1, 1),
         release(13, 2, false),
-        release(7, 3),
+        release(9, 3),
         release(14, 4),
         release(11, 5),
         release(15, 6),
@@ -347,10 +323,10 @@ describe('New this week', () => {
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 
-  it('Premieres asks with the page’s day, so each day has its own CDN copy', async () => {
+  it('Premieres asks with the page’s day and the day builds’ version, so each has its own CDN copy', async () => {
     await getSharedRows(DAY);
     expect(apiFetch).toHaveBeenCalledWith('/premieres', {
-      query: { date: DAY },
+      query: { date: DAY, v: HOME_BUILDS_VERSION },
     });
   });
 
@@ -381,40 +357,55 @@ describe('New this week', () => {
   });
 });
 
-describe('the rotating slots’ placeholders', () => {
-  it('take the kind the API drew, and the stills’ count', async () => {
-    replies['/home/feature'] = {
+describe('the Countdown', () => {
+  const due = (...premieres: ReadonlyArray<Premiere>) => {
+    replies['/premieres'] = {
+      countdown: { isDue: true, items: premieres },
       date: DAY,
-      feature: {
-        kind: 'stills',
-        series: show(20),
-        stills: [{}, {}, {}],
-      },
+      items: [],
     };
-    await expect(getFeatureSlot(DAY)).resolves.toEqual({
+  };
+
+  it('takes the stills’ slot when a big premiere is due', async () => {
+    due(premiere(30, '2026-11-14'));
+    expect((await getSharedRows(DAY)).stills).toMatchObject({
+      kind: 'countdown',
+      premieres: [{ daysAway: 2, series: { id: 30 } }],
+    });
+    await expect(getStillsSlot(DAY)).resolves.toEqual({
+      count: 1,
+      kind: 'countdown',
+    });
+  });
+
+  it('leaves the slot to the stills when a row above draws its premieres', async () => {
+    due(premiere(2, '2026-11-14'));
+    expect((await getSharedRows(DAY)).stills).toMatchObject({ kind: 'stills' });
+  });
+});
+
+describe('the stills’ placeholder', () => {
+  it('takes the count of the season drawn', async () => {
+    replies['/home/stills'] = { date: DAY, picks: [season(20, 3)] };
+    await expect(getStillsSlot(DAY)).resolves.toEqual({
       count: 3,
       kind: 'stills',
     });
-    await expect(getToySlot(DAY)).resolves.toBe('whats-on');
   });
 
-  it('draw nothing when the slot draws nothing (the API’s 404)', async () => {
-    replies['/home/feature'] = null;
-    replies['/home/toy'] = null;
-    await expect(getFeatureSlot(DAY)).resolves.toEqual({
+  it('draws nothing when the slot draws nothing (the API’s 404)', async () => {
+    replies['/home/stills'] = null;
+    await expect(getStillsSlot(DAY)).resolves.toEqual({
       count: null,
       kind: null,
     });
-    await expect(getToySlot(DAY)).resolves.toBeNull();
   });
 
-  it('take the day’s plan when the API is unavailable', async () => {
-    replies['/home/feature'] = new ApiError(503);
-    replies['/home/toy'] = new ApiError(503);
-    await expect(getFeatureSlot(DAY)).resolves.toEqual({
+  it('is the stills’ when the API is unavailable', async () => {
+    replies['/home/stills'] = new ApiError(503);
+    await expect(getStillsSlot(DAY)).resolves.toEqual({
       count: null,
-      kind: featureKindOfDay(DAY),
+      kind: 'stills',
     });
-    await expect(getToySlot(DAY)).resolves.toBe(toyKindOfDay(DAY));
   });
 });

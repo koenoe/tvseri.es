@@ -25,12 +25,10 @@ const WEB = join(import.meta.dirname, '..');
 const BASELINE = join(import.meta.dirname, 'page-weight.json');
 
 /**
- * Every page kind, as its usual viewers see it. Home changes with the day
- * (the feature and toy of the day), so it is measured on one pinned day
- * (`/dev/home?day=`, the e2e build's); the calendar shows this month, so only
- * its scripts are held.
+ * Every page kind, as its usual viewers see it. The calendar shows this
+ * month, so only its scripts are held.
  *
- * A page rendered whole per request (`/dev/home?day=`, a stats year) has HTML
+ * A page rendered whole per request (a stats year) has HTML
  * that depends on the server's history: the same stats page was 126 kB on a
  * fresh build and 91 kB on one that had served before (more of its parts
  * streamed after their placeholders on the first). Only its RSC payload is
@@ -43,7 +41,7 @@ const PAGES: ReadonlyArray<
     viewers: ReadonlyArray<StubViewer | null>;
   }>
 > = [
-  { html: false, path: '/dev/home?day=2026-11-15', viewers: [null, 'alex'] },
+  { path: '/', viewers: [null, 'alex'] },
   { path: '/discover', viewers: [null, 'alex'] },
   { path: '/136315/the-bear', viewers: [null, 'alex'] },
   { path: '/person/17419/bryan-cranston', viewers: [null, 'alex'] },

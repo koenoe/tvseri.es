@@ -55,13 +55,11 @@ function Layer({
 
 /**
  * One thing replacing another in place when `swapKey` changes (a card's
- * status line, Home's pick, path and pair): the new one rises 6px and fades
+ * status line, Home's pick and path): the new one rises 6px and fades
  * in (200ms) while the old fades out (120ms) in the same grid cell, so the
  * place keeps its size. Focus in the leaving copy moves to the same control
  * in the new one. Nothing plays on the first render. Not a live region:
- * keep one that stays mounted beside it. Text that follows its picture
- * (a deck's words) takes the text arrival's pace instead
- * (`TEXT_ARRIVAL_VARIANTS`).
+ * keep one that stays mounted beside it.
  *
  * @example
  * <CrossFade swapKey={state}>{line}</CrossFade>

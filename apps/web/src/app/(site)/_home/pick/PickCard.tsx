@@ -9,7 +9,7 @@ import PickResult from './PickResult';
 import { usePickRoll } from './usePickRoll';
 
 /**
- * The Pick one moment, with no visible title or label (`HOME_TITLE['pick-one']` is its
+ * Pick one, with no visible title or label (`HOME_TITLE['pick-one']` is its
  * accessible name). Desktop: a 400px
  * dark card, the fanned deck left and the result right. Below 1280: one
  * dark card holding the fan, scaled down (`DECK_BOX`) and clipped by the

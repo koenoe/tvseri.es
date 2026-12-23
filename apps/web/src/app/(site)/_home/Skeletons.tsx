@@ -1,23 +1,16 @@
-import type { ToyKind } from '@tvseri.es/utils';
-import type { ReactNode } from 'react';
 import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
-import {
-  SIGNED_IN_PROPS,
-  SIGNED_OUT_PROPS,
-} from '@/components/ui/viewer/reveal';
+import { SIGNED_IN_PROPS } from '@/components/ui/viewer/reveal';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import type { TimedWall } from '@/lib/home/bingeWall/places';
-import type { FeatureSlotKind, SharedRows } from '@/lib/home/loaders';
+import type { SharedRows } from '@/lib/home/loaders';
+import type { StillsSlotRow } from '@/lib/home/rows';
 import BingeWallGhost from './binge-wall/BingeWallGhost';
-import ArchiveGhost from './feature/archive/ArchiveGhost';
-import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
-import StillsGhost from './feature/stills/StillsGhost';
 import ContinueGhost from './personal/ContinueGhost';
 import {
   SYNC_STRIP_ALONE,
@@ -33,11 +26,8 @@ import {
   SPOTLIGHT_STAGE,
   SPOTLIGHT_TEXT_FRAME,
 } from './spotlight/slideFrame';
-import ConnectedByGhost from './toy/connected-by/ConnectedByGhost';
-import IfYouLikedGhost from './toy/if-you-liked/IfYouLikedGhost';
-import VersusGhost from './toy/versus/VersusGhost';
-import WhatsOnGhost from './toy/whats-on/WhatsOnGhost';
-import WhereSetGhost from './toy/where-set/WhereSetGhost';
+import StillsGhost from './stills/StillsGhost';
+import WhatsOnGhost from './whats-on/WhatsOnGhost';
 
 /**
  * Each mirrors the component that replaces it, with its static copy as real
@@ -58,11 +48,9 @@ const HOOK_BAR = cn('h-3 w-64 rounded-4 md:w-96', GHOST);
 
 /**
  * A new viewer (`data-home="new"`, `htmlHints.ts`) has none of the
- * signed-in rows or cards that start from their library: the signed-out
- * placeholder is theirs, the signed-in one is not (`!` beats the pre-paint
+ * signed-in rows, which start from their library (`!` beats the pre-paint
  * rule, `reveal.ts`)
  */
-const TOY_FOR_NEW_VIEWER = 'contents [html[data-home=new]_&]:contents!';
 const NOT_FOR_NEW_VIEWER = 'hidden [html[data-home=new]_&]:hidden!';
 
 /**
@@ -96,41 +84,23 @@ export function SpotlightSkeleton() {
   );
 }
 
-/**
- * Each toy's placeholder, frame included: the toys have no title above
- * them (What's on and Connected by carry their label inside, Where are they
- * set? a hidden heading)
- */
-const TOY_GHOST: Readonly<Record<ToyKind, () => ReactNode>> = {
-  'connected-by': ConnectedByGhost,
-  versus: VersusGhost,
-  'whats-on': WhatsOnGhost,
-  'where-set': WhereSetGhost,
-};
-
-/** Today's feature: the kind the slot draws today (`getFeatureSlot`), none when it draws nothing */
-export function FeatureSkeleton({
+/** What the stills' slot draws today (`getStillsSlot`), none when it draws nothing */
+export function StillsSkeleton({
   count = null,
   kind,
 }: Readonly<{
-  /** the stills or the Countdown's premieres the day draws (`getFeatureSlot`) */
+  /** the stills or the Countdown's premieres the day draws */
   count?: number | null;
-  kind: FeatureSlotKind | null;
+  kind: StillsSlotRow['kind'] | null;
 }>) {
   if (!kind) {
     return null;
   }
-  if (kind === 'countdown') {
-    return <CountdownGhost count={count} />;
-  }
-  // frame included: each block carries its label, no title above
-  if (kind === 'archive') {
-    return <ArchiveGhost />;
-  }
-  if (kind === 'stills') {
-    return <StillsGhost count={count} />;
-  }
-  return <DidYouKnowGhost />;
+  return kind === 'countdown' ? (
+    <CountdownGhost count={count} />
+  ) : (
+    <StillsGhost count={count} />
+  );
 }
 
 /** Walls of the usual lengths, for the failed state: that day's couldn't be read */
@@ -177,33 +147,14 @@ export function BingeWallSkeleton({
   return <BingeWallGhost day={day} walls={laidOut} />;
 }
 
-/**
- * Today's toy: the kind of the day is known (`toyKindOfDay`). On "If you
- * liked" days a signed-in viewer's slot is that card instead (the display
- * cookie says who is signed in before the first paint), so both are in the
- * shell and the viewer's is shown. A new viewer (`data-home="new"`, an
- * empty library on this browser) has no show to start that card from, so
- * their slot is the toy's.
- */
-export function ToySkeleton({
-  ifYouLiked,
-  kind,
-}: Readonly<{ ifYouLiked: boolean; kind: ToyKind | null }>) {
-  const Placeholder = kind ? TOY_GHOST[kind] : null;
-  const toy = Placeholder ? <Placeholder /> : null;
-  if (!ifYouLiked) {
-    return toy;
+/** What's on, a row for each channel the day has; nothing without one */
+export function WhatsOnSkeleton({
+  channels,
+}: Readonly<{ channels: SharedRows['whatsOn'] }>) {
+  if (isUnavailable(channels)) {
+    return <WhatsOnGhost />;
   }
-  return (
-    <>
-      <div {...SIGNED_OUT_PROPS} className={TOY_FOR_NEW_VIEWER}>
-        {toy}
-      </div>
-      <div {...SIGNED_IN_PROPS} className={NOT_FOR_NEW_VIEWER}>
-        <IfYouLikedGhost />
-      </div>
-    </>
-  );
+  return channels.length > 0 ? <WhatsOnGhost count={channels.length} /> : null;
 }
 
 /**

@@ -42,7 +42,7 @@ export const target = path.join(
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them; filter: the iOS
 // Library's Filter item (three lines, shortening), likewise; panel-left: the
-// iOS Library's panel button open wide.
+// iOS Library's panel button open wide; swap: the iOS app's alone.
 const SKIP = new Set([
   'compass',
   'filter',
@@ -50,6 +50,7 @@ const SKIP = new Set([
   'panel-left',
   'pause',
   'settings',
+  'swap',
 ]);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
@@ -237,7 +238,7 @@ const IOS_GLYPHS = [
   ['eye', 24],
   ['heart', 24],
   ['heart-filled', 24],
-  // Home: the Spotlight's rank pill at 12; Hidden gems' subtitle at 13; the
+  // Home: the Spotlight's rank pill at 12; a row's subtitle at 13; the
   // bordered capsules' Roll again at 16 (the web's Button).
   ['trending', 12],
   ['variant-burst', 13],
@@ -246,8 +247,8 @@ const IOS_GLYPHS = [
   // icon); the episode wall's "Show all" fold pill chevron at 15 (FOLD_PILL).
   ['external', 13],
   ['chevron-down', 15],
-  // Home's toys at the buttons' and the Remote's 16 (labels and chips size
-  // them by their text style): versus, shuffle, link, the chevrons and the
+  // Home's controls at the buttons' and the Remote's 16 (labels and chips size
+  // them by their text style): swap, shuffle, link, the chevrons and the
   // arrow, a TV, a pin. The app draws their SF Symbols (Glyph.symbol).
   ['swap', 16],
   ['shuffle', 16],
@@ -259,7 +260,7 @@ const IOS_GLYPHS = [
   ['tv', 16],
   ['pin', 16],
   // Home's feature labels at 14 (subheadline) and Binge's "Another series"
-  // circle at 18: Did you know, One season in stills, Binge calculator.
+  // circle at 18.
   ['info', 14],
   ['variant-film-strip', 14],
   ['variant-hourglass', 14],

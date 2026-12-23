@@ -22,7 +22,7 @@
  * Output: one JSON line per scenario on stdout, and appended to LOAD_OUT
  * when set.
  */
-import { isoWeekOf, sleep } from '@tvseri.es/utils';
+import { sleep } from '@tvseri.es/utils';
 import { afterAll, describe, it, vi } from 'vitest';
 
 import { db } from '../../../apps/api/test/db';
@@ -193,10 +193,7 @@ const runScenario = async (scenario: string) => {
     if (written.status === 201) marks.ok++;
   };
 
-  const today = () => {
-    const date = new Date().toISOString().slice(0, 10);
-    return { date, week: isoWeekOf(date) };
-  };
+  const today = () => new Date().toISOString().slice(0, 10);
   const nextVisit = createMix(random, userIds, today);
 
   const play = async (visit: Visit) => {
@@ -224,8 +221,7 @@ const runScenario = async (scenario: string) => {
   fleet.warming(true);
   // A day of traffic has already rendered the popular head: its show pages
   // and their casts' person pages
-  const { date, week } = today();
-  await Promise.all(homePage(date, week).map((call) => send(call)));
+  await Promise.all(homePage(today()).map((call) => send(call)));
   for (let rank = 1; rank <= PREFILL_SHOWS; rank += 10) {
     await Promise.all(
       Array.from({ length: 10 }, (_, offset) => rank + offset)

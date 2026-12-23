@@ -74,9 +74,9 @@ function RowErrorFallback(props: Props, { retry }: ErrorInfo) {
  * `retry()`.
  *
  * @example
- * <RowErrorBoundary id="hidden-gems" title="Hidden gems">
- *   <Suspense fallback={<RowSkeleton id="hidden-gems" title="Hidden gems" />}>
- *     <HiddenGems />
+ * <RowErrorBoundary id="top-picks" title="Top Picks">
+ *   <Suspense fallback={<RowSkeleton id="top-picks" title="Top Picks" />}>
+ *     <TopPicks />
  *   </Suspense>
  * </RowErrorBoundary>
  */

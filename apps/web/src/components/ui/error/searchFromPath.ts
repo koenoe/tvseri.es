@@ -2,7 +2,7 @@ import { MAX_QUERY_LENGTH } from '@/lib/search/searchKey';
 
 /**
  * Paths that never name a show or a person: a profile and its tabs
- * (`/u/name/stats/2025`), settings, route handlers, the style guide.
+ * (`/u/name/stats/2025`), settings, route handlers.
  */
 const NOT_A_TITLE = new Set(['api', 'dev', 'settings', 'u']);
 

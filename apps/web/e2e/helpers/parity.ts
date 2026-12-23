@@ -111,8 +111,9 @@ export const forgetShifts = (page: Page) =>
 /**
  * Every named element's box in document coordinates, rounded to 0.01px.
  * Runs in the page (serialised). `attribute` is `data-placeholder` or
- * `data-slot`; a name that occurs again is keyed `name#1`, `name#2`...; an
- * element with no box is `NONE`.
+ * `data-slot`; a name that occurs again is keyed `name#1`, `name#2`..., the
+ * first one on screen taking the bare name (signed in, Home holds a hidden
+ * copy of its shared rows); an element with no box is `NONE`.
  */
 export const readBoxes = (page: Page, attribute: string) =>
   page.evaluate((attr) => {
@@ -122,9 +123,12 @@ export const readBoxes = (page: Page, attribute: string) =>
       const name = element.getAttribute(attr) ?? '';
       const count = counts[name] ?? 0;
       counts[name] = count + 1;
-      const key = count === 0 ? name : `${name}#${count}`;
       const rect = element.getBoundingClientRect();
       const hidden = element.getClientRects().length === 0;
+      const key =
+        count === 0 || (!hidden && boxes[name]?.width === 0)
+          ? name
+          : `${name}#${count}`;
       boxes[key] = hidden
         ? { height: 0, width: 0, x: 0, y: 0 }
         : {

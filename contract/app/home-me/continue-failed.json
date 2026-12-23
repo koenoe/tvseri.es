@@ -1,6 +1,5 @@
 {
   "becauseYouWatched": null,
-  "connectedBy": null,
   "continueWatching": null,
   "continueWatchingFailed": true,
   "hiddenIds": [
@@ -62,7 +61,6 @@
     990015,
     990018
   ],
-  "ifYouLiked": null,
   "inProgressIds": [
     136315,
     990001,
@@ -79,8 +77,8 @@
   "sections": [
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -434,14 +432,15 @@
         }
       ],
       "kind": "spotlight",
+      "stills": null,
       "subtitle": "",
       "title": "Trending this week",
-      "toy": null
+      "whatsOn": null
     },
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -625,14 +624,15 @@
         }
       ],
       "kind": "top-picks",
+      "stills": null,
       "subtitle": "",
       "title": "Top Picks for November",
-      "toy": null
+      "whatsOn": null
     },
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -881,9 +881,137 @@
         }
       ],
       "kind": "pick-one",
+      "stills": null,
       "subtitle": "",
       "title": "Can’t decide? Let us pick",
-      "toy": null
+      "whatsOn": null
+    },
+    {
+      "bingeWalls": null,
+      "countdown": null,
+      "failed": false,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_revival_bd.jpg",
+          "color": "",
+          "facts": [
+            "Comedy"
+          ],
+          "hasAired": true,
+          "id": 940001,
+          "label": "Series premiere · Nov 9",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
+          "title": "Malcolm in the Middle: Life’s Still Unfair"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_sneaky_bd.jpg",
+          "color": "",
+          "facts": [
+            "Crime"
+          ],
+          "hasAired": true,
+          "id": 940002,
+          "label": "Season 3 premiere · Nov 6",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
+          "title": "Sneaky Pete"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_billions.jpg",
+          "color": "",
+          "facts": [
+            "Drama"
+          ],
+          "hasAired": true,
+          "id": 940003,
+          "label": "Season 8 premiere · Nov 8",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
+          "title": "Billions"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [
+            "Drama"
+          ],
+          "hasAired": true,
+          "id": 940004,
+          "label": "Season 2 premiere · Nov 10",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
+          "title": "Your Honor"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [
+            "Drama"
+          ],
+          "hasAired": true,
+          "id": 940005,
+          "label": "Season 5 premiere · Nov 4",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
+          "title": "The Bear"
+        }
+      ],
+      "kind": "new-this-week",
+      "stills": null,
+      "subtitle": "",
+      "title": "New this week",
+      "whatsOn": null
     },
     {
       "bingeWalls": [
@@ -1538,448 +1666,19 @@
           ]
         }
       ],
+      "countdown": null,
       "failed": false,
-      "feature": null,
       "items": [],
       "kind": "binge-wall",
+      "stills": null,
       "subtitle": "",
       "title": "What to binge",
-      "toy": null
+      "whatsOn": null
     },
     {
       "bingeWalls": null,
+      "countdown": null,
       "failed": false,
-      "feature": null,
-      "items": [
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 241554,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_eric_p.jpg",
-          "title": "Eric"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 60866,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_haltandcatchfire_p.jpg",
-          "title": "Halt and Catch Fire"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 99966,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_badsisters_p.jpg",
-          "title": "Bad Sisters"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 64305,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_travelers_p.jpg",
-          "title": "Travelers"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 210016,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_athousandblows_p.jpg",
-          "title": "A Thousand Blows"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 87919,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_formankind_p.jpg",
-          "title": "For All Mankind"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 1416,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_lifeonmars_p.jpg",
-          "title": "Life on Mars"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 61859,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_nightmanager_p.jpg",
-          "title": "The Night Manager"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 65495,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_1122_p.jpg",
-          "title": "11.22.63"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [],
-          "hasAired": true,
-          "id": 69851,
-          "label": "",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_counterpart_p.jpg",
-          "title": "Counterpart"
-        }
-      ],
-      "kind": "hidden-gems",
-      "subtitle": "Loved by the few who found them",
-      "title": "Hidden gems",
-      "toy": null
-    },
-    {
-      "bingeWalls": null,
-      "failed": false,
-      "feature": {
-        "archive": null,
-        "countdown": null,
-        "didYouKnow": {
-          "facts": [
-            {
-              "open": "Open Better Call Saul",
-              "show": {
-                "airDate": "",
-                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_bcs_bd.jpg",
-                "color": "#282828",
-                "facts": [
-                  "2015",
-                  "6 seasons",
-                  "Crime"
-                ],
-                "hasAired": true,
-                "id": 60059,
-                "label": "",
-                "line": "",
-                "logo": "",
-                "logoRatio": null,
-                "meta": [
-                  {
-                    "icon": "calendar",
-                    "kind": "date",
-                    "text": "2015"
-                  },
-                  {
-                    "icon": "season",
-                    "kind": "seasons",
-                    "text": "6 seasons"
-                  },
-                  {
-                    "icon": "tag",
-                    "kind": "genres",
-                    "text": "Crime"
-                  }
-                ],
-                "poster": "",
-                "title": "Better Call Saul"
-              },
-              "text": "One episode a night, and Better Call Saul lasts about two months.",
-              "unit": "hours",
-              "value": "47"
-            },
-            {
-              "open": "Open The Sopranos",
-              "show": {
-                "airDate": "",
-                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_sopranos_bd.jpg",
-                "color": "#080808",
-                "facts": [
-                  "1999–2007",
-                  "6 seasons",
-                  "Crime"
-                ],
-                "hasAired": true,
-                "id": 1398,
-                "label": "",
-                "line": "",
-                "logo": "",
-                "logoRatio": null,
-                "meta": [
-                  {
-                    "icon": "calendar",
-                    "kind": "date",
-                    "text": "1999–2007"
-                  },
-                  {
-                    "icon": "season",
-                    "kind": "seasons",
-                    "text": "6 seasons"
-                  },
-                  {
-                    "icon": "tag",
-                    "kind": "genres",
-                    "text": "Crime"
-                  }
-                ],
-                "poster": "",
-                "title": "The Sopranos"
-              },
-              "text": "The Sopranos first aired on Jan 10, 1999. Its last episode came eight years later.",
-              "unit": "years on air",
-              "value": "8"
-            },
-            {
-              "open": "Open The Office",
-              "show": {
-                "airDate": "",
-                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_office_bd.jpg",
-                "color": "#080808",
-                "facts": [
-                  "2005",
-                  "9 seasons",
-                  "Comedy"
-                ],
-                "hasAired": true,
-                "id": 2316,
-                "label": "",
-                "line": "",
-                "logo": "",
-                "logoRatio": null,
-                "meta": [
-                  {
-                    "icon": "calendar",
-                    "kind": "date",
-                    "text": "2005"
-                  },
-                  {
-                    "icon": "season",
-                    "kind": "seasons",
-                    "text": "9 seasons"
-                  },
-                  {
-                    "icon": "tag",
-                    "kind": "genres",
-                    "text": "Comedy"
-                  }
-                ],
-                "poster": "",
-                "title": "The Office"
-              },
-              "text": "The Office averaged 22 episodes a season over nine seasons.",
-              "unit": "episodes",
-              "value": "201"
-            }
-          ]
-        },
-        "stills": null,
-        "kind": "did-you-know",
-        "label": "Did you know"
-      },
-      "items": [],
-      "kind": "feature",
-      "subtitle": "",
-      "title": "Today’s feature",
-      "toy": null
-    },
-    {
-      "bingeWalls": null,
-      "failed": false,
-      "feature": null,
-      "items": [
-        {
-          "airDate": "",
-          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_revival_bd.jpg",
-          "color": "",
-          "facts": [
-            "Comedy"
-          ],
-          "hasAired": true,
-          "id": 940001,
-          "label": "Series premiere · Nov 9",
-          "line": "",
-          "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
-          "logoRatio": null,
-          "meta": [
-            {
-              "icon": "tag",
-              "kind": "genres",
-              "text": "Comedy"
-            }
-          ],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
-          "title": "Malcolm in the Middle: Life’s Still Unfair"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_sneaky_bd.jpg",
-          "color": "",
-          "facts": [
-            "Crime"
-          ],
-          "hasAired": true,
-          "id": 940002,
-          "label": "Season 3 premiere · Nov 6",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [
-            {
-              "icon": "tag",
-              "kind": "genres",
-              "text": "Crime"
-            }
-          ],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
-          "title": "Sneaky Pete"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_billions.jpg",
-          "color": "",
-          "facts": [
-            "Drama"
-          ],
-          "hasAired": true,
-          "id": 940003,
-          "label": "Season 8 premiere · Nov 8",
-          "line": "",
-          "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
-          "logoRatio": null,
-          "meta": [
-            {
-              "icon": "tag",
-              "kind": "genres",
-              "text": "Drama"
-            }
-          ],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
-          "title": "Billions"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [
-            "Drama"
-          ],
-          "hasAired": true,
-          "id": 940004,
-          "label": "Season 2 premiere · Nov 10",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [
-            {
-              "icon": "tag",
-              "kind": "genres",
-              "text": "Drama"
-            }
-          ],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
-          "title": "Your Honor"
-        },
-        {
-          "airDate": "",
-          "backdrop": "",
-          "color": "",
-          "facts": [
-            "Drama"
-          ],
-          "hasAired": true,
-          "id": 940005,
-          "label": "Season 5 premiere · Nov 4",
-          "line": "",
-          "logo": "",
-          "logoRatio": null,
-          "meta": [
-            {
-              "icon": "tag",
-              "kind": "genres",
-              "text": "Drama"
-            }
-          ],
-          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
-          "title": "The Bear"
-        }
-      ],
-      "kind": "new-this-week",
-      "subtitle": "",
-      "title": "New this week",
-      "toy": null
-    },
-    {
-      "bingeWalls": null,
-      "failed": false,
-      "feature": null,
       "items": [
         {
           "airDate": "2026-11-11",
@@ -2122,9 +1821,437 @@
         }
       ],
       "kind": "premieres",
+      "stills": null,
       "subtitle": "New series and new seasons, next 60 days",
       "title": "Premieres",
-      "toy": null
+      "whatsOn": null
+    },
+    {
+      "bingeWalls": null,
+      "countdown": null,
+      "failed": false,
+      "items": [],
+      "kind": "stills",
+      "stills": {
+        "facts": "10 episodes, June 2023",
+        "open": "Open The Bear",
+        "season": {
+          "number": 2,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg"
+        },
+        "show": {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ep_bear_bd.jpg",
+          "color": "#1c2223",
+          "facts": [
+            "2022–",
+            "4 seasons",
+            "Comedy"
+          ],
+          "hasAired": true,
+          "id": 136315,
+          "label": "",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/ep_bear_logo.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "calendar",
+              "kind": "date",
+              "text": "2022–"
+            },
+            {
+              "icon": "season",
+              "kind": "seasons",
+              "text": "4 seasons"
+            },
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
+          "title": "The Bear"
+        },
+        "stills": [
+          {
+            "code": "E01",
+            "episodeNumber": 1,
+            "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/ep_s2e1.jpg",
+            "label": "The Bear S02E01 Beef"
+          },
+          {
+            "code": "E02",
+            "episodeNumber": 2,
+            "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/ep_s2e2.jpg",
+            "label": "The Bear S02E02 Pasta"
+          },
+          {
+            "code": "E03",
+            "episodeNumber": 3,
+            "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/ep_s2e3.jpg",
+            "label": "The Bear S02E03 Sundae"
+          },
+          {
+            "code": "E04",
+            "episodeNumber": 4,
+            "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/ep_s2e4.jpg",
+            "label": "The Bear S02E04 Honeydew"
+          },
+          {
+            "code": "E05",
+            "episodeNumber": 5,
+            "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/ep_s2e5.jpg",
+            "label": "The Bear S02E05 Pop"
+          },
+          {
+            "code": "E06",
+            "episodeNumber": 6,
+            "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/ep_s2e6.jpg",
+            "label": "The Bear S02E06 Fishes"
+          }
+        ],
+        "title": "The Bear, season 2 in stills"
+      },
+      "subtitle": "",
+      "title": "One season in stills",
+      "whatsOn": null
+    },
+    {
+      "bingeWalls": null,
+      "countdown": null,
+      "failed": false,
+      "items": [],
+      "kind": "whats-on",
+      "stills": null,
+      "subtitle": "",
+      "title": "What’s on",
+      "whatsOn": {
+        "channels": [
+          {
+            "all": {
+              "target": {
+                "kind": "network",
+                "slug": "netflix"
+              },
+              "text": "All on Netflix"
+            },
+            "label": "Channel 01, Netflix: Narcos",
+            "network": {
+              "icon": "https://image.tmdb.org/t/p/w500/st_prov_netflix.png",
+              "name": "Netflix",
+              "wordmark": "https://image.tmdb.org/t/p/original/st_wm_netflix.png"
+            },
+            "number": "01",
+            "open": "Open Narcos",
+            "screen": "CH 01",
+            "show": {
+              "airDate": "",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_narcos_bd.jpg",
+              "color": "#1c2223",
+              "facts": [
+                "2015–",
+                "3 seasons",
+                "Crime"
+              ],
+              "hasAired": true,
+              "id": 63351,
+              "label": "",
+              "line": "",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [
+                {
+                  "icon": "calendar",
+                  "kind": "date",
+                  "text": "2015–"
+                },
+                {
+                  "icon": "season",
+                  "kind": "seasons",
+                  "text": "3 seasons"
+                },
+                {
+                  "icon": "tag",
+                  "kind": "genres",
+                  "text": "Crime"
+                }
+              ],
+              "poster": "",
+              "title": "Narcos"
+            }
+          },
+          {
+            "all": {
+              "target": {
+                "kind": "network",
+                "slug": "hbo"
+              },
+              "text": "All on HBO"
+            },
+            "label": "Channel 02, HBO: Mare of Easttown",
+            "network": {
+              "icon": "https://image.tmdb.org/t/p/w500/set_prov_hbomax.png",
+              "name": "HBO",
+              "wordmark": "https://image.tmdb.org/t/p/original/st_wm_hbomax.png"
+            },
+            "number": "02",
+            "open": "Open Mare of Easttown",
+            "screen": "CH 02",
+            "show": {
+              "airDate": "",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_mare_bd.jpg",
+              "color": "#1c2223",
+              "facts": [
+                "2021–",
+                "1 season",
+                "Crime"
+              ],
+              "hasAired": true,
+              "id": 115004,
+              "label": "",
+              "line": "",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [
+                {
+                  "icon": "calendar",
+                  "kind": "date",
+                  "text": "2021–"
+                },
+                {
+                  "icon": "season",
+                  "kind": "seasons",
+                  "text": "1 season"
+                },
+                {
+                  "icon": "tag",
+                  "kind": "genres",
+                  "text": "Crime"
+                }
+              ],
+              "poster": "",
+              "title": "Mare of Easttown"
+            }
+          },
+          {
+            "all": {
+              "target": {
+                "kind": "network",
+                "slug": "apple-tv"
+              },
+              "text": "All on Apple TV"
+            },
+            "label": "Channel 03, Apple TV: Ted Lasso",
+            "network": {
+              "icon": "",
+              "name": "Apple TV",
+              "wordmark": "https://image.tmdb.org/t/p/original/ds_appletv_net.png"
+            },
+            "number": "03",
+            "open": "Open Ted Lasso",
+            "screen": "CH 03",
+            "show": {
+              "airDate": "",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_tedlasso_bd.jpg",
+              "color": "#1c2223",
+              "facts": [
+                "2020–",
+                "3 seasons",
+                "Comedy"
+              ],
+              "hasAired": true,
+              "id": 97546,
+              "label": "",
+              "line": "",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [
+                {
+                  "icon": "calendar",
+                  "kind": "date",
+                  "text": "2020–"
+                },
+                {
+                  "icon": "season",
+                  "kind": "seasons",
+                  "text": "3 seasons"
+                },
+                {
+                  "icon": "tag",
+                  "kind": "genres",
+                  "text": "Comedy"
+                }
+              ],
+              "poster": "",
+              "title": "Ted Lasso"
+            }
+          },
+          {
+            "all": {
+              "target": {
+                "kind": "network",
+                "slug": "paramount-plus"
+              },
+              "text": "All on Paramount+"
+            },
+            "label": "Channel 04, Paramount+: Landman",
+            "network": {
+              "icon": "https://image.tmdb.org/t/p/w500/st_prov_paramount.png",
+              "name": "Paramount+",
+              "wordmark": ""
+            },
+            "number": "04",
+            "open": "Open Landman",
+            "screen": "CH 04",
+            "show": {
+              "airDate": "",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_landman_bd.jpg",
+              "color": "#1c2223",
+              "facts": [
+                "2024–",
+                "2 seasons",
+                "Drama"
+              ],
+              "hasAired": true,
+              "id": 157741,
+              "label": "",
+              "line": "",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [
+                {
+                  "icon": "calendar",
+                  "kind": "date",
+                  "text": "2024–"
+                },
+                {
+                  "icon": "season",
+                  "kind": "seasons",
+                  "text": "2 seasons"
+                },
+                {
+                  "icon": "tag",
+                  "kind": "genres",
+                  "text": "Drama"
+                }
+              ],
+              "poster": "",
+              "title": "Landman"
+            }
+          },
+          {
+            "all": {
+              "target": {
+                "kind": "network",
+                "slug": "prime-video"
+              },
+              "text": "All on Prime Video"
+            },
+            "label": "Channel 05, Prime Video: The Boys",
+            "network": {
+              "icon": "https://image.tmdb.org/t/p/w500/st_prov_prime.png",
+              "name": "Prime Video",
+              "wordmark": "https://image.tmdb.org/t/p/original/st_wm_prime.png"
+            },
+            "number": "05",
+            "open": "Open The Boys",
+            "screen": "CH 05",
+            "show": {
+              "airDate": "",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_boys_bd.jpg",
+              "color": "#1c2223",
+              "facts": [
+                "2019–",
+                "5 seasons",
+                "Sci-Fi & Fantasy"
+              ],
+              "hasAired": true,
+              "id": 76479,
+              "label": "",
+              "line": "",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [
+                {
+                  "icon": "calendar",
+                  "kind": "date",
+                  "text": "2019–"
+                },
+                {
+                  "icon": "season",
+                  "kind": "seasons",
+                  "text": "5 seasons"
+                },
+                {
+                  "icon": "tag",
+                  "kind": "genres",
+                  "text": "Sci-Fi & Fantasy"
+                }
+              ],
+              "poster": "",
+              "title": "The Boys"
+            }
+          },
+          {
+            "all": {
+              "target": {
+                "kind": "network",
+                "slug": "disney-plus"
+              },
+              "text": "All on Disney+"
+            },
+            "label": "Channel 06, Disney+: Only Murders in the Building",
+            "network": {
+              "icon": "",
+              "name": "Disney+",
+              "wordmark": "https://image.tmdb.org/t/p/w500/ep_logo_hulu.png"
+            },
+            "number": "06",
+            "open": "Open Only Murders in the Building",
+            "screen": "CH 06",
+            "show": {
+              "airDate": "",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_onlymurders_bd.jpg",
+              "color": "#1c2223",
+              "facts": [
+                "2021–",
+                "5 seasons",
+                "Comedy"
+              ],
+              "hasAired": true,
+              "id": 107113,
+              "label": "",
+              "line": "",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [
+                {
+                  "icon": "calendar",
+                  "kind": "date",
+                  "text": "2021–"
+                },
+                {
+                  "icon": "season",
+                  "kind": "seasons",
+                  "text": "5 seasons"
+                },
+                {
+                  "icon": "tag",
+                  "kind": "genres",
+                  "text": "Comedy"
+                }
+              ],
+              "poster": "",
+              "title": "Only Murders in the Building"
+            }
+          }
+        ],
+        "down": "Channel down",
+        "list": "Channels",
+        "up": "Channel up"
+      }
     }
   ],
   "setup": null,

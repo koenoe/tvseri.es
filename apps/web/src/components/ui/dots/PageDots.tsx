@@ -53,7 +53,7 @@ type Props = Readonly<{
   /**
    * Which side of the dots the title opens on: above them (a row at its
    * box's foot), or below them (a row at the top of a card that clips what
-   * leaves it: Did you know's). Below, a long title wraps to stay inside the
+   * leaves it: the Countdown's). Below, a long title wraps to stay inside the
    * card: the card is a size container (`@container`) and sets
    * `--tip-card-inset`, the row's right inset plus the margin the title
    * keeps from the card's left edge.

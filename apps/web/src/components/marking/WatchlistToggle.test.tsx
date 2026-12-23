@@ -110,7 +110,7 @@ describe('WatchlistToggle: outlined, two states, one box', () => {
     expect(toggle().textContent).toBe('Watchlist');
   });
 
-  it('no read (Versus): "+" until the tab knows the series', async () => {
+  it('no read: "+" until the tab knows the series', async () => {
     setCookie('__tvseries_user=nina; Path=/');
     const fetch = viewerFetch({ watchlist: [ID] });
     vi.stubGlobal('fetch', fetch);

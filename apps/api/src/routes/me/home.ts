@@ -32,34 +32,10 @@ app.get(
   async (c) => {
     const { user } = c.get('auth');
     const date = c.req.valid('query').date ?? todayUtc();
-    const ids = await getLibraryIds(user.id);
 
-    const favourite = await becauseYouWatched(ids, date, {
-      from: 'favorite',
-      salt: 'because',
-    });
-    // No favourites yet: start from a finished show instead
-    return c.json(
-      favourite.source
-        ? favourite
-        : await becauseYouWatched(ids, date, {
-            from: 'watched',
-            salt: 'because',
-          }),
-    );
+    return c.json(await becauseYouWatched(await getLibraryIds(user.id), date));
   },
 );
-
-// "If you liked <a show you finished>": a different pick than the row above
-app.get('/if-you-liked', vValidator('query', DateQuerySchema), async (c) => {
-  const { user } = c.get('auth');
-  const date = c.req.valid('query').date ?? todayUtc();
-  const ids = await getLibraryIds(user.id);
-
-  return c.json(
-    await becauseYouWatched(ids, date, { from: 'watched', salt: 'liked' }),
-  );
-});
 
 // What to binge's own part: the rest of the seasons they're in, and what
 // they saved, by the wall it fits

@@ -12,9 +12,9 @@ import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
  * deck's cards. It asks for the whole of both cached lists, not the rows as
  * planned for this viewer (`rows.ts`), so it starts at once instead of after
  * their library and personal reads; whatever the deal or the claims keep is in
- * it. Versus and Connected by only show series in none of the viewer's lists;
- * What to binge's picks say it themselves (`own`). Each section starts it and hands the promise to its
- * controls; `cache` makes it one read per request.
+ * it. What to binge's
+ * picks say it themselves (`own`). Each section starts it and hands the promise
+ * to its controls; `cache` makes it one read per request.
  */
 export const getHomeControlStates = cache(
   async (day: string): ControlStatesRead => {

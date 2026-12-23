@@ -1,20 +1,15 @@
 import 'server-only';
 
-import type { LibraryIds, Toy } from '@tvseri.es/schemas';
-import { isIfYouLikedDay } from '@tvseri.es/utils';
+import type { LibraryIds } from '@tvseri.es/schemas';
 import { cache } from 'react';
 
 import type { ViewerContext } from '@/auth/viewerContext';
-import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { resolveRegion } from '@/lib/geo';
-import { getOwnPaths } from '@/lib/home/connectedByData';
 import { homeSources } from '@/lib/home/loaders';
 import { type HomeRows, planHome } from '@/lib/home/rows';
-import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import {
   continueShowIds,
-  getIfYouLiked,
   readAsViewer,
   readBecauseYouWatched,
   readBingeWalls,
@@ -25,10 +20,9 @@ import { within } from './within';
 
 /**
  * How long the shared rows wait for the library and Continue watching's
- * shows before they draw without them (unfiltered, nothing claimed), the toy
- * slot for If you liked before it draws the toy, and What to binge for the
- * viewer's own part before it draws everyone's (nothing waits behind it):
- * far under the reads' own 10 s timeout, so a slow read never holds the page
+ * shows before they draw without them (unfiltered, nothing claimed), and What
+ * to binge for the viewer's own part before it draws everyone's (nothing waits
+ * behind it): far under the reads' own 10 s timeout, so a slow read never holds the page
  * behind its placeholders
  */
 const PLAN_WAIT_MS = 3000;
@@ -48,26 +42,12 @@ const viewerRows = cache(
       PLAN_WAIT_MS,
       null,
     );
-    // a cold Connected by search can take the read's whole timeout: the toy
-    // waits for it as long as for the library, then plans the day's paths
-    const ownPaths = within(
-      Promise.all([shared.toy, library]).then(([toy, ids]) =>
-        ids && isConnectedBy(toy)
-          ? getOwnPaths(ids, day, sharedStart(toy))
-          : [],
-      ),
-      PLAN_WAIT_MS,
-      [],
-    );
     return planHome(shared, {
       becauseYouWatched: readBecauseYouWatched(accessToken, day),
       bingeWall: within(readBingeWalls(accessToken, day), PLAN_WAIT_MS, []),
       continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
-      ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
-      inTime: (plan, fallback) => within(plan, PLAN_WAIT_MS, fallback),
       library,
       moreGenre: readMoreGenre(accessToken),
-      ownPaths,
       thisWeek: within(
         readThisWeek(accessToken, region).then((items) =>
           items.map((item) => item.seriesId),
@@ -78,14 +58,6 @@ const viewerRows = cache(
     });
   },
 );
-
-type ConnectedBy = Extract<Toy, Readonly<{ kind: 'connected-by' }>>;
-
-const isConnectedBy = (toy: Toy | null | Unavailable): toy is ConnectedBy =>
-  !!toy && !isUnavailable(toy) && toy.kind === 'connected-by';
-
-const sharedStart = (toy: ConnectedBy) =>
-  toy.paths[0] ? startOf(toy.paths[0])?.id : undefined;
 
 /**
  * The signed-in viewer's own rows; null signed out. Throws when the

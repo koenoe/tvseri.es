@@ -9,8 +9,6 @@ export const ROUTE_TEMPLATES = [
   '/country/[slug]',
   '/decade',
   '/decade/[slug]',
-  '/dev/home',
-  '/dev/style-guide',
   '/discover',
   '/duration/[slug]',
   '/extension',

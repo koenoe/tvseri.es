@@ -17,12 +17,11 @@ const GROUND = cn(
 const [HERO, ...ROWS] = HOME_SLOTS;
 
 /**
- * Home's page for a day; `/` passes today
- * (`getHomeDay`), the dev preview any day.
+ * Home's page for a day: `/` passes today (`getHomeDay`).
  *
  * Home: discovery for everyone, no show twice on the page (`lib/home/rows.ts`),
  * its slots in the order `HOME_SLOTS` gives (`lib/home/order.ts`).
- * Signed out, the spotlight, the rows and the day's moments are `use cache`
+ * Signed out, the spotlight and the rows are `use cache`
  * content prerendered into the static shell and served from the CDN,
  * revalidating on its CACHE_LIFE profile (a failed read bakes the section's
  * failed state under the short `unavailable` life: `lib/home/loaders.ts`). Signed

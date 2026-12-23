@@ -14,7 +14,8 @@ describe('header store', () => {
   });
 
   it('resets to the static bar without an animation', () => {
-    const store = createHeaderStore('floating');
+    const store = createHeaderStore();
+    store.getState().setMode('floating');
     store.getState().setMode('hidden');
     store.getState().resetMode();
     expect(store.getState()).toMatchObject({
@@ -24,7 +25,8 @@ describe('header store', () => {
   });
 
   it('shows the pill when focus moves into the hidden header', () => {
-    const store = createHeaderStore('hidden');
+    const store = createHeaderStore();
+    store.getState().setMode('hidden');
     store.getState().revealOnFocus();
     expect(store.getState()).toMatchObject({
       mode: 'floating',
@@ -44,7 +46,8 @@ describe('header store', () => {
   });
 
   it('keeps the mode the menu opened from (the pill comes back on close)', () => {
-    const store = createHeaderStore('floating');
+    const store = createHeaderStore();
+    store.getState().setMode('floating');
     store.getState().toggleMenu();
     store.getState().closeMenu();
     expect(store.getState().mode).toBe('floating');

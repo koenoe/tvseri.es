@@ -2,13 +2,13 @@ import type {
   BecauseYouWatched,
   BingeWall,
   ComingUpItem,
-  Feature,
   MoreGenre,
   NewRelease,
   Premiere,
-  Toy,
+  StillsPick,
   TvSeries,
   UpNextItem,
+  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import {
@@ -33,9 +33,9 @@ export type ContinueWatchingData = Readonly<{
  * Home's slots in page order: the one place that order lives. `HomeView`
  * draws them, each a section id, and `resolveHome` lists what fills them.
  * Static and the same for everyone, so the shell prerenders; what fills a
- * slot streams into it. The planner claims in its own order (`rows.ts`):
- * What to binge and Because you watched sit above Hidden gems here but give
- * way to it.
+ * slot streams into it. The picker and What to binge are pauses between the
+ * rows that scroll sideways: each stands between two of them, signed in and
+ * signed out. The planner claims in its own order (`rows.ts`).
  */
 export const HOME_SLOTS = [
   'spotlight',
@@ -43,14 +43,13 @@ export const HOME_SLOTS = [
   'this-week',
   'top-picks',
   'pick-one',
-  'binge-wall',
-  'because-you-watched',
-  'hidden-gems',
-  'feature',
   'new-this-week',
+  'because-you-watched',
+  'binge-wall',
   'premieres',
-  'toy',
+  'stills',
   'more-genre',
+  'whats-on',
 ] as const;
 
 export type HomeSlot = (typeof HOME_SLOTS)[number];
@@ -58,9 +57,8 @@ export type HomeSlot = (typeof HOME_SLOTS)[number];
 type Shows = ReadonlyArray<TvSeries>;
 
 /**
- * What can fill a slot, with its data. A slot draws its own kind, except
- * the toy's (If you liked X, signed in on its days). The feature and the toy carry their own
- * `kind` in their data.
+ * What can fill a slot, with its data. A slot draws its own kind, except the
+ * stills': the Countdown takes it when a big premiere is near.
  */
 type SectionData = {
   spotlight: Shows;
@@ -71,12 +69,11 @@ type SectionData = {
   /** The walls to draw, shortest first, each with its three or four picks */
   'binge-wall': ReadonlyArray<BingeWall>;
   'because-you-watched': BecauseYouWatched;
-  'hidden-gems': Shows;
-  feature: Feature;
   'new-this-week': ReadonlyArray<NewRelease>;
   premieres: ReadonlyArray<Premiere>;
-  toy: Toy;
-  'if-you-liked': BecauseYouWatched;
+  stills: StillsPick;
+  countdown: ReadonlyArray<Premiere>;
+  'whats-on': ReadonlyArray<WhatsOnChannel>;
   'more-genre': MoreGenre;
 };
 
@@ -124,14 +121,14 @@ const own =
   async (plan: HomeRows) =>
     section(kind, kind, await settled(row(plan)));
 
-async function toySlot(plan: HomeRows): Promise<HomeSection | null> {
-  const row = await settled(plan.toy);
+async function stillsSlot(plan: HomeRows): Promise<HomeSection | null> {
+  const row = await settled(plan.stills);
   if (!row || isUnavailable(row)) {
-    return section('toy', 'toy', row);
+    return section('stills', 'stills', row);
   }
-  return row.kind === 'if-you-liked'
-    ? section('toy', 'if-you-liked', row.data)
-    : section('toy', 'toy', row.toy);
+  return row.kind === 'countdown'
+    ? section('stills', 'countdown', row.premieres)
+    : section('stills', 'stills', row.pick);
 }
 
 const SLOT: Readonly<
@@ -156,19 +153,18 @@ const SLOT: Readonly<
           await settled(personal.continueWatching),
         )
       : null,
-  feature: own('feature', (plan) => plan.feature),
-  'hidden-gems': own('hidden-gems', (plan) => plan.hiddenGems),
   'more-genre': own('more-genre', (plan) => plan.moreGenre),
   'new-this-week': own('new-this-week', (plan) => plan.newThisWeek),
   'pick-one': own('pick-one', (plan) => plan.pick),
   premieres: own('premieres', (plan) => plan.premieres),
   spotlight: own('spotlight', (plan) => plan.spotlight),
+  stills: stillsSlot,
   'this-week': async (_, personal) =>
     personal
       ? section('this-week', 'this-week', await settled(personal.thisWeek))
       : null,
   'top-picks': own('top-picks', (plan) => plan.topPicks),
-  toy: toySlot,
+  'whats-on': own('whats-on', (plan) => plan.whatsOn),
 };
 
 /**

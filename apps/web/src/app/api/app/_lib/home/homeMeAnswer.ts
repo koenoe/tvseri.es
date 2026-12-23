@@ -8,14 +8,12 @@ import type {
   Overview,
   SpotlightLines,
 } from '@tvseri.es/schemas';
-import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
+import { formatRuntime, plural } from '@tvseri.es/utils';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { getOwnPaths } from '@/lib/home/connectedByData';
-import { apiDate } from '@/lib/home/day';
 import { getHomeConnections } from '@/lib/home/homeConnections';
 
 import {
@@ -24,10 +22,6 @@ import {
   HOME_TITLE,
   moreGenreTitle,
 } from '@/lib/home/homeCopy';
-import {
-  reasonLine as likedReasonLine,
-  subline as likedSubline,
-} from '@/lib/home/ifYouLikedCopy';
 import laneCount from '@/lib/home/laneCount';
 import { getHomeDay, homeSources } from '@/lib/home/loaders';
 import { resolveHome } from '@/lib/home/order';
@@ -38,11 +32,9 @@ import {
   watchlistShareLine,
 } from '@/lib/home/personalFormat';
 import { planHome } from '@/lib/home/rows';
-import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { spotlightLineText } from '@/lib/home/spotlightLineText';
 import { planSyncNote } from '@/lib/home/syncNote';
 import { thisWeekOf } from '@/lib/home/thisWeek';
-import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import {
@@ -54,7 +46,6 @@ import { readSetup } from '@/lib/welcome/account';
 import { setupFor } from '@/lib/welcome/viewerSetup';
 
 import { optionalProfileRead } from '../profile/profileUser';
-import { connectedByOf } from './homeMoments';
 import { appSections } from './homeSections';
 import { appSyncNoteOf } from './homeSyncNote';
 import { loadAppSyncStrip } from './homeSyncStrip';
@@ -98,7 +89,6 @@ export async function answerHomeMe(
     overviewRaw,
     becauseRaw,
     moreGenreRaw,
-    ifYouLikedRaw,
     library,
     spotlightRaw,
     bingeWallRaw,
@@ -121,7 +111,7 @@ export async function answerHomeMe(
     optionalProfileRead(
       apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
         accessToken: viewer.accessToken,
-        query: { date: apiDate(day) },
+        query: { date: day },
       }),
     ),
     optionalProfileRead(
@@ -129,14 +119,6 @@ export async function answerHomeMe(
         accessToken: viewer.accessToken,
       }),
     ),
-    isIfYouLikedDay(day)
-      ? optionalProfileRead(
-          apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
-            accessToken: viewer.accessToken,
-            query: { date: apiDate(day) },
-          }),
-        )
-      : Promise.resolve(null),
     fetchLibraryIds(viewer.accessToken),
     optionalProfileRead(
       apiFetch<SpotlightLines>('/me/home/spotlight-lines', {
@@ -147,7 +129,7 @@ export async function answerHomeMe(
     optionalProfileRead(
       apiFetch<BingeWalls>('/me/home/binge-wall', {
         accessToken: viewer.accessToken,
-        query: { date: apiDate(day) },
+        query: { date: day },
       }),
     ),
     // null on failure: the note is secondary, as on the web's Home
@@ -199,26 +181,12 @@ export async function answerHomeMe(
   const thisWeekFailed = overviewRaw === null;
   const continueWatchingFailed = thisWeekFailed;
 
-  const shared = homeSources(day);
-  const ownPaths = optionalProfileRead(
-    shared.toy.then((toy) =>
-      !isUnavailable(toy) && toy?.kind === 'connected-by'
-        ? getOwnPaths(
-            library,
-            day,
-            toy.paths[0] ? startOf(toy.paths[0])?.id : undefined,
-          )
-        : [],
-    ),
-  ).then((paths) => paths ?? []);
-
-  const plan = planHome(shared, {
+  const plan = planHome(homeSources(day), {
     becauseYouWatched: Promise.resolve(
       becauseRaw ?? { items: [], source: null },
     ),
     bingeWall: Promise.resolve(bingeWallRaw?.walls ?? []),
     continueWatching: Promise.resolve(upNextItems.map((item) => item.seriesId)),
-    ifYouLiked: isIfYouLikedDay(day) ? Promise.resolve(ifYouLikedRaw) : null,
     library: Promise.resolve(library),
     moreGenre: Promise.resolve(
       moreGenreRaw ?? {
@@ -227,30 +195,15 @@ export async function answerHomeMe(
         share: { matching: 0, sampled: 0 },
       },
     ),
-    ownPaths,
     thisWeek: Promise.resolve(thisWeek.map((item) => item.seriesId)),
   });
 
-  const [plannedBecause, plannedToySlot, plannedMoreGenre, planned] =
-    await Promise.all([
-      plan.becauseYouWatched.catch(() => null),
-      plan.toy.catch(() => null),
-      plan.moreGenre.catch(() => null),
-      // the shared rows as this viewer's plan draws them, as `/home` words them
-      resolveHome(plan),
-    ]);
-
-  const plannedLiked =
-    !isUnavailable(plannedToySlot) && plannedToySlot?.kind === 'if-you-liked'
-      ? plannedToySlot.data
-      : null;
-
-  const connectedBy: AppHomeMe['connectedBy'] =
-    !isUnavailable(plannedToySlot) &&
-    plannedToySlot?.kind === 'toy' &&
-    plannedToySlot.toy.kind === 'connected-by'
-      ? connectedByOf(plannedToySlot.toy.paths)
-      : null;
+  const [plannedBecause, plannedMoreGenre, planned] = await Promise.all([
+    plan.becauseYouWatched.catch(() => null),
+    plan.moreGenre.catch(() => null),
+    // the shared rows as this viewer's plan draws them, as `/home` words them
+    resolveHome(plan),
+  ]);
 
   const becauseYouWatched: AppHomeMe['becauseYouWatched'] =
     plannedBecause?.source && plannedBecause.items.length > 0
@@ -309,40 +262,6 @@ export async function answerHomeMe(
         }
       : null;
 
-  const likedItems = plannedLiked?.items.slice(0, 4) ?? [];
-  const ifYouLiked: AppHomeMe['ifYouLiked'] =
-    plannedLiked?.source && likedItems.length > 0
-      ? {
-          items: likedItems.map((item) => {
-            const line = likedReasonLine(item);
-            return {
-              id: item.series.id,
-              poster: item.series.posterImage,
-              reason: line?.text ?? '',
-              reasonKind: line?.kind ?? null,
-              title: item.series.title,
-              year: item.series.releaseYear,
-            };
-          }),
-          source: {
-            from:
-              plannedLiked.source.from === 'favorite'
-                ? 'In your favourites'
-                : 'You finished it',
-            fromKind: plannedLiked.source.from,
-            id: plannedLiked.source.series.id,
-            meta: factsOf(
-              ['date', showYears(plannedLiked.source.series)],
-              ['seasons', showSeasons(plannedLiked.source.series)],
-            ).meta,
-            poster: plannedLiked.source.series.posterImage,
-            title: plannedLiked.source.title,
-          },
-          subline: likedSubline(likedItems),
-          title: `${HOME_TITLE['if-you-liked']} ${plannedLiked.source.title}`,
-        }
-      : null;
-
   const spotlightLines: Record<string, string> = {};
   if (spotlightRaw?.lines) {
     for (const [id, line] of Object.entries(spotlightRaw.lines)) {
@@ -372,14 +291,12 @@ export async function answerHomeMe(
 
   return {
     becauseYouWatched,
-    connectedBy,
     continueWatching,
     continueWatchingFailed,
     hiddenIds: [...hiddenSet],
-    ifYouLiked,
     inProgressIds,
     moreGenre,
-    sections: [...appSections(planned, day, true)],
+    sections: [...appSections(planned, day)],
     setup,
     spotlightLines,
     startedIds,

@@ -10,7 +10,7 @@ import { sourceFiles } from '@/test/sourceFiles';
  * Informative text is at least white at 60%: the level that
  * keeps 4.5:1 against every page colour. A class below it is allowed only
  * where it isn't informative text (a decorative mark or icon, a disabled
- * state, the style guide's sample of the step), and only that use: mark it
+ * state), and only that use: mark it
  * with `contrast-exempt: <reason>` on its line or the line above (a line
  * comment, or a JSX comment). Another low class in the same file still
  * fails.

@@ -26,7 +26,7 @@
  * the warm wave's choices again as new accounts (the floor). Output: one
  * JSON line per wave, per new member. Any 5xx or throttle fails the run.
  */
-import { isoWeekOf, sleep } from '@tvseri.es/utils';
+import { sleep } from '@tvseri.es/utils';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { db } from '../../../apps/api/test/db';
@@ -253,25 +253,21 @@ const libraryIds = (member: Member): WebRequest => ({
 
 // --- the journeys ---
 
-const today = () => {
-  const date = new Date().toISOString().slice(0, 10);
-  return { date, week: isoWeekOf(date) };
-};
+const today = () => new Date().toISOString().slice(0, 10);
 
 /** Home's shared reads (`homeSources`), each its own `use cache` loader */
 const homeShared = (): ReadonlyArray<Read> => {
-  const { date, week } = today();
+  const date = today();
   return [
     trending,
-    cachedRead(`feature:${date}`, `/home/feature?date=${date}`, SHORT),
-    cachedRead(`toy:${date}`, `/home/toy?date=${date}`, SHORT),
+    cachedRead(`stills:${date}`, `/home/stills?date=${date}`, SHORT),
+    cachedRead(`whatsOn:${date}`, `/home/whats-on?date=${date}`, SHORT),
     cachedRead(
       `newThisWeek:${date}`,
       `/home/new-this-week?date=${date}`,
       SHORT,
     ),
     cachedRead('premieres', '/premieres', SHORT),
-    cachedRead(`hiddenGems:${week}`, `/home/hidden-gems?week=${week}`, SHORT),
     cachedRead(`goDeeper:${date}`, `/discover/go-deeper?date=${date}`, SHORT),
     cachedRead('duration', '/duration', MEDIUM),
     topPicks,
@@ -282,7 +278,7 @@ const homeAndProfile = (
   member: Member,
   setupPath: string,
 ): ReadonlyArray<ReadonlyArray<WebRequest>> => {
-  const { date } = today();
+  const date = today();
   return [
     [
       {
@@ -292,7 +288,6 @@ const homeAndProfile = (
           me(member, '/me'),
           me(member, '/me/overview?view=up-next'),
           me(member, `/me/home/because-you-watched?date=${date}`),
-          me(member, `/me/home/if-you-liked?date=${date}`),
           me(member, '/me/home/more-genre'),
           me(member, setupPath),
         ],

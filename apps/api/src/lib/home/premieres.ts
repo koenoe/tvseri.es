@@ -12,11 +12,12 @@ import {
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
 import { readDayBuild } from '@/lib/db/cache/readThroughDay';
+import { detectDominantColorsFromImages } from '@/lib/detectDominantColorFromImage';
 import { fetchTvSeriesSeason } from '@/lib/tmdb/seasons';
 import { mapSettledPartial } from '@/utils/limit';
+import { logWarn } from '@/utils/logWarn';
 import { withTitleTreatment } from './artwork';
 import { discoverWindow } from './discoverWindow';
-import { logFallThrough } from './fallThrough';
 
 const WINDOW_DAYS = 60;
 const MAX_DETAILS = 30;
@@ -54,8 +55,8 @@ const releasePattern = async (
 /**
  * Premieres are drawn on their backdrop (the row's tickets, the Countdown's
  * card), so one without it is left out. `skippedCountdown` names a big
- * premiere close enough for the Countdown that was left out for it: the
- * feature slot then falls through to the day's feature.
+ * premiere close enough for the Countdown that was left out for it: One
+ * season in stills then keeps its place.
  */
 export const withArtwork = (
   items: ReadonlyArray<Premiere>,
@@ -69,6 +70,33 @@ export const withArtwork = (
   return {
     items: items.filter((item) => !!item.series.backdropImage),
     skippedCountdown: skipped?.series.title ?? null,
+  };
+};
+
+/**
+ * The next three big premieres, each with its backdrop's colour, the card's
+ * shade. Detected once per image and stored for good; one that can't be read
+ * keeps '#000000', unknown, and the card its near-black shade.
+ */
+const countdownOf = async (
+  items: ReadonlyArray<Premiere>,
+): Promise<Premieres['countdown']> => {
+  const big = items.filter((item) => item.isBig).slice(0, 3);
+  const colors = await detectDominantColorsFromImages({
+    paths: big.flatMap(({ series }) => series.backdropPath ?? []),
+    size: 'w780',
+  }).catch((error: unknown) => {
+    logWarn('Backdrop colours failed, the Countdown keeps its shade', error);
+    return new Map<string, string>();
+  });
+  return {
+    isDue: (big[0]?.daysAway ?? Number.POSITIVE_INFINITY) <= COUNTDOWN_DAYS,
+    items: big.map((item) => {
+      const color = colors.get(item.series.backdropPath ?? '');
+      return color
+        ? { ...item, series: { ...item.series, backdropColor: color } }
+        : item;
+    }),
   };
 };
 
@@ -149,25 +177,15 @@ const compute = async (
   const { items, skippedCountdown } = withArtwork(enriched.values);
   items.sort((a, b) => a.date.localeCompare(b.date));
   if (skippedCountdown) {
-    logFallThrough('feature', {
-      date: today,
-      planned: 'countdown',
-      used: 'the day’s feature',
-      why: [`countdown: ${skippedCountdown} has no artwork`],
-    });
+    logWarn(
+      `Countdown: ${skippedCountdown} has no artwork, One season in stills keeps its place`,
+      '',
+    );
   }
 
-  const big = items.filter((item) => item.isBig).slice(0, 3);
   return {
     failed,
-    premieres: {
-      countdown: {
-        isDue: (big[0]?.daysAway ?? Number.POSITIVE_INFINITY) <= COUNTDOWN_DAYS,
-        items: big,
-      },
-      date: today,
-      items,
-    },
+    premieres: { countdown: await countdownOf(items), date: today, items },
   };
 };
 
@@ -183,7 +201,7 @@ export const fetchPremieresWithStatus = (today = todayUtc()): Promise<Cached> =>
   // it can't be (served as partial: short-cached)
   readDayBuild<Cached>({
     day: today,
-    key: (day) => `premieres:v5:${day}`,
+    key: (day) => `premieres:v6:${day}`,
     load: async () => {
       const { failed, premieres } = await compute(today);
       return { partial: failed > 0, premieres };

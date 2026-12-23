@@ -71,8 +71,6 @@ describe('the deep poster shadow', () => {
  * `readDisplayUsername`.
  */
 const DISPLAY_COOKIE_NAMERS: Readonly<Record<string, string>> = {
-  'app/(site)/dev/style-guide/_sections/ChromeSection.tsx':
-    'dev-only instructions that name it',
   'auth/cookies.ts': 'defines it',
   'auth/displayUsername.ts': 'readDisplayUsername, the one reader',
   'auth/sessionCookies.ts': 'sets and deletes it with the session',
@@ -195,17 +193,11 @@ describe('the page width', () => {
 });
 
 /**
- * The files that may set text in plain pink (`#ff0080`). It is under AA for
- * small text on every ground (4.27:1 on the page's, 3.71:1 on a card), so
- * text takes `text-pink-light` (`tokenContrast.test.ts` holds both to the
- * grounds); plain pink stays for marks (dots, fills, rings, bars).
- */
-const PLAIN_PINK_TEXT_SETTERS: Readonly<Record<string, string>> = {
-  'app/(site)/dev/style-guide/_sections/TypeSection.tsx':
-    'the style guide shows the token itself',
-};
-
-/**
+ * Nothing sets text in plain pink (`#ff0080`). It is under AA for small text
+ * on every ground (4.27:1 on the page's, 3.71:1 on a card), so text takes
+ * `text-pink-light` (`tokenContrast.test.ts` holds both to the grounds); plain
+ * pink stays for marks (dots, fills, rings, bars).
+ *
  * Plain pink as a text colour, in any spelling: `text-pink` (any variant or
  * modifier, `[&_.sn]:text-pink`), `text-[#ff0080]`, `text-[rgb(255_0_128)]`,
  * `text-(--color-pink)`, or CSS `color:` with the hex, the rgb() or the token
@@ -250,7 +242,7 @@ describe('pink text', () => {
 
   it('is the light pink everywhere text is drawn', () => {
     expect(
-      filesMatching(SOURCES, PLAIN_PINK_TEXT, PLAIN_PINK_TEXT_SETTERS),
+      filesMatching(SOURCES, PLAIN_PINK_TEXT),
       'Pink text is text-pink-light: plain pink is under 4.5:1 (WCAG AA) for small text on the page and on cards',
     ).toEqual([]);
   });

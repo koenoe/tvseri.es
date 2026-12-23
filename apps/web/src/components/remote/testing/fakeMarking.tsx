@@ -73,7 +73,7 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
   let snoozedUntil = config.snoozedUntil ?? null;
   const delay = () => wait(config.delayMs?.() ?? 0);
 
-  // biome-ignore lint/correctness/noComponentHookFactories: a fake is created outside render (the style guide at module scope, tests per case), so its hook identity is stable
+  // biome-ignore lint/correctness/noComponentHookFactories: a fake is created outside render (per test case), so its hook identity is stable
   return function useFakeMarking() {
     const [next, setNext] = useState(nextEpisode);
     const [lists, setLists] = useState(status);

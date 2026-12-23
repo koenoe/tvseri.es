@@ -1,5 +1,6 @@
+import { LambdaClient } from '@aws-sdk/client-lambda';
 import { PremieresSchema } from '@tvseri.es/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readAnswer } from './answer';
 import { freshHoursLeft } from './cacheRows';
@@ -49,7 +50,31 @@ const fetchPremieres = async () => {
   };
 };
 
+/** The DominantColor Lambda's answer for a backdrop: `/b3.jpg` → #1a2b03 */
+const colorOf = (url: string) =>
+  `#1a2b${(/\/b(\d+)\.jpg/.exec(url)?.[1] ?? '').padStart(2, '0')}`;
+
+/** The DominantColor Lambda detects every backdrop (`colorOf`) */
+const detectColors = () =>
+  vi
+    .spyOn(LambdaClient.prototype, 'send')
+    .mockImplementation(async (command: unknown) => {
+      const { Payload } = (command as Readonly<{ input: { Payload: string } }>)
+        .input;
+      const { url } = JSON.parse(Payload) as Readonly<{ url: string }>;
+      return {
+        Payload: new TextEncoder().encode(
+          JSON.stringify({ color: colorOf(url) }),
+        ),
+      };
+    });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 beforeEach(() => {
+  detectColors();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-12T10:00:00Z'));
 
@@ -214,6 +239,28 @@ describe('GET /premieres', () => {
     expect(body.countdown.isDue).toBe(true);
   });
 
+  it('gives each of the countdown’s shows its backdrop’s colour', async () => {
+    const { body } = await fetchPremieres();
+
+    expect(
+      body.countdown.items.map(({ series }) => series.backdropColor),
+    ).toEqual([colorOf('/b1.jpg'), colorOf('/b2.jpg')]);
+  });
+
+  it('keeps the default colour, and the list, when the detection fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(LambdaClient.prototype, 'send').mockRejectedValue(
+      new Error('timed out'),
+    );
+
+    const { body } = await fetchPremieres();
+
+    expect(
+      body.countdown.items.map(({ series }) => series.backdropColor),
+    ).toEqual(['#000000', '#000000']);
+    expect(body.items).toHaveLength(3);
+  });
+
   it('is not due when the next big premiere is more than 3 days away', async () => {
     vi.setSystemTime(new Date('2026-11-12T10:00:00Z'));
     onTmdb(
@@ -233,11 +280,11 @@ describe('GET /premieres', () => {
     expect(body.countdown.isDue).toBe(false);
   });
 
-  it('is computed once a day and cached as premieres:v5:<date>', async () => {
+  it('is computed once a day and cached as premieres:v6:<date>', async () => {
     await fetchPremieres();
 
     expect(db.dump('Cache').map((item) => item.pk)).toContain(
-      'CACHE#premieres:v5:2026-11-12',
+      'CACHE#premieres:v6:2026-11-12',
     );
 
     onTmdb(
@@ -264,7 +311,7 @@ describe('GET /premieres', () => {
     expect(response.headers.get('cache-control')).toBe(
       'public, max-age=300, s-maxage=3600',
     );
-    expect(Math.round(freshHoursLeft('premieres:v5'))).toBe(1);
+    expect(Math.round(freshHoursLeft('premieres:v6'))).toBe(1);
   });
 
   it('takes the logo from a plain images call', async () => {

@@ -1,10 +1,9 @@
-import { isIfYouLikedDay } from '@tvseri.es/utils';
 import { type ReactNode, Suspense } from 'react';
 
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
-import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
-import { getFeatureSlot, getSharedRows, getToySlot } from '@/lib/home/loaders';
+import { HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
+import { getSharedRows, getStillsSlot } from '@/lib/home/loaders';
 import type { HomeSlot } from '@/lib/home/order';
 import { NewThisWeekSkeleton } from './new-this-week/NewThisWeekRow';
 import {
@@ -18,50 +17,47 @@ import PickGhost from './pick/PickGhost';
 import { PremieresSkeleton } from './premieres/PremieresRow';
 import {
   BingeWallSection,
-  FeatureSection,
-  HIDDEN_GEMS_GLYPH,
-  HiddenGemsSection,
   NewThisWeekSection,
   PickOneSection,
   PremieresSection,
   SpotlightSection,
+  StillsSection,
   TopPicksSection,
-  ToySection,
+  WhatsOnSection,
 } from './Sections';
 import {
   BecauseYouWatchedSkeleton,
   BingeWallSkeleton,
   CONTINUE_RESERVE,
   ContinueSkeleton,
-  FeatureSkeleton,
   MoreGenreSkeleton,
   SetupSkeleton,
   SIGNED_IN_ROW_CAPTION,
   SpotlightSkeleton,
+  StillsSkeleton,
   ThisWeekSkeleton,
-  ToySkeleton,
+  WhatsOnSkeleton,
 } from './Skeletons';
 
 type DayProps = Readonly<{ day: string }>;
 
 /**
- * Each placeholder takes the size of what the slot really draws
- * (`getFeatureSlot`, `getToySlot`: the section's own cached read), also when
- * the planned kind fell through; the section fails over the same node, so a
- * failure moves nothing. Each slot waits for its own read only: the rest of the
- * page renders meanwhile.
+ * The placeholder takes the size of what the slot really draws (the section's
+ * own cached read); the section fails over the same node, so a failure moves
+ * nothing. Each slot waits for its own read only: the rest of the page renders
+ * meanwhile. The same for the two slots below.
  */
-async function FeatureSlot({ day }: DayProps) {
-  const slot = await getFeatureSlot(day);
-  const placeholder = <FeatureSkeleton count={slot.count} kind={slot.kind} />;
+async function StillsSlot({ day }: DayProps) {
+  const slot = await getStillsSlot(day);
+  const placeholder = <StillsSkeleton count={slot.count} kind={slot.kind} />;
   return (
     <GuardedSection
       fallback={placeholder}
-      id="feature"
+      id="stills"
       placeholder={placeholder}
-      title={HOME_TITLE.feature}
+      title={HOME_TITLE.stills}
     >
-      <FeatureSection day={day} placeholder={placeholder} />
+      <StillsSection day={day} placeholder={placeholder} />
     </GuardedSection>
   );
 }
@@ -82,19 +78,18 @@ async function BingeWallSlot({ day }: DayProps) {
   );
 }
 
-/** Signed in, "If you liked X" takes it on its days */
-async function ToySlot({ day }: DayProps) {
-  const kind = await getToySlot(day);
-  const ifYouLiked = isIfYouLikedDay(day);
-  const placeholder = <ToySkeleton ifYouLiked={ifYouLiked} kind={kind} />;
+/** Held only on a day with a channel to draw (the same cached read) */
+async function WhatsOnSlot({ day }: DayProps) {
+  const { whatsOn } = await getSharedRows(day);
+  const placeholder = <WhatsOnSkeleton channels={whatsOn} />;
   return (
     <GuardedSection
       fallback={placeholder}
-      id="toy"
+      id="whats-on"
       placeholder={placeholder}
-      title={HOME_TITLE.toy}
+      title={HOME_TITLE['whats-on']}
     >
-      <ToySection day={day} placeholder={placeholder} />
+      <WhatsOnSection day={day} placeholder={placeholder} />
     </GuardedSection>
   );
 }
@@ -112,16 +107,6 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
     <RowSkeleton id="top-picks" look="home" name="top-picks" title={topPicks} />
   );
   const pick = <PickGhost />;
-  const hiddenGems = (
-    <RowSkeleton
-      id="hidden-gems"
-      look="home"
-      name="hidden-gems"
-      subtitle={HOME_SUBTITLE['hidden-gems']}
-      subtitleGlyph={HIDDEN_GEMS_GLYPH}
-      title={HOME_TITLE['hidden-gems']}
-    />
-  );
   const newThisWeek = <NewThisWeekSkeleton />;
   const premieres = <PremieresSkeleton />;
   return {
@@ -152,19 +137,6 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
           <ContinueWatchingSlot />
         </GuardedSection>
       </>
-    ),
-    feature: <FeatureSlot day={day} />,
-    'hidden-gems': (
-      <GuardedSection
-        fallback={hiddenGems}
-        id="hidden-gems"
-        look="home"
-        subtitle={HOME_SUBTITLE['hidden-gems']}
-        subtitleGlyph={HIDDEN_GEMS_GLYPH}
-        title={HOME_TITLE['hidden-gems']}
-      >
-        <HiddenGemsSection day={day} placeholder={hiddenGems} />
-      </GuardedSection>
     ),
     'more-genre': (
       <GuardedSection
@@ -217,6 +189,7 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <SpotlightSection day={day} placeholder={spotlight} />
       </GuardedSection>
     ),
+    stills: <StillsSlot day={day} />,
     'this-week': (
       <GuardedSection
         fallback={<ThisWeekSkeleton />}
@@ -237,6 +210,6 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <TopPicksSection day={day} placeholder={topPicksRow} />
       </GuardedSection>
     ),
-    toy: <ToySlot day={day} />,
+    'whats-on': <WhatsOnSlot day={day} />,
   };
 }

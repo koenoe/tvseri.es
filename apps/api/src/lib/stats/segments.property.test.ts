@@ -1,15 +1,15 @@
 import type { ListItem } from '@tvseri.es/schemas';
-import {
-  addDaysUtc,
-  dayKeyIn,
-  isoWeekOf,
-  mondayOfIsoWeek,
-  zonedParts,
-} from '@tvseri.es/utils';
+import { addDaysUtc, dayKeyIn, zonedParts } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { instant2025, SEED, segmentItems, statsZone } from './arbitraries';
+import {
+  instant2025,
+  mondayOf,
+  SEED,
+  segmentItems,
+  statsZone,
+} from './arbitraries';
 import { localWeekIndex, localYear } from './days';
 import {
   calculateDaily,
@@ -180,7 +180,7 @@ describe('calculateDaily', () => {
 
         const perWeek = new Map<string, number>();
         for (const [date, episodes] of perDay) {
-          const monday = mondayOfIsoWeek(isoWeekOf(date));
+          const monday = mondayOf(date);
           perWeek.set(monday, (perWeek.get(monday) ?? 0) + episodes);
         }
         const week = busiest(perWeek);

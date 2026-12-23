@@ -22,9 +22,8 @@ const PickItemSchema = readonlyObject({
 export type PickItem = v.InferOutput<typeof PickItemSchema>;
 
 /**
- * `GET /me/home/because-you-watched` and `/me/home/if-you-liked`: shows like
- * the row's show, minus the viewer's library; `source` null (`items` empty)
- * without a show to start from.
+ * `GET /me/home/because-you-watched`: shows like the row's show, minus the
+ * viewer's library; `source` null (`items` empty) without a show to start from.
  */
 export const BecauseYouWatchedSchema = readonlyObject({
   items: readonlyArray(PickItemSchema),
@@ -33,7 +32,6 @@ export const BecauseYouWatchedSchema = readonlyObject({
       /** Where the pick came from: a favourite or a finished show */
       from: v.picklist(['favorite', 'watched']),
       id: v.number(),
-      series: TvSeriesSchema,
       title: v.string(),
     }),
   ),
@@ -73,9 +71,9 @@ export type Premiere = v.InferOutput<typeof PremiereSchema>;
 
 /** `GET /premieres`: new shows and season premieres in the next 60 days */
 export const PremieresSchema = readonlyObject({
-  /** The next three big premieres, for the Countdown */
+  /** The next three big premieres, for the Countdown, each with its backdrop's colour */
   countdown: readonlyObject({
-    /** The first one is 3 days away or less: it takes the feature slot */
+    /** The first one is 3 days away or less: it takes One season in stills' place */
     isDue: v.boolean(),
     items: readonlyArray(PremiereSchema),
   }),
@@ -106,47 +104,7 @@ const SeasonStillSchema = readonlyObject({
   title: v.string(),
 });
 
-/** Where an archive show stands in the all-time top rated list */
-const ArchiveStandingSchema = readonlyObject({
-  /** No show in the same bucket is older (by first air year) */
-  oldest: v.boolean(),
-  /** 1-based position in the all-time top rated list */
-  rank: v.number(),
-  /** The bucket the rank rounds up to: "Top 5 all time" */
-  top: v.picklist([5, 10, 20]),
-});
-
-export type ArchiveStanding = v.InferOutput<typeof ArchiveStandingSchema>;
-
-const DidYouKnowFactSchema = readonlyObject({
-  /**
-   * Minutes an episode, unrounded: the series facts' total over its episodes,
-   * else the last episode's. Hours are episodes times it, so a sentence stating
-   * both agrees, as does the show's length elsewhere. Absent from decks cached
-   * before it existed.
-   */
-  episodeRuntime: v.optional(v.number()),
-  series: TvSeriesSchema,
-  type: v.picklist(['episodes', 'hours', 'years']),
-  value: v.number(),
-});
-
-export type DidYouKnowFact = v.InferOutput<typeof DidYouKnowFactSchema>;
-
-const archivePickEntries = {
-  /** Its place in the all-time top rated list; null when outside the top 20 */
-  allTime: v.nullable(ArchiveStandingSchema),
-  /** 1 = the best rated of the old shows */
-  rank: v.number(),
-  series: TvSeriesSchema,
-  yearsOld: v.number(),
-};
-
-const ArchivePickSchema = readonlyObject(archivePickEntries);
-
-export type ArchivePick = v.InferOutput<typeof ArchivePickSchema>;
-
-const stillsPickEntries = {
+const StillsPickSchema = readonlyObject({
   season: readonlyObject({
     airDate: v.string(),
     numberOfEpisodes: v.number(),
@@ -155,51 +113,21 @@ const stillsPickEntries = {
   }),
   series: TvSeriesSchema,
   stills: readonlyArray(SeasonStillSchema),
-};
-
-const StillsPickSchema = readonlyObject(stillsPickEntries);
+});
 
 export type StillsPick = v.InferOutput<typeof StillsPickSchema>;
 
-/** The feature of the day (the Countdown takes the slot when a big premiere is near) */
-const FeatureSchema = v.pipe(
-  v.variant('kind', [
-    v.object({
-      ...archivePickEntries,
-      /**
-       * The next shows of the day's pool, in order: the web takes the
-       * first one no row above it on Home already draws
-       */
-      alternates: v.optional(readonlyArray(ArchivePickSchema)),
-      kind: v.literal('archive'),
-    }),
-    v.object({
-      kind: v.literal('countdown'),
-      premieres: readonlyArray(PremiereSchema),
-    }),
-    v.object({
-      facts: readonlyArray(DidYouKnowFactSchema),
-      kind: v.literal('did-you-know'),
-    }),
-    v.object({
-      ...stillsPickEntries,
-      /** The next show whose season passes the rule, as `archive`'s */
-      alternates: v.optional(readonlyArray(StillsPickSchema)),
-      kind: v.literal('stills'),
-    }),
-  ]),
-  v.readonly(),
-);
-
-export type Feature = v.InferOutput<typeof FeatureSchema>;
-
-/** `GET /home/feature?date=` */
-export const FeatureOfTheDaySchema = readonlyObject({
+/** `GET /home/stills?date=`: One season in stills */
+export const StillsOfTheDaySchema = readonlyObject({
   date: v.string(),
-  feature: FeatureSchema,
+  /**
+   * The day's season, then a spare: the web takes the first one whose series
+   * no row above it on Home already draws
+   */
+  picks: readonlyArray(StillsPickSchema),
 });
 
-export type FeatureOfTheDay = v.InferOutput<typeof FeatureOfTheDaySchema>;
+export type StillsOfTheDay = v.InferOutput<typeof StillsOfTheDaySchema>;
 
 /** What to binge's walls, shortest first: how long you have */
 export const BINGE_WALL_KEYS = [
@@ -271,50 +199,6 @@ export const BingeWallsSchema = readonlyObject({
 
 export type BingeWalls = v.InferOutput<typeof BingeWallsSchema>;
 
-const ConnectedPersonSchema = readonlyObject({
-  /** The roles they played in the show before and after them in the chain */
-  characters: readonlyArray(v.string()),
-  id: v.number(),
-  image: v.string(),
-  name: v.string(),
-  slug: v.string(),
-});
-
-export type ConnectedPerson = v.InferOutput<typeof ConnectedPersonSchema>;
-
-const ConnectedNodeSchema = v.pipe(
-  v.variant('type', [
-    v.object({ person: ConnectedPersonSchema, type: v.literal('person') }),
-    v.object({ series: TvSeriesSchema, type: v.literal('show') }),
-  ]),
-  v.readonly(),
-);
-
-/**
- * A chain show, person, show, person, show: from a start show through a
- * show in between to a show the start shares no cast member with
- */
-const ConnectedPathSchema = readonlyObject({
-  nodes: readonlyArray(ConnectedNodeSchema),
-  steps: v.literal(2),
-});
-
-export type ConnectedPath = v.InferOutput<typeof ConnectedPathSchema>;
-
-/**
- * `GET /home/connected?from=&date=`: the paths from one start show, best
- * first, the same for everyone that day (the web leaves out the paths whose
- * end is in the viewer's lists)
- */
-export const ConnectedFromSchema = readonlyObject({
-  date: v.string(),
-  /** The start show's id */
-  from: v.number(),
-  paths: readonlyArray(ConnectedPathSchema),
-});
-
-export type ConnectedFrom = v.InferOutput<typeof ConnectedFromSchema>;
-
 const WhatsOnChannelSchema = readonlyObject({
   network: readonlyObject({
     id: v.number(),
@@ -329,7 +213,7 @@ const WhatsOnChannelSchema = readonlyObject({
   /**
    * The network's next picks, in order: Home takes the first a row above
    * doesn't show, so a channel stays on the remote (`rows.ts`). Absent in
-   * a toy stored before them, and never sent on to a page.
+   * a build stored before them, and never sent on to a page.
    */
   others: v.optional(readonlyArray(TvSeriesSchema)),
   series: TvSeriesSchema,
@@ -337,81 +221,13 @@ const WhatsOnChannelSchema = readonlyObject({
 
 export type WhatsOnChannel = v.InferOutput<typeof WhatsOnChannelSchema>;
 
-const WherePlaceSchema = readonlyObject({
-  lat: v.number(),
-  lng: v.number(),
-  name: v.string(),
-  /** Other shows set there, for "More set in {name}"; empty when there is one */
-  others: readonlyArray(TvSeriesSchema),
-  /** The day's pick */
-  series: TvSeriesSchema,
-  slug: v.string(),
-});
-
-export type WherePlace = v.InferOutput<typeof WherePlaceSchema>;
-
-/** One side of a Versus pair: only what the card draws */
-const VersusSideSchema = readonlyObject({
-  /** Aired episodes, all seasons */
-  episodes: v.number(),
-  id: v.number(),
-  /** The poster (TMDB URL, as `TvSeries.posterImage`) */
-  posterImage: v.string(),
-  /** Seasons with an aired episode */
-  seasons: v.number(),
-  slug: v.string(),
-  title: v.string(),
-  /** TMDB's vote average out of ten, to one decimal (8.4); 0 unrated */
-  voteAverage: v.number(),
-  /** "2017–2020", "2020", "2014–" (`formatSeriesYears`) */
-  years: v.string(),
-});
-
-export type VersusSide = v.InferOutput<typeof VersusSideSchema>;
-
-/** Two similar, well-known series face to face */
-const VersusPairSchema = readonlyObject({
-  left: VersusSideSchema,
-  right: VersusSideSchema,
-});
-
-export type VersusPair = v.InferOutput<typeof VersusPairSchema>;
-
-/** The toy of the day (signed-in "If you liked X" is `/me/home/if-you-liked`) */
-const ToySchema = v.pipe(
-  v.variant('kind', [
-    v.object({
-      kind: v.literal('connected-by'),
-      paths: readonlyArray(ConnectedPathSchema),
-    }),
-    v.object({
-      kind: v.literal('versus'),
-      /** The day's deck, the same for everyone; the web leaves out pairs the viewer has seen */
-      pairs: readonlyArray(VersusPairSchema),
-    }),
-    v.object({
-      channels: readonlyArray(WhatsOnChannelSchema),
-      kind: v.literal('whats-on'),
-    }),
-    v.object({
-      /** The place the day starts on */
-      featured: v.string(),
-      kind: v.literal('where-set'),
-      places: readonlyArray(WherePlaceSchema),
-    }),
-  ]),
-  v.readonly(),
-);
-
-export type Toy = v.InferOutput<typeof ToySchema>;
-
-/** `GET /home/toy?date=` */
-export const ToyOfTheDaySchema = readonlyObject({
+/** `GET /home/whats-on?date=` */
+export const WhatsOnSchema = readonlyObject({
+  channels: readonlyArray(WhatsOnChannelSchema),
   date: v.string(),
-  toy: ToySchema,
 });
 
-export type ToyOfTheDay = v.InferOutput<typeof ToyOfTheDaySchema>;
+export type WhatsOn = v.InferOutput<typeof WhatsOnSchema>;
 
 /** `GET /me/home/spotlight-lines?ids=`: one line or null per requested id */
 export const SpotlightLinesSchema = readonlyObject({

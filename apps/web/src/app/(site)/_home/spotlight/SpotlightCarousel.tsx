@@ -10,10 +10,6 @@ import { useSpotlightLines } from '../marking/spotlightLines';
 import Artwork from './Artwork';
 import Dots from './Dots';
 import SlideBody from './SlideBody';
-import {
-  type SpotlightPreview,
-  useSpotlightPreview,
-} from './SpotlightPreviewContext';
 import { SPOTLIGHT_STAGE, SPOTLIGHT_TEXT_FRAME } from './slideFrame';
 import type { StageLayer } from './stage';
 import useBackdrops from './useBackdrops';
@@ -30,21 +26,19 @@ type Layers = Readonly<{
 type ArtworkProps = ComponentProps<typeof Artwork>;
 
 function ArtworkLayers({
-  firstIndex,
   layers,
   onLoaded,
   onSettled,
   slides,
 }: Layers &
   Readonly<{
-    /** the slide the page opens on: its backdrop is the priority image */
-    firstIndex: number;
     onLoaded: ArtworkProps['onLoaded'];
     onSettled: ArtworkProps['onSettled'];
   }>) {
   return layers.map((layer) => {
     const item = slides[layer.index];
-    const priority = layer.key === 0 && layer.index === firstIndex;
+    // the slide the page opens on
+    const priority = layer.key === 0 && layer.index === 0;
     return item ? (
       <Artwork
         backdrop={item.backdrop}
@@ -66,13 +60,11 @@ function ArtworkLayers({
 function TextLayers({
   layers,
   lines,
-  previewLine,
   slides,
   top,
 }: Layers &
   Readonly<{
     lines: ReturnType<typeof useSpotlightLines>;
-    previewLine: SpotlightPreview['line'];
     top: StageLayer;
   }>) {
   return layers.map((layer) => {
@@ -80,16 +72,15 @@ function TextLayers({
     if (!item) {
       return null;
     }
-    const line = previewLine ?? lines.lines[String(item.id)];
+    const line = lines.lines[String(item.id)];
     const hook = line ? spotlightLineText(line) : item.hook;
-    const hookPending = !previewLine && lines.pending;
     const label = `${layer.index + 1} of ${slides.length}: ${item.title}`;
     const leaving = layer !== top;
     return (
       <SlideBody
         entering={layer.entering}
         hook={hook}
-        hookPending={hookPending}
+        hookPending={lines.pending}
         key={layer.key}
         label={label}
         leaving={leaving}
@@ -110,8 +101,6 @@ export default function SpotlightCarousel({
 }: Readonly<{
   slides: ReadonlyArray<Slide>;
 }>) {
-  const preview = useSpotlightPreview();
-
   const { prepare, ready } = useBackdrops(slides);
 
   // Signed in, a personal line ("Like Severance, which you favourited")
@@ -122,8 +111,6 @@ export default function SpotlightCarousel({
     count: slides.length,
     prepare,
     ready,
-    startAt: preview?.startAt,
-    still: preview?.still,
   });
 
   const { onLoaded, onSettled, stage, top } = useStage(
@@ -141,7 +128,6 @@ export default function SpotlightCarousel({
     return null;
   }
   const titles = slides.map((item) => item.title);
-  const firstIndex = preview?.startAt ?? 0;
 
   // The swipe is a pan gesture: domMax (MaxMotion)
   return (
@@ -157,7 +143,6 @@ export default function SpotlightCarousel({
         {/* not clipped: each slide's ambient glow runs past the stage, under the rows (HomeView) */}
         <div className="absolute inset-x-0 -top-[47px] h-[600px] md:top-0 md:h-full">
           <ArtworkLayers
-            firstIndex={firstIndex}
             layers={stage.layers}
             onLoaded={onLoaded}
             onSettled={onSettled}
@@ -181,7 +166,6 @@ export default function SpotlightCarousel({
             <TextLayers
               layers={stage.layers}
               lines={lines}
-              previewLine={preview?.line}
               slides={slides}
               top={top}
             />

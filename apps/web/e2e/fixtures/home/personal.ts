@@ -20,7 +20,7 @@ import { ok, type StubRoute } from './routes.ts';
 const DAY = 86_400_000;
 
 /** The Up next tile's show (backdrop, logo) */
-export const DEXTER_RESURRECTION: TvSeries = series({
+const DEXTER_RESURRECTION: TvSeries = series({
   backdrop: 'st_bd_dexres.jpg',
   color: '#0f2327',
   genre: 'Crime',
@@ -64,7 +64,7 @@ const upNextItem = ({ poster, ...input }: UpNextInput): UpNextItem => ({
  * last watched yesterday, then Task, The White Lotus and Black Mirror in the
  * lane, and a fifth show so the count reads 5.
  */
-export function upNext(now: number): ReadonlyArray<UpNextItem> {
+function upNext(now: number): ReadonlyArray<UpNextItem> {
   return [
     upNextItem({
       airDate: '2026-11-08',
@@ -167,18 +167,10 @@ const NO_PARTS = {
 };
 
 /** A new user's Finish setting up, nothing done yet ("0 of 5") */
-export const SETUP_NEW: SetupStatus = {
+const SETUP_NEW: SetupStatus = {
   doneCount: 0,
   hidden: false,
   parts: NO_PARTS,
-  welcomeSeen: true,
-};
-
-/** Partly done: the services picked */
-export const SETUP_PARTLY: SetupStatus = {
-  doneCount: 1,
-  hidden: false,
-  parts: { ...NO_PARTS, services: true },
   welcomeSeen: true,
 };
 
@@ -279,14 +271,6 @@ export const BECAUSE_YOU_WATCHED: BecauseYouWatched = {
   source: {
     from: 'favorite',
     id: 95396,
-    series: series({
-      genre: 'Drama',
-      id: 95396,
-      poster: 'ds_severance_p.jpg',
-      seasons: 2,
-      title: 'Severance',
-      year: '2022',
-    }),
     title: 'Severance',
   },
 };
@@ -342,17 +326,17 @@ export const MORE_GENRE: MoreGenre = {
 
 /** Stub routes: the member gets the personal home, the new user Finish setting up */
 export const PERSONAL_ROUTES: Readonly<Record<string, StubRoute>> = {
-  '/me/home/because-you-watched': (_url, _state, viewer) =>
+  '/me/home/because-you-watched': (_url, viewer) =>
     ok(viewer === 'member' ? BECAUSE_YOU_WATCHED : { items: [], source: null }),
-  '/me/home/more-genre': (_url, _state, viewer) =>
+  '/me/home/more-genre': (_url, viewer) =>
     ok(
       viewer === 'member'
         ? MORE_GENRE
         : { genre: null, items: [], share: { matching: 0, sampled: 0 } },
     ),
-  '/me/overview': (_url, _state, viewer) =>
+  '/me/overview': (_url, viewer) =>
     ok(overview(viewer === 'member' ? upNext(Date.now()) : [])),
-  '/me/setup': (_url, _state, viewer) =>
+  '/me/setup': (_url, viewer) =>
     ok(viewer === 'new' ? SETUP_NEW : SETUP_HIDDEN),
   [`/series/${DEXTER_RESURRECTION.id}`]: () => ok(DEXTER_RESURRECTION),
 };

@@ -1,24 +1,24 @@
 import type {
   BecauseYouWatched,
   BingeWall,
-  ConnectedPath,
-  Feature,
   LibraryIds,
   MoreGenre,
   NewRelease,
   Premiere,
-  Toy,
+  StillsPick,
   TvSeries,
+  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { isUnavailable } from '@/lib/cache/unavailable';
+import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 
 import { testWall } from './bingeWall/testWalls';
 import {
   type HomeRows,
   planHome,
   type SharedSources,
+  type StillsSlotRow,
   type ViewerSources,
 } from './rows';
 
@@ -51,16 +51,11 @@ const premiere = (id: number, isBig = false): Premiere => ({
   series: show(id),
 });
 
-const versusSide = (id: number) => ({
-  episodes: 10,
-  id,
-  posterImage: 'p',
-  seasons: 1,
-  slug: `show-${id}`,
-  title: `Show ${id}`,
-  voteAverage: 8,
-  years: '2020',
-});
+const season = (id: number) =>
+  ({ series: show(id), stills: [] }) as unknown as StillsPick;
+
+const channel = (id: number) =>
+  ({ network: { id }, series: show(id) }) as unknown as WhatsOnChannel;
 
 const picks = (source: number, ...ids: ReadonlyArray<number>) =>
   ({
@@ -68,13 +63,13 @@ const picks = (source: number, ...ids: ReadonlyArray<number>) =>
       reason: { kind: 'recommendation', label: '' },
       series: show(id),
     })),
-    source: { from: 'watched', id: source, series: show(source), title: 'X' },
+    source: { from: 'watched', id: source, title: 'X' },
   }) as BecauseYouWatched;
 
 /**
  * A fixture day with every repeat seen on Home: the spotlight's trending
  * shows again in Top Picks and New this week, the deck's top rated again in
- * the archive, Hidden gems and Versus, Premieres again in the toy.
+ * the stills, Premieres again on What's on.
  */
 const DAY = {
   // 1 is the spotlight's, 31 the deck's, 61 and 71 in the rows below
@@ -82,30 +77,14 @@ const DAY = {
     testWall('tonight', [1, 201, 202, 203]),
     testWall('weekend', [31, 61, 71, 211, 212, 213, 214]),
   ],
-  feature: {
-    allTime: null,
-    alternates: [
-      { allTime: null, rank: 2, series: show(51), yearsOld: 20 },
-      { allTime: null, rank: 3, series: show(52), yearsOld: 21 },
-    ],
-    kind: 'archive',
-    rank: 1,
-    series: show(31),
-    yearsOld: 19,
-  } as Feature,
-  hiddenGems: shows(31, 41, 42, 43),
+  countdown: [],
   newThisWeek: [release(1, 1), release(61, 2), release(62, 3), release(63, 4)],
   pick: shows(...range(30, 40)),
   premieres: [premiere(61), premiere(71), premiere(72), premiere(73)],
   spotlight: shows(...range(1, 10)),
+  stills: [season(31), season(51)],
   topPicks: shows(2, 3, ...range(11, 30)),
-  toy: {
-    kind: 'versus',
-    pairs: [
-      { left: versusSide(71), right: versusSide(81) },
-      { left: versusSide(82), right: versusSide(83) },
-    ],
-  } as Toy,
+  whatsOn: [channel(71), channel(81), channel(82)],
 };
 
 const sharedSources = (
@@ -131,14 +110,12 @@ const viewerSources = (
   becauseYouWatched: Promise.resolve(picks(900)),
   bingeWall: Promise.resolve([]),
   continueWatching: Promise.resolve([]),
-  ifYouLiked: null,
   library: Promise.resolve(NO_LIBRARY),
   moreGenre: Promise.resolve({
     genre: null,
     items: [],
     share: { matching: 0, sampled: 0 },
   } satisfies MoreGenre),
-  ownPaths: Promise.resolve([]),
   thisWeek: Promise.resolve([]),
   ...(Object.fromEntries(
     Object.entries(sources).map(([key, value]) => [
@@ -156,36 +133,12 @@ const listed = <T>(
   value: ReadonlyArray<T> | Readonly<{ unavailable: true }>,
 ) => (isUnavailable(value) ? [] : value);
 
-const featureIds = (feature: Feature | null): number[] => {
-  switch (feature?.kind) {
-    case 'archive':
-    case 'stills':
-      return [feature.series.id];
-    case 'countdown':
-      return seriesIds(feature.premieres);
-    case 'did-you-know':
-      return seriesIds(feature.facts);
-    default:
-      return [];
-  }
-};
-
-const toyIds = (toy: Toy): number[] => {
-  switch (toy.kind) {
-    case 'versus':
-      return toy.pairs.flatMap((pair) => [pair.left.id, pair.right.id]);
-    case 'whats-on':
-      return seriesIds(toy.channels);
-    case 'where-set':
-      return seriesIds(toy.places);
-    case 'connected-by':
-      return toy.paths.flatMap((path) =>
-        path.nodes.flatMap((node, index) =>
-          node.type === 'show' && index > 0 ? [node.series.id] : [],
-        ),
-      );
-  }
-};
+const stillsIds = (row: StillsSlotRow | null | Unavailable): number[] =>
+  !row || isUnavailable(row)
+    ? []
+    : row.kind === 'countdown'
+      ? seriesIds(row.premieres)
+      : [row.pick.series.id];
 
 const wallsOf = async (rows: HomeRows) =>
   Object.fromEntries(
@@ -197,8 +150,6 @@ const wallsOf = async (rows: HomeRows) =>
 
 /** Every show the page draws, top to bottom (Continue watching is exempt) */
 async function pageShows(rows: HomeRows): Promise<number[]> {
-  const feature = await rows.feature;
-  const toy = await rows.toy;
   const byw = await rows.becauseYouWatched;
   const more = await rows.moreGenre;
   return [
@@ -209,29 +160,13 @@ async function pageShows(rows: HomeRows): Promise<number[]> {
       picks.map(({ series }) => series.id),
     ),
     ...seriesIds(byw?.items ?? []),
-    ...idsOf(listed(await rows.hiddenGems)),
-    ...(isUnavailable(feature) ? [] : featureIds(feature)),
+    ...stillsIds(await rows.stills),
     ...seriesIds(listed(await rows.newThisWeek)),
     ...seriesIds(listed(await rows.premieres)),
-    ...(isUnavailable(toy) || !toy
-      ? []
-      : toy.kind === 'toy'
-        ? toyIds(toy.toy)
-        : seriesIds(toy.data.items)),
+    ...seriesIds(listed(await rows.whatsOn)),
     ...idsOf(more?.items ?? []),
   ];
 }
-
-const node = (id: number) => ({ series: show(id), type: 'show' as const });
-const person = {
-  person: { characters: [], id: 1, image: '', name: 'P', slug: 'p' },
-  type: 'person' as const,
-};
-/** start, the show on the way, end */
-const path = (...ids: [number, number, number]): ConnectedPath => ({
-  nodes: [node(ids[0]), person, node(ids[1]), person, node(ids[2])],
-  steps: 2,
-});
 
 const repeats = (ids: ReadonlyArray<number>) =>
   ids.filter((id, index) => ids.indexOf(id) !== index);
@@ -251,18 +186,14 @@ describe('planHome, signed out (the shared rows)', () => {
     expect(idsOf(listed(await rows.pick))).toEqual(range(31, 37));
   });
 
-  it('a one-show feature drawn above takes the next of its picks', async () => {
+  it('a season whose series is drawn above gives the slot to the spare', async () => {
     const rows = planHome(sharedSources());
-    const feature = await rows.feature;
-    expect(!isUnavailable(feature) && featureIds(feature)).toEqual([51]);
+    expect(stillsIds(await rows.stills)).toEqual([51]);
   });
 
-  it('a toy candidate with a show drawn above is left out (a Versus pair)', async () => {
+  it('a channel whose show is drawn above is off the remote', async () => {
     const rows = planHome(sharedSources());
-    const toy = await rows.toy;
-    expect(
-      !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
-    ).toEqual([82, 83]);
+    expect(seriesIds(listed(await rows.whatsOn))).toEqual([81, 82]);
   });
 
   it('a row under its minimum steps aside and leaves its shows to the rows below', async () => {
@@ -274,39 +205,20 @@ describe('planHome, signed out (the shared rows)', () => {
   });
 
   it('the Countdown stands in the next big premiere for one drawn above', async () => {
-    const countdown: Feature = {
-      kind: 'countdown',
-      premieres: [premiere(5, true), premiere(91, true)],
-    };
     const rows = planHome(
       sharedSources({
-        feature: countdown,
+        countdown: [premiere(5, true), premiere(91, true)],
         premieres: [premiere(5, true), premiere(91, true), premiere(92, true)],
       }),
     );
-    const feature = await rows.feature;
-    expect(!isUnavailable(feature) && featureIds(feature)).toEqual([91, 92]);
+    expect(await rows.stills).toMatchObject({ kind: 'countdown' });
+    expect(stillsIds(await rows.stills)).toEqual([91, 92]);
   });
 
   it('an unavailable row draws its failed state and claims nothing', async () => {
     const rows = planHome(sharedSources({ topPicks: { unavailable: true } }));
     expect(await rows.topPicks).toEqual({ unavailable: true });
     expect(idsOf(listed(await rows.pick))).toEqual(range(30, 36));
-  });
-
-  it('Connected by keeps its start (the familiar show it starts from) and leaves out a path through a show above', async () => {
-    const rows = planHome(
-      sharedSources({
-        toy: {
-          kind: 'connected-by',
-          paths: [path(1, 41, 95), path(1, 96, 97), path(1, 98, 99)],
-        },
-      }),
-    );
-    const toy = await rows.toy;
-    expect(
-      !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
-    ).toEqual([96, 97, 98, 99]);
   });
 });
 
@@ -325,7 +237,6 @@ describe('What to binge', () => {
       viewerSources({
         bingeWall: [
           testWall('tonight', [301], 'watching'),
-          // Hidden gems leaves a saved series out, so the wall may have it
           testWall('weekend', [41], 'watchlist'),
         ],
         continueWatching: [301],
@@ -336,7 +247,6 @@ describe('What to binge', () => {
       tonight: [[301, 'watching'], 201, 202],
       weekend: [[41, 'watchlist'], 211, [212, 'watchlist'], 213],
     });
-    expect(idsOf(listed(await rows.hiddenGems))).not.toContain(41);
   });
 
   it('never offers a series they started, finished or stopped', async () => {
@@ -360,7 +270,6 @@ describe('What to binge', () => {
       sharedSources(),
       viewerSources({
         becauseYouWatched: picks(900, 201, 401),
-        ifYouLiked: picks(901, 202, 402),
         moreGenre: {
           genre: { id: 18, name: 'Drama' },
           items: shows(211, 403),
@@ -410,9 +319,8 @@ describe('planHome, signed in', () => {
     const rows = planHome(
       sharedSources(),
       viewerSources({
-        becauseYouWatched: picks(900, 3, 36, 41, 101),
+        becauseYouWatched: picks(900, 3, 36, 101),
         continueWatching: [12, 61],
-        ifYouLiked: picks(901, 72, 81, 102),
         moreGenre: {
           genre: { id: 1, name: 'Drama' },
           items: shows(101, 102, 103),
@@ -426,15 +334,12 @@ describe('planHome, signed in', () => {
     expect(page).not.toContain(12);
     expect(page).not.toContain(61);
     // the viewer's own rows give way to every shared row, above or below
-    // them: Because you watched leaves out Top Picks', the deck's and
-    // Hidden gems' shows
+    // them: Because you watched leaves out Top Picks' and
+    // the deck's shows
     expect(seriesIds((await rows.becauseYouWatched)?.items ?? [])).toEqual([
       101,
     ]);
-    expect(idsOf(listed(await rows.hiddenGems))).toEqual([41, 42, 43]);
-    const toy = await rows.toy;
-    expect(!isUnavailable(toy) && toy?.kind).toBe('if-you-liked');
-    expect(idsOf((await rows.moreGenre)?.items ?? [])).toEqual([103]);
+    expect(idsOf((await rows.moreGenre)?.items ?? [])).toEqual([102, 103]);
   });
 
   it('This week for you keeps the viewer’s airings (the spotlight’s too), and no row below repeats them', async () => {
@@ -470,11 +375,10 @@ describe('planHome, signed in', () => {
     const rows = planHome(
       sharedSources(),
       viewerSources({
-        library: { ...NO_LIBRARY, favorites: [41], inProgress: [11, 31] },
+        library: { ...NO_LIBRARY, favorites: [12], inProgress: [11, 31] },
       }),
     );
-    expect(idsOf(listed(await rows.topPicks))[0]).toBe(11);
-    expect(idsOf(listed(await rows.hiddenGems))).toContain(41);
+    expect(idsOf(listed(await rows.topPicks)).slice(0, 2)).toEqual([11, 12]);
     expect(idsOf(listed(await rows.pick))).not.toContain(31);
   });
 
@@ -520,11 +424,9 @@ describe('planHome, signed in', () => {
       ...viewerSources(),
       becauseYouWatched: never,
       bingeWall: never,
-      ifYouLiked: never,
       moreGenre: never,
     });
     expect(listed(await rows.topPicks)).toHaveLength(20);
-    expect(listed(await rows.hiddenGems)).toHaveLength(3);
     expect(listed(await rows.premieres)).toHaveLength(3);
   });
 
@@ -533,18 +435,12 @@ describe('planHome, signed in', () => {
     expect(idsOf(listed(await rows.topPicks))[0]).toBe(11);
   });
 
-  it('a library read that failed deals the day’s seven and the day’s Connected by paths, never a failed slot', async () => {
-    const rows = planHome(
-      sharedSources({
-        toy: { kind: 'connected-by', paths: [path(1, 95, 96)] },
-      }),
-      { ...viewerSources(), library: Promise.resolve(null) },
-    );
+  it('a library read that failed deals the day’s seven, never a failed slot', async () => {
+    const rows = planHome(sharedSources(), {
+      ...viewerSources(),
+      library: Promise.resolve(null),
+    });
     expect(idsOf(listed(await rows.pick))).toEqual(range(31, 37));
-    const toy = await rows.toy;
-    expect(
-      !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
-    ).toEqual([95, 96]);
   });
 
   it('Pick one deals the one show left new to the viewer, and nothing once they have seen every one', async () => {
@@ -590,44 +486,6 @@ describe('planHome, signed in', () => {
     });
   });
 
-  it('Connected by starts from the viewer’s own show, leaving out a path whose end is in their lists (never for the show on the way)', async () => {
-    const rows = planHome(
-      sharedSources({
-        toy: { kind: 'connected-by', paths: [path(1, 95, 96)] },
-      }),
-      viewerSources({
-        library: { ...NO_LIBRARY, watched: [500, 501], watchlist: [502] },
-        ownPaths: [
-          path(500, 501, 502),
-          path(500, 501, 503),
-          path(500, 504, 505),
-          path(500, 506, 507),
-          path(500, 508, 509),
-        ],
-      }),
-    );
-    const toy = await rows.toy;
-    expect(
-      !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
-    ).toEqual([501, 503, 504, 505, 506, 507]);
-  });
-
-  it('Connected by falls back to the day’s start when the viewer’s own has no path left', async () => {
-    const rows = planHome(
-      sharedSources({
-        toy: { kind: 'connected-by', paths: [path(1, 95, 96)] },
-      }),
-      viewerSources({
-        library: { ...NO_LIBRARY, watched: [500, 502] },
-        ownPaths: [path(500, 501, 502)],
-      }),
-    );
-    const toy = await rows.toy;
-    expect(
-      !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
-    ).toEqual([95, 96]);
-  });
-
   it('a personal row with nothing of its own answers at once, without waiting for the rows above', async () => {
     const rows = planHome(sharedSources(), {
       ...viewerSources(),
@@ -636,13 +494,5 @@ describe('planHome, signed in', () => {
     });
     await expect(rows.becauseYouWatched).resolves.toBeNull();
     await expect(rows.moreGenre).resolves.toBeNull();
-  });
-
-  it('Versus deals only pairs new to the viewer', async () => {
-    const rows = planHome(
-      sharedSources(),
-      viewerSources({ library: { ...NO_LIBRARY, favorites: [83] } }),
-    );
-    expect(await rows.toy).toEqual(null);
   });
 });

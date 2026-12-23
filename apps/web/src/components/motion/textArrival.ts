@@ -1,5 +1,3 @@
-import { EASE_OUT } from './ease';
-
 /**
  * Text arriving behind its picture: the picture comes first, then the text
  * rises 6px and fades in over 200ms, 80ms behind it: quick, as it plays on
@@ -23,17 +21,3 @@ export const textArrival = (shown: boolean) =>
   shown
     ? 'transition-[opacity,translate] duration-200 delay-80'
     : 'transition-[opacity,translate] duration-200 translate-y-1.5 opacity-0';
-
-/**
- * The same in Motion, for text replaced in place rather than stacked (a
- * `CrossFade`'s `variants`): the leaving copy fades where it stood.
- */
-export const TEXT_ARRIVAL_VARIANTS = {
-  from: { opacity: 0, y: 6 },
-  in: {
-    opacity: 1,
-    transition: { delay: 0.08, duration: 0.2, ease: EASE_OUT },
-    y: 0,
-  },
-  out: { opacity: 0, transition: { duration: 0.2, ease: EASE_OUT }, y: 6 },
-} as const;

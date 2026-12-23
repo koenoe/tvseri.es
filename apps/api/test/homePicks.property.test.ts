@@ -195,42 +195,35 @@ const libraryIds = (library: Library) =>
     ...library.WATCHLIST,
   ]);
 
-const PICK_ROWS = [
-  '/me/home/because-you-watched',
-  '/me/home/if-you-liked',
-] as const;
-
-describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () => {
+describe('GET /me/home/because-you-watched (properties)', () => {
   it('picks shows in none of the viewer’s lists, never the source, no show twice, each one drawable (home-16, home-23)', async () => {
     await fc.assert(
       fc.asyncProperty(aWorld, async (world) => {
         setUp(world);
         const owned = libraryIds(world.library);
-        for (const path of PICK_ROWS) {
-          const { body, status } = await get<BecauseYouWatched>(
-            `${path}?date=${DATE}`,
-          );
-          expect(status).toBe(200);
-          const picked = body.items.map((item) => item.series.id);
-          expect(picked.filter((id) => owned.has(id))).toEqual([]);
-          expect(picked).not.toContain(body.source?.id);
-          expect(new Set(picked).size).toBe(picked.length);
-          // every candidate, bounded where they are built: a TMDB page per lane
-          expect(picked.length).toBeLessThanOrEqual(60);
-          if (!body.source) {
-            expect(body.items).toEqual([]);
+        const { body, status } = await get<BecauseYouWatched>(
+          `/me/home/because-you-watched?date=${DATE}`,
+        );
+        expect(status).toBe(200);
+        const picked = body.items.map((item) => item.series.id);
+        expect(picked.filter((id) => owned.has(id))).toEqual([]);
+        expect(picked).not.toContain(body.source?.id);
+        expect(new Set(picked).size).toBe(picked.length);
+        // every candidate, bounded where they are built: a TMDB page per lane
+        expect(picked.length).toBeLessThanOrEqual(60);
+        if (!body.source) {
+          expect(body.items).toEqual([]);
+        }
+        for (const { reason, series } of body.items) {
+          expect(series.title.trim()).not.toBe('');
+          expect(series.posterImage).toBeTruthy();
+          for (const genre of series.genres) {
+            expect(genre.name).not.toBe('');
           }
-          for (const { reason, series } of body.items) {
-            expect(series.title.trim()).not.toBe('');
-            expect(series.posterImage).toBeTruthy();
-            for (const genre of series.genres) {
-              expect(genre.name).not.toBe('');
-            }
-            if (reason.kind === 'keyword') {
-              expect(UNFIT.map((word) => word.toLowerCase())).not.toContain(
-                reason.label.toLowerCase(),
-              );
-            }
+          if (reason.kind === 'keyword') {
+            expect(UNFIT.map((word) => word.toLowerCase())).not.toContain(
+              reason.label.toLowerCase(),
+            );
           }
         }
       }),

@@ -52,7 +52,8 @@ const below = async (page: Page) => {
 
 /**
  * A first sync of Netflix (Home's strip, `SyncStrip`): under way since a
- * minute ago, or done an hour ago (the strip's day). Its card's status
+ * minute ago, or done just now: Home says so for the rest of that day, and
+ * "an hour ago" is yesterday until 01:00. Its card's status
  * answers the same run, with the series it found (the strip's posters), so
  * the page's poll sees nothing new and never refreshes mid-test.
  */
@@ -61,9 +62,9 @@ const stubFirstSync = async (viewer: 'kit', kind: 'done' | 'running') => {
   const sync = {
     error: null,
     films: 0,
-    finishedAt: kind === 'done' ? now - 3_600_000 : null,
+    finishedAt: kind === 'done' ? now : null,
     notThisShow: 0,
-    requestedAt: now - (kind === 'done' ? 3_660_000 : 60_000),
+    requestedAt: now - 60_000,
     series: kind === 'done' ? 3 : 2,
     since: now - 90 * 86_400_000,
     skipped: 0,

@@ -32,6 +32,12 @@ let state: StubState = {
 
 const STATE_PATH = '/__stub/state';
 
+/** The viewer's own reads no other area's fixtures answer */
+const HOME_ONLY: ReadonlySet<string> = new Set([
+  '/me/home/binge-wall',
+  '/me/home/if-you-liked',
+]);
+
 export const routes: readonly StubRoute[] = [
   { handle: () => ({ body: state }), path: STATE_PATH },
   {
@@ -48,13 +54,13 @@ export const routes: readonly StubRoute[] = [
         const url = new URL(`http://stub${pathname}?${query.toString()}`);
         const viewer = viewerFromAuthorization(headers.authorization)?.key;
         // A signed-in viewer of another area's fixtures (settings, show):
-        // let their own `/me…` routes answer. If you liked X is Home's
-        // alone and the same for everyone, so it answers them too.
+        // let their own `/me…` routes answer. If you liked X and What to
+        // binge are Home's alone, so these answer them too.
         if (
           !viewer &&
           headers.authorization &&
           path.startsWith('/me') &&
-          path !== '/me/home/if-you-liked'
+          !HOME_ONLY.has(path)
         ) {
           return undefined;
         }

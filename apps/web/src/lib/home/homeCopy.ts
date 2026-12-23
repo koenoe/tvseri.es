@@ -1,4 +1,5 @@
-import type { FeatureKind, ToyKind } from '@tvseri.es/utils';
+import type { Feature } from '@tvseri.es/schemas';
+import type { ToyKind } from '@tvseri.es/utils';
 import { monthName } from '@/lib/format/months';
 
 import type { HomeSectionKind } from './order';
@@ -12,6 +13,7 @@ import type { HomeSectionKind } from './order';
 /** Each kind's title; a kind titled from its data builds on its own */
 export const HOME_TITLE: Readonly<Record<HomeSectionKind, string>> = {
   'because-you-watched': 'Because you watched',
+  'binge-wall': 'What to binge',
   'continue-watching': 'Continue watching',
   feature: 'Today’s feature',
   'hidden-gems': 'Hidden gems',
@@ -49,7 +51,9 @@ export const moreGenreTitle = (genre: string) => `More ${genre}`;
  * sections and their placeholders draw the same words (the kind is known
  * before the data is).
  */
-export const FEATURE_TITLE: Readonly<Record<FeatureKind, string>> = {
+export const FEATURE_TITLE: Readonly<
+  Record<Exclude<Feature['kind'], 'countdown'>, string>
+> = {
   archive: 'From the archive',
   binge: 'Binge calculator',
   'did-you-know': 'Did you know',

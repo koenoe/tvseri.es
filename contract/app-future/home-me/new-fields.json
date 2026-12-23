@@ -10,6 +10,7 @@
   "moreGenre": null,
   "sections": [
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [
@@ -35,6 +36,7 @@
       "toy": null
     },
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [],

@@ -1,6 +1,7 @@
 import { MIN_POSTERS } from '@tvseri.es/constants';
 import type {
   BecauseYouWatched,
+  BingeWall,
   ConnectedPath,
   DidYouKnowFact,
   Feature,
@@ -16,6 +17,7 @@ import { factDeck, leadFirst } from '@tvseri.es/utils';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { isNewToViewer, librarySets } from '@/lib/marking/librarySets';
+import { composeBingeWalls } from './bingeWall/compose';
 import { type Claim, type Claimed, claimChain, claimRow } from './claims';
 import { endOf, startOf } from './viewerPaths';
 
@@ -26,18 +28,19 @@ import { endOf, startOf } from './viewerPaths';
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
  * claim their shows) → Top Picks → Pick one (the seven dealt) → Hidden gems → the feature → New this
- * week → Premieres → the toy; then the viewer's own rows, in page order:
- * Because you watched, If you liked X (in the toy's slot on its days),
- * More {genre}. They give way to every shared row, wherever they sit, so
- * a shared row waits only for the library and Continue watching; a toy If
- * you liked hides claims nothing.
+ * week → Premieres → the toy; then What to binge and the viewer's own rows,
+ * in page order: Because you watched, If you liked X (in the toy's slot on
+ * its days), More {genre}. They give way to every shared row, wherever they
+ * sit, so a shared row waits only for the library and Continue watching; a
+ * toy If you liked hides claims nothing.
  *
  * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
  * places and their library (`_home/data/viewer.ts`): Top Picks, Hidden gems and the
  * Binge calculator leave out what they finished or have on their
  * watchlist; Pick one deals only what they haven't started or finished;
- * Versus and Connected by's ends only what is in none of their lists; New
+ * Versus and Connected by's ends only what is in none of their lists; What
+ * to binge puts theirs first (`bingeWall/compose.ts`); New
  * this week and Premieres keep the viewer's own shows (a new season of a
  * show you watch is the news).
  */
@@ -64,6 +67,8 @@ export type SharedSources = Readonly<{
   /** As seen on the page's day, each with a backdrop */
   premieres: Read<ReadonlyArray<Premiere>>;
   toy: Read<Toy | null>;
+  /** What would fill each wall, best first: more than a wall draws */
+  bingeWall: Read<ReadonlyArray<BingeWall>>;
 }>;
 
 /** A signed-in viewer's own reads, per request */
@@ -72,6 +77,8 @@ export type ViewerSources = Readonly<{
   library: Promise<LibraryIds | null>;
   continueWatching: Promise<ReadonlyArray<number>>;
   thisWeek: Promise<ReadonlyArray<number>>;
+  /** Their own seasons and watchlist by wall; []: none, or unreadable */
+  bingeWall: Promise<ReadonlyArray<BingeWall>>;
   becauseYouWatched: Promise<BecauseYouWatched>;
   /** null: not an If you liked day */
   ifYouLiked: Promise<BecauseYouWatched | null> | null;
@@ -95,6 +102,7 @@ export type HomeRows = Readonly<{
   spotlight: Read<Shows>;
   topPicks: Read<Shows>;
   pick: Read<Shows>;
+  bingeWall: Read<ReadonlyArray<BingeWall>>;
   becauseYouWatched: Promise<BecauseYouWatched | null>;
   hiddenGems: Read<Shows>;
   feature: Read<Feature | null>;
@@ -117,6 +125,10 @@ type Rules = Readonly<{
   pick?: LeaveOut;
   /** In none of their lists: Versus, Connected by's ends */
   unseen?: LeaveOut;
+  /** What to binge's shared part: not one they started, finished or stopped */
+  wall?: LeaveOut;
+  /** On their watchlist: What to binge says so */
+  saved?: (id: number) => boolean;
 }>;
 
 function rulesFor(ids: LibraryIds | null): Rules {
@@ -125,14 +137,20 @@ function rulesFor(ids: LibraryIds | null): Rules {
   }
   const { inProgress, watched, watchlist } = librarySets(ids);
   const page = (id: number) => watched.has(id) || watchlist.has(id);
+  const pick = (id: number) => watched.has(id) || inProgress.has(id);
+  const stopped = new Set(ids.stopped);
   return {
     page,
-    pick: (id) => watched.has(id) || inProgress.has(id),
+    pick,
+    saved: (id) => watchlist.has(id),
     unseen: (id) => !isNewToViewer(ids, id),
+    wall: (id) => pick(id) || stopped.has(id),
   };
 }
 
-const seriesId = (item: Readonly<{ series: TvSeries }>) => [item.series.id];
+const seriesId = (item: Readonly<{ series: Readonly<{ id: number }> }>) => [
+  item.series.id,
+];
 const ownId = (item: Readonly<{ id: number }>) => [item.id];
 
 /**
@@ -351,6 +369,40 @@ function toyRow(
   }
 }
 
+/** `claimed`, and the series What to binge draws */
+const withWalls = (
+  claimed: Claimed,
+  walls: ReadonlyArray<BingeWall> | Unavailable,
+): Claimed =>
+  isUnavailable(walls)
+    ? claimed
+    : new Set([
+        ...claimed,
+        ...walls.flatMap(({ picks }) => picks.flatMap(seriesId)),
+      ]);
+
+/**
+ * What to binge: the viewer's own first, then everyone's. With everyone's
+ * unavailable, the viewer's own are drawn when they are enough.
+ */
+function wallsRow(
+  mine: ReadonlyArray<BingeWall>,
+  read: ReadonlyArray<BingeWall> | Unavailable,
+  claimed: Claimed,
+  { saved = () => false, wall: leaveOut = () => false }: Rules,
+): Claim<ReadonlyArray<BingeWall> | Unavailable> {
+  const failed = isUnavailable(read);
+  const walls = composeBingeWalls(mine, failed ? [] : read, {
+    claimed,
+    leaveOut,
+    saved,
+  });
+  return {
+    claimed: withWalls(claimed, walls),
+    shown: failed && walls.length === 0 ? read : walls,
+  };
+}
+
 const NONE: Promise<null> = Promise.resolve(null);
 
 type PersonalRows = Readonly<{
@@ -490,12 +542,25 @@ export function planHome(
             : { claimed: c, shown: null },
       ),
   );
+  const bingeWall = chain.row(
+    withRules(
+      Promise.all([shared.bingeWall, viewer?.bingeWall.catch(() => []) ?? []]),
+    ),
+    ([[read, mine], rules], c) => wallsRow(mine, read, c, rules),
+  );
   const personal = viewer
-    ? planPersonal(viewer, aboveToy, chain.claimed())
+    ? planPersonal(
+        viewer,
+        Promise.all([aboveToy, bingeWall.catch(() => [])]).then(
+          ([claimed, walls]) => withWalls(claimed, walls),
+        ),
+        chain.claimed(),
+      )
     : { becauseYouWatched: NONE, ifYouLiked: NONE, moreGenre: NONE };
 
   return {
     becauseYouWatched: personal.becauseYouWatched,
+    bingeWall,
     feature,
     hiddenGems,
     moreGenre: personal.moreGenre,

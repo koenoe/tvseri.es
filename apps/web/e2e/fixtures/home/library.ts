@@ -13,7 +13,7 @@ const sorted = (ids: ReadonlyArray<number>) => [...ids].sort((a, b) => a - b);
  * The member's library for the signed-in demo: Watched labels on
  * Severance, Adolescence and The Penguin (Top Picks); in the spotlight The
  * Pitt and MobLand watched, Task, Black Mirror, The White Lotus and Dexter:
- * Resurrection in progress; Dept. Q on the watchlist; Severance a favourite.
+ * Resurrection in progress; Dept. Q and The Expanse on the watchlist; Severance a favourite.
  */
 export const MEMBER_LIBRARY: LibraryIds = {
   favorites: sorted([idOf(TOP_PICKS, 'Severance')]),
@@ -28,7 +28,8 @@ export const MEMBER_LIBRARY: LibraryIds = {
     ),
     ...['The Pitt', 'MobLand'].map((title) => idOf(TRENDING, title)),
   ]),
-  watchlist: sorted([idOf(TRENDING, 'Dept. Q')]),
+  // The Expanse is on What to binge's month wall (`bingeWall.ts`)
+  watchlist: sorted([idOf(TRENDING, 'Dept. Q'), 63639]),
 };
 
 const MEMBER_LINES: Readonly<Record<string, SpotlightLine>> = {

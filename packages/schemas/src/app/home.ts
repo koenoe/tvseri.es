@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 
+import { BINGE_WALL_KEYS } from '../home';
+
 import { AppLandingTargetSchema } from './discover';
 import { AppFactSchema } from './parts';
 
@@ -48,6 +50,7 @@ export const AppHomeTileSchema = v.strictObject({
  * a kind a later server adds is one the app skips.
  */
 const AppHomeKindSchema = v.picklist([
+  'binge-wall',
   'feature',
   'hidden-gems',
   'new-this-week',
@@ -376,12 +379,39 @@ const AppHomeToySchema = v.strictObject({
   ),
 });
 
+/**
+ * What to binge: up to four walls, shortest first, each with its three or
+ * four pictures. A wall's name ("This weekend", "This winter"), the sizes of
+ * its pictures and the nights a pick takes are the app's, by the rules in
+ * `contract/rules/binge-wall/`: they follow the viewer's day and place.
+ */
+const AppBingeWallSchema = v.strictObject({
+  key: v.picklist(BINGE_WALL_KEYS),
+  picks: v.array(
+    v.strictObject({
+      episodes: v.number(),
+      /** Spoken: "The Wire, 5 seasons, 60 hours, on your watchlist" */
+      label: v.string(),
+      /** What a picture's size and the nights go by */
+      minutes: v.number(),
+      /** "Open The Wire" */
+      open: v.string(),
+      /** Theirs: a season they're in, or on their watchlist; null for neither */
+      own: v.nullable(v.picklist(['watching', 'watchlist'])),
+      /** Its facts: how long, which part of it, its genre */
+      show: AppHomeTileSchema,
+    }),
+  ),
+});
+
 export const AppHomeSectionSchema = v.strictObject({
+  /** For `binge-wall`; null otherwise */
+  bingeWalls: v.nullable(v.array(AppBingeWallSchema)),
   /** Its read failed: no items, the web's failed row in its place */
   failed: v.boolean(),
   /** For `feature`; null otherwise */
   feature: v.nullable(AppHomeFeatureSchema),
-  /** The tiles of a row; [] for `feature` and `toy` */
+  /** The tiles of a row; [] for `binge-wall`, `feature` and `toy` */
   items: v.array(AppHomeTileSchema),
   kind: AppHomeKindSchema,
   /** "Loved by the few who found them"; '' for none */
@@ -406,5 +436,6 @@ export const AppHomeSchema = v.strictObject({
 export type AppHome = v.InferOutput<typeof AppHomeSchema>;
 export type AppHomeSection = AppHome['sections'][number];
 export type AppHomeTile = AppHomeSection['items'][number];
+export type AppBingeWall = v.InferOutput<typeof AppBingeWallSchema>;
 export type AppHomeFeature = NonNullable<AppHomeSection['feature']>;
 export type AppHomeToy = NonNullable<AppHomeSection['toy']>;

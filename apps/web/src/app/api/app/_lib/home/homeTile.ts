@@ -21,16 +21,29 @@ export const factsOf = (
   return { facts: meta.map(({ text }) => text), meta };
 };
 
+/** What a tile takes from a series: What to binge sends no more than this */
+type TileSeries = Pick<
+  TvSeries,
+  | 'backdropImage'
+  | 'id'
+  | 'posterImage'
+  | 'title'
+  | 'titleTreatmentAspectRatio'
+  | 'titleTreatmentImage'
+> &
+  Partial<Pick<TvSeries, 'hasAired'>>;
+
 /** A series as a Home tile: a row fills the parts it draws */
 export const tile = (
-  series: TvSeries,
+  series: TileSeries,
   parts: Partial<AppHomeTile> = {},
 ): AppHomeTile => ({
   airDate: '',
   backdrop: series.backdropImage ?? '',
   color: '',
   facts: [],
-  hasAired: series.hasAired,
+  // What to binge's have: only seasons that are all out are on it
+  hasAired: series.hasAired ?? true,
   id: series.id,
   label: '',
   line: '',

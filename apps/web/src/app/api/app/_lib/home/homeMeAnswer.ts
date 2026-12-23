@@ -3,6 +3,7 @@ import 'server-only';
 import type {
   AppHomeMe,
   BecauseYouWatched,
+  BingeWalls,
   MoreGenre,
   Overview,
   SpotlightLines,
@@ -100,6 +101,7 @@ export async function answerHomeMe(
     ifYouLikedRaw,
     library,
     spotlightRaw,
+    bingeWallRaw,
     connections,
     syncStrip,
   ] = await Promise.all([
@@ -139,6 +141,13 @@ export async function answerHomeMe(
     optionalProfileRead(
       apiFetch<SpotlightLines>('/me/home/spotlight-lines', {
         accessToken: viewer.accessToken,
+      }),
+    ),
+    // null on failure: the wall is everyone's
+    optionalProfileRead(
+      apiFetch<BingeWalls>('/me/home/binge-wall', {
+        accessToken: viewer.accessToken,
+        query: { date: apiDate(day) },
       }),
     ),
     // null on failure: the note is secondary, as on the web's Home
@@ -207,6 +216,7 @@ export async function answerHomeMe(
     becauseYouWatched: Promise.resolve(
       becauseRaw ?? { items: [], source: null },
     ),
+    bingeWall: Promise.resolve(bingeWallRaw?.walls ?? []),
     continueWatching: Promise.resolve(upNextItems.map((item) => item.seriesId)),
     ifYouLiked: isIfYouLikedDay(day) ? Promise.resolve(ifYouLikedRaw) : null,
     library: Promise.resolve(library),

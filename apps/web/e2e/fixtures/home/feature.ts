@@ -13,9 +13,9 @@ import { COUNTDOWN_PREMIERES } from './premieres.ts';
 import { notFound, ok, type StubRoute } from './routes.ts';
 
 /**
- * The feature of the day, one per kind (Mon 9 = binge,
- * Tue 10 = stills, Wed 11 = archive, Sat 14 = countdown; Did you know is on
- * no demo day: its four facts are fixed markup).
+ * The feature of the day, one per kind (Mon 9 = stills, Tue 10 = archive,
+ * Wed 11 = Did you know; no day plans the Binge calculator or, before its
+ * premiere is 3 days away, the Countdown).
  */
 
 const lastEpisode = (runtime: number) => ({ runtime }) as Episode;

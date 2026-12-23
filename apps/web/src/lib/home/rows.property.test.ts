@@ -1,14 +1,16 @@
 import { MIN_POSTERS } from '@tvseri.es/constants';
-import type {
-  BecauseYouWatched,
-  ConnectedPath,
-  Feature,
-  LibraryIds,
-  MoreGenre,
-  NewRelease,
-  Premiere,
-  Toy,
-  TvSeries,
+import {
+  type BecauseYouWatched,
+  BINGE_WALL_KEYS,
+  type BingeWall,
+  type ConnectedPath,
+  type Feature,
+  type LibraryIds,
+  type MoreGenre,
+  type NewRelease,
+  type Premiere,
+  type Toy,
+  type TvSeries,
 } from '@tvseri.es/schemas';
 import { factDeck } from '@tvseri.es/utils';
 import fc from 'fast-check';
@@ -16,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 
+import { testWall } from './bingeWall/testWalls';
 import {
   type HomeRows,
   planHome,
@@ -220,7 +223,25 @@ const toyArb: fc.Arbitrary<Toy | null> = fc.oneof(
   pathsFrom(anId).map((paths): Toy => ({ kind: 'connected-by', paths })),
 );
 
+const wallsArb: fc.Arbitrary<ReadonlyArray<BingeWall>> = fc
+  .tuple(uniqueIds(9), uniqueIds(9), uniqueIds(9), uniqueIds(9))
+  .map((lists) =>
+    lists.map((ids, index) => testWall(BINGE_WALL_KEYS[index]!, ids)),
+  );
+const ownWallsArb: fc.Arbitrary<ReadonlyArray<BingeWall>> = fc
+  .tuple(
+    fc.constantFrom(...BINGE_WALL_KEYS),
+    uniqueIds(4),
+    fc.constantFrom(...BINGE_WALL_KEYS),
+    uniqueIds(4),
+  )
+  .map(([one, watching, other, saved]) => [
+    testWall(one, watching, 'watching'),
+    testWall(other, saved, 'watchlist'),
+  ]);
+
 type Day = Readonly<{
+  bingeWall: ReadonlyArray<BingeWall> | Unavailable;
   spotlight: ReadonlyArray<TvSeries> | Unavailable;
   topPicks: ReadonlyArray<TvSeries> | Unavailable;
   pick: ReadonlyArray<TvSeries> | Unavailable;
@@ -232,6 +253,7 @@ type Day = Readonly<{
 }>;
 
 const dayArb: fc.Arbitrary<Day> = fc.record({
+  bingeWall: read(wallsArb),
   feature: read(featureArb),
   hiddenGems: read(showsArb(8)),
   newThisWeek: read(
@@ -245,6 +267,7 @@ const dayArb: fc.Arbitrary<Day> = fc.record({
 });
 
 const sharedOf = (day: Day): SharedSources => ({
+  bingeWall: Promise.resolve(day.bingeWall),
   feature: Promise.resolve(day.feature),
   hiddenGems: Promise.resolve(day.hiddenGems),
   newThisWeek: Promise.resolve(day.newThisWeek),
@@ -298,6 +321,7 @@ type Viewer = Readonly<{
   continueWatching: ReadonlyArray<number>;
   thisWeek: ReadonlyArray<number>;
   becauseYouWatched: BecauseYouWatched;
+  bingeWall: ReadonlyArray<BingeWall>;
   ifYouLiked: BecauseYouWatched | null;
   moreGenre: MoreGenre;
   ownPaths: ReadonlyArray<ConnectedPath>;
@@ -305,6 +329,7 @@ type Viewer = Readonly<{
 
 const viewerArb: fc.Arbitrary<Viewer> = fc.record({
   becauseYouWatched: picksArb,
+  bingeWall: fc.oneof(fc.constant([]), ownWallsArb),
   continueWatching: uniqueIds(8),
   ifYouLiked: fc.option(picksArb, { nil: null }),
   library: fc.option(libraryArb, { freq: 4, nil: null }),
@@ -316,6 +341,7 @@ const viewerArb: fc.Arbitrary<Viewer> = fc.record({
 
 const viewerOf = (viewer: Viewer): ViewerSources => ({
   becauseYouWatched: Promise.resolve(viewer.becauseYouWatched),
+  bingeWall: Promise.resolve(viewer.bingeWall),
   continueWatching: Promise.resolve(viewer.continueWatching),
   ifYouLiked: viewer.ifYouLiked && Promise.resolve(viewer.ifYouLiked),
   library: Promise.resolve(viewer.library),
@@ -327,6 +353,7 @@ const viewerOf = (viewer: Viewer): ViewerSources => ({
 /** Nothing personal: an unreadable library and no rows of their own */
 const EMPTY_VIEWER: Viewer = {
   becauseYouWatched: { items: [], source: null },
+  bingeWall: [],
   continueWatching: [],
   ifYouLiked: null,
   library: null,
@@ -348,8 +375,9 @@ const listed = <T>(value: ReadonlyArray<T> | Unavailable) =>
   isUnavailable(value) ? [] : value;
 const ownIds = (items: ReadonlyArray<Readonly<{ id: number }>>) =>
   items.map((item) => item.id);
-const seriesIds = (items: ReadonlyArray<Readonly<{ series: TvSeries }>>) =>
-  items.map((item) => item.series.id);
+const seriesIds = (
+  items: ReadonlyArray<Readonly<{ series: Readonly<{ id: number }> }>>,
+) => items.map((item) => item.series.id);
 
 const showIdsOfPath = (path: ConnectedPath) =>
   path.nodes.flatMap((n) => (n.type === 'show' ? [n.series.id] : []));
@@ -444,6 +472,12 @@ async function chainRows(
     const { anchors, ids } = toyDraws(toy.toy);
     out.push(row('toy', ids, anchors));
   }
+  // a season they're in stays on the wall, as in Continue watching: claimed,
+  // whatever draws it above
+  const picks = listed(await rows.bingeWall).flatMap((wall) => wall.picks);
+  const idsWhere = (watching: boolean) =>
+    seriesIds(picks.filter(({ own }) => (own === 'watching') === watching));
+  out.push(row('binge wall', idsWhere(false), idsWhere(true)));
   const byw = await settle(rows.becauseYouWatched);
   if (byw !== 'failed' && byw.value) {
     out.push(
@@ -527,7 +561,7 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('a failed shared read draws its failed state, whoever is looking; the toy’s unless If you liked holds the slot', async () => {
+  it('a failed shared read draws its failed state, whoever is looking; the toy’s unless If you liked holds the slot, What to binge’s unless the viewer’s own are enough', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { rows } = await plan(day, viewer);
@@ -540,9 +574,11 @@ describe('planHome (properties)', () => {
             !!row &&
             'kind' in row &&
             row.kind === 'if-you-liked';
+          // the viewer's own may be enough for What to binge
+          const theirs = key === 'bingeWall' && !isUnavailable(row) && !!viewer;
           expect({ key, unavailable: isUnavailable(row) }).toEqual({
             key,
-            unavailable: !liked && isUnavailable(day[key]),
+            unavailable: !liked && !theirs && isUnavailable(day[key]),
           });
         }
       }),
@@ -589,6 +625,14 @@ describe('planHome (properties)', () => {
           expect(named('top picks').filter(watchedOrListed)).toEqual([]);
           expect(named('hidden gems').filter(watchedOrListed)).toEqual([]);
           expect(named('pick').filter(startedOrDone)).toEqual([]);
+          const walls = listed(await rows.bingeWall).flatMap(
+            (wall) => wall.picks,
+          );
+          expect(
+            seriesIds(walls.filter(({ own }) => own === null)).filter(
+              (id) => startedOrDone(id) || has(library.watchlist)(id),
+            ),
+          ).toEqual([]);
           const feature = await rows.feature;
           if (
             !isUnavailable(feature) &&
@@ -711,6 +755,7 @@ describe('planHome (properties)', () => {
     await fc.assert(
       fc.asyncProperty(sparse, async (n) => {
         const day: Day = {
+          bingeWall: [],
           feature: null,
           hiddenGems: range(400, n.hiddenGems).map(show),
           newThisWeek: [],
@@ -1009,6 +1054,7 @@ describe('planHome (properties)', () => {
   it('a personal row with nothing of its own is null at once, never waiting for the rows above (home-17)', async () => {
     const never = new Promise<never>(() => {});
     const stuck: SharedSources = {
+      bingeWall: never,
       feature: never,
       hiddenGems: never,
       newThisWeek: never,
@@ -1050,6 +1096,7 @@ describe('planHome (properties)', () => {
 
   it('a personal row with shows of its own and nothing above it draws (home-17)', async () => {
     const empty = sharedOf({
+      bingeWall: [],
       feature: null,
       hiddenGems: [],
       newThisWeek: [],
@@ -1093,6 +1140,7 @@ describe('planHome (properties)', () => {
 // know's deal
 
 const EMPTY_DAY: Day = {
+  bingeWall: [],
   feature: null,
   hiddenGems: [],
   newThisWeek: [],

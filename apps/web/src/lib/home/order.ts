@@ -1,5 +1,6 @@
 import type {
   BecauseYouWatched,
+  BingeWall,
   ComingUpItem,
   Feature,
   MoreGenre,
@@ -33,7 +34,8 @@ export type ContinueWatchingData = Readonly<{
  * draws them, each a section id, and `resolveHome` lists what fills them.
  * Static and the same for everyone, so the shell prerenders; what fills a
  * slot streams into it. The planner claims in its own order (`rows.ts`):
- * Because you watched sits above Hidden gems here but gives way to it.
+ * What to binge and Because you watched sit above Hidden gems here but give
+ * way to it.
  */
 export const HOME_SLOTS = [
   'spotlight',
@@ -41,6 +43,7 @@ export const HOME_SLOTS = [
   'this-week',
   'top-picks',
   'pick-one',
+  'binge-wall',
   'because-you-watched',
   'hidden-gems',
   'feature',
@@ -65,6 +68,8 @@ type SectionData = {
   'this-week': ReadonlyArray<ComingUpItem>;
   'top-picks': Shows;
   'pick-one': Shows;
+  /** The walls to draw, shortest first, each with its three or four picks */
+  'binge-wall': ReadonlyArray<BingeWall>;
   'because-you-watched': BecauseYouWatched;
   'hidden-gems': Shows;
   feature: Feature;
@@ -142,6 +147,7 @@ const SLOT: Readonly<
     'because-you-watched',
     (plan) => plan.becauseYouWatched,
   ),
+  'binge-wall': own('binge-wall', (plan) => plan.bingeWall),
   'continue-watching': async (_, personal) =>
     personal
       ? section(

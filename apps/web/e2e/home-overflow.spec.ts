@@ -20,25 +20,26 @@ import {
  * that once ran under Did you know's pager there.
  */
 
-/** Tue 10 Nov 2026 signed out: One season in stills and Where are they set? */
+/** Sun 6 Dec 2026 signed out: One season in stills and Where are they set? */
 const SIGNED_OUT_DAY = {
-  day: '2026-11-10',
+  day: '2026-12-06',
   feature: 'One season in stills',
   toy: 'Where are they set?',
 } as const;
-/** Thu 12 Nov 2026, signed in: Did you know and If you liked X */
-const SIGNED_IN_DAY = '2026-11-12';
+/** Sat 14 Nov 2026, signed in: Did you know and If you liked X */
+const SIGNED_IN_DAY = '2026-11-14';
 
 /**
- * Wed 4 Nov 2026: Did you know with the longest real titles
+ * Thu 5 Nov 2026: Did you know with the longest real titles
  * (`fixtures/home/longTitles.ts`; "Open Avatar: The Last Airbender" once ran
  * under its pager at 800). Signed out: the toy is the shared one.
  */
 const LONG_TITLE_DAY = {
-  day: '2026-11-04',
+  day: '2026-11-05',
   feature: 'Did you know',
-  toy: 'Where are they set?',
 } as const;
+/** Wed 4 Nov 2026, signed out: Where are they set? with the longest titles */
+const LONG_TOY_DAY = { day: '2026-11-04', toy: 'Where are they set?' } as const;
 
 /** Every section has streamed in and the images are settled */
 async function arrived(page: Page) {
@@ -280,12 +281,16 @@ test.describe('home overflow at 320px', () => {
 test.describe('home overflow at 800px', () => {
   test.use({ viewport: { height: 900, width: 800 } });
 
-  test(`${LONG_TITLE_DAY.day} long titles`, async ({ page }) => {
-    await page.goto(`/dev/home?day=${LONG_TITLE_DAY.day}`);
-    await expect(heading(page, LONG_TITLE_DAY.feature)).toBeVisible();
-    await expect(heading(page, LONG_TITLE_DAY.toy)).toBeVisible();
-    await arrived(page);
-    const problems = await findOverflow(page);
-    expect(problems, formatProblems(problems)).toEqual([]);
-  });
+  for (const { day, moment } of [
+    { day: LONG_TITLE_DAY.day, moment: LONG_TITLE_DAY.feature },
+    { day: LONG_TOY_DAY.day, moment: LONG_TOY_DAY.toy },
+  ]) {
+    test(`${day} long titles: ${moment}`, async ({ page }) => {
+      await page.goto(`/dev/home?day=${day}`);
+      await expect(heading(page, moment)).toBeVisible();
+      await arrived(page);
+      const problems = await findOverflow(page);
+      expect(problems, formatProblems(problems)).toEqual([]);
+    });
+  }
 });

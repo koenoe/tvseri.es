@@ -47,11 +47,11 @@ describe("the stub's Home moments", () => {
   });
 
   it("draw the long titles on home-overflow's past days", () => {
-    // Wed 4 Nov 2026: Did you know and Where are they set?
-    expect(featureKindOfDay('2026-11-04')).toBe('did-you-know');
-    expect(toyKindOfDay('2026-11-04')).toBe('where-set');
-    expect(hasLongTitles(ask('/home/feature', '2026-11-04'))).toBe(true);
-    expect(hasLongTitles(ask('/home/toy', '2026-11-04'))).toBe(true);
+    // Thu 5 Nov 2026: Did you know and Versus
+    expect(featureKindOfDay('2026-11-05')).toBe('did-you-know');
+    expect(toyKindOfDay('2026-11-05')).toBe('versus');
+    expect(hasLongTitles(ask('/home/feature', '2026-11-05'))).toBe(true);
+    expect(hasLongTitles(ask('/home/toy', '2026-11-05'))).toBe(true);
     // Fri 6 Nov 2026: One season in stills
     expect(featureKindOfDay('2026-11-06')).toBe('stills');
     expect(hasLongTitles(ask('/home/feature', '2026-11-06'))).toBe(true);

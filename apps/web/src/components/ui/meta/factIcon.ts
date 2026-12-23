@@ -10,6 +10,7 @@ export const FACT_ICON: Readonly<Record<FactKind, AppIcon>> = {
   date: 'calendar',
   genres: 'tag',
   keyword: 'tag',
+  length: 'clock',
   network: 'network',
   recommendation: 'variantBurst',
   seasons: 'season',

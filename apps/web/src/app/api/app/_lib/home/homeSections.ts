@@ -15,6 +15,7 @@ import { kindLabel, ticketDate } from '@/lib/home/premiereFormat';
 import { releaseLine } from '@/lib/home/releaseLine';
 import { toSlide } from '@/lib/home/slide';
 
+import { appBingeWall } from './homeBingeWall';
 import { appFeature, appToy } from './homeMoments';
 import { factsOf, tile } from './homeTile';
 
@@ -85,8 +86,9 @@ const subtitleOf = (kind: Kind): string =>
     ? HOME_SUBTITLE[kind as keyof typeof HOME_SUBTITLE]
     : '';
 
-/** What fills a section: a row's tiles, the feature or the toy */
+/** What fills a section: a row's tiles, the walls, the feature or the toy */
 type Filling = Readonly<{
+  bingeWalls?: AppHomeSection['bingeWalls'];
   feature?: AppHomeSection['feature'];
   items?: ReadonlyArray<AppHomeTile>;
   toy?: AppHomeSection['toy'];
@@ -98,6 +100,7 @@ const sectionOf = (
   day: string,
   filling: Filling | null,
 ): AppHomeSection => ({
+  bingeWalls: filling?.bingeWalls ?? null,
   failed: filling === null,
   feature: filling?.feature ?? null,
   items: [...(filling?.items ?? [])],
@@ -136,6 +139,10 @@ function fillingOf(
       return ready(section.data, (shows) =>
         shows.map((series) => pickTile(series, day)),
       );
+    case 'binge-wall':
+      return isUnavailable(section.data)
+        ? null
+        : { bingeWalls: section.data.map(appBingeWall) };
     case 'new-this-week':
       return ready(section.data, (releases) => releases.map(newThisWeekTile));
     case 'premieres':

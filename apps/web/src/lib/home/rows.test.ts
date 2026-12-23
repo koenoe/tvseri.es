@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
 
+import { testWall } from './bingeWall/testWalls';
 import {
   type HomeRows,
   planHome,
@@ -75,6 +76,11 @@ const picks = (source: number, ...ids: ReadonlyArray<number>) =>
  * the archive, Hidden gems and Versus, Premieres again in the toy.
  */
 const DAY = {
+  // 1 is the spotlight's, 31 the deck's, 61 and 71 in the rows below
+  bingeWall: [
+    testWall('tonight', [1, 201, 202, 203]),
+    testWall('weekend', [31, 61, 71, 211, 212, 213, 214]),
+  ],
   feature: {
     allTime: null,
     alternates: [
@@ -122,6 +128,7 @@ const viewerSources = (
   sources: Partial<Record<keyof ViewerSources, unknown>> = {},
 ): ViewerSources => ({
   becauseYouWatched: Promise.resolve(picks(900)),
+  bingeWall: Promise.resolve([]),
   continueWatching: Promise.resolve([]),
   ifYouLiked: null,
   library: Promise.resolve(NO_LIBRARY),
@@ -181,6 +188,14 @@ const toyIds = (toy: Toy): number[] => {
   }
 };
 
+const wallsOf = async (rows: HomeRows) =>
+  Object.fromEntries(
+    listed(await rows.bingeWall).map(({ key, picks }) => [
+      key,
+      picks.map(({ own, series }) => (own ? [series.id, own] : series.id)),
+    ]),
+  );
+
 /** Every show the page draws, top to bottom (Continue watching is exempt) */
 async function pageShows(rows: HomeRows): Promise<number[]> {
   const feature = await rows.feature;
@@ -191,6 +206,9 @@ async function pageShows(rows: HomeRows): Promise<number[]> {
     ...idsOf(listed(await rows.spotlight)),
     ...idsOf(listed(await rows.topPicks)),
     ...idsOf(listed(await rows.pick)),
+    ...listed(await rows.bingeWall).flatMap(({ picks }) =>
+      picks.map(({ series }) => series.id),
+    ),
     ...seriesIds(byw?.items ?? []),
     ...idsOf(listed(await rows.hiddenGems)),
     ...(isUnavailable(feature) ? [] : featureIds(feature)),
@@ -290,6 +308,101 @@ describe('planHome, signed out (the shared rows)', () => {
     expect(
       !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
     ).toEqual([96, 97, 98, 99]);
+  });
+});
+
+describe('What to binge', () => {
+  it('gives way to every shared row, above it and below it, with spares for its walls', async () => {
+    const rows = planHome(sharedSources());
+    expect(await wallsOf(rows)).toEqual({
+      tonight: [201, 202, 203],
+      weekend: [211, 212, 213, 214],
+    });
+  });
+
+  it('puts the viewer’s own first: a season they’re in stays, even one Continue watching draws', async () => {
+    const rows = planHome(
+      sharedSources(),
+      viewerSources({
+        bingeWall: [
+          testWall('tonight', [301], 'watching'),
+          // Hidden gems leaves a saved series out, so the wall may have it
+          testWall('weekend', [41], 'watchlist'),
+        ],
+        continueWatching: [301],
+        library: { ...NO_LIBRARY, inProgress: [301], watchlist: [41, 212] },
+      }),
+    );
+    expect(await wallsOf(rows)).toEqual({
+      tonight: [[301, 'watching'], 201, 202],
+      weekend: [[41, 'watchlist'], 211, [212, 'watchlist'], 213],
+    });
+    expect(idsOf(listed(await rows.hiddenGems))).not.toContain(41);
+  });
+
+  it('never offers a series they started, finished or stopped', async () => {
+    const rows = planHome(
+      sharedSources(),
+      viewerSources({
+        library: {
+          ...NO_LIBRARY,
+          inProgress: [211],
+          stopped: [213],
+          watched: [212],
+        },
+      }),
+    );
+    // one left for the weekend, so one wall: nothing to draw
+    expect(await wallsOf(rows)).toEqual({});
+  });
+
+  it('is claimed: the viewer’s own rows below repeat none of it', async () => {
+    const rows = planHome(
+      sharedSources(),
+      viewerSources({
+        becauseYouWatched: picks(900, 201, 401),
+        ifYouLiked: picks(901, 202, 402),
+        moreGenre: {
+          genre: { id: 18, name: 'Drama' },
+          items: shows(211, 403),
+          share: { matching: 1, sampled: 2 },
+        },
+      }),
+    );
+    expect(seriesIds((await rows.becauseYouWatched)?.items ?? [])).toEqual([
+      401,
+    ]);
+    expect(idsOf((await rows.moreGenre)?.items ?? [])).toEqual([403]);
+    expect(repeats(await pageShows(rows))).toEqual([]);
+  });
+
+  it('is everyone’s when the viewer’s own read fails, and failed only when nothing is left of it', async () => {
+    const failed = Promise.reject(new Error('down'));
+    const everyones = planHome(sharedSources(), {
+      ...viewerSources(),
+      bingeWall: failed,
+    });
+    expect(await wallsOf(everyones)).toEqual(
+      await wallsOf(planHome(sharedSources())),
+    );
+    const unavailable = { bingeWall: { unavailable: true } };
+    expect(await planHome(sharedSources(unavailable)).bingeWall).toEqual({
+      unavailable: true,
+    });
+    const theirs = [
+      testWall('tonight', [301, 302, 303], 'watching'),
+      testWall('month', [311, 312, 313], 'watchlist'),
+    ];
+    expect(
+      Object.keys(
+        await wallsOf(
+          planHome(
+            sharedSources(unavailable),
+            viewerSources({ bingeWall: theirs }),
+          ),
+        ),
+      ),
+    ).toEqual(['tonight', 'month']);
   });
 });
 
@@ -439,6 +552,7 @@ describe('planHome, signed in', () => {
     const rows = planHome(sharedSources(), {
       ...viewerSources(),
       becauseYouWatched: never,
+      bingeWall: never,
       ifYouLiked: never,
       moreGenre: never,
     });

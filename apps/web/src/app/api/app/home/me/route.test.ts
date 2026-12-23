@@ -80,11 +80,53 @@ describe('GET /api/app/home/me', () => {
       'spotlight',
       'top-picks',
       'pick-one',
+      'binge-wall',
       'hidden-gems',
       'feature',
       'new-this-week',
       'premieres',
     ]);
+  });
+
+  it('puts the viewer’s own on What to binge, and draws everyone’s without them when their read fails', async () => {
+    const wallsOf = async () => {
+      const body = await (await GET(appRequest('/home/me'), undefined)).json();
+      const { bingeWalls } = body.sections.find(
+        ({ kind }: { kind: string }) => kind === 'binge-wall',
+      );
+      return Object.fromEntries(
+        bingeWalls.map(
+          ({
+            key,
+            picks,
+          }: {
+            key: string;
+            picks: ReadonlyArray<{
+              label: string;
+              own: string | null;
+              show: { title: string };
+            }>;
+          }) => [key, picks.map(({ own, show }) => [show.title, own])],
+        ),
+      );
+    };
+    const theirs = await wallsOf();
+    // a season they're in, though Continue watching draws it
+    expect(theirs.tonight[0]).toEqual(['Dexter: Resurrection', 'watching']);
+    expect(theirs.month[0]).toEqual(['The Expanse', 'watchlist']);
+
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      new URL(String(input)).pathname === '/me/home/binge-wall'
+        ? Promise.resolve(Response.json({}, { status: 500 }))
+        : (stub?.(input, init) ??
+          Promise.reject(new Error('unexpected unmocked fetch'))),
+    );
+    const everyones = await wallsOf();
+    expect(everyones.tonight).toHaveLength(3);
+    expect(
+      everyones.tonight.every(([, own]: [string, string | null]) => !own),
+    ).toBe(true);
   });
 
   it('words a Versus toy for the viewer: its pairs are ones they haven’t seen', async () => {

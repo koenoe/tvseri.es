@@ -9,6 +9,7 @@ import type { SharedSources } from '@/lib/home/rows';
  * (null): what the shared rows may wait for (home-13)
  */
 type Reads = Readonly<{
+  bingeWall: number | null;
   continueWatching: number | null;
   library: number | null;
   ownPaths: number | null;
@@ -72,6 +73,7 @@ vi.mock('@/lib/home/connectedByData', () => ({
 }));
 vi.mock('@/lib/home/loaders', () => ({
   homeSources: (): SharedSources => ({
+    bingeWall: Promise.resolve([]),
     feature: Promise.resolve(null),
     hiddenGems: Promise.resolve([]),
     newThisWeek: Promise.resolve([]),
@@ -88,6 +90,7 @@ vi.mock('./personal', () => ({
   readAsViewer: <T>(_ctx: unknown, read: (token: string) => Promise<T>) =>
     read('token'),
   readBecauseYouWatched: () => when(likedDay?.becauseYouWatched ?? null, PICKS),
+  readBingeWalls: () => when(answers.bingeWall, []),
   readMoreGenre: () => never(),
   readThisWeek: () => when(answers.thisWeek, []),
 }));
@@ -105,6 +108,7 @@ const SHARED_ROWS = [
   'spotlight',
   'topPicks',
   'pick',
+  'bingeWall',
   'hiddenGems',
   'feature',
   'newThisWeek',
@@ -129,6 +133,7 @@ describe('getViewerRows (properties)', () => {
     await fc.assert(
       fc.asyncProperty(
         fc.record({
+          bingeWall: anAnswer,
           continueWatching: anAnswer,
           library: anAnswer,
           ownPaths: anAnswer,
@@ -168,8 +173,10 @@ describe('getViewerRows (properties)', () => {
           ownPaths: anAnswer,
           thisWeek: anAnswer,
         }),
-        async (reads, shared) => {
-          answers = shared;
+        anAnswer,
+        async (reads, shared, bingeWall) => {
+          // What to binge gives up on its own read before If you liked does
+          answers = { ...shared, bingeWall };
           likedDay = reads;
           day++;
           const rows = await getViewerRows(VIEWER, `2026-12-${day}`);

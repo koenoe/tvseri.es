@@ -9,7 +9,7 @@ const DEFAULT_RUNTIME = 45;
 const ORDER: ReadonlyArray<FactType> = ['hours', 'episodes', 'years'];
 
 /** An episode's length in minutes: the last aired one's, else 45 */
-export const runtimeOf = (series: TvSeries) =>
+const runtimeOf = (series: TvSeries) =>
   series.lastEpisodeToAir?.runtime || DEFAULT_RUNTIME;
 
 /**

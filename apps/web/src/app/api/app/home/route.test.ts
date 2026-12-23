@@ -103,7 +103,8 @@ const BREAKING_BAD = 1396;
 
 /**
  * Pick one without Breaking Bad: dealt, it claims every stub chain's
- * middle, and Connected by then draws nothing (no series twice on Home)
+ * middle, and Connected by then draws nothing (no series twice on Home).
+ * Did you know, the day's feature, draws it too: these ask for the archive
  */
 const withoutPicked = (path: string, body: unknown) =>
   path === '/collection/top-rated' && Array.isArray(body)
@@ -148,6 +149,7 @@ describe('GET /api/app/home', () => {
       ['spotlight', 'Trending this week'],
       ['top-picks', 'Top Picks for November'],
       ['pick-one', 'Can’t decide? Let us pick'],
+      ['binge-wall', 'What to binge'],
       ['hidden-gems', 'Hidden gems'],
       ['feature', 'Today’s feature'],
       ['new-this-week', 'New this week'],
@@ -155,7 +157,7 @@ describe('GET /api/app/home', () => {
       // the day's toy, Connected by, draws nothing: Pick one deals the
       // series every chain runs through (no series twice on Home)
     ]);
-    const [spotlight, , pick, , , newThisWeek, premieres] = body.sections;
+    const [spotlight, , pick, , , , newThisWeek, premieres] = body.sections;
     expect(spotlight.items[0]).toEqual({
       airDate: '',
       backdrop:
@@ -209,6 +211,54 @@ describe('GET /api/app/home', () => {
     await expectContract('home', 'signed-out', body);
   });
 
+  it('answers What to binge’s walls with every word that doesn’t depend on now', async () => {
+    const body = await (await home(null)).json();
+    const section = body.sections.find(
+      ({ kind }: { kind: string }) => kind === 'binge-wall',
+    );
+    const walls: ReadonlyArray<{
+      key: string;
+      picks: ReadonlyArray<{ show: { id: number } }>;
+    }> = section.bingeWalls;
+    expect(section).toMatchObject({ failed: false, items: [], subtitle: '' });
+    expect(walls.map(({ key, picks }) => [key, picks.length])).toEqual([
+      ['tonight', 3],
+      ['weekend', 4],
+      ['month', 4],
+      ['season', 4],
+    ]);
+    // the tile's line: how long, which part, what it is
+    expect(walls[2]?.picks[0]).toEqual({
+      episodes: 28,
+      label: 'The Leftovers, 3 seasons, 27 hours',
+      minutes: 1596,
+      open: 'Open The Leftovers',
+      own: null,
+      show: expect.objectContaining({
+        color: '#2d3a40',
+        facts: ['27h', '3 seasons', 'Drama'],
+        logoRatio: 3.8,
+        meta: [
+          { icon: 'clock', kind: 'length', text: '27h' },
+          { icon: 'season', kind: 'seasons', text: '3 seasons' },
+          { icon: 'tag', kind: 'genres', text: 'Drama' },
+        ],
+        title: 'The Leftovers',
+      }),
+    });
+    // no series twice on Home
+    const elsewhere = new Set(
+      body.sections.flatMap(({ items }: { items: { id: number }[] }) =>
+        items.map(({ id }) => id),
+      ),
+    );
+    expect(
+      walls
+        .flatMap(({ picks }) => picks.map(({ show }) => show.id))
+        .filter((id) => elsewhere.has(id)),
+    ).toEqual([]);
+  });
+
   it.each(FEATURE_KINDS)(
     'answers the day’s feature, %s, in the words its card draws',
     async (kind) => {
@@ -232,7 +282,7 @@ describe('GET /api/app/home', () => {
   it.each(TOY_KINDS)(
     'answers the day’s toy, %s, in the words its card draws',
     async (kind) => {
-      plannedKinds({ toy: kind }, withoutPicked);
+      plannedKinds({ feature: 'archive', toy: kind }, withoutPicked);
       const body = await (await home(null)).json();
       const section = body.sections.find(
         (each: { kind: string }) => each.kind === 'toy',
@@ -327,7 +377,7 @@ describe('GET /api/app/home', () => {
 
   it('carries each toy’s control words, as the web’s cards word them', async () => {
     const toyOf = async (kind: string) => {
-      plannedKinds({ toy: kind }, withoutPicked);
+      plannedKinds({ feature: 'archive', toy: kind }, withoutPicked);
       const { toy } = await sectionsOf(await home(null));
       return toy?.toy as unknown as Record<
         string,
@@ -446,6 +496,7 @@ describe('GET /api/app/home', () => {
         (section: { kind: string }) => section.kind === 'hidden-gems',
       ),
     ).toEqual({
+      bingeWalls: null,
       failed: true,
       feature: null,
       items: [],

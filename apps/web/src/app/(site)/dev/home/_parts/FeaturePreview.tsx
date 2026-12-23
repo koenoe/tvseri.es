@@ -28,8 +28,8 @@ const ghostCount = (kind: (typeof KINDS)[number]) => {
 };
 
 /**
- * The feature of the day, every kind with the sample data (Mon 9 binge,
- * Tue 10 stills, Wed 11 archive, Did you know, Sat 14 countdown). The Binge
+ * The feature of the day, every kind with the sample data (Mon 9 stills,
+ * Tue 10 archive, Wed 11 Did you know, the Countdown). The Binge
  * calculator plans from the sample today (Wed 11 Nov) so its dates match.
  * Then the placeholders of the kinds that carry their label inside or keep
  * room for their longest text: on Home they only show when the API is slow,

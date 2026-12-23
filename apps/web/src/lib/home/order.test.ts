@@ -26,6 +26,7 @@ const airing = [{ seriesId: 5 }] as unknown as ReadonlyArray<ComingUpItem>;
 /** Every row drawing something, signed in on an If you liked day off */
 const FULL = {
   becauseYouWatched: picks,
+  bingeWall: [{ key: 'tonight', picks: [] }],
   feature: archive,
   hiddenGems: shows(41),
   moreGenre: genre,
@@ -68,13 +69,14 @@ const kinds = (sections: ReadonlyArray<HomeSection>) =>
   sections.map((section) => section.kind);
 
 describe('HOME_SLOTS', () => {
-  it('is the page order: the spotlight, the viewer’s own slots, then the rows (Because you watched above Hidden gems, though it claims after it)', () => {
+  it('is the page order: the spotlight, the viewer’s own slots, then the rows (What to binge and Because you watched above Hidden gems, though they claim after it)', () => {
     expect(HOME_SLOTS).toEqual([
       'spotlight',
       'continue-watching',
       'this-week',
       'top-picks',
       'pick-one',
+      'binge-wall',
       'because-you-watched',
       'hidden-gems',
       'feature',
@@ -115,6 +117,7 @@ describe('resolveHome', () => {
       'spotlight',
       'top-picks',
       'pick-one',
+      'binge-wall',
       'hidden-gems',
       'feature',
       'new-this-week',
@@ -126,6 +129,7 @@ describe('resolveHome', () => {
   it('drops a row with nothing to draw, as the page does', async () => {
     const sections = await resolveHome(
       plan({
+        bingeWall: [],
         feature: null,
         hiddenGems: [],
         newThisWeek: [],

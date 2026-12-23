@@ -27,7 +27,7 @@ export {
 export { default as generateTmdbImageUrl } from './generateTmdbImageUrl';
 export { default as generateUsername } from './generateUsername';
 export { mergeHistogramBins } from './histogram';
-export { factDeck, minutesPerEpisode, runtimeOf } from './home/facts';
+export { factDeck, minutesPerEpisode } from './home/facts';
 export { leadFirst } from './home/leadFirst';
 export {
   countryInSentence,

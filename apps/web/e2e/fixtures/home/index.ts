@@ -1,3 +1,4 @@
+import { BINGE_WALL_ROUTES } from './bingeWall.ts';
 import { HIDDEN_GEMS, TOP_PICKS, TRENDING } from './core.ts';
 import { FEATURE_ROUTES } from './feature.ts';
 import { MEMBER_LIBRARY, memberSpotlightLines } from './library.ts';
@@ -35,6 +36,7 @@ export const HOME_ROUTES: Readonly<Record<string, StubRoute>> = {
       : viewer === 'new'
         ? ok({ favorites: [], inProgress: [], watched: [], watchlist: [] })
         : { body: { message: 'Unauthorized' }, status: 401 },
+  ...BINGE_WALL_ROUTES,
   ...NEW_THIS_WEEK_ROUTES,
   ...PREMIERES_ROUTES,
   ...FEATURE_ROUTES,

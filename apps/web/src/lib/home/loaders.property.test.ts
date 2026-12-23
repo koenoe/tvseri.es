@@ -102,6 +102,7 @@ const setUp = (
         show(index + 10, index % 3 !== 0),
       ),
     ],
+    '/home/binge-wall': { date: day, walls: [] },
     '/home/feature': answered(answers.feature, day, {
       feature: {
         kind: 'countdown',
@@ -213,6 +214,7 @@ describe('Home’s shared loaders (properties)', () => {
         setUp(day, ALL_DAY);
         await getSharedRows(day);
         const moment = { date: day, v: HOME_MOMENTS_VERSION };
+        expect(queryOf('/home/binge-wall')).toEqual([moment]);
         expect(queryOf('/home/feature')).toEqual([moment]);
         expect(queryOf('/home/toy')).toEqual([moment]);
         expect(queryOf('/premieres')).toEqual([{ date: day }]);

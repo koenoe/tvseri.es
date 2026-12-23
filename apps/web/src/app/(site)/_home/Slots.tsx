@@ -117,6 +117,8 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <BecauseYouWatchedSection day={day} />
       </GuardedSection>
     ),
+    // Planned, and in the app's answer; the page doesn't draw it yet
+    'binge-wall': null,
     // Finish setting up in its own hole, so its read doesn't hold Continue
     // watching back; it draws nothing when closed, so no gap is left
     'continue-watching': (

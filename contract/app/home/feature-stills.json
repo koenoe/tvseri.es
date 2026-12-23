@@ -2,6 +2,7 @@
   "day": "2026-11-11",
   "sections": [
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [
@@ -362,6 +363,7 @@
       "toy": null
     },
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [
@@ -552,6 +554,7 @@
       "toy": null
     },
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [
@@ -807,6 +810,668 @@
       "toy": null
     },
     {
+      "bingeWalls": [
+        {
+          "key": "tonight",
+          "picks": [
+            {
+              "episodes": 7,
+              "label": "Baby Reindeer, Season 1, 3 hours 58 minutes",
+              "minutes": 238,
+              "open": "Open Baby Reindeer",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_babyreindeer_bd.jpg",
+                "color": "#1f2a24",
+                "facts": [
+                  "3h 58m",
+                  "Season 1",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 241259,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_babyreindeer_logo.png",
+                "logoRatio": 2.1,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "3h 58m"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_babyreindeer_p.jpg",
+                "title": "Baby Reindeer"
+              }
+            },
+            {
+              "episodes": 6,
+              "label": "The Office, Season 1, 2 hours 54 minutes",
+              "minutes": 174,
+              "open": "Open The Office",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_theoffice_bd.jpg",
+                "color": "#2b2320",
+                "facts": [
+                  "2h 54m",
+                  "Season 1",
+                  "Comedy"
+                ],
+                "hasAired": true,
+                "id": 2996,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_theoffice_logo.png",
+                "logoRatio": 3.4,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "2h 54m"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Comedy"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theoffice_p.jpg",
+                "title": "The Office"
+              }
+            },
+            {
+              "episodes": 4,
+              "label": "Unorthodox, Season 1, 3 hours 32 minutes",
+              "minutes": 212,
+              "open": "Open Unorthodox",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_unorthodox_bd.jpg",
+                "color": "#23303a",
+                "facts": [
+                  "3h 32m",
+                  "Season 1",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 99581,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_unorthodox_logo.png",
+                "logoRatio": 4.6,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "3h 32m"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_unorthodox_p.jpg",
+                "title": "Unorthodox"
+              }
+            }
+          ]
+        },
+        {
+          "key": "weekend",
+          "picks": [
+            {
+              "episodes": 5,
+              "label": "Chernobyl, Season 1, 5 hours 25 minutes",
+              "minutes": 325,
+              "open": "Open Chernobyl",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_chernobyl_bd.jpg",
+                "color": "#26302c",
+                "facts": [
+                  "5h 25m",
+                  "Season 1",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 87108,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_chernobyl_logo.png",
+                "logoRatio": 5.2,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "5h 25m"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_chernobyl_p.jpg",
+                "title": "Chernobyl"
+              }
+            },
+            {
+              "episodes": 7,
+              "label": "The Queen’s Gambit, Season 1, 6 hours 32 minutes",
+              "minutes": 392,
+              "open": "Open The Queen’s Gambit",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_thequeensgambit_bd.jpg",
+                "color": "#3a2a1e",
+                "facts": [
+                  "6h 32m",
+                  "Season 1",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 87739,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_thequeensgambit_logo.png",
+                "logoRatio": 1.6,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "6h 32m"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_thequeensgambit_p.jpg",
+                "title": "The Queen’s Gambit"
+              }
+            },
+            {
+              "episodes": 8,
+              "label": "True Detective, Season 1, 7 hours 36 minutes",
+              "minutes": 456,
+              "open": "Open True Detective",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_truedetective_bd.jpg",
+                "color": "#2c2a22",
+                "facts": [
+                  "7h 36m",
+                  "Season 1",
+                  "Crime"
+                ],
+                "hasAired": true,
+                "id": 46648,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_truedetective_logo.png",
+                "logoRatio": 2.8,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "7h 36m"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Crime"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_truedetective_p.jpg",
+                "title": "True Detective"
+              }
+            },
+            {
+              "episodes": 6,
+              "label": "Bodyguard, Season 1, 6 hours",
+              "minutes": 360,
+              "open": "Open Bodyguard",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_bodyguard_bd.jpg",
+                "color": "#1b2733",
+                "facts": [
+                  "6h",
+                  "Season 1",
+                  "Crime"
+                ],
+                "hasAired": true,
+                "id": 81239,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_bodyguard_logo.png",
+                "logoRatio": 6.1,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "6h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "Season 1"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Crime"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_bodyguard_p.jpg",
+                "title": "Bodyguard"
+              }
+            }
+          ]
+        },
+        {
+          "key": "month",
+          "picks": [
+            {
+              "episodes": 28,
+              "label": "The Leftovers, 3 seasons, 27 hours",
+              "minutes": 1596,
+              "open": "Open The Leftovers",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_theleftovers_bd.jpg",
+                "color": "#2d3a40",
+                "facts": [
+                  "27h",
+                  "3 seasons",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 54344,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_theleftovers_logo.png",
+                "logoRatio": 3.8,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "27h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "3 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theleftovers_p.jpg",
+                "title": "The Leftovers"
+              }
+            },
+            {
+              "episodes": 45,
+              "label": "Mr. Robot, 4 seasons, 37 hours",
+              "minutes": 2205,
+              "open": "Open Mr. Robot",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_mrrobot_bd.jpg",
+                "color": "#252b30",
+                "facts": [
+                  "37h",
+                  "4 seasons",
+                  "Crime"
+                ],
+                "hasAired": true,
+                "id": 62560,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_mrrobot_logo.png",
+                "logoRatio": 3.1,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "37h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "4 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Crime"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_mrrobot_p.jpg",
+                "title": "Mr. Robot"
+              }
+            },
+            {
+              "episodes": 100,
+              "label": "Fringe, 5 seasons, 50 hours",
+              "minutes": 3000,
+              "open": "Open Fringe",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_fringe_bd.jpg",
+                "color": "#1d2230",
+                "facts": [
+                  "50h",
+                  "5 seasons",
+                  "Sci-Fi & Fantasy"
+                ],
+                "hasAired": true,
+                "id": 1705,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_fringe_logo.png",
+                "logoRatio": 4.9,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "50h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "5 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Sci-Fi & Fantasy"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_fringe_p.jpg",
+                "title": "Fringe"
+              }
+            },
+            {
+              "episodes": 36,
+              "label": "Deadwood, 3 seasons, 33 hours",
+              "minutes": 1980,
+              "open": "Open Deadwood",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_deadwood_bd.jpg",
+                "color": "#3b2f22",
+                "facts": [
+                  "33h",
+                  "3 seasons",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 1406,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_deadwood_logo.png",
+                "logoRatio": 4.2,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "33h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "3 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_deadwood_p.jpg",
+                "title": "Deadwood"
+              }
+            }
+          ]
+        },
+        {
+          "key": "season",
+          "picks": [
+            {
+              "episodes": 60,
+              "label": "The Wire, 5 seasons, 59 hours",
+              "minutes": 3540,
+              "open": "Open The Wire",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_thewire_bd.jpg",
+                "color": "#1f2426",
+                "facts": [
+                  "59h",
+                  "5 seasons",
+                  "Crime"
+                ],
+                "hasAired": true,
+                "id": 1438,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_thewire_logo.png",
+                "logoRatio": 3.6,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "59h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "5 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Crime"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_thewire_p.jpg",
+                "title": "The Wire"
+              }
+            },
+            {
+              "episodes": 92,
+              "label": "Mad Men, 7 seasons, 72 hours",
+              "minutes": 4324,
+              "open": "Open Mad Men",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_madmen_bd.jpg",
+                "color": "#39271f",
+                "facts": [
+                  "72h",
+                  "7 seasons",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 1104,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_madmen_logo.png",
+                "logoRatio": 3.3,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "72h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "7 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_madmen_p.jpg",
+                "title": "Mad Men"
+              }
+            },
+            {
+              "episodes": 75,
+              "label": "The Americans, 6 seasons, 56 hours",
+              "minutes": 3375,
+              "open": "Open The Americans",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_theamericans_bd.jpg",
+                "color": "#2a2f33",
+                "facts": [
+                  "56h",
+                  "6 seasons",
+                  "Drama"
+                ],
+                "hasAired": true,
+                "id": 46533,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_theamericans_logo.png",
+                "logoRatio": 5.5,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "56h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "6 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Drama"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theamericans_p.jpg",
+                "title": "The Americans"
+              }
+            },
+            {
+              "episodes": 74,
+              "label": "Battlestar Galactica, 4 seasons, 57 hours",
+              "minutes": 3404,
+              "open": "Open Battlestar Galactica",
+              "own": null,
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/bw_battlestargalactica_bd.jpg",
+                "color": "#2c2526",
+                "facts": [
+                  "57h",
+                  "4 seasons",
+                  "Sci-Fi & Fantasy"
+                ],
+                "hasAired": true,
+                "id": 1972,
+                "label": "",
+                "line": "",
+                "logo": "https://image.tmdb.org/t/p/w500/bw_battlestargalactica_logo.png",
+                "logoRatio": 3.9,
+                "meta": [
+                  {
+                    "icon": "clock",
+                    "kind": "length",
+                    "text": "57h"
+                  },
+                  {
+                    "icon": "season",
+                    "kind": "seasons",
+                    "text": "4 seasons"
+                  },
+                  {
+                    "icon": "tag",
+                    "kind": "genres",
+                    "text": "Sci-Fi & Fantasy"
+                  }
+                ],
+                "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_battlestargalactica_p.jpg",
+                "title": "Battlestar Galactica"
+              }
+            }
+          ]
+        }
+      ],
+      "failed": false,
+      "feature": null,
+      "items": [],
+      "kind": "binge-wall",
+      "subtitle": "",
+      "title": "What to binge",
+      "toy": null
+    },
+    {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [
@@ -967,6 +1632,7 @@
       "toy": null
     },
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": {
         "archive": null,
@@ -1065,6 +1731,7 @@
       "toy": null
     },
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [
@@ -1190,6 +1857,7 @@
       "toy": null
     },
     {
+      "bingeWalls": null,
       "failed": false,
       "feature": null,
       "items": [

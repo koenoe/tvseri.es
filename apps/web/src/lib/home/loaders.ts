@@ -2,6 +2,7 @@ import 'server-only';
 
 import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
 import type {
+  BingeWalls,
   Feature,
   FeatureOfTheDay,
   NewThisWeek,
@@ -10,7 +11,6 @@ import type {
   TvSeries,
 } from '@tvseri.es/schemas';
 import {
-  type FeatureKind,
   featureKindOfDay,
   isoWeekOf,
   rotationIndex,
@@ -170,6 +170,19 @@ const momentQuery = (day: string, planned: string, version: number) => {
     : { date, kind: planned, v: version };
 };
 
+/**
+ * A day build's life: its profile, or only the outage life when the read
+ * failed or answered with another day's build (the API's stand-in)
+ */
+const cacheLifeForDayBuild = (
+  profile: 'medium' | 'short',
+  answer: Readonly<{ date: string }> | null | Unavailable,
+  date: string,
+) => {
+  const standIn = !isUnavailable(answer) && !!answer && isStandIn(answer, date);
+  cacheLifeFor(standIn ? 'unavailable' : profile, answer);
+};
+
 /** The Countdown counts from the page's day too */
 const featureOnDay = (feature: Feature, day: string): Feature =>
   feature.kind === 'countdown'
@@ -195,9 +208,7 @@ async function featureOfDay(
   const result = await tryApi(() =>
     apiFetch<FeatureOfTheDay>('/home/feature', { notFound: 'null', query }),
   );
-  const standIn =
-    !isUnavailable(result) && !!result && isStandIn(result, query.date);
-  cacheLifeFor(standIn ? 'unavailable' : 'medium', result);
+  cacheLifeForDayBuild('medium', result, query.date);
   if (isUnavailable(result)) {
     return result;
   }
@@ -221,13 +232,36 @@ async function toyOfDay(
   const result = await tryApi(() =>
     apiFetch<ToyOfTheDay>('/home/toy', { notFound: 'null', query }),
   );
-  const standIn =
-    !isUnavailable(result) && !!result && isStandIn(result, query.date);
-  cacheLifeFor(standIn ? 'unavailable' : 'medium', result);
+  cacheLifeForDayBuild('medium', result, query.date);
   return result;
 }
 
-export type FeatureSlotKind = FeatureKind | 'countdown';
+/**
+ * What to binge: what would fill each wall that day, the same for everyone
+ * (`rows.ts` gives each series its one place); null when nothing fits.
+ * Asked and cached with the moments' version, as the feature.
+ */
+const getBingeWalls = (day: string) =>
+  bingeWallsOfDay(day, HOME_MOMENTS_VERSION);
+
+async function bingeWallsOfDay(
+  day: string,
+  version: number,
+): Promise<BingeWalls | null | Unavailable> {
+  'use cache';
+  cacheTag(tags.home);
+  const date = apiDate(day);
+  const result = await tryApi(() =>
+    apiFetch<BingeWalls>('/home/binge-wall', {
+      notFound: 'null',
+      query: { date, v: version },
+    }),
+  );
+  cacheLifeForDayBuild('medium', result, date);
+  return result;
+}
+
+export type FeatureSlotKind = Feature['kind'];
 
 /**
  * What the day's feature slot really draws, for its placeholder: the
@@ -293,8 +327,7 @@ async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
   const answer = await tryApi(() =>
     apiFetch<NewThisWeek>('/home/new-this-week', { query: { date } }),
   );
-  const standIn = !isUnavailable(answer) && isStandIn(answer, date);
-  cacheLifeFor(standIn ? 'unavailable' : 'short', answer);
+  cacheLifeForDayBuild('short', answer, date);
   return answer;
 }
 
@@ -310,8 +343,7 @@ async function premieresOf(day: string): Promise<Premieres | Unavailable> {
   const premieres = await tryApi(() =>
     apiFetch<Premieres>('/premieres', { query: { date: apiDate(day) } }),
   );
-  const standIn = !isUnavailable(premieres) && isStandIn(premieres, day);
-  cacheLifeFor(standIn ? 'unavailable' : 'short', premieres);
+  cacheLifeForDayBuild('short', premieres, day);
   return premieres;
 }
 
@@ -323,6 +355,7 @@ const mapRead = <T, U>(
 
 /** The day's reads as they answered, for a stand-in check */
 const readsOf = (day: string) => ({
+  bingeWall: getBingeWalls(day),
   feature: getFeature(day),
   newThisWeek: newThisWeekOf(day),
   premieres: premieresOf(day),
@@ -338,6 +371,7 @@ export function homeSources(
   reads: ReturnType<typeof readsOf> = readsOf(day),
 ): SharedSources {
   return {
+    bingeWall: mapRead(reads.bingeWall, (result) => result?.walls ?? []),
     feature: mapRead(reads.feature, (result) => result?.feature ?? null),
     hiddenGems: hiddenGemsPool(isoWeekOf(day)),
     newThisWeek: mapRead(reads.newThisWeek, (answer) => answer.items),
@@ -364,14 +398,15 @@ export async function isStandInDay(
   reads: ReturnType<typeof readsOf> = readsOf(day),
 ): Promise<boolean> {
   const date = apiDate(day);
-  const [feature, toy, newThisWeek, premieres] = await Promise.all([
+  const [bingeWall, feature, toy, newThisWeek, premieres] = await Promise.all([
+    reads.bingeWall,
     reads.feature,
     reads.toy,
     reads.newThisWeek,
     reads.premieres,
   ]);
   return (
-    [feature, toy, newThisWeek].some(
+    [bingeWall, feature, toy, newThisWeek].some(
       (read) => !!read && !isUnavailable(read) && isStandIn(read, date),
     ) ||
     (!isUnavailable(premieres) && isStandIn(premieres, day))
@@ -404,6 +439,7 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     spotlight,
     topPicks,
     pick,
+    bingeWall,
     hiddenGems,
     featureRow,
     newThisWeekRow,
@@ -413,6 +449,7 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     rows.spotlight,
     rows.topPicks,
     rows.pick,
+    rows.bingeWall,
     rows.hiddenGems,
     rows.feature,
     rows.newThisWeek,
@@ -420,6 +457,7 @@ export async function getSharedRows(day: string): Promise<SharedRows> {
     rows.toy,
   ]);
   const shared = {
+    bingeWall,
     feature: featureRow,
     hiddenGems,
     newThisWeek: newThisWeekRow,

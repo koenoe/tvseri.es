@@ -43,7 +43,8 @@ export type AppIcon = v.InferOutput<typeof AppIconSchema>;
 /**
  * One fact of a meta line with its kind and its icon: `date` ("2025", "Wed
  * Nov 11", "Dec 2"), `seasons` ("5 seasons", and a release or premiere's
- * "Full season", "Season 4"), `genres` ("Comedy", "Comedy, Drama"). The
+ * "Full season", "Season 4"), `genres` ("Comedy", "Comedy, Drama"),
+ * `length` ("7h 54m"). The
  * app draws `icon`; a kind a later server adds still carries one
  */
 export const AppFactSchema = v.strictObject({
@@ -53,6 +54,7 @@ export const AppFactSchema = v.strictObject({
     'date',
     'genres',
     'keyword',
+    'length',
     'network',
     'recommendation',
     'seasons',

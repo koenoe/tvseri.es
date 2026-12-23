@@ -3,6 +3,8 @@ import type { NewRelease, Premiere, TvSeries } from '@tvseri.es/schemas';
 import { featureKindOfDay, toyKindOfDay } from '@tvseri.es/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { testWall } from './bingeWall/testWalls';
+
 const cacheLife = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife, cacheTag: vi.fn() }));
 
@@ -64,6 +66,13 @@ beforeEach(() => {
     '/collection/most-popular-this-month': [show(1), show(2), show(3)],
     '/collection/top-rated': [show(4), show(5)],
     '/collection/trending': [show(1)],
+    '/home/binge-wall': {
+      date: DAY,
+      walls: [
+        testWall('tonight', [1, 201, 202, 203]),
+        testWall('weekend', [4, 211, 212, 213]),
+      ],
+    },
     '/home/feature': {
       date: DAY,
       feature: {
@@ -226,6 +235,53 @@ describe('yesterday’s build standing in for today’s', () => {
     replies['/home/feature'] = null;
     replies['/home/toy'] = null;
     await getSharedRows(DAY);
+    expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
+  });
+});
+
+describe('What to binge', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${DAY}T12:00:00Z`));
+    replies['/premieres'] = { ...(replies['/premieres'] as object), date: DAY };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is the day’s walls, asked for with the moments’ version, without what the page draws elsewhere', async () => {
+    const { bingeWall } = await getSharedRows(DAY);
+    expect(apiFetch).toHaveBeenCalledWith('/home/binge-wall', {
+      notFound: 'null',
+      query: { date: DAY, v: HOME_MOMENTS_VERSION },
+    });
+    expect(
+      Array.isArray(bingeWall) &&
+        bingeWall.map(({ key, picks }) => [
+          key,
+          ...picks.map(({ series }: { series: { id: number } }) => series.id),
+        ]),
+    ).toEqual([
+      ['tonight', 201, 202, 203],
+      ['weekend', 211, 212, 213],
+    ]);
+    expect(cacheLife).toHaveBeenLastCalledWith('short');
+  });
+
+  it('draws nothing on a day nothing fits (the API’s 404)', async () => {
+    replies['/home/binge-wall'] = null;
+    expect((await getSharedRows(DAY)).bingeWall).toEqual([]);
+  });
+
+  it('keeps another day’s walls, or a failed read, only for the outage life', async () => {
+    replies['/home/binge-wall'] = {
+      ...(replies['/home/binge-wall'] as object),
+      date: '2026-11-11',
+    };
+    await getSharedRows(DAY);
+    expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
+    replies['/home/binge-wall'] = new ApiError(503);
+    expect((await getSharedRows(DAY)).bingeWall).toEqual({ unavailable: true });
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 });

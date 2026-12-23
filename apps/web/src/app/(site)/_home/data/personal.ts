@@ -3,6 +3,7 @@ import 'server-only';
 import type {
   AppSetup,
   BecauseYouWatched,
+  BingeWalls,
   ComingUpItem,
   MoreGenre,
   Overview,
@@ -164,6 +165,15 @@ export const readBecauseYouWatched = (accessToken: string, day: string) =>
     accessToken,
     query: { date: apiDate(day) },
   });
+
+/** What to binge's own part: their seasons and watchlist, by the wall each fits */
+export const readBingeWalls = async (accessToken: string, day: string) =>
+  (
+    await apiFetch<BingeWalls>('/me/home/binge-wall', {
+      accessToken,
+      query: { date: apiDate(day) },
+    })
+  ).walls;
 
 /** If you liked X (the signed-in toy on its days), as the API picks it */
 export const getIfYouLiked = (accessToken: string, day: string) =>

@@ -20,6 +20,7 @@ const sharedPlan = async (day: string): Promise<HomeRows> => {
   const rows = await getSharedRows(day);
   return {
     becauseYouWatched: Promise.resolve(null),
+    bingeWall: Promise.resolve(rows.bingeWall),
     feature: Promise.resolve(rows.feature),
     hiddenGems: Promise.resolve(rows.hiddenGems),
     moreGenre: Promise.resolve(null),

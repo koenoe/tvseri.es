@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import { GenreSchema } from './genre';
 import { readonlyArray, readonlyObject, readonlyRecord } from './readonly';
 import { SpotlightLineSchema } from './spotlightLine';
 import { TvSeriesSchema } from './tv-series';
@@ -220,6 +221,75 @@ export const FeatureOfTheDaySchema = readonlyObject({
 });
 
 export type FeatureOfTheDay = v.InferOutput<typeof FeatureOfTheDaySchema>;
+
+/** What to binge's walls, shortest first: how long you have */
+export const BINGE_WALL_KEYS = [
+  'tonight',
+  'weekend',
+  'month',
+  'season',
+] as const;
+
+const BingeWallKeySchema = v.picklist(BINGE_WALL_KEYS);
+
+export type BingeWallKey = v.InferOutput<typeof BingeWallKeySchema>;
+
+/** A series as a picture on the wall draws it: only that, never its details */
+const BingeSeriesSchema = readonlyObject({
+  /** The picture's shade; '#000000' when it isn't known (`TvSeries.backdropColor`) */
+  backdropColor: v.string(),
+  backdropImage: v.string(),
+  genres: readonlyArray(GenreSchema),
+  id: v.number(),
+  posterImage: v.string(),
+  slug: v.string(),
+  title: v.string(),
+  titleTreatmentAspectRatio: v.optional(v.number()),
+  titleTreatmentImage: v.optional(v.string()),
+});
+
+export type BingeSeries = v.InferOutput<typeof BingeSeriesSchema>;
+
+const BingePickSchema = readonlyObject({
+  /** What the minutes cover: a season, what is left of one, or every season */
+  covers: v.pipe(
+    v.variant('kind', [
+      v.object({ kind: v.literal('season'), season: v.number() }),
+      v.object({ kind: v.literal('rest'), season: v.number() }),
+      v.object({ kind: v.literal('series'), seasons: v.number() }),
+    ]),
+    v.readonly(),
+  ),
+  episodes: v.number(),
+  /** Whole minutes for all of them */
+  minutes: v.number(),
+  /** Why it is this member's: on their watchlist, or a series they're in; null for everyone's */
+  own: v.nullable(v.picklist(['watching', 'watchlist'])),
+  series: BingeSeriesSchema,
+});
+
+export type BingePick = v.InferOutput<typeof BingePickSchema>;
+
+const BingeWallSchema = readonlyObject({
+  key: BingeWallKeySchema,
+  picks: readonlyArray(BingePickSchema),
+});
+
+export type BingeWall = v.InferOutput<typeof BingeWallSchema>;
+
+/**
+ * `GET /home/binge-wall?date=` and, for the member's own,
+ * `GET /me/home/binge-wall?date=`: what would fill each wall, best first. A
+ * series may be up for two walls (its first season tonight, all of it this
+ * month) and there are more than a wall draws: `composeBingeWalls` gives
+ * each series one place.
+ */
+export const BingeWallsSchema = readonlyObject({
+  date: v.string(),
+  walls: readonlyArray(BingeWallSchema),
+});
+
+export type BingeWalls = v.InferOutput<typeof BingeWallsSchema>;
 
 const ConnectedPersonSchema = readonlyObject({
   /** The roles they played in the show before and after them in the chain */

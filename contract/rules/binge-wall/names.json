@@ -1,0 +1,406 @@
+{
+  "cases": [
+    {
+      "country": "GB",
+      "day": "2026-12-01",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "GB",
+      "day": "2026-12-01",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "GB",
+      "day": "2026-12-01",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "GB",
+      "day": "2026-12-01",
+      "expected": {
+        "heading": "What to binge this winter",
+        "name": "This winter",
+        "short": "Winter"
+      },
+      "key": "season"
+    },
+    {
+      "country": "AU",
+      "day": "2026-12-23",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "AU",
+      "day": "2026-12-23",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "AU",
+      "day": "2026-12-23",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "AU",
+      "day": "2026-12-23",
+      "expected": {
+        "heading": "What to binge this summer",
+        "name": "This summer",
+        "short": "Summer"
+      },
+      "key": "season"
+    },
+    {
+      "country": "NL",
+      "day": "2026-02-28",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "NL",
+      "day": "2026-02-28",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "NL",
+      "day": "2026-02-28",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "NL",
+      "day": "2026-02-28",
+      "expected": {
+        "heading": "What to binge this winter",
+        "name": "This winter",
+        "short": "Winter"
+      },
+      "key": "season"
+    },
+    {
+      "country": "US",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "US",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "US",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "US",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge this spring",
+        "name": "This spring",
+        "short": "Spring"
+      },
+      "key": "season"
+    },
+    {
+      "country": "NZ",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "NZ",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "NZ",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "NZ",
+      "day": "2026-03-01",
+      "expected": {
+        "heading": "What to binge this autumn",
+        "name": "This autumn",
+        "short": "Autumn"
+      },
+      "key": "season"
+    },
+    {
+      "country": null,
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": null,
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": null,
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": null,
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge this summer",
+        "name": "This summer",
+        "short": "Summer"
+      },
+      "key": "season"
+    },
+    {
+      "country": "ZA",
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "ZA",
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "ZA",
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "ZA",
+      "day": "2026-06-15",
+      "expected": {
+        "heading": "What to binge this winter",
+        "name": "This winter",
+        "short": "Winter"
+      },
+      "key": "season"
+    },
+    {
+      "country": "GB",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "GB",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "GB",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "GB",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge this autumn",
+        "name": "This autumn",
+        "short": "Autumn"
+      },
+      "key": "season"
+    },
+    {
+      "country": "AR",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "AR",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "AR",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "AR",
+      "day": "2026-09-01",
+      "expected": {
+        "heading": "What to binge this spring",
+        "name": "This spring",
+        "short": "Spring"
+      },
+      "key": "season"
+    },
+    {
+      "country": "BR",
+      "day": "2026-11-30",
+      "expected": {
+        "heading": "What to binge tonight",
+        "name": "Tonight",
+        "short": "Tonight"
+      },
+      "key": "tonight"
+    },
+    {
+      "country": "BR",
+      "day": "2026-11-30",
+      "expected": {
+        "heading": "What to binge this weekend",
+        "name": "This weekend",
+        "short": "Weekend"
+      },
+      "key": "weekend"
+    },
+    {
+      "country": "BR",
+      "day": "2026-11-30",
+      "expected": {
+        "heading": "What to binge this month",
+        "name": "This month",
+        "short": "Month"
+      },
+      "key": "month"
+    },
+    {
+      "country": "BR",
+      "day": "2026-11-30",
+      "expected": {
+        "heading": "What to binge this spring",
+        "name": "This spring",
+        "short": "Spring"
+      },
+      "key": "season"
+    }
+  ],
+  "description": "A wall's name, its short name (where the four don't fit side by side) and its heading. \"This winter\" goes by whole months from December, the other half of the year for a country south of the equator (southern.json lists them); country is ISO 3166-1, null when unknown (northern). day is the viewer's, YYYY-MM-DD.",
+  "rule": "names"
+}

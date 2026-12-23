@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { ConnectionUnresolved } from '@tvseri.es/schemas';
+import { BINGE_WALL_KEYS, type ConnectionUnresolved } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { isFirstSignIn } from '@/auth/firstSignIn';
@@ -19,6 +19,13 @@ import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
 import { countdownOf } from '@/lib/format/countdown';
 import { zonedDayKey } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
+import { layoutWall, type WallBox } from '@/lib/home/bingeWall/layout';
+import { nightsPlan, paceOf } from '@/lib/home/bingeWall/nights';
+import {
+  wallHeading,
+  wallName,
+  wallShortName,
+} from '@/lib/home/bingeWall/words';
 import { syncedNight } from '@/lib/home/syncNoteWords';
 import { memberSince } from '@/lib/profile/memberSince';
 import { premiereLine } from '@/lib/profile/runway';
@@ -607,6 +614,150 @@ describe('contract/rules/review-merge', () => {
         name,
       })),
       'review-merge',
+    );
+  });
+});
+
+describe('contract/rules/binge-wall', () => {
+  it('names: each wall by when it would be watched', async () => {
+    const table: ReadonlyArray<readonly [string, string | null]> = [
+      ['2026-12-01', 'GB'],
+      ['2026-12-23', 'AU'],
+      ['2026-02-28', 'NL'],
+      ['2026-03-01', 'US'],
+      ['2026-03-01', 'NZ'],
+      ['2026-06-15', null],
+      ['2026-06-15', 'ZA'],
+      ['2026-09-01', 'GB'],
+      ['2026-09-01', 'AR'],
+      ['2026-11-30', 'BR'],
+    ];
+    await expectRule(
+      'names',
+      "A wall's name, its short name (where the four don't fit side by side) and its heading. \"This winter\" goes by whole months from December, the other half of the year for a country south of the equator (southern.json lists them); country is ISO 3166-1, null when unknown (northern). day is the viewer's, YYYY-MM-DD.",
+      table.flatMap(([day, country]) =>
+        BINGE_WALL_KEYS.map((key) => {
+          const when = { country, day };
+          return {
+            country,
+            day,
+            expected: {
+              heading: wallHeading(key, when),
+              name: wallName(key, when),
+              short: wallShortName(key, when),
+            },
+            key,
+          };
+        }),
+      ),
+      'binge-wall',
+    );
+  });
+
+  it('southern: the countries with their seasons the other way round', async () => {
+    const codes = Array.from({ length: 26 * 26 }, (_, i) =>
+      String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26)),
+    );
+    await expectRule(
+      'southern',
+      'Every country whose December is summer.',
+      codes
+        .filter(
+          (country) =>
+            wallShortName('season', { country, day: '2026-12-01' }) ===
+            'Summer',
+        )
+        .map((country) => ({ country })),
+      'binge-wall',
+    );
+  });
+
+  it("nightsPlan: a picture's first pace, the most its steps reach, and when each pace is done", async () => {
+    const table: ReadonlyArray<
+      readonly [(typeof BINGE_WALL_KEYS)[number], number, number, string]
+    > = [
+      ['tonight', 1, 52, '2026-12-23'],
+      ['tonight', 3, 156, '2026-12-23'],
+      ['tonight', 11, 242, '2026-12-23'],
+      ['weekend', 5, 324, '2026-12-23'],
+      ['weekend', 8, 474, '2026-12-30'],
+      ['weekend', 24, 528, '2026-12-23'],
+      ['month', 63, 2847, '2026-12-23'],
+      ['month', 42, 2580, '2028-02-27'],
+      ['season', 60, 3600, '2026-12-23'],
+      ['season', 186, 4260, '2026-12-23'],
+    ];
+    await expectRule(
+      'nightsPlan',
+      'start and max: the episodes a night an opened picture starts at and its steps reach (1 to max), by its wall and its episodes. plan: for each perNight, "Done in one night" or "Done in N nights", the day of the last one ("Tonight", else "Fri Dec 25", with ", 2027" outside today\'s year), and what a night takes. minutes is for all the episodes; today is the viewer\'s, YYYY-MM-DD.',
+      table.map(([key, episodes, minutes, today]) => {
+        const { max, start } = paceOf(key, episodes);
+        return {
+          episodes,
+          key,
+          max,
+          minutes,
+          plans: Array.from({ length: max }, (_, i) => ({
+            expected: nightsPlan({
+              episodes,
+              minutes,
+              perNight: i + 1,
+              today,
+            }),
+            perNight: i + 1,
+          })),
+          start,
+          today,
+        };
+      }),
+      'binge-wall',
+    );
+  });
+
+  it('layout: where each picture and the shorter wall lie', async () => {
+    const rounded = ({ height, width, x, y }: WallBox) => ({
+      height: Math.round(height * 100) / 100,
+      width: Math.round(width * 100) / 100,
+      x: Math.round(x * 100) / 100,
+      y: Math.round(y * 100) / 100,
+    });
+    const VALUES = [
+      [324, 156, 132],
+      [492, 474, 462, 390],
+      [2820, 2580, 1980, 1620],
+      [4620, 4260, 4200, 3600],
+      [240, 240, 240],
+      [600, 60, 60, 60],
+      [70, 4800, 300],
+    ];
+    const SIZES = [
+      { height: 560, width: 1220 },
+      { height: 700, width: 660 },
+      { height: 520, width: 340 },
+    ];
+    await expectRule(
+      'layout',
+      "The wall as a squarified treemap in size (points): a picture's area is its share of the minutes, and nested keeps 13% bottom left for the next shorter wall. Every split of the pictures over and beside that corner is costed in order (bit i of the split is value i over it) and the first cheapest kept. index is the value drawn; rectangles are rounded to 0.01, so compare within 0.02.",
+      VALUES.flatMap((minutes) =>
+        SIZES.flatMap((size) =>
+          [false, true].map((nested) => {
+            const { nest, tiles } = layoutWall(minutes, size, nested);
+            return {
+              expected: {
+                nest: nest && rounded(nest),
+                tiles: tiles.map((tile) => ({
+                  index: tile.index,
+                  ...rounded(tile),
+                })),
+              },
+              minutes,
+              nested,
+              size,
+            };
+          }),
+        ),
+      ),
+      'binge-wall',
     );
   });
 });

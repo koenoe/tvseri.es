@@ -10,13 +10,10 @@ import {
   startOfMonth,
 } from 'date-fns';
 
-import {
-  dayMonth,
-  LONG_DAY_MONTH_YEAR_PATTERN,
-  WEEKDAY_PATTERN,
-  yearSuffix,
-} from '@/lib/format/date';
+import { dayMonth, LONG_DAY_MONTH_YEAR_PATTERN } from '@/lib/format/date';
 import { formatLocalDate } from '@/lib/format/datePattern';
+
+import { nightLabel } from './bingeWall/nights';
 
 /**
  * The Binge calculator's plan: from tonight, `perNight` episodes on every
@@ -164,9 +161,6 @@ export const ladderRowCount = (seasons: number) => seasonGroups(seasons).length;
 
 export const isGrouped = (seasons: number) => seasons > ROW_PER_SEASON;
 
-const dayLabel = (day: Date, thisYear: number) =>
-  `${formatLocalDate(day, WEEKDAY_PATTERN)}${getYear(day) === thisYear ? '' : yearSuffix(getYear(day))}`;
-
 /** "Dec 6" */
 const monthDay = (day: Date) =>
   dayMonth({ day: day.getDate(), month: day.getMonth() });
@@ -273,7 +267,6 @@ function axisTicks(
 export function planBinge(input: PlanInput): BingePlan {
   const start = parseISO(input.today);
   const { halfway, lastNight, nights, spans } = schedule(input);
-  const thisYear = getYear(start);
   const end = addDays(start, lastNight);
   // the axis runs from tonight to the end of the last night
   const days = lastNight + 1;
@@ -302,7 +295,7 @@ export function planBinge(input: PlanInput): BingePlan {
   const fromTonight = fromTonightOf(start, end);
   const halfDay = addDays(start, halfway);
   return {
-    finish: dayLabel(end, thisYear),
+    finish: nightLabel(end, start),
     finishDay: formatLocalDate(end, 'yyyy-MM-dd'),
     fromTonight,
     grouped,

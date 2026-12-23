@@ -1,0 +1,1899 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 560,
+            "width": 645.88,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 310.98,
+            "x": 645.88,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 560,
+            "width": 263.14,
+            "x": 956.86,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        324,
+        156,
+        132
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 206.96,
+          "width": 429.15,
+          "x": 0,
+          "y": 353.04
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 353.04,
+            "width": 429.15,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 560,
+            "width": 561.92,
+            "x": 429.15,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 560,
+            "width": 228.93,
+            "x": 991.07,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        324,
+        156,
+        132
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 370.59,
+            "width": 660,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 329.41,
+            "width": 357.5,
+            "x": 0,
+            "y": 370.59
+          },
+          {
+            "index": 2,
+            "height": 329.41,
+            "width": 302.5,
+            "x": 357.5,
+            "y": 370.59
+          }
+        ]
+      },
+      "minutes": [
+        324,
+        156,
+        132
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 258.7,
+          "width": 232.16,
+          "x": 0,
+          "y": 441.3
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 441.3,
+            "width": 232.16,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 497.37,
+            "width": 427.84,
+            "x": 232.16,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 202.63,
+            "width": 427.84,
+            "x": 232.16,
+            "y": 497.37
+          }
+        ]
+      },
+      "minutes": [
+        324,
+        156,
+        132
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 275.29,
+            "width": 340,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 244.71,
+            "width": 184.17,
+            "x": 0,
+            "y": 275.29
+          },
+          {
+            "index": 2,
+            "height": 244.71,
+            "width": 155.83,
+            "x": 184.17,
+            "y": 275.29
+          }
+        ]
+      },
+      "minutes": [
+        324,
+        156,
+        132
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 192.17,
+          "width": 119.6,
+          "x": 0,
+          "y": 327.83
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 327.83,
+            "width": 119.6,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 369.47,
+            "width": 220.4,
+            "x": 119.6,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 150.53,
+            "width": 220.4,
+            "x": 119.6,
+            "y": 369.47
+          }
+        ]
+      },
+      "minutes": [
+        324,
+        156,
+        132
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 560,
+            "width": 330.17,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 318.09,
+            "x": 330.17,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 560,
+            "width": 310.03,
+            "x": 648.25,
+            "y": 0
+          },
+          {
+            "index": 3,
+            "height": 560,
+            "width": 261.72,
+            "x": 958.28,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        492,
+        474,
+        462,
+        390
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 204.02,
+          "width": 435.33,
+          "x": 0,
+          "y": 355.98
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 355.98,
+            "width": 435.33,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 560,
+            "width": 287.24,
+            "x": 435.33,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 303.66,
+            "width": 497.42,
+            "x": 722.58,
+            "y": 0
+          },
+          {
+            "index": 3,
+            "height": 256.34,
+            "width": 497.42,
+            "x": 722.58,
+            "y": 303.66
+          }
+        ]
+      },
+      "minutes": [
+        492,
+        474,
+        462,
+        390
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 371.95,
+            "width": 336.15,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 371.95,
+            "width": 323.85,
+            "x": 336.15,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 328.05,
+            "width": 357.89,
+            "x": 0,
+            "y": 371.95
+          },
+          {
+            "index": 3,
+            "height": 328.05,
+            "width": 302.11,
+            "x": 357.89,
+            "y": 371.95
+          }
+        ]
+      },
+      "minutes": [
+        492,
+        474,
+        462,
+        390
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 255.02,
+          "width": 235.51,
+          "x": 0,
+          "y": 444.98
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 444.98,
+            "width": 235.51,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 256.25,
+            "width": 424.49,
+            "x": 235.51,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 240.63,
+            "width": 424.49,
+            "x": 235.51,
+            "y": 256.25
+          },
+          {
+            "index": 3,
+            "height": 203.12,
+            "width": 424.49,
+            "x": 235.51,
+            "y": 496.88
+          }
+        ]
+      },
+      "minutes": [
+        492,
+        474,
+        462,
+        390
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 276.3,
+            "width": 173.17,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 276.3,
+            "width": 166.83,
+            "x": 173.17,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 243.7,
+            "width": 184.37,
+            "x": 0,
+            "y": 276.3
+          },
+          {
+            "index": 3,
+            "height": 243.7,
+            "width": 155.63,
+            "x": 184.37,
+            "y": 276.3
+          }
+        ]
+      },
+      "minutes": [
+        492,
+        474,
+        462,
+        390
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 189.45,
+          "width": 121.32,
+          "x": 0,
+          "y": 330.55
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 330.55,
+            "width": 121.32,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 190.36,
+            "width": 218.68,
+            "x": 121.32,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 178.75,
+            "width": 218.68,
+            "x": 121.32,
+            "y": 190.36
+          },
+          {
+            "index": 3,
+            "height": 150.89,
+            "width": 218.68,
+            "x": 121.32,
+            "y": 369.11
+          }
+        ]
+      },
+      "minutes": [
+        492,
+        474,
+        462,
+        390
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 560,
+            "width": 382.27,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 349.73,
+            "x": 382.27,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 308,
+            "width": 488,
+            "x": 732,
+            "y": 0
+          },
+          {
+            "index": 3,
+            "height": 252,
+            "width": 488,
+            "x": 732,
+            "y": 308
+          }
+        ]
+      },
+      "minutes": [
+        2820,
+        2580,
+        1980,
+        1620
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 191.88,
+          "width": 462.87,
+          "x": 0,
+          "y": 368.12
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 368.12,
+            "width": 462.87,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 560,
+            "width": 332.57,
+            "x": 462.87,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 308,
+            "width": 424.56,
+            "x": 795.44,
+            "y": 0
+          },
+          {
+            "index": 3,
+            "height": 252,
+            "width": 424.56,
+            "x": 795.44,
+            "y": 308
+          }
+        ]
+      },
+      "minutes": [
+        2820,
+        2580,
+        1980,
+        1620
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 420,
+            "width": 344.67,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 420,
+            "width": 315.33,
+            "x": 344.67,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 280,
+            "width": 363,
+            "x": 0,
+            "y": 420
+          },
+          {
+            "index": 3,
+            "height": 280,
+            "width": 297,
+            "x": 363,
+            "y": 420
+          }
+        ]
+      },
+      "minutes": [
+        2820,
+        2580,
+        1980,
+        1620
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 239.85,
+          "width": 250.4,
+          "x": 0,
+          "y": 460.15
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 460.15,
+            "width": 250.4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 307.48,
+            "width": 409.6,
+            "x": 250.4,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 392.52,
+            "width": 225.28,
+            "x": 250.4,
+            "y": 307.48
+          },
+          {
+            "index": 3,
+            "height": 392.52,
+            "width": 184.32,
+            "x": 475.68,
+            "y": 307.48
+          }
+        ]
+      },
+      "minutes": [
+        2820,
+        2580,
+        1980,
+        1620
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 312,
+            "width": 177.56,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 312,
+            "width": 162.44,
+            "x": 177.56,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 208,
+            "width": 187,
+            "x": 0,
+            "y": 312
+          },
+          {
+            "index": 3,
+            "height": 208,
+            "width": 153,
+            "x": 187,
+            "y": 312
+          }
+        ]
+      },
+      "minutes": [
+        2820,
+        2580,
+        1980,
+        1620
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 178.18,
+          "width": 129,
+          "x": 0,
+          "y": 341.82
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 341.82,
+            "width": 129,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 228.41,
+            "width": 211,
+            "x": 129,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 160.37,
+            "width": 211,
+            "x": 129,
+            "y": 228.41
+          },
+          {
+            "index": 3,
+            "height": 131.21,
+            "width": 211,
+            "x": 129,
+            "y": 388.79
+          }
+        ]
+      },
+      "minutes": [
+        2820,
+        2580,
+        1980,
+        1620
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 560,
+            "width": 337.91,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 311.58,
+            "x": 337.91,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 560,
+            "width": 307.19,
+            "x": 649.5,
+            "y": 0
+          },
+          {
+            "index": 3,
+            "height": 560,
+            "width": 263.31,
+            "x": 956.69,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        4620,
+        4260,
+        4200,
+        3600
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 206.7,
+          "width": 429.68,
+          "x": 0,
+          "y": 353.3
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 353.3,
+            "width": 429.68,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 560,
+            "width": 293.98,
+            "x": 429.68,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 301.54,
+            "width": 496.34,
+            "x": 723.66,
+            "y": 0
+          },
+          {
+            "index": 3,
+            "height": 258.46,
+            "width": 496.34,
+            "x": 723.66,
+            "y": 301.54
+          }
+        ]
+      },
+      "minutes": [
+        4620,
+        4260,
+        4200,
+        3600
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 372.66,
+            "width": 343.38,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 372.66,
+            "width": 316.62,
+            "x": 343.38,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 327.34,
+            "width": 355.38,
+            "x": 0,
+            "y": 372.66
+          },
+          {
+            "index": 3,
+            "height": 327.34,
+            "width": 304.62,
+            "x": 355.38,
+            "y": 372.66
+          }
+        ]
+      },
+      "minutes": [
+        4620,
+        4260,
+        4200,
+        3600
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 258.38,
+          "width": 232.45,
+          "x": 0,
+          "y": 441.62
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 441.62,
+            "width": 232.45,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 260.39,
+            "width": 427.55,
+            "x": 232.45,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 236.71,
+            "width": 427.55,
+            "x": 232.45,
+            "y": 260.39
+          },
+          {
+            "index": 3,
+            "height": 202.9,
+            "width": 427.55,
+            "x": 232.45,
+            "y": 497.1
+          }
+        ]
+      },
+      "minutes": [
+        4620,
+        4260,
+        4200,
+        3600
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 276.83,
+            "width": 176.89,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 276.83,
+            "width": 163.11,
+            "x": 176.89,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 243.17,
+            "width": 183.08,
+            "x": 0,
+            "y": 276.83
+          },
+          {
+            "index": 3,
+            "height": 243.17,
+            "width": 156.92,
+            "x": 183.08,
+            "y": 276.83
+          }
+        ]
+      },
+      "minutes": [
+        4620,
+        4260,
+        4200,
+        3600
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 191.94,
+          "width": 119.75,
+          "x": 0,
+          "y": 328.06
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 328.06,
+            "width": 119.75,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 193.43,
+            "width": 220.25,
+            "x": 119.75,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 175.85,
+            "width": 220.25,
+            "x": 119.75,
+            "y": 193.43
+          },
+          {
+            "index": 3,
+            "height": 150.72,
+            "width": 220.25,
+            "x": 119.75,
+            "y": 369.28
+          }
+        ]
+      },
+      "minutes": [
+        4620,
+        4260,
+        4200,
+        3600
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 560,
+            "width": 406.67,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 406.67,
+            "x": 406.67,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 560,
+            "width": 406.67,
+            "x": 813.33,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        240,
+        240,
+        240
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 173.33,
+          "width": 512.4,
+          "x": 0,
+          "y": 386.67
+        },
+        "tiles": [
+          {
+            "index": 0,
+            "height": 386.67,
+            "width": 512.4,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 353.8,
+            "x": 512.4,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 560,
+            "width": 353.8,
+            "x": 866.2,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        240,
+        240,
+        240
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 466.67,
+            "width": 330,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 466.67,
+            "width": 330,
+            "x": 330,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 233.33,
+            "width": 660,
+            "x": 0,
+            "y": 466.67
+          }
+        ]
+      },
+      "minutes": [
+        240,
+        240,
+        240
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 216.67,
+          "width": 277.2,
+          "x": 0,
+          "y": 483.33
+        },
+        "tiles": [
+          {
+            "index": 0,
+            "height": 483.33,
+            "width": 277.2,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 350,
+            "width": 382.8,
+            "x": 277.2,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 350,
+            "width": 382.8,
+            "x": 277.2,
+            "y": 350
+          }
+        ]
+      },
+      "minutes": [
+        240,
+        240,
+        240
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 173.33,
+            "width": 340,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 173.33,
+            "width": 340,
+            "x": 0,
+            "y": 173.33
+          },
+          {
+            "index": 2,
+            "height": 173.33,
+            "width": 340,
+            "x": 0,
+            "y": 346.67
+          }
+        ]
+      },
+      "minutes": [
+        240,
+        240,
+        240
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 160.95,
+          "width": 142.8,
+          "x": 0,
+          "y": 359.05
+        },
+        "tiles": [
+          {
+            "index": 0,
+            "height": 359.05,
+            "width": 142.8,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 260,
+            "width": 197.2,
+            "x": 142.8,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 260,
+            "width": 197.2,
+            "x": 142.8,
+            "y": 260
+          }
+        ]
+      },
+      "minutes": [
+        240,
+        240,
+        240
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 560,
+            "width": 938.46,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 186.67,
+            "width": 281.54,
+            "x": 938.46,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 186.67,
+            "width": 281.54,
+            "x": 938.46,
+            "y": 186.67
+          },
+          {
+            "index": 3,
+            "height": 186.67,
+            "width": 281.54,
+            "x": 938.46,
+            "y": 373.33
+          }
+        ]
+      },
+      "minutes": [
+        600,
+        60,
+        60,
+        60
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 220.09,
+          "width": 403.54,
+          "x": 0,
+          "y": 339.91
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 169.95,
+            "width": 269.03,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 169.95,
+            "width": 269.03,
+            "x": 0,
+            "y": 169.95
+          },
+          {
+            "index": 3,
+            "height": 339.91,
+            "width": 134.51,
+            "x": 269.03,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 560,
+            "width": 816.46,
+            "x": 403.54,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        600,
+        60,
+        60,
+        60
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 538.46,
+            "width": 660,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 161.54,
+            "width": 220,
+            "x": 0,
+            "y": 538.46
+          },
+          {
+            "index": 2,
+            "height": 161.54,
+            "width": 220,
+            "x": 220,
+            "y": 538.46
+          },
+          {
+            "index": 3,
+            "height": 161.54,
+            "width": 220,
+            "x": 440,
+            "y": 538.46
+          }
+        ]
+      },
+      "minutes": [
+        600,
+        60,
+        60,
+        60
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 275.12,
+          "width": 218.31,
+          "x": 0,
+          "y": 424.88
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 141.63,
+            "width": 218.31,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 141.63,
+            "width": 218.31,
+            "x": 0,
+            "y": 141.63
+          },
+          {
+            "index": 3,
+            "height": 141.63,
+            "width": 218.31,
+            "x": 0,
+            "y": 283.26
+          },
+          {
+            "index": 0,
+            "height": 700,
+            "width": 441.69,
+            "x": 218.31,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        600,
+        60,
+        60,
+        60
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 0,
+            "height": 400,
+            "width": 340,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 120,
+            "width": 113.33,
+            "x": 0,
+            "y": 400
+          },
+          {
+            "index": 2,
+            "height": 120,
+            "width": 113.33,
+            "x": 113.33,
+            "y": 400
+          },
+          {
+            "index": 3,
+            "height": 120,
+            "width": 113.33,
+            "x": 226.67,
+            "y": 400
+          }
+        ]
+      },
+      "minutes": [
+        600,
+        60,
+        60,
+        60
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 204.37,
+          "width": 112.46,
+          "x": 0,
+          "y": 315.63
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 105.21,
+            "width": 112.46,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 105.21,
+            "width": 112.46,
+            "x": 0,
+            "y": 105.21
+          },
+          {
+            "index": 3,
+            "height": 105.21,
+            "width": 112.46,
+            "x": 0,
+            "y": 210.42
+          },
+          {
+            "index": 0,
+            "height": 520,
+            "width": 227.54,
+            "x": 112.46,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        600,
+        60,
+        60,
+        60
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 1,
+            "height": 560,
+            "width": 1132.69,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 454.05,
+            "width": 87.31,
+            "x": 1132.69,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 105.95,
+            "width": 87.31,
+            "x": 1132.69,
+            "y": 454.05
+          }
+        ]
+      },
+      "minutes": [
+        70,
+        4800,
+        300
+      ],
+      "nested": false,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 378.65,
+          "width": 234.56,
+          "x": 0,
+          "y": 181.35
+        },
+        "tiles": [
+          {
+            "index": 2,
+            "height": 181.35,
+            "width": 190.18,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 181.35,
+            "width": 44.38,
+            "x": 190.18,
+            "y": 0
+          },
+          {
+            "index": 1,
+            "height": 560,
+            "width": 985.44,
+            "x": 234.56,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        70,
+        4800,
+        300
+      ],
+      "nested": true,
+      "size": {
+        "height": 560,
+        "width": 1220
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 1,
+            "height": 649.9,
+            "width": 660,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 50.1,
+            "width": 535.14,
+            "x": 0,
+            "y": 649.9
+          },
+          {
+            "index": 0,
+            "height": 50.1,
+            "width": 124.86,
+            "x": 535.14,
+            "y": 649.9
+          }
+        ]
+      },
+      "minutes": [
+        70,
+        4800,
+        300
+      ],
+      "nested": false,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 473.31,
+          "width": 126.89,
+          "x": 0,
+          "y": 226.69
+        },
+        "tiles": [
+          {
+            "index": 2,
+            "height": 183.8,
+            "width": 126.89,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 42.89,
+            "width": 126.89,
+            "x": 0,
+            "y": 183.8
+          },
+          {
+            "index": 1,
+            "height": 700,
+            "width": 533.11,
+            "x": 126.89,
+            "y": 0
+          }
+        ]
+      },
+      "minutes": [
+        70,
+        4800,
+        300
+      ],
+      "nested": true,
+      "size": {
+        "height": 700,
+        "width": 660
+      }
+    },
+    {
+      "expected": {
+        "nest": null,
+        "tiles": [
+          {
+            "index": 1,
+            "height": 482.79,
+            "width": 340,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 37.21,
+            "width": 275.68,
+            "x": 0,
+            "y": 482.79
+          },
+          {
+            "index": 0,
+            "height": 37.21,
+            "width": 64.32,
+            "x": 275.68,
+            "y": 482.79
+          }
+        ]
+      },
+      "minutes": [
+        70,
+        4800,
+        300
+      ],
+      "nested": false,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    },
+    {
+      "expected": {
+        "nest": {
+          "height": 72.09,
+          "width": 318.83,
+          "x": 0,
+          "y": 447.91
+        },
+        "tiles": [
+          {
+            "index": 1,
+            "height": 447.91,
+            "width": 318.83,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "index": 2,
+            "height": 421.62,
+            "width": 21.17,
+            "x": 318.83,
+            "y": 0
+          },
+          {
+            "index": 0,
+            "height": 98.38,
+            "width": 21.17,
+            "x": 318.83,
+            "y": 421.62
+          }
+        ]
+      },
+      "minutes": [
+        70,
+        4800,
+        300
+      ],
+      "nested": true,
+      "size": {
+        "height": 520,
+        "width": 340
+      }
+    }
+  ],
+  "description": "The wall as a squarified treemap in size (points): a picture's area is its share of the minutes, and nested keeps 13% bottom left for the next shorter wall. Every split of the pictures over and beside that corner is costed in order (bit i of the split is value i over it) and the first cheapest kept. index is the value drawn; rectangles are rounded to 0.01, so compare within 0.02.",
+  "rule": "layout"
+}

@@ -1,0 +1,686 @@
+{
+  "cases": [
+    {
+      "episodes": 1,
+      "key": "tonight",
+      "max": 1,
+      "minutes": 52,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in one night",
+            "finish": "Tonight",
+            "finishDay": "2026-12-23",
+            "nightly": "52m a night",
+            "nights": 1
+          },
+          "perNight": 1
+        }
+      ],
+      "start": 1,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 3,
+      "key": "tonight",
+      "max": 3,
+      "minutes": 156,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 3 nights",
+            "finish": "Fri Dec 25",
+            "finishDay": "2026-12-25",
+            "nightly": "52m a night",
+            "nights": 3
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "1h 44m a night",
+            "nights": 2
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in one night",
+            "finish": "Tonight",
+            "finishDay": "2026-12-23",
+            "nightly": "2h 36m a night",
+            "nights": 1
+          },
+          "perNight": 3
+        }
+      ],
+      "start": 3,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 11,
+      "key": "tonight",
+      "max": 11,
+      "minutes": 242,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 11 nights",
+            "finish": "Sat Jan 2, 2027",
+            "finishDay": "2027-01-02",
+            "nightly": "22m a night",
+            "nights": 11
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 6 nights",
+            "finish": "Mon Dec 28",
+            "finishDay": "2026-12-28",
+            "nightly": "44m a night",
+            "nights": 6
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 4 nights",
+            "finish": "Sat Dec 26",
+            "finishDay": "2026-12-26",
+            "nightly": "1h 6m a night",
+            "nights": 4
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 3 nights",
+            "finish": "Fri Dec 25",
+            "finishDay": "2026-12-25",
+            "nightly": "1h 28m a night",
+            "nights": 3
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 3 nights",
+            "finish": "Fri Dec 25",
+            "finishDay": "2026-12-25",
+            "nightly": "1h 50m a night",
+            "nights": 3
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "2h 12m a night",
+            "nights": 2
+          },
+          "perNight": 6
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "2h 34m a night",
+            "nights": 2
+          },
+          "perNight": 7
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "2h 56m a night",
+            "nights": 2
+          },
+          "perNight": 8
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "3h 18m a night",
+            "nights": 2
+          },
+          "perNight": 9
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "3h 40m a night",
+            "nights": 2
+          },
+          "perNight": 10
+        },
+        {
+          "expected": {
+            "done": "Done in one night",
+            "finish": "Tonight",
+            "finishDay": "2026-12-23",
+            "nightly": "4h 2m a night",
+            "nights": 1
+          },
+          "perNight": 11
+        }
+      ],
+      "start": 11,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 5,
+      "key": "weekend",
+      "max": 5,
+      "minutes": 324,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 5 nights",
+            "finish": "Sun Dec 27",
+            "finishDay": "2026-12-27",
+            "nightly": "1h 5m a night",
+            "nights": 5
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 3 nights",
+            "finish": "Fri Dec 25",
+            "finishDay": "2026-12-25",
+            "nightly": "2h 10m a night",
+            "nights": 3
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "3h 14m a night",
+            "nights": 2
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 24",
+            "finishDay": "2026-12-24",
+            "nightly": "4h 19m a night",
+            "nights": 2
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in one night",
+            "finish": "Tonight",
+            "finishDay": "2026-12-23",
+            "nightly": "5h 24m a night",
+            "nights": 1
+          },
+          "perNight": 5
+        }
+      ],
+      "start": 2,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 8,
+      "key": "weekend",
+      "max": 6,
+      "minutes": 474,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 8 nights",
+            "finish": "Wed Jan 6, 2027",
+            "finishDay": "2027-01-06",
+            "nightly": "59m a night",
+            "nights": 8
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 4 nights",
+            "finish": "Sat Jan 2, 2027",
+            "finishDay": "2027-01-02",
+            "nightly": "1h 59m a night",
+            "nights": 4
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 3 nights",
+            "finish": "Fri Jan 1, 2027",
+            "finishDay": "2027-01-01",
+            "nightly": "2h 58m a night",
+            "nights": 3
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 31",
+            "finishDay": "2026-12-31",
+            "nightly": "3h 57m a night",
+            "nights": 2
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 31",
+            "finishDay": "2026-12-31",
+            "nightly": "4h 56m a night",
+            "nights": 2
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 2 nights",
+            "finish": "Thu Dec 31",
+            "finishDay": "2026-12-31",
+            "nightly": "5h 56m a night",
+            "nights": 2
+          },
+          "perNight": 6
+        }
+      ],
+      "start": 3,
+      "today": "2026-12-30"
+    },
+    {
+      "episodes": 24,
+      "key": "weekend",
+      "max": 8,
+      "minutes": 528,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 24 nights",
+            "finish": "Fri Jan 15, 2027",
+            "finishDay": "2027-01-15",
+            "nightly": "22m a night",
+            "nights": 24
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 12 nights",
+            "finish": "Sun Jan 3, 2027",
+            "finishDay": "2027-01-03",
+            "nightly": "44m a night",
+            "nights": 12
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 8 nights",
+            "finish": "Wed Dec 30",
+            "finishDay": "2026-12-30",
+            "nightly": "1h 6m a night",
+            "nights": 8
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 6 nights",
+            "finish": "Mon Dec 28",
+            "finishDay": "2026-12-28",
+            "nightly": "1h 28m a night",
+            "nights": 6
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 5 nights",
+            "finish": "Sun Dec 27",
+            "finishDay": "2026-12-27",
+            "nightly": "1h 50m a night",
+            "nights": 5
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 4 nights",
+            "finish": "Sat Dec 26",
+            "finishDay": "2026-12-26",
+            "nightly": "2h 12m a night",
+            "nights": 4
+          },
+          "perNight": 6
+        },
+        {
+          "expected": {
+            "done": "Done in 4 nights",
+            "finish": "Sat Dec 26",
+            "finishDay": "2026-12-26",
+            "nightly": "2h 34m a night",
+            "nights": 4
+          },
+          "perNight": 7
+        },
+        {
+          "expected": {
+            "done": "Done in 3 nights",
+            "finish": "Fri Dec 25",
+            "finishDay": "2026-12-25",
+            "nightly": "2h 56m a night",
+            "nights": 3
+          },
+          "perNight": 8
+        }
+      ],
+      "start": 8,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 63,
+      "key": "month",
+      "max": 6,
+      "minutes": 2847,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 63 nights",
+            "finish": "Tue Feb 23, 2027",
+            "finishDay": "2027-02-23",
+            "nightly": "45m a night",
+            "nights": 63
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 32 nights",
+            "finish": "Sat Jan 23, 2027",
+            "finishDay": "2027-01-23",
+            "nightly": "1h 30m a night",
+            "nights": 32
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 21 nights",
+            "finish": "Tue Jan 12, 2027",
+            "finishDay": "2027-01-12",
+            "nightly": "2h 16m a night",
+            "nights": 21
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 16 nights",
+            "finish": "Thu Jan 7, 2027",
+            "finishDay": "2027-01-07",
+            "nightly": "3h 1m a night",
+            "nights": 16
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 13 nights",
+            "finish": "Mon Jan 4, 2027",
+            "finishDay": "2027-01-04",
+            "nightly": "3h 46m a night",
+            "nights": 13
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 11 nights",
+            "finish": "Sat Jan 2, 2027",
+            "finishDay": "2027-01-02",
+            "nightly": "4h 31m a night",
+            "nights": 11
+          },
+          "perNight": 6
+        }
+      ],
+      "start": 3,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 42,
+      "key": "month",
+      "max": 6,
+      "minutes": 2580,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 42 nights",
+            "finish": "Sat Apr 8",
+            "finishDay": "2028-04-08",
+            "nightly": "1h 1m a night",
+            "nights": 42
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 21 nights",
+            "finish": "Sat Mar 18",
+            "finishDay": "2028-03-18",
+            "nightly": "2h 3m a night",
+            "nights": 21
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 14 nights",
+            "finish": "Sat Mar 11",
+            "finishDay": "2028-03-11",
+            "nightly": "3h 4m a night",
+            "nights": 14
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 11 nights",
+            "finish": "Wed Mar 8",
+            "finishDay": "2028-03-08",
+            "nightly": "4h 6m a night",
+            "nights": 11
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 9 nights",
+            "finish": "Mon Mar 6",
+            "finishDay": "2028-03-06",
+            "nightly": "5h 7m a night",
+            "nights": 9
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 7 nights",
+            "finish": "Sat Mar 4",
+            "finishDay": "2028-03-04",
+            "nightly": "6h 9m a night",
+            "nights": 7
+          },
+          "perNight": 6
+        }
+      ],
+      "start": 2,
+      "today": "2028-02-27"
+    },
+    {
+      "episodes": 60,
+      "key": "season",
+      "max": 6,
+      "minutes": 3600,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 60 nights",
+            "finish": "Sat Feb 20, 2027",
+            "finishDay": "2027-02-20",
+            "nightly": "1h a night",
+            "nights": 60
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 30 nights",
+            "finish": "Thu Jan 21, 2027",
+            "finishDay": "2027-01-21",
+            "nightly": "2h a night",
+            "nights": 30
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 20 nights",
+            "finish": "Mon Jan 11, 2027",
+            "finishDay": "2027-01-11",
+            "nightly": "3h a night",
+            "nights": 20
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 15 nights",
+            "finish": "Wed Jan 6, 2027",
+            "finishDay": "2027-01-06",
+            "nightly": "4h a night",
+            "nights": 15
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 12 nights",
+            "finish": "Sun Jan 3, 2027",
+            "finishDay": "2027-01-03",
+            "nightly": "5h a night",
+            "nights": 12
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 10 nights",
+            "finish": "Fri Jan 1, 2027",
+            "finishDay": "2027-01-01",
+            "nightly": "6h a night",
+            "nights": 10
+          },
+          "perNight": 6
+        }
+      ],
+      "start": 3,
+      "today": "2026-12-23"
+    },
+    {
+      "episodes": 186,
+      "key": "season",
+      "max": 6,
+      "minutes": 4260,
+      "plans": [
+        {
+          "expected": {
+            "done": "Done in 186 nights",
+            "finish": "Sat Jun 26, 2027",
+            "finishDay": "2027-06-26",
+            "nightly": "23m a night",
+            "nights": 186
+          },
+          "perNight": 1
+        },
+        {
+          "expected": {
+            "done": "Done in 93 nights",
+            "finish": "Thu Mar 25, 2027",
+            "finishDay": "2027-03-25",
+            "nightly": "46m a night",
+            "nights": 93
+          },
+          "perNight": 2
+        },
+        {
+          "expected": {
+            "done": "Done in 62 nights",
+            "finish": "Mon Feb 22, 2027",
+            "finishDay": "2027-02-22",
+            "nightly": "1h 9m a night",
+            "nights": 62
+          },
+          "perNight": 3
+        },
+        {
+          "expected": {
+            "done": "Done in 47 nights",
+            "finish": "Sun Feb 7, 2027",
+            "finishDay": "2027-02-07",
+            "nightly": "1h 32m a night",
+            "nights": 47
+          },
+          "perNight": 4
+        },
+        {
+          "expected": {
+            "done": "Done in 38 nights",
+            "finish": "Fri Jan 29, 2027",
+            "finishDay": "2027-01-29",
+            "nightly": "1h 55m a night",
+            "nights": 38
+          },
+          "perNight": 5
+        },
+        {
+          "expected": {
+            "done": "Done in 31 nights",
+            "finish": "Fri Jan 22, 2027",
+            "finishDay": "2027-01-22",
+            "nightly": "2h 17m a night",
+            "nights": 31
+          },
+          "perNight": 6
+        }
+      ],
+      "start": 3,
+      "today": "2026-12-23"
+    }
+  ],
+  "description": "start and max: the episodes a night an opened picture starts at and its steps reach (1 to max), by its wall and its episodes. plan: for each perNight, \"Done in one night\" or \"Done in N nights\", the day of the last one (\"Tonight\", else \"Fri Dec 25\", with \", 2027\" outside today's year), and what a night takes. minutes is for all the episodes; today is the viewer's, YYYY-MM-DD.",
+  "rule": "nightsPlan"
+}

@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "country": "AO"
+    },
+    {
+      "country": "AR"
+    },
+    {
+      "country": "AU"
+    },
+    {
+      "country": "BO"
+    },
+    {
+      "country": "BR"
+    },
+    {
+      "country": "BW"
+    },
+    {
+      "country": "CL"
+    },
+    {
+      "country": "FJ"
+    },
+    {
+      "country": "FK"
+    },
+    {
+      "country": "LS"
+    },
+    {
+      "country": "MG"
+    },
+    {
+      "country": "MU"
+    },
+    {
+      "country": "MW"
+    },
+    {
+      "country": "MZ"
+    },
+    {
+      "country": "NA"
+    },
+    {
+      "country": "NC"
+    },
+    {
+      "country": "NZ"
+    },
+    {
+      "country": "PE"
+    },
+    {
+      "country": "PY"
+    },
+    {
+      "country": "RE"
+    },
+    {
+      "country": "SZ"
+    },
+    {
+      "country": "TO"
+    },
+    {
+      "country": "UY"
+    },
+    {
+      "country": "VU"
+    },
+    {
+      "country": "WS"
+    },
+    {
+      "country": "ZA"
+    },
+    {
+      "country": "ZM"
+    },
+    {
+      "country": "ZW"
+    }
+  ],
+  "description": "Every country whose December is summer.",
+  "rule": "southern"
+}

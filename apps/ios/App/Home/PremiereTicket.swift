@@ -18,7 +18,7 @@ struct PremiereTicket: View {
         let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, hasAired: tile.inferredHasAired())
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 0) {
-                TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .ticket)
+                TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title)
                     .aspectRatio(16 / 9, contentMode: .fit)
                 words
             }

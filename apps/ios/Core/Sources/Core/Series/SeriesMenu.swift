@@ -24,8 +24,8 @@ public enum SeriesMenu {
         /// Every poster row and grid (Home, Discover, Recommendations,
         /// Known for, the signed-out landing).
         case poster
-        /// Home's New this week lead card.
-        case leadTile
+        /// Home's New this week pictures.
+        case newThisWeek
         /// Home's Premieres ticket.
         case premiereTicket
         /// What to binge's pictures on Home.

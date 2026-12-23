@@ -41,6 +41,21 @@ struct HomeContractTests {
         #expect(premiere.countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
     }
 
+    /// New this week draws the poster, the facts and the shade on the
+    /// backdrop, in the server's words; a fact it doesn't know isn't sent.
+    @Test func newThisWeekReadsItsPictures() throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
+        let items = try #require(home.sections.first { $0.kind == .newThisWeek }).items
+
+        #expect(items.first?.facts == ["Comedy", "Disney+", "All 4 out"])
+        #expect(items.first?.meta.map(\.kind) == [.genres, .network, .seasons])
+        #expect(items.first?.meta.map(\.icon) == [.tag, .network, .season])
+        #expect(items.last?.meta.map(\.kind) == [.genres])
+        for item in items {
+            #expect(!item.backdrop.isEmpty && !item.poster.isEmpty && !item.color.isEmpty && item.label.isEmpty)
+        }
+    }
+
     /// What to binge: the walls in their order, each with pictures that have
     /// a time and a place to open.
     @Test func whatToBingeReadsItsWalls() throws {

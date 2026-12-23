@@ -72,7 +72,7 @@ struct HomeSectionView: View {
     private var failedReserveHeight: CGFloat {
         switch section.kind {
         case .premieres: 112
-        case .newThisWeek: 240
+        case .newThisWeek: 248
         default: 220
         }
     }

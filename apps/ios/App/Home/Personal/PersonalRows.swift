@@ -219,7 +219,7 @@ struct MoreGenreSection: View {
                         : [MetaItem(text: tile.line, glyph: .clock13, color: .white.opacity(0.8))])
                     NavigationLink(value: route) {
                         VStack(alignment: .leading, spacing: Spacing.s8) {
-                            TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .ticket)
+                            TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title)
                                 .aspectRatio(16 / 9, contentMode: .fit)
                                 .frame(width: cardWidth)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))

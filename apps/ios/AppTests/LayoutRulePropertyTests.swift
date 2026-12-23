@@ -31,6 +31,24 @@ struct LayoutRulePropertyTests {
         #expect(Pose(CGSize(width: 678, height: 466)) == .wide)
     }
 
+    /// The Bear's logo ran to the edge of its picture on the closed Duo (23
+    /// Dec): its box was 180 wide whatever the picture left it. At every
+    /// width a New this week tile's words end its margin short of the edge,
+    /// the logo has its full box where there's room, and closed the next tile
+    /// peeks.
+    @Test func aReleaseTilesWordsKeepTheirMargin() {
+        for row in stride(from: CGFloat(288), through: 1300, by: 1) {
+            for pose in [Pose.closed, .tall, .wide] {
+                let layout = ReleaseTileLayout(row: row, pose: pose)
+                let start = layout.inset + layout.poster.width + layout.gap
+                #expect(start + layout.textWidth == layout.size.width - layout.inset, "\(row), \(pose)")
+                #expect(layout.logoBox.width == min(pose == .closed ? 180 : 220, layout.textWidth), "\(row), \(pose): \(layout.logoBox.width)")
+                #expect(layout.poster.height + layout.inset * 2 < layout.size.height)
+                #expect(pose != .closed || layout.size.width <= row - 40, "\(row): nothing peeks")
+            }
+        }
+    }
+
     /// c4264f34a: the calendar's legend moved between months, as a month
     /// drew five or six weeks. Every month from 1990 to 2060 is six Monday
     /// weeks of consecutive days, its own days each once and in order, the

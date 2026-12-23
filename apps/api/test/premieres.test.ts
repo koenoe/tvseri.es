@@ -1,3 +1,4 @@
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import { PremieresSchema } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -214,11 +215,11 @@ describe('GET /premieres', () => {
     expect(body.items.map((i) => i.series.id)).toEqual([1, 9]);
   });
 
-  it('is computed once a day and cached as premieres:v6:<date>', async () => {
+  it('is computed once a day and cached as premieres:v<version>:<date>', async () => {
     await fetchPremieres();
 
     expect(db.dump('Cache').map((item) => item.pk)).toContain(
-      'CACHE#premieres:v6:2026-11-12',
+      `CACHE#premieres:v${HOME_BUILDS_VERSION}:2026-11-12`,
     );
 
     onTmdb(
@@ -245,7 +246,9 @@ describe('GET /premieres', () => {
     expect(response.headers.get('cache-control')).toBe(
       'public, max-age=300, s-maxage=3600',
     );
-    expect(Math.round(freshHoursLeft('premieres:v6'))).toBe(1);
+    expect(
+      Math.round(freshHoursLeft(`premieres:v${HOME_BUILDS_VERSION}`)),
+    ).toBe(1);
   });
 
   it('takes the logo from a plain images call', async () => {

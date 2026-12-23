@@ -1,3 +1,4 @@
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type {
   Premiere,
   PremiereKind,
@@ -129,7 +130,7 @@ export const fetchPremieresWithStatus = (today = todayUtc()): Promise<Cached> =>
   // it can't be (served as partial: short-cached)
   readDayBuild<Cached>({
     day: today,
-    key: (day) => `premieres:v6:${day}`,
+    key: (day) => `premieres:v${HOME_BUILDS_VERSION}:${day}`,
     load: async () => {
       const { failed, premieres } = await compute(today);
       return { partial: failed > 0, premieres };

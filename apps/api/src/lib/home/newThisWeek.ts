@@ -1,3 +1,4 @@
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type {
   NewRelease,
   NewThisWeek,
@@ -153,7 +154,7 @@ export const fetchNewThisWeekWithStatus = (
 ): Promise<Cached> =>
   readDayBuild<Cached>({
     day: today,
-    key: (day) => `new-this-week:v2:${day}`,
+    key: (day) => `new-this-week:v${HOME_BUILDS_VERSION}:${day}`,
     load: async () => {
       const { failed, items } = await compute(today);
       return { partial: failed > 0, result: { date: today, items } };

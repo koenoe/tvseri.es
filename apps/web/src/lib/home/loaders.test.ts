@@ -222,10 +222,10 @@ describe('New this week', () => {
     vi.useRealTimers();
   });
 
-  it('asks the API for the page’s day', async () => {
+  it('asks with the page’s day and the day builds’ version, so a deploy that changes its tiles never gets the CDN’s older copy', async () => {
     await getSharedRows(DAY);
     expect(apiFetch).toHaveBeenCalledWith('/home/new-this-week', {
-      query: { date: DAY },
+      query: { date: DAY, v: HOME_BUILDS_VERSION },
     });
   });
 

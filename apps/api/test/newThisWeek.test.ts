@@ -1,4 +1,5 @@
 import { LambdaClient } from '@aws-sdk/client-lambda';
+import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
 import type { NewThisWeek } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -299,12 +300,14 @@ describe('GET /home/new-this-week', () => {
     ]);
   });
 
-  it('is built once a day as new-this-week:v2:<date>; a warm read asks no upstream', async () => {
+  it('is built once a day as new-this-week:v<version>:<date>; a warm read asks no upstream', async () => {
     await fetchNewThisWeek();
     expect(storedRows().map((row) => row.pk)).toContain(
-      `CACHE#new-this-week:v2:${TODAY}`,
+      `CACHE#new-this-week:v${HOME_BUILDS_VERSION}:${TODAY}`,
     );
-    expect(Math.round(freshHoursLeft('new-this-week:v2'))).toBe(24);
+    expect(
+      Math.round(freshHoursLeft(`new-this-week:v${HOME_BUILDS_VERSION}`)),
+    ).toBe(24);
 
     resetRequests();
     const { body } = await fetchNewThisWeek();
@@ -340,7 +343,9 @@ describe('GET /home/new-this-week', () => {
 
     expect(ids(body)).not.toContain(2);
     expect(cacheControl).toBe('public, max-age=300, s-maxage=3600');
-    expect(Math.round(freshHoursLeft('new-this-week:v2'))).toBe(1);
+    expect(
+      Math.round(freshHoursLeft(`new-this-week:v${HOME_BUILDS_VERSION}`)),
+    ).toBe(1);
   });
 
   it('keeps a list built while the genre list failed for an hour only, unnamed', async () => {

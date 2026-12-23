@@ -194,7 +194,7 @@ describe('Home’s shared loaders (properties)', () => {
         const build = { date: day, v: HOME_BUILDS_VERSION };
         expect(queryOf('/home/binge-wall')).toEqual([build]);
         expect(queryOf('/premieres')).toEqual([build]);
-        expect(queryOf('/home/new-this-week')).toEqual([{ date: day }]);
+        expect(queryOf('/home/new-this-week')).toEqual([build]);
       }),
       RUNS,
     );

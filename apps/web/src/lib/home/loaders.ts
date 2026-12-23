@@ -169,13 +169,21 @@ async function bingeWallsOfDay(
 
 /**
  * "New this week": what premiered (a new series or a new season) in the
- * week up to `day`, in the API's order
+ * week up to `day`, in the API's order. With the day builds' version, as What
+ * to binge.
  */
-async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
+const getNewThisWeek = (day: string) => newThisWeekOf(day, HOME_BUILDS_VERSION);
+
+async function newThisWeekOf(
+  day: string,
+  version: number,
+): Promise<NewThisWeek | Unavailable> {
   'use cache';
   cacheTag(tags.home);
   const answer = await tryApi(() =>
-    apiFetch<NewThisWeek>('/home/new-this-week', { query: { date: day } }),
+    apiFetch<NewThisWeek>('/home/new-this-week', {
+      query: { date: day, v: version },
+    }),
   );
   cacheLifeForDayBuild('short', answer, day);
   return answer;
@@ -224,7 +232,7 @@ const withBackdrop = <
 /** The day's reads as they answered, for a stand-in check */
 const readsOf = (day: string) => ({
   bingeWall: getBingeWalls(day),
-  newThisWeek: newThisWeekOf(day),
+  newThisWeek: getNewThisWeek(day),
   premieres: getPremieres(day),
 });
 

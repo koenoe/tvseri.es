@@ -19,7 +19,7 @@ export type WallLayout = Readonly<{
 /** The shorter wall's share of the wall it lies in */
 export const NEST_SHARE = 0.13;
 
-/** A column narrower than this has no room for the shorter wall's name */
+/** A nest narrower than this has no room for the shorter wall's name */
 const NARROW_COLUMN = 108;
 
 type Item = Readonly<{ index: number; value: number }>;
@@ -85,66 +85,96 @@ function squarify(
   return [...tiles, ...squarify(items.slice(row.length), rest)];
 }
 
-/** How far a split is from good: the nest's shape first, then the worst picture's */
+/** Width over height of the poster and the backdrop: past them a picture runs short or is cropped */
+const POSTER = 2 / 3;
+const BACKDROP = 16 / 9;
+
+/** How far a split is from good: the nest's shape, and the picture the furthest from its art's */
 function costOf(
   nest: WallBox,
   tiles: ReadonlyArray<WallTile>,
   { height, width }: WallSize,
 ): number {
-  // the nest scales up to the whole wall, so it should have its shape
-  const nestShape = Math.abs(
-    Math.log(nest.width / nest.height / (width / height)),
-  );
+  // the nest scales up to the whole wall: a little off its shape doesn't show
+  const nestShape = Math.log(nest.width / nest.height / (width / height));
   const worst = Math.max(
-    ...tiles.map((tile) =>
-      Math.max(tile.width / tile.height, (tile.height / tile.width) * 0.8),
-    ),
+    ...tiles.map((tile) => {
+      const shape = tile.width / tile.height;
+      return Math.max(shape / BACKDROP, POSTER / shape);
+    }),
   );
-  return nestShape * 5 + worst * 0.35 + (nest.width < NARROW_COLUMN ? 9 : 0);
+  return (
+    nestShape * nestShape * 4 +
+    worst * 1.8 +
+    (nest.width < NARROW_COLUMN ? 9 : 0)
+  );
+}
+
+/** The nested wall in the corner, with room over it and room beside it */
+type Corner = Readonly<{ beside: WallBox; nest: WallBox; over: WallBox }>;
+
+/** One column holds the nest and what is over it; the rest stands beside */
+function cornerInColumn(
+  column: number,
+  nest: number,
+  { height, width }: WallSize,
+): Corner {
+  const columnWidth = width * column;
+  const nestHeight = (height * nest) / column;
+  const y = height - nestHeight;
+  return {
+    beside: { height, width: width - columnWidth, x: columnWidth, y: 0 },
+    nest: { height: nestHeight, width: columnWidth, x: 0, y },
+    over: { height: y, width: columnWidth, x: 0, y: 0 },
+  };
+}
+
+/** One row holds the nest and what is beside it; the rest lies over both */
+function cornerInRow(
+  row: number,
+  nest: number,
+  { height, width }: WallSize,
+): Corner {
+  const rowHeight = height * row;
+  const nestWidth = (width * nest) / row;
+  const y = height - rowHeight;
+  return {
+    beside: { height: rowHeight, width: width - nestWidth, x: nestWidth, y },
+    nest: { height: rowHeight, width: nestWidth, x: 0, y },
+    over: { height: y, width, x: 0, y: 0 },
+  };
 }
 
 /**
  * Every split of the pictures into those over the nested wall and those
- * beside it, the cheapest kept: at most four pictures, so at most fourteen
+ * beside it, in a column and in a row, the cheapest kept: at most four
+ * pictures, so at most twenty-eight. On a phone a column as narrow as the
+ * nest leaves only slivers over it, and a row doesn't.
  */
 function nestedLayout(
   items: ReadonlyArray<Item>,
   size: WallSize,
 ): WallLayout | null {
-  const { height, width } = size;
-  const nestValue = (sumOf(items) * NEST_SHARE) / (1 - NEST_SHARE);
-  const total = sumOf(items) + nestValue;
+  const total = sumOf(items) / (1 - NEST_SHARE);
   let best: Readonly<{ cost: number; layout: WallLayout }> | null = null;
   for (let split = 1; split < (1 << items.length) - 1; split++) {
     // by the values' own order, not the sorted one: the app counts the same
     const over = items.filter(({ index }) => (split >> index) & 1);
     const beside = items.filter(({ index }) => !((split >> index) & 1));
-    const column = sumOf(over) + nestValue;
-    const columnWidth = (width * column) / total;
-    const nestHeight = (height * nestValue) / column;
-    const nest = {
-      height: nestHeight,
-      width: columnWidth,
-      x: 0,
-      y: height - nestHeight,
-    };
-    const tiles = [
-      ...squarify(over, {
-        height: height - nestHeight,
-        width: columnWidth,
-        x: 0,
-        y: 0,
-      }),
-      ...squarify(beside, {
-        height,
-        width: width - columnWidth,
-        x: columnWidth,
-        y: 0,
-      }),
+    const corners = [
+      cornerInColumn(sumOf(over) / total + NEST_SHARE, NEST_SHARE, size),
+      cornerInRow(sumOf(beside) / total + NEST_SHARE, NEST_SHARE, size),
     ];
-    const cost = costOf(nest, tiles, size);
-    if (!best || cost < best.cost) {
-      best = { cost, layout: { nest, tiles } };
+    for (const corner of corners) {
+      const { nest } = corner;
+      const tiles = [
+        ...squarify(over, corner.over),
+        ...squarify(beside, corner.beside),
+      ];
+      const cost = costOf(nest, tiles, size);
+      if (!best || cost < best.cost) {
+        best = { cost, layout: { nest, tiles } };
+      }
     }
   }
   return best?.layout ?? null;

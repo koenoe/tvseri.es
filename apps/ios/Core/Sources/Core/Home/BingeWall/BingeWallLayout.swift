@@ -19,8 +19,12 @@ public struct BingeWallLayout: Equatable, Sendable {
 
     /// The shorter wall's share of the wall it lies in.
     static let nestShare = 0.13
-    /// A column narrower than this has no room for the shorter wall's name.
+    /// A nest narrower than this has no room for the shorter wall's name.
     private static let narrowColumn = 108.0
+    /// Width over height of the poster and the backdrop: past them a picture
+    /// runs short or is cropped.
+    private static let poster = 2.0 / 3
+    private static let backdrop = 16.0 / 9
 
     /// `values` (minutes) as pictures in `size`; `nested`: with room for the
     /// shorter wall, which needs two pictures to lie between.
@@ -96,34 +100,66 @@ public struct BingeWallLayout: Equatable, Sendable {
         return tiles
     }
 
-    /// How far a split is from good: the nest's shape first (it grows to the
-    /// whole wall, so it should have its shape), then the worst picture's.
+    /// How far a split is from good: the nest's shape (it grows to the whole
+    /// wall, but a little off doesn't show), and the picture the furthest from
+    /// its art's.
     private static func cost(_ nest: CGRect, _ tiles: [Tile], _ size: CGSize) -> Double {
-        let shape = abs(log(nest.width / nest.height / (size.width / size.height)))
-        let worst = tiles.map { max($0.frame.width / $0.frame.height, $0.frame.height / $0.frame.width * 0.8) }.max() ?? 0
-        return shape * 5 + worst * 0.35 + (nest.width < narrowColumn ? 9 : 0)
+        let nestShape = log(nest.width / nest.height / (size.width / size.height))
+        let worst = tiles.map { tile in
+            let shape = tile.frame.width / tile.frame.height
+            return max(shape / backdrop, poster / shape)
+        }.max() ?? 0
+        return nestShape * nestShape * 4 + worst * 1.8 + (nest.width < narrowColumn ? 9 : 0)
+    }
+
+    /// The nested wall in the corner, with room over it and room beside it.
+    private struct Corner {
+        let nest: CGRect
+        let over: CGRect
+        let beside: CGRect
+
+        /// One column holds the nest and what is over it; the rest stands beside.
+        init(column: Double, in size: CGSize) {
+            let width = size.width * column
+            let height = size.height * nestShare / column
+            let y = size.height - height
+            nest = CGRect(x: 0, y: y, width: width, height: height)
+            over = CGRect(x: 0, y: 0, width: width, height: y)
+            beside = CGRect(x: width, y: 0, width: size.width - width, height: size.height)
+        }
+
+        /// One row holds the nest and what is beside it; the rest lies over both.
+        init(row: Double, in size: CGSize) {
+            let height = size.height * row
+            let width = size.width * nestShare / row
+            let y = size.height - height
+            nest = CGRect(x: 0, y: y, width: width, height: height)
+            over = CGRect(x: 0, y: 0, width: size.width, height: y)
+            beside = CGRect(x: width, y: y, width: size.width - width, height: height)
+        }
     }
 
     /// Every split of the pictures into those over the nested wall and those
-    /// beside it, the cheapest kept: at most four pictures, so at most
-    /// fourteen.
+    /// beside it, in a column and in a row, the cheapest kept: at most four
+    /// pictures, so at most twenty-eight. On a phone a column as narrow as the
+    /// nest leaves only slivers over it, and a row doesn't.
     private static func bestSplit(_ items: [Item], _ size: CGSize) -> BingeWallLayout? {
-        let nestValue = sum(items) * nestShare / (1 - nestShare)
-        let total = sum(items) + nestValue
+        let total = sum(items) / (1 - nestShare)
         var best: (cost: Double, layout: BingeWallLayout)?
         for split in 1..<max(1, (1 << items.count) - 1) {
             // By the values' own order, not the sorted one, as the web counts.
             let over = items.filter { (split >> $0.index) & 1 == 1 }
             let beside = items.filter { (split >> $0.index) & 1 == 0 }
-            let column = sum(over) + nestValue
-            let columnWidth = size.width * column / total
-            let nestHeight = size.height * nestValue / column
-            let nest = CGRect(x: 0, y: size.height - nestHeight, width: columnWidth, height: nestHeight)
-            let tiles = squarify(over, CGRect(x: 0, y: 0, width: columnWidth, height: size.height - nestHeight))
-                + squarify(beside, CGRect(x: columnWidth, y: 0, width: size.width - columnWidth, height: size.height))
-            let cost = cost(nest, tiles, size)
-            if best.map({ cost < $0.cost }) ?? true {
-                best = (cost, BingeWallLayout(nest: nest, tiles: tiles))
+            let corners = [
+                Corner(column: sum(over) / total + nestShare, in: size),
+                Corner(row: sum(beside) / total + nestShare, in: size)
+            ]
+            for corner in corners {
+                let tiles = squarify(over, corner.over) + squarify(beside, corner.beside)
+                let cost = cost(corner.nest, tiles, size)
+                if best.map({ cost < $0.cost }) ?? true {
+                    best = (cost, BingeWallLayout(nest: corner.nest, tiles: tiles))
+                }
             }
         }
         return best?.layout

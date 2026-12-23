@@ -40,6 +40,26 @@ describe('layoutWall', () => {
     expect((nest?.y ?? 0) + (nest?.height ?? 0)).toBeCloseTo(BOX.height);
   });
 
+  it('property: no sliver on a phone, where a poster would run out halfway down', () => {
+    const phone = { height: 580, width: 326 };
+    fc.assert(
+      fc.property(
+        // a weekend's hours, the wall Home opens on
+        fc.array(fc.integer({ max: 660, min: 400 }), {
+          maxLength: 4,
+          minLength: 4,
+        }),
+        (values) => {
+          const { tiles } = layoutWall(values, phone, true);
+          for (const tile of tiles) {
+            expect(tile.width / tile.height).toBeGreaterThan(0.45);
+          }
+        },
+      ),
+      { numRuns: 300, seed: 20261223 },
+    );
+  });
+
   it('has no room to nest beside a single series', () => {
     expect(layoutWall([60], BOX, true).nest).toBeNull();
     expect(layoutWall([], BOX, true)).toEqual({ nest: null, tiles: [] });

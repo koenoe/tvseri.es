@@ -63,6 +63,15 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Close", in: window) == nil }), "\(name): the card stayed open over the series")
         }
 
+        /// The card says what the landing read about the viewer's series.
+        @Test(arguments: cardPoses)
+        func aDecadesCardHasTheViewersPlace(_ name: String) async throws {
+            let (window, _) = try await openCard(on: name, DemoServices.model(.signedIn))
+            defer { hide(window) }
+            let words = { AccessibilityTree.first(in: window) { $0.hasPrefix("Continue S01E04") && $0.contains("3 of 7") } }
+            #expect(await SnapshotWindow.frames(until: { words() != nil }), "\(name): the card doesn't say where the viewer is")
+        }
+
         /// Seen it marks a whole series, so it says so, once, with Undo.
         @Test(arguments: cardPoses)
         func seenItOnADecadesCardOffersUndo(_ name: String) async throws {

@@ -45,7 +45,6 @@ struct LandingScreen: View {
                 }
                 .placeholderPage(loading)
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
-                .environment(\.seriesStates, states)
                 .environment(presentation)
             }
         }
@@ -76,6 +75,8 @@ struct LandingScreen: View {
         } panels: { _ in
             EmptyView()
         }
+        // Outside the host, so the page's marks and its overlay's share them.
+        .environment(\.seriesStates, states)
         .environment(\.toastCenter, toast)
         .task { await load() }
         .task(id: model.phase) { await loadStates() }

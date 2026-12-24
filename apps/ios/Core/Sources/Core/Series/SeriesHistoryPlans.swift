@@ -57,9 +57,10 @@ public enum UpToWhen: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    public func detail(time: String) -> String {
+    /// `date`: when the panel opened, the time "Just now" gives.
+    public func detail(at date: Date, timeZone: TimeZone = .current) -> String {
         switch self {
-        case .now: "Dated today, \(time) · counts in Stats"
+        case .now: "Dated today, \(RelativeDate.clock(date, timeZone: timeZone)) · counts in Stats"
         case .release: "Each on its air day · counts in the year it aired"
         case .unknown: "Counts as watched, not in Stats by date"
         }
@@ -281,7 +282,38 @@ extension SeriesHistory.SeasonGroup {
     }
 }
 
+/// What a date panel asks, and the line beneath.
+public struct DateQuestion: Sendable, Equatable {
+    public var title: String
+    public var subtitle: String
+
+    /// One episode's, as the web's picker asks it: "When did you watch E05?"
+    /// over "S02E05 · Pilot · Not watched yet".
+    public static func episode(_ number: Int, code: String, title: String, status: String) -> DateQuestion {
+        DateQuestion(
+            title: "When did you watch \(String(format: "E%02d", number))?",
+            subtitle: [code, title, status].filter { !$0.isEmpty }.joined(separator: " · ")
+        )
+    }
+}
+
+extension SeriesHistory {
+    /// A set's question, by its scope's name ("Season 2", "E03–E07"). A set
+    /// of one asks about its episode, so it never reads "all 1 episodes".
+    public func dateQuestion(of refs: [Episode.Ref], in scope: String, noun: String = "episodes", now: Date = .now) -> DateQuestion {
+        if refs.count == 1, let ref = refs.first,
+           let item = seasons.first(where: { $0.seasonNumber == ref.seasonNumber })?.episodes.first(where: { $0.episodeNumber == ref.episodeNumber }) {
+            return item.dateQuestion(now: now)
+        }
+        return DateQuestion(title: "When did you watch \(scope)?", subtitle: "One date for all \(refs.count) \(noun)")
+    }
+}
+
 extension SeriesHistory.EpisodeItem {
+    public func dateQuestion(now: Date = .now) -> DateQuestion {
+        .episode(episodeNumber, code: code, title: title, status: statusLine(now: now))
+    }
+
     /// Status copy shown in `WatchHistorySheet`'s `DetailLine` and `InlineDatePanel`.
     public func statusLine(now: Date = .now) -> String {
         if !isAired {

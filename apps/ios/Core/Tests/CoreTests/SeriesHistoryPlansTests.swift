@@ -39,6 +39,26 @@ struct SeriesHistoryPlansTests {
         )
     }
 
+    /// With one episode left open the whole series' date panel read "One date
+    /// for all 1 open episodes".
+    @Test func aDatePanelForOneEpisodeAsksAboutThatEpisode() {
+        let history = sampleHistory()
+        let one = [Episode.Ref(seasonNumber: 1, episodeNumber: 3)]
+        #expect(history.dateQuestion(of: one, in: "Severance", noun: "open episodes")
+            == DateQuestion(title: "When did you watch E03?", subtitle: "S01E03 · Third · Not watched yet"))
+        let open = history.openEpisodes(inSeason: nil)
+        #expect(open.count == 3)
+        #expect(history.dateQuestion(of: open, in: "Severance", noun: "open episodes")
+            == DateQuestion(title: "When did you watch Severance?", subtitle: "One date for all 3 open episodes"))
+    }
+
+    /// "I'm up to…" wrote "Dated today, 02:05" at 14:05 where the region's
+    /// clock has 12 hours.
+    @Test func justNowGivesTheTwentyFourHourClock() {
+        let afternoon = Date(timeIntervalSince1970: 14 * 3600 + 5 * 60)
+        #expect(UpToWhen.now.detail(at: afternoon, timeZone: .gmt) == "Dated today, 14:05 · counts in Stats")
+    }
+
     @Test func upToPlanMarksEarlierOpenEpisodesSkipsSkippedAndUnmarksLaterInSameSeason() {
         let history = sampleHistory()
         let target = Episode.Ref(seasonNumber: 2, episodeNumber: 2)

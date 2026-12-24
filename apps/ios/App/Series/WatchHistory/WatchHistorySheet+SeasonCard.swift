@@ -98,13 +98,8 @@ extension WatchHistorySheet {
 
             // Inline date panel under the chips (exact board `Closed · Tap sets a date, inline`)
             if let inlineEpisode {
-                let status = inlineEpisode.statusLine()
-                let sub = inlineEpisode.title.isEmpty
-                    ? "\(inlineEpisode.code) · \(status)"
-                    : "\(inlineEpisode.code) · \(inlineEpisode.title) · \(status)"
                 InlineDatePanel(
-                    title: "When did you watch \(MarkChip.episodeLabel(inlineEpisode.episodeNumber))?",
-                    subtitle: sub,
+                    question: inlineEpisode.dateQuestion(),
                     airDate: inlineEpisode.airDate,
                     airDateText: inlineEpisode.airDateText,
                     isWatched: inlineEpisode.isWatched,
@@ -130,14 +125,12 @@ extension WatchHistorySheet {
                     onCancel: closeDatePanel
                 )
                 .transition(.opacity)
-            } else if let inlineRun {
-                let word = inlineRun.refs.count == 1 ? "episode" : "episodes"
+            } else if let inlineRun, let history {
                 let runHasWatched = season.episodes.contains { ep in
                     inlineRun.refs.contains { $0.episodeNumber == ep.episodeNumber } && (ep.isWatched || ep.mark == .skipped)
                 }
                 InlineDatePanel(
-                    title: "When did you watch \(inlineRun.rangeText)?",
-                    subtitle: "One date for all \(inlineRun.refs.count) \(word)",
+                    question: history.dateQuestion(of: inlineRun.refs, in: inlineRun.rangeText),
                     isBulk: true,
                     isWatched: runHasWatched,
                     onPickWhen: { when in
@@ -161,11 +154,9 @@ extension WatchHistorySheet {
                     .filter { $0.isAired && $0.mark == .skipped }
                     .map { Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: $0.episodeNumber) }
                 let allSkipped = openRefs.isEmpty && !skippedRefs.isEmpty
-                let allAiredCount = history.airedNonSkippedEpisodes(inSeason: season.seasonNumber).count
-                let word = allAiredCount == 1 ? "episode" : "episodes"
+                let airedRefs = history.airedNonSkippedEpisodes(inSeason: season.seasonNumber)
                 InlineDatePanel(
-                    title: "When did you watch \(season.name)?",
-                    subtitle: "One date for all \(allAiredCount) \(word)",
+                    question: history.dateQuestion(of: airedRefs, in: season.name),
                     isBulk: true,
                     isWatched: season.watchedCount > 0,
                     isSkipped: allSkipped,

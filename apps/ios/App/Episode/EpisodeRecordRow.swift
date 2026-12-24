@@ -137,13 +137,9 @@ struct EpisodeRecordRow: View {
             // Inline date panel (DESIGN.md §Date panel: expands inline inside its
             // host row, never a sheet over a sheet).
             if showingDatePanel {
-                let sub = episode.title.isEmpty
-                    ? "\(episode.code) · \(recordLine)"
-                    : "\(episode.code) · \(episode.title) · \(recordLine)"
                 ScrollView {
                     InlineDatePanel(
-                        title: "When did you watch \(MarkChip.episodeLabel(episode.episodeNumber))?",
-                        subtitle: sub,
+                        question: .episode(episode.episodeNumber, code: episode.code, title: episode.title, status: recordLine),
                         airDate: episode.airDate.isEmpty ? nil : episode.airDate,
                         airDateText: episode.airDateText.isEmpty ? nil : episode.airDateText,
                         isWatched: watched,

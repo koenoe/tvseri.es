@@ -136,10 +136,6 @@ struct UpToPanelBody: View {
 
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: 60), spacing: Spacing.s8)] }
 
-    private var timeString: String {
-        openedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-    }
-
     private var loadingBody: some View {
         let seasons = series.seasons.filter { $0.number > 0 }
         // The selected season's own size, so its grid doesn't grow on load.
@@ -187,7 +183,7 @@ struct UpToPanelBody: View {
                 .foregroundStyle(.white.opacity(0.6))
                 .frame(minHeight: 20, alignment: .leading)
 
-            whenCards(time: timeString)
+            whenCards
                 .disabled(true)
                 .opacity(0.75)
 
@@ -275,7 +271,7 @@ struct UpToPanelBody: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 20, alignment: .leading)
 
-            whenCards(time: timeString)
+            whenCards
 
             HStack(spacing: Spacing.s12) {
                 // Close is the header's (or the sheet bar's): no Cancel here.
@@ -309,7 +305,7 @@ struct UpToPanelBody: View {
 
     /// Web's `UpToKinds`: 3 clean dark radio cards (`white/5` rest, `white/12` +
     /// `white/50` ring selected — zero cyan).
-    private func whenCards(time: String) -> some View {
+    private var whenCards: some View {
         let singleColumn = pose == .closed || pose == .wide
         let columns = singleColumn
             ? [GridItem(.flexible())]
@@ -332,7 +328,7 @@ struct UpToPanelBody: View {
                                 NewBadge()
                             }
                         }
-                        Text(option.detail(time: time))
+                        Text(option.detail(at: openedAt))
                             .kitFont(.caption)
                             .foregroundStyle(.white.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)

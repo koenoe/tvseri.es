@@ -88,8 +88,7 @@ extension WatchHistorySheet {
 
             if inlineDate == .all {
                 InlineDatePanel(
-                    title: "When did you watch \(spokenTitle)?",
-                    subtitle: "One date for all \(openRefs.count) open episodes",
+                    question: history.dateQuestion(of: openRefs, in: spokenTitle, noun: "open episodes"),
                     isBulk: true,
                     isWatched: history.watchedCount > 0,
                     wideSplit: pose == .wide,

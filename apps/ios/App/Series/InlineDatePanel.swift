@@ -6,8 +6,7 @@ import SwiftUI
 /// dialog over the cover). A single tap on any quick date, "Without a day"
 /// chip, or calendar day (including today when undated) applies immediately.
 struct InlineDatePanel: View {
-    let title: String
-    let subtitle: String
+    let question: DateQuestion
     var airDate: String?
     var airDateText: String?
     var isBulk = false
@@ -41,11 +40,11 @@ struct InlineDatePanel: View {
 
             HStack(alignment: .top, spacing: Spacing.s8) {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
-                    Text(title)
+                    Text(question.title)
                         .kitFont(.title3)
                         .foregroundStyle(.white)
-                    if !subtitle.isEmpty {
-                        Text(subtitle)
+                    if !question.subtitle.isEmpty {
+                        Text(question.subtitle)
                             .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.6))
                     }

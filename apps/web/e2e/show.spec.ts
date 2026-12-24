@@ -154,24 +154,25 @@ test.describe('viewer', () => {
   });
 });
 
-// Owner rule 24 Dec 2026: the title sits as low as the first screen allows,
-// the cast's faces still in it
-for (const height of [800, 1100]) {
-  test(`at 1440×${height} the first screen ends with the cast's faces`, async ({
+// Owner rule 24 Dec 2026: the text sits low, clear of the art's faces. On a
+// laptop's window the cast only peeks over the foot; a higher one shows it whole
+for (const { height, shown } of [
+  { height: 800, shown: 43 },
+  { height: 900, shown: 43 },
+  { height: 1100, shown: 96 },
+]) {
+  test(`at 1440×${height} the first screen shows ${shown}px of the cast's faces`, async ({
     page,
   }) => {
     await page.setViewportSize({ height, width: 1440 });
     await page.goto('/136315/the-bear');
-    // Phones have a grid of their own, hidden here
-    const face = page
-      .locator('[data-slot="cast-block"] img')
-      .filter({ visible: true })
-      .first();
-    await expect(face).toBeVisible();
-    const foot = await face.evaluate(
-      (image) => image.getBoundingClientRect().bottom,
-    );
-    expect(foot).toBeLessThan(height);
-    expect(foot).toBeGreaterThan(height - 100);
+    const face = page.locator('[data-slot="cast"] a img').first();
+    await expect(face).toBeAttached();
+    const inSight = () =>
+      face.evaluate((image) => {
+        const { bottom, top } = image.getBoundingClientRect();
+        return Math.round(Math.min(bottom, window.innerHeight) - top);
+      });
+    await expect.poll(inSight).toBe(shown);
   });
 }

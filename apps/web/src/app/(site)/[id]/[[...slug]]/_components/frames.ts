@@ -46,12 +46,17 @@ export const PROGRESS_LINE_SPACE =
   '-ml-2.5 mb-2 w-[calc(100%+20px)] py-3 max-md:-mt-3 md:mb-4 md:w-[730px] md:max-w-[calc(100%+20px)] md:py-2.5';
 
 /**
- * The hero with its cast: from md at least the window's height, so the faces
- * end just above its foot whatever the synopsis' length and the title sits as
- * low as that allows. What is left over goes above the title (`HeroGrid`).
- * The air under the faces grows with the window (32px at 850, 82px at 1200),
- * and a window too low for it all keeps `HERO_SPACER`'s place. The docked
- * tray places the hero itself.
+ * The hero with its cast fills the first screen from md, whatever the
+ * synopsis' length: what is left over goes above the title (`HeroGrid`), so
+ * the text sits as low as it can, clear of the art's faces.
+ *
+ * On a laptop's window (from lg, under 1050px high) the cast only peeks: the
+ * box is as high as the window but starts under the 80px header, so with the
+ * 27px below them 43px of the 96px faces shows. Without a cast nothing may
+ * hang over the foot (the actions would). A higher window has room for the
+ * faces whole, with air under them that grows with it (68px at 1100, 82px at
+ * 1200). A window too low for it all keeps `HERO_SPACER`'s place, and the
+ * docked tray places the hero itself.
  */
 export const FIRST_SCREEN =
-  'md:flex md:min-h-[calc(100svh-80px-max(5px,14svh-113px))] md:flex-col md:has-data-docked:min-h-0';
+  'md:flex md:min-h-[calc(100svh-80px-max(5px,14svh-113px))] md:flex-col md:has-data-docked:min-h-0 lg:[@media(max-height:1049px)]:has-[[data-slot=cast],[data-placeholder=cast]]:not-has-data-docked:min-h-svh';

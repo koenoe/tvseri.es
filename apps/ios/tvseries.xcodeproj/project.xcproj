@@ -18,9 +18,6 @@
     }, {
       "kind": "local",
       "path": "Artwork",
-    }, {
-      "kind": "local",
-      "path": "Snapshots",
     },
   ],
   "files": [
@@ -42,7 +39,6 @@
     { "path": "../../contract", "type": "folder", "target-membership": [ "tvseries/resources" ] },
     { "path": "Core" },
     { "path": "Artwork" },
-    { "path": "Snapshots" },
     {
       "kind": "group",
       "name": "Products",
@@ -103,12 +99,6 @@
         "compile-sources",
         "frameworks",
         "resources",
-      ],
-      "package-product-members": [
-        {
-          "product-name": "SnapshotSupport",
-          "build-phase": { "build-phase": "frameworks" },
-        },
       ],
       "build-settings": {
         "BUNDLE_LOADER": "$(TEST_HOST)",

@@ -49,7 +49,7 @@ extension WindowSuites {
                             // The first size bakes at once; a later one takes
                             // its time, so the fold shows what stands in.
                             if bakes.record(size) > 1 { try? await Task.sleep(for: .seconds(3)) }
-                            return Self.red()
+                            return Self.red().map { GlassBake.Made(image: $0) }
                         }
                     )
                 }

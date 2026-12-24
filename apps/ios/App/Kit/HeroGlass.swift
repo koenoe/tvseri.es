@@ -30,7 +30,7 @@ struct HeroGlass: View {
         let size: CGSize
         /// The hero's art is still loading, so the bake fades in with it.
         let fades: Bool
-        let make: @Sendable () async -> CGImage?
+        let make: @Sendable () async -> GlassBake.Made?
     }
 
     static func plan(_ hero: PanelGlass.Backdrop, window: CGSize, displayScale: CGFloat, blur: GlassBake.Blur) -> Plan {
@@ -78,7 +78,7 @@ struct HeroGlass: View {
         addresses: (sharp: URL?, ambient: URL?),
         displayScale: CGFloat,
         blur: GlassBake.Blur
-    ) -> @Sendable () async -> CGImage? {
+    ) -> @Sendable () async -> GlassBake.Made? {
         let sharpAddress = addresses.sharp
         let ambientAddress = addresses.ambient
         return {
@@ -87,7 +87,10 @@ struct HeroGlass: View {
             let pictures = await (sharp, ambient)
             // A picture that didn't load isn't baked as missing.
             if sharpAddress != nil, pictures.0 == nil { return nil }
+            // Without its glow it's drawn as `HeroShade` stands then, not kept.
+            let isWhole = ambientAddress == nil || pictures.1 != nil
             return bake(hero, recipe: recipe, width: width, sharp: pictures.0, ambient: pictures.1, blur: blur)
+                .map { GlassBake.Made(image: $0, isWhole: isWhole) }
         }
     }
 

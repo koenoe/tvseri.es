@@ -36,7 +36,7 @@ struct CardGlass: View {
         address: URL?,
         displayScale: CGFloat,
         blur: GlassBake.Blur
-    ) -> @Sendable () async -> CGImage? {
+    ) -> @Sendable () async -> GlassBake.Made? {
         {
             let picture: CGImage? = if let address {
                 await ArtworkCache.decoded(address, slot: .card, displayScale: displayScale)
@@ -46,7 +46,7 @@ struct CardGlass: View {
             // A picture that didn't load isn't baked as missing: the next
             // appearance tries again.
             if address != nil, picture == nil { return nil }
-            return bake(art, picture: picture, size: size, kitWide: kitWide, blur: blur)
+            return bake(art, picture: picture, size: size, kitWide: kitWide, blur: blur).map { GlassBake.Made(image: $0) }
         }
     }
 

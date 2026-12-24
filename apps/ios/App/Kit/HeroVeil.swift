@@ -174,7 +174,7 @@ struct HeroVeil: View {
     private static func make(_ key: GlassBake.Key, address: URL, recipe: HeroShadeRecipe, width: CGFloat) async -> CGImage? {
         await GlassBake.bake(key) {
             guard let ambient = await ArtworkCache.decoded(address, slot: .ambient, displayScale: 1) else { return nil }
-            return Self.bake(ambient, recipe: recipe, width: width)
+            return Self.bake(ambient, recipe: recipe, width: width).map { GlassBake.Made(image: $0) }
         }
     }
 

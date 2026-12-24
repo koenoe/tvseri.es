@@ -11,7 +11,7 @@ struct BakedGlassImage: View {
     let key: GlassBake.Key
     /// The picture under the bake is still loading, so it fades in.
     var fades = true
-    let make: @Sendable () async -> CGImage?
+    let make: @Sendable () async -> GlassBake.Made?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var last: CGImage?

@@ -1,3 +1,4 @@
+import Artwork
 import CoreGraphics
 import Foundation
 import Synchronization
@@ -14,10 +15,10 @@ struct GlassBakeTests {
         let source = "test://\(UUID().uuidString)"
         let small = GlassBake.Key(source: source, recipe: "test", size: CGSize(width: 8, height: 8), blur: GlassBake.blur)
         let large = GlassBake.Key(source: source, recipe: "test", size: CGSize(width: 16, height: 8), blur: GlassBake.blur)
-        let make: @Sendable () async -> CGImage? = {
+        let make: @Sendable () async -> GlassBake.Made? = {
             log.ran(onMain: Self.isMainThread())
             try? await Task.sleep(for: .milliseconds(50))
-            return Self.image()
+            return Self.image().map { GlassBake.Made(image: $0) }
         }
 
         // The bar and the pill ask at once.
@@ -37,6 +38,24 @@ struct GlassBakeTests {
         #expect(log.runs == 2)
 
         #expect(!log.everOnMain, "A bake ran on the main thread")
+    }
+
+    /// A hero baked while its glow couldn't load is drawn but never kept: once
+    /// the glow is in, the next panel over the hero bakes the whole picture.
+    @Test func aHeroWithoutItsGlowIsDrawnButNotKept() async throws {
+        let address = "https://snapshot.invalid/\(UUID().uuidString).png"
+        let art = try #require(URL(string: address))
+        let png = try #require(PairShots.picturePNG)
+        ArtworkCache.seed(png, as: art, slot: .hero, displayScale: PairShots.displayScale)
+        let hero = PanelGlass.Backdrop(backdrop: address, color: PairShots.color, height: 520, frame: CGRect(x: 0, y: 0, width: 400, height: 520))
+        let plan = HeroGlass.plan(hero, window: SnapshotWindow.closed.size, displayScale: PairShots.displayScale, blur: GlassBake.blur)
+
+        #expect(await GlassBake.bake(plan.key, make: plan.make) != nil, "the panel is left bare")
+        #expect(GlassBake.cached(plan.key) == nil, "the glass without its glow was kept")
+
+        ArtworkCache.seed(png, as: art, slot: .ambient, displayScale: PairShots.displayScale)
+        _ = await GlassBake.bake(plan.key, make: plan.make)
+        #expect(GlassBake.cached(plan.key) != nil, "the whole glass wasn't kept")
     }
 
     private nonisolated static func isMainThread() -> Bool {

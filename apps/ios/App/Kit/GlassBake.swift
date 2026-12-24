@@ -60,6 +60,14 @@ nonisolated enum GlassBake {
         }
     }
 
+    /// What a bake's work made.
+    nonisolated struct Made: Sendable {
+        let image: CGImage
+        /// False when a picture in it didn't load: it's drawn but not kept,
+        /// so the next pane bakes it again.
+        var isWhole = true
+    }
+
     /// A bake already made, for a body to draw on its first frame.
     static func cached(_ key: Key) -> CGImage? {
         ArtworkCache.made(forKey: key.cacheKey)
@@ -67,17 +75,17 @@ nonisolated enum GlassBake {
 
     /// The bake for `key`: cached, already running for another pane (the
     /// card's bar and pill share one), or made now off the main thread.
-    @concurrent static func bake(_ key: Key, make: @escaping @Sendable () async -> CGImage?) async -> CGImage? {
+    @concurrent static func bake(_ key: Key, make: @escaping @Sendable () async -> Made?) async -> CGImage? {
         if let image = cached(key) { return image }
         let task = running.withLock { running in
             if let task = running[key] { return task }
             let task = Task<CGImage?, Never> {
-                let image = await make()
-                if let image {
-                    ArtworkCache.storeMade(image, forKey: key.cacheKey)
+                let made = await make()
+                if let made, made.isWhole {
+                    ArtworkCache.storeMade(made.image, forKey: key.cacheKey)
                 }
                 _ = GlassBake.running.withLock { $0.removeValue(forKey: key) }
-                return image
+                return made?.image
             }
             running[key] = task
             return task

@@ -27,9 +27,8 @@ struct ProfileOutNowLane: View {
             title: "Out now",
             dotColor: .cyan,
             hollow: remaining.isEmpty,
-            glow: !remaining.isEmpty,
             count: remaining.count,
-            style: .outNow(empty: remaining.isEmpty),
+            isOutNow: true,
             content: {
                 if items.isEmpty {
                     ProfileEmptyState(

@@ -2,47 +2,22 @@ import SwiftUI
 
 /// Web `PROFILE_LANE` (`blocks/Lane.tsx` + `laneLooks.ts`): borderless `r16`
 /// `bg-black/22` panel with `18 pt` padding and a compact status header (`Dot`,
-/// `title3`, optional count pill, optional trailing link/action). `OutNow`
-/// swaps to the cyan-tinted frosted panel surface.
+/// `title3`, optional count pill, optional trailing link/action).
 struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
-    enum SurfaceStyle {
-        case standard
-        case outNow(empty: Bool)
-    }
-
     let title: String
     let dotColor: Color
     var hollow = false
-    var glow = false
     var count: Int? = nil
-    var style: SurfaceStyle = .standard
+    /// Out now's cyan panel and its glowing dot, fainter once it's `hollow`.
+    var isOutNow = false
     @ViewBuilder let headerTrailing: () -> HeaderTrailing
     @ViewBuilder let content: () -> Content
 
     @Environment(\.redactionReasons) private var redactionReasons
 
-    init(
-        title: String,
-        dotColor: Color,
-        hollow: Bool = false,
-        glow: Bool = false,
-        count: Int? = nil,
-        style: SurfaceStyle = .standard,
-        @ViewBuilder headerTrailing: @escaping () -> HeaderTrailing,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.title = title
-        self.dotColor = dotColor
-        self.hollow = hollow
-        self.glow = glow
-        self.count = count
-        self.style = style
-        self.headerTrailing = headerTrailing
-        self.content = content
-    }
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
+        let fill: Color = isTinted ? .cyan.opacity(hollow ? 0.025 : 0.05) : .black.opacity(0.22)
 
         VStack(alignment: .leading, spacing: 10) {
             ViewThatFits(in: .horizontal) {
@@ -68,10 +43,10 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(backgroundFill, in: shape)
+        .background(fill, in: shape)
         .overlay {
-            if let stroke = borderColor {
-                shape.strokeBorder(stroke, lineWidth: 1)
+            if isTinted {
+                shape.strokeBorder(.cyan.opacity(hollow ? 0.08 : 0.14), lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }
@@ -79,8 +54,7 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
 
     private var leadingTitle: some View {
         HStack(spacing: 10) {
-            // A ghost lane is the plain lane (the web's `LaneGhost`): no glow.
-            ProfileDot(color: dotColor, hollow: hollow, glow: glow && !isPlaceholder)
+            ProfileDot(color: dotColor, hollow: hollow, glow: isTinted && !hollow)
             Text(title)
                 .kitFont(.title3)
                 .foregroundStyle(.white)
@@ -92,33 +66,9 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
         }
     }
 
-    private var isPlaceholder: Bool {
-        redactionReasons.isGhost
-    }
-
-    /// While the lane is a ghost its surface is the standard one: the Out
-    /// now tint would say there's something new before the answer does.
-    private var shownStyle: SurfaceStyle {
-        isPlaceholder ? .standard : style
-    }
-
-    private var backgroundFill: Color {
-        switch shownStyle {
-        case .standard:
-            .black.opacity(0.22)
-        case let .outNow(empty):
-            .cyan.opacity(empty ? 0.025 : 0.05)
-        }
-    }
-
-    private var borderColor: Color? {
-        switch shownStyle {
-        case .standard:
-            nil
-        case let .outNow(empty):
-            .cyan.opacity(empty ? 0.08 : 0.14)
-        }
-    }
+    /// A ghost is the plain lane (the web's `LaneGhost`): the tint would say
+    /// there's something new before the answer does.
+    private var isTinted: Bool { isOutNow && !redactionReasons.isGhost }
 }
 
 extension ProfileLaneCard where HeaderTrailing == EmptyView {
@@ -126,18 +76,16 @@ extension ProfileLaneCard where HeaderTrailing == EmptyView {
         title: String,
         dotColor: Color,
         hollow: Bool = false,
-        glow: Bool = false,
         count: Int? = nil,
-        style: SurfaceStyle = .standard,
+        isOutNow: Bool = false,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.init(
             title: title,
             dotColor: dotColor,
             hollow: hollow,
-            glow: glow,
             count: count,
-            style: style,
+            isOutNow: isOutNow,
             headerTrailing: { EmptyView() },
             content: content
         )

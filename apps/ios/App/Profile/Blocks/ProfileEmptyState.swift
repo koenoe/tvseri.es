@@ -13,22 +13,6 @@ struct ProfileEmptyState<Action: View>: View {
 
     @Environment(\.kitWide) private var kitWide
 
-    init(
-        glyph: Glyph,
-        title: String,
-        subtitle: String? = nil,
-        minHeight: CGFloat = 88,
-        cornerRadius: CGFloat = 12,
-        @ViewBuilder action: @escaping () -> Action
-    ) {
-        self.glyph = glyph
-        self.title = title
-        self.subtitle = subtitle
-        self.minHeight = minHeight
-        self.cornerRadius = cornerRadius
-        self.action = action
-    }
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
 

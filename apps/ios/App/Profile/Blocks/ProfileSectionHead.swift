@@ -23,22 +23,6 @@ struct ProfileSectionHead<Trailing: View>: View {
     var count: Int? = nil
     @ViewBuilder let trailing: () -> Trailing
 
-    init(
-        title: String,
-        size: Size = .main,
-        dotColor: Color? = nil,
-        dotHollow: Bool = false,
-        count: Int? = nil,
-        @ViewBuilder trailing: @escaping () -> Trailing
-    ) {
-        self.title = title
-        self.size = size
-        self.dotColor = dotColor
-        self.dotHollow = dotHollow
-        self.count = count
-        self.trailing = trailing
-    }
-
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             HStack(alignment: .center, spacing: 10) {

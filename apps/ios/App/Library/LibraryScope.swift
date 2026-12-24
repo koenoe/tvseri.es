@@ -52,8 +52,10 @@ private struct LibraryScope: ViewModifier {
                 session.hydrateCached(model: model)
                 async let overview: Void = session.loadOverview(model: model)
                 // Every shelf's count rides on any shelf's answer: the menu's
-                // counts come with the first.
-                if session.library == nil {
+                // counts come with the first. A shelf on screen reads its own;
+                // a second read here could win over it and leave the page on
+                // its ghosts.
+                if session.library == nil, navigation.shown.shelf == nil {
                     await session.loadLibrary(model: model, shelf: .watching)
                 }
                 await overview

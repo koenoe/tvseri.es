@@ -27,7 +27,7 @@ extension WindowSuites {
             for pose in SnapshotWindow.all {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                let root = ShellView(initialTab: .library, initialLibrary: page).environment(model)
+                let root = ShellView(initialTab: .library, library: LibraryNavigation(selection: page)).environment(model)
                 let window = try SnapshotWindow.show(root, in: pose)
                 defer { window.isHidden = true }
                 let shown = { ToolbarItems.shown(in: window).contains { $0.label.contains(label) } }

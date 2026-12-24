@@ -185,7 +185,7 @@ extension WindowSuites.SceneTurnTests {
         let model = DemoServices.model(.signedIn)
         await model.refresh()
         let search = try SearchState.fresh()
-        let root = ShellView(initialTab: start.tab, initialLibrary: start == .library ? .watching : nil, search: search)
+        let root = ShellView(initialTab: start.tab, library: LibraryNavigation(selection: start == .library ? .watching : nil), search: search)
             .environment(model)
         let window = SnapshotWindow.showBare(root, in: scene)
         defer {

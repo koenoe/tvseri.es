@@ -33,7 +33,7 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let search = try SearchState.fresh()
-            let root = ShellView(initialTab: tab, initialLibrary: tab == .library ? .watching : nil, search: search)
+            let root = ShellView(initialTab: tab, library: LibraryNavigation(selection: tab == .library ? .watching : nil), search: search)
                 .environment(model)
             let window = SnapshotWindow.showBare(root, size: pose.size, in: scene)
             defer {

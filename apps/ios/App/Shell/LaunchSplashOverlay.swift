@@ -91,7 +91,6 @@ struct LaunchSplashOverlay: View {
         center: UnitPoint,
         radiusXFraction: CGFloat,
         radiusYFraction: CGFloat,
-        peakOpacity: Double = 0.17,
         pulseScale: CGFloat,
         in size: CGSize
     ) -> some View {
@@ -102,7 +101,7 @@ struct LaunchSplashOverlay: View {
             .fill(
                 RadialGradient(
                     stops: [
-                        .init(color: color.opacity(peakOpacity), location: 0),
+                        .init(color: color.opacity(0.17), location: 0),
                         .init(color: color.opacity(0), location: 0.70),
                     ],
                     center: .center,
@@ -118,7 +117,6 @@ struct LaunchSplashOverlay: View {
     private func runSequence() async {
         let clock = ContinuousClock()
         let started = clock.now
-        let minHold = Self.minBeat
         let maxDeadline = started.advanced(by: Self.ceiling)
 
         let prewarmTask = Task { @MainActor in
@@ -133,24 +131,29 @@ struct LaunchSplashOverlay: View {
             pinkScale = 1
             wordmarkOpacity = 1
             wordmarkScale = 1
-
-            await prewarmTask.value
-            let minRemaining = clock.now.duration(to: started.advanced(by: minHold))
-            if minRemaining > .zero {
-                try? await Task.sleep(for: minRemaining)
-            }
+        } else {
+            await bloom()
             guard !Task.isCancelled else { return }
-
-            isDismissing = true
-            withAnimation(.easeOut(duration: 0.15)) {
-                overlayOpacity = 0
-            }
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
-            onFinished()
-            return
         }
 
+        await prewarmTask.value
+        let minRemaining = clock.now.duration(to: started.advanced(by: Self.minBeat))
+        if minRemaining > .zero {
+            try? await Task.sleep(for: minRemaining)
+        }
+        guard !Task.isCancelled else { return }
+
+        isDismissing = true
+        let fade: Duration = .milliseconds(reduceMotion ? 150 : 220)
+        withAnimation(.easeOut(duration: fade / .seconds(1))) {
+            overlayOpacity = 0
+        }
+        try? await Task.sleep(for: fade)
+        guard !Task.isCancelled else { return }
+        onFinished()
+    }
+
+    private func bloom() async {
         // Let iOS hand off UILaunchScreen onto frame 1 before starting pulses.
         try? await Task.sleep(for: .milliseconds(60))
         guard !Task.isCancelled else { return }
@@ -189,21 +192,6 @@ struct LaunchSplashOverlay: View {
             pinkOpacity = 0
             pinkScale = 1.10
         }
-
-        await prewarmTask.value
-        let minRemaining = clock.now.duration(to: started.advanced(by: minHold))
-        if minRemaining > .zero {
-            try? await Task.sleep(for: minRemaining)
-        }
-        guard !Task.isCancelled else { return }
-
-        isDismissing = true
-        withAnimation(.easeOut(duration: 0.22)) {
-            overlayOpacity = 0
-        }
-        try? await Task.sleep(for: .milliseconds(220))
-        guard !Task.isCancelled else { return }
-        onFinished()
     }
 
     /// The shortest the splash holds, so it never flickers (DESIGN.md).

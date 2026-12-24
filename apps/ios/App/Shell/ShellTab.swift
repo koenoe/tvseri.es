@@ -29,9 +29,6 @@ final class ShellTab {
         }
     }
 
-    /// How deep Settings is, nil when it isn't on the stack.
-    var settingsDepth: Int? { settings?.depth }
-
     /// The path changed (Back, a swipe): forgets the Settings it no longer has.
     func depthChanged(to depth: Int) {
         if let settings, settings.depth >= depth { self.settings = nil }

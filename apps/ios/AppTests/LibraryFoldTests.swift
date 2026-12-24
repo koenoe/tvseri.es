@@ -60,7 +60,7 @@ extension WindowSuites {
             for path in Self.paths {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                let root = ShellView(initialTab: .library, initialLibrary: page.destination).environment(model)
+                let root = ShellView(initialTab: .library, library: LibraryNavigation(selection: page.destination)).environment(model)
                 let window = try SnapshotWindow.show(root, in: path[0])
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { page.landed(model.ownerProfile) }, limit: 600), "\(page): its answer never landed")
@@ -192,7 +192,7 @@ extension WindowSuites {
             for path in Self.paths {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                let root = ShellView(initialTab: .library, initialLibrary: page.destination).environment(model)
+                let root = ShellView(initialTab: .library, library: LibraryNavigation(selection: page.destination)).environment(model)
                 let window = try SnapshotWindow.show(root, in: path[0])
                 defer { window.isHidden = true }
                 window.rootViewController?.traitOverrides.horizontalSizeClass = Self.sizeClass(path[0])

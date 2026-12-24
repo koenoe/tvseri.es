@@ -17,7 +17,7 @@ extension WindowSuites {
         func aTurnOfALibraryPageHandsTheMainThreadBack(_ page: LibraryFoldTests.Page) async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            try await Self.turn(ShellView(initialTab: .library, initialLibrary: page.destination).environment(model), label: page.rawValue)
+            try await Self.turn(ShellView(initialTab: .library, library: LibraryNavigation(selection: page.destination)).environment(model), label: page.rawValue)
         }
 
         /// The device's sequence before its hang (10 Dec, 15:24): Overview on
@@ -28,7 +28,7 @@ extension WindowSuites {
         @Test func overviewScrolledDownTurnsOnItsSideAndBack() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            try await Self.turn(ShellView(initialTab: .library, initialLibrary: .overview).environment(model), label: "overview scrolled down", scrolledDown: true, flick: true)
+            try await Self.turn(ShellView(initialTab: .library, library: LibraryNavigation(selection: .overview)).environment(model), label: "overview scrolled down", scrolledDown: true, flick: true)
         }
 
         /// A person's page turned from the outer display (466 × 678) on its

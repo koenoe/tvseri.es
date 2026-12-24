@@ -31,13 +31,12 @@ struct ShellView: View {
 
     init(
         initialTab: AppTab = .home,
-        initialLibrary: LibraryDestination? = nil,
         library: LibraryNavigation? = nil,
         search: SearchState? = nil,
         overlays: OverlayPresenter<SignInOverlay>? = nil
     ) {
         _tab = State(initialValue: initialTab)
-        _places = State(initialValue: ShellPlaces(navigation: library ?? LibraryNavigation(selection: initialLibrary)))
+        _places = State(initialValue: ShellPlaces(navigation: library ?? LibraryNavigation()))
         _search = State(initialValue: search ?? SearchState())
         _overlays = State(initialValue: overlays ?? OverlayPresenter())
     }

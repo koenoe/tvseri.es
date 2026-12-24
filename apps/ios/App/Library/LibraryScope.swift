@@ -49,8 +49,8 @@ private struct LibraryScope: ViewModifier {
                 // Signed out a member's Library is their year alone (the web
                 // serves only Stats signed out): nothing else is read.
                 guard !session.username.isEmpty, signedIn else { return }
-                session.hydrateCached(model: model)
                 async let overview: Void = session.loadOverview(model: model)
+                async let kept: Void = session.hydrateCached(model: model)
                 // Every shelf's count rides on any shelf's answer: the menu's
                 // counts come with the first. A shelf on screen reads its own;
                 // a second read here could win over it and leave the page on
@@ -58,7 +58,7 @@ private struct LibraryScope: ViewModifier {
                 if session.library == nil, navigation.shown.shelf == nil {
                     await session.loadLibrary(model: model, shelf: .watching)
                 }
-                await overview
+                _ = await (overview, kept)
             }
             // A mark moves its series between lanes from the store; a bulk
             // write places none, so the hub reads again (on screen its page

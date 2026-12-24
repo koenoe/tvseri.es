@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Profile sub-destinations used to lazily hydrate cached disk payloads.
+/// A profile's pages, each with its own answer.
 public enum ProfileSection: String, Sendable {
     case overview
     case calendar
@@ -12,8 +12,8 @@ public enum ProfileSection: String, Sendable {
 }
 
 /// Per-profile window/route state across Overview, Calendar, Library, History,
-/// Circle, and Stats. Hydrates synchronously from disk snapshots before the
-/// first frame renders, and isolates query/filter state per window for Duo.
+/// Circle, and Stats. A page paints its kept answer before it reads, and
+/// query/filter state is isolated per window for Duo.
 @MainActor
 @Observable
 public final class ProfileSession {
@@ -156,52 +156,46 @@ public final class ProfileSession {
         Calendar.utcGregorian.component(.year, from: date)
     }
 
-    // MARK: - Synchronous Frame-0 Hydration
+    // MARK: - The device's copies
 
     /// A session made before the member is known (the Library's first
     /// frame): its pages draw their placeholder answers and it reads nothing.
     public var isUnnamed: Bool { username.isEmpty }
 
-    public func hydrateCached(model: AppModel) {
-        for section in [ProfileSection.overview, .library, .calendar, .history, .circle, .stats] {
-            hydrateSection(section, model: model)
+    /// Brings every page's kept answer in, read and decoded off the main
+    /// thread, so a page picked from the menu has it in its first frame. A
+    /// page that read for itself meanwhile keeps what it has. No shelf: each
+    /// has its own copy, painted as it is read (`loadLibrary`).
+    public func hydrateCached(model: AppModel) async {
+        if let kept = await kept(.profileOverview(username: username, region: region), model: model), overview == nil {
+            paint(kept)
+        }
+        if let kept = await kept(.profileCalendar(username: username, region: region), model: model), calendar == nil {
+            applyCalendar(kept)
+        }
+        if let kept = await kept(.profileHistory(username: username), model: model), history == nil,
+           historyFrom == nil, historyMonth == nil {
+            history = kept
+            historyShown = HistoryQuery(from: nil, month: nil)
+        }
+        if let kept = await kept(.profileCircle(username: username), model: model), circle == nil {
+            circle = kept
+        }
+        if let kept = await kept(.profileStats(username: username, year: selectedStatsYear), model: model),
+           statsByYear[kept.year] == nil {
+            storeStats(kept)
         }
     }
 
-    public func hydrateSection(_ section: ProfileSection, model: AppModel) {
-        guard !memberGone else { return }
-        if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
-            overview = cached
-            if activeLedger == nil {
-                activeLedger = cached.owner?.seasonLedger?.active
-            }
-        }
-        switch section {
-        case .overview:
-            break
-        case .library:
-            if library == nil, let cached = model.stored(.profileLibrary(username: username)) {
-                library = cached
-                syncLibraryQuery(from: cached)
-            }
-        case .calendar:
-            if calendar == nil, let cached = model.stored(.profileCalendar(username: username, region: region)) {
-                applyCalendar(cached)
-            }
-        case .history:
-            if history == nil, let cached = model.stored(.profileHistory(username: username)) {
-                history = cached
-                historyShown = HistoryQuery(from: nil, month: nil)
-            }
-        case .circle:
-            if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
-                circle = cached
-            }
-        case .stats:
-            if stats == nil, let cached = model.stored(.profileStats(username: username, year: selectedStatsYear)) {
-                storeStats(cached)
-            }
-        }
+    /// Nil too once nobody waits for it, or the member turned out gone.
+    private func kept<Value>(_ screen: Screen<Value>, model: AppModel) async -> Value? {
+        let value = await model.restore(screen)
+        return Task.isCancelled || memberGone ? nil : value
+    }
+
+    private func paint(_ kept: ProfileOverview) {
+        overview = kept
+        activeLedger = activeLedger ?? kept.owner?.seasonLedger?.active
     }
 
     // MARK: - Resolved Identity Across Tabs
@@ -285,8 +279,7 @@ public final class ProfileSession {
         guard !isUnnamed, !memberGone else { return }
         boundModel = model
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
-            overview = cached
-            activeLedger = activeLedger ?? cached.owner?.seasonLedger?.active
+            paint(cached)
         }
         if !force, overview != nil, !isStale(.overview, model: model) {
             return

@@ -23,10 +23,10 @@ struct ProfileStoreTests {
         #expect(firstSession.overview?.identity.isOwner == true)
         #expect(firstSession.activeLedger != nil)
 
-        // Second session hydrates synchronously from disk snapshot without touching the server.
+        // The second session takes the device's copy, never the server's.
         await h.server.answerAPI { _ in (503, [:], Data()) }
         let cachedSession = ProfileSession(username: "alex", region: "GB")
-        cachedSession.hydrateCached(model: model)
+        await cachedSession.hydrateCached(model: model)
         #expect(cachedSession.overview?.identity.username == "alex")
         #expect(cachedSession.activeLedger?.seriesId == firstSession.activeLedger?.seriesId)
     }

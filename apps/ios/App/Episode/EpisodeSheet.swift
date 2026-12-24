@@ -136,7 +136,7 @@ struct EpisodeSheet: View {
         }
         let screen = Screen.episode(current, of: series.id, signedIn: model.phase == .signedIn)
         if let cached = model.stored(screen) {
-            return (marks.drawn(cached, since: readStamp), false)
+            return (marks.drawn(cached, since: .kept), false)
         }
         if let seeded = page?.seededEpisode(for: current) {
             return (seeded, true)
@@ -212,16 +212,21 @@ struct EpisodeSheet: View {
 
     private func load(_ target: Episode.Ref) async {
         failed = false
-        readStamp = marks.readStamp
         let screen = Screen.episode(target, of: series.id, signedIn: model.phase == .signedIn)
         if episode?.ref != target, let cached = model.stored(screen) {
             episode = cached
+            readStamp = .kept
         }
         // ‹ and › read their episode in the step's first frame: read in now.
         async let steps: Void = restoreSteps(around: resolvedEpisode.episode)
         do {
+            // A write made while the read is out may not be in it.
+            let stamp = marks.readStamp
             let fresh = try await model.load(screen)
-            if current == target { episode = fresh }
+            if current == target {
+                episode = fresh
+                readStamp = stamp
+            }
         } catch {
             if episode?.ref != target { failed = true }
         }

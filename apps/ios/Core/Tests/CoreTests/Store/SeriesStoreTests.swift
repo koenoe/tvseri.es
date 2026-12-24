@@ -431,6 +431,22 @@ struct SeriesStoreTests {
         #expect(entry.drawn(episode, since: stamp).mark.isWatched)
     }
 
+    /// An episode sheet's own copy on the device isn't written by a mark:
+    /// stepped back to, it draws the mark the store knows, also offline.
+    @Test func aKeptEpisodeDrawsTheMarkMadeSince() async throws {
+        let (store, backend) = try store()
+        let entry = store.entry(bear)
+        let kept = try Fixture.decode(Episode.self, "app/episode/next-up.json")
+        #expect(entry.drawn(kept, since: .kept) == kept, "nothing written: as kept")
+
+        let press = Task { await store.press(bear, mark(e5)) }
+        await backend.until(sent: 1)
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await press.value
+
+        #expect(entry.drawn(kept, since: .kept).mark.isWatched)
+    }
+
     /// Skeletons draw placeholder series with ids of 0 and below
     /// (`ProfilePlaceholders`): they never become series of the session.
     @Test(arguments: [0, -990003])

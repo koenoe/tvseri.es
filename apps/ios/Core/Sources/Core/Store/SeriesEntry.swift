@@ -84,6 +84,9 @@ public final class SeriesEntry {
     /// What a read hands back to `receive`: the base it may replace.
     public struct ReadStamp: Sendable, Equatable {
         let epoch: UInt64
+
+        /// A copy kept on the device: read before any write of this launch.
+        public static let kept = ReadStamp(epoch: 0)
     }
 
     /// Taken when a read starts.

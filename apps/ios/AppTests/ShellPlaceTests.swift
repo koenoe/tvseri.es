@@ -255,7 +255,9 @@ extension WindowSuites {
                 await count("pop") { shell.stack?.popViewController(animated: true) }
                 await count("fold") { await shell.hold(held.name == "wide" ? .closed : .wide) }
                 for (step, count) in runs {
-                    #expect(count <= (step == "fold" ? foldRuns : 1), "\(held.name): a \(step) ran the shell \(count)×")
+                    // A push and a pop belong to the tab's own stack.
+                    let most = ["fold": foldRuns, "push": 0, "pop": 0][step] ?? 1
+                    #expect(count <= most, "\(held.name): a \(step) ran the shell \(count)×")
                 }
                 Measures.record("PLACE runs \(held.name): \(runs.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
             }

@@ -42,7 +42,7 @@ import {
 import { toShowSummary } from '@/lib/series/showSummary';
 import { circleFor } from '@/lib/series/viewerCircle';
 import type { Where } from '@/lib/watchProviders/pickWhere';
-import { optionalProfileRead } from '../profile/profileUser';
+import { optionalRead } from '../optionalRead';
 import { viewerViewOf } from './viewerView';
 
 /** The meta row's service (`RatingAndProvider`): a visitor's or the viewer's own */
@@ -297,7 +297,7 @@ export async function answerSeriesMe(
     view,
     seriesFactsOf(series),
     circleFor(viewer, series.id),
-    optionalProfileRead(viewer.user()),
+    optionalRead(viewer.user()),
   ]);
   const region = user?.country || fallbackRegion;
   const services = user?.watchProviders ?? [];

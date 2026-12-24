@@ -10,9 +10,8 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
 import { airedLabel, seasonRuns } from '@/lib/profile/ledgerLines';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
-
 import { AppNotFound } from '../appRoute';
-import { optionalProfileRead } from './profileUser';
+import { optionalRead } from '../optionalRead';
 
 function runsForSeason(
   totalEpisodes: number,
@@ -44,8 +43,8 @@ export async function buildLedgerAnswer(
     params: { id: show.seriesId },
   });
   const [detail, series] = await Promise.all([
-    throwOnPrimaryError ? detailPromise : optionalProfileRead(detailPromise),
-    optionalProfileRead(loadSeriesOrNull(show.seriesId)),
+    throwOnPrimaryError ? detailPromise : optionalRead(detailPromise),
+    optionalRead(loadSeriesOrNull(show.seriesId)),
   ]);
   if (!detail) {
     return null;

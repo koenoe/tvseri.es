@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api/client';
 import { tags } from '@/lib/cache/tags';
 import {
   cacheLifeFor,
+  isUnavailable,
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
@@ -36,4 +37,13 @@ export async function loadTrendingShows(): Promise<
   const shows = await readTrendingShows();
   cacheLifeFor('list', shows);
   return shows;
+}
+
+/**
+ * The cached trending for a block that leaves it out until the API answers:
+ * an outage is null; any other error is a bug and throws
+ */
+export async function loadTrendingOrNull(): Promise<ReadonlyArray<TvSeries> | null> {
+  const shows = await loadTrendingShows();
+  return isUnavailable(shows) ? null : shows;
 }

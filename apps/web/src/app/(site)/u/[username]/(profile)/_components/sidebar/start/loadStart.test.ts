@@ -26,8 +26,8 @@ const show = (id: number) => ({
   title: `Show ${id}`,
 });
 
-vi.mock('../../../_data/trending', () => ({
-  loadTrending: async () => [1, 2, 3, 4, 5].map(show),
+vi.mock('@/lib/series/trending', () => ({
+  loadTrendingOrNull: async () => [1, 2, 3, 4, 5].map(show),
 }));
 
 const { loadStartDeck } = await import('./loadStart');

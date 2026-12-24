@@ -9,10 +9,10 @@ import {
 } from '@/lib/profile/borrowedPicks';
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
+import { loadTrendingOrNull } from '@/lib/series/trending';
 import { loadCircle } from '../../../_data/circle';
 import { loadOverview } from '../../../_data/overview';
 import type { Profile } from '../../../_data/profile';
-import { loadTrending } from '../../../_data/trending';
 import { orNull } from '../../../_lib/orNull';
 
 /** A borrowed show for an empty Up next (from your circle, else Popular this week) */
@@ -37,7 +37,7 @@ async function loadCandidates(profile: Profile): Promise<Candidates> {
   if (fromCircle.length > 0) {
     return fromCircle;
   }
-  const trending = await loadTrending();
+  const trending = await loadTrendingOrNull();
   return trending && popularCandidates(trending);
 }
 

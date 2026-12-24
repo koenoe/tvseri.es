@@ -1,20 +1,16 @@
 import 'server-only';
 
-import type {
-  AppProfileOverview,
-  Overview,
-  TvSeries,
-} from '@tvseri.es/schemas';
+import type { AppProfileOverview, Overview } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
-import { apiFetch, refusesViewer } from '@/lib/api/client';
+import { apiFetch } from '@/lib/api/client';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type ProfileCounts, readProfileCounts } from '@/lib/profile/counts';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { type ProfileUser, resolveProfileUser } from '@/lib/profile/user';
-import { loadTrendingShows } from '@/lib/series/trending';
 
 import { AppNotFound } from '../appRoute';
+import { optionalRead } from '../optionalRead';
 
 type AppProfileIdentity = AppProfileOverview['identity'];
 
@@ -37,16 +33,6 @@ export async function requireAppProfile(
     throw new AppNotFound();
   }
   return found;
-}
-
-/** Catch non-auth API failures cleanly so secondary blocks degrade gracefully. */
-export function optionalProfileRead<T>(read: Promise<T>): Promise<T | null> {
-  return read.catch((error: unknown) => {
-    if (refusesViewer(error)) {
-      throw error;
-    }
-    return null;
-  });
 }
 
 const MAX_WATCHES_ON_ICONS = 8;
@@ -95,13 +81,13 @@ export async function readFollowValues(
     return NO_FOLLOW;
   }
   const [following, followsYou] = await Promise.all([
-    optionalProfileRead(
+    optionalRead(
       apiFetch<Readonly<{ value: boolean }>>('/user/:id/following/:fid', {
         accessToken,
         params: { fid: ownerId, id: viewerId },
       }),
     ),
-    optionalProfileRead(
+    optionalRead(
       apiFetch<Readonly<{ value: boolean }>>('/user/:id/following/:fid', {
         accessToken,
         params: { fid: viewerId, id: ownerId },
@@ -111,15 +97,6 @@ export async function readFollowValues(
   return following && followsYou
     ? { following: following.value, followsYou: followsYou.value }
     : NO_FOLLOW;
-}
-
-export async function readTrendingOrNull(): Promise<ReadonlyArray<TvSeries> | null> {
-  try {
-    const shows = await loadTrendingShows();
-    return isUnavailable(shows) ? null : shows;
-  } catch {
-    return null;
-  }
 }
 
 const NO_COUNTS: ProfileCounts = {

@@ -12,6 +12,7 @@ import { resolveRegionFromParam } from '@/lib/geo';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { readCount } from '@/lib/profile/counts';
 
+import { optionalRead } from '../optionalRead';
 import { favouritesLane } from './overview/favourites';
 import type { ListPage } from './overview/lane';
 import { ownerOverview } from './overview/ownerOverview';
@@ -20,7 +21,6 @@ import { visitorOverview } from './overview/visitorOverview';
 import { yearSoFarLane } from './overview/yearSoFar';
 import {
   buildProfileIdentity,
-  optionalProfileRead,
   readFollowValues,
   requireAppProfile,
 } from './profileUser';
@@ -57,7 +57,7 @@ export async function answerProfileOverview(
     favouritesTotal,
   ] = await Promise.all([
     readFollowValues(viewer.accessToken, viewer.id, user.id, isOwner),
-    optionalProfileRead(
+    optionalRead(
       isOwner
         ? apiFetch<Overview>('/me/overview', {
             accessToken: viewer.accessToken,
@@ -68,14 +68,14 @@ export async function answerProfileOverview(
             params: { id: user.id },
           }),
     ),
-    optionalProfileRead(
+    optionalRead(
       apiFetch<ListPage>('/user/:id/list/:list', {
         accessToken: viewer.accessToken,
         params: { id: user.id, list: 'favorites' },
         query: { include: 'facts', limit: 5 },
       }),
     ),
-    optionalProfileRead(
+    optionalRead(
       apiFetch<WatchedPage>('/user/:id/watched', {
         accessToken: viewer.accessToken,
         params: { id: user.id },
@@ -84,10 +84,10 @@ export async function answerProfileOverview(
     ),
     isOwner
       ? Promise.resolve(null)
-      : optionalProfileRead(fetchLibraryIds(viewer.accessToken)),
+      : optionalRead(fetchLibraryIds(viewer.accessToken)),
     yearSoFarLane(user.id, now),
     // the head says the shelf's total, as the web's and the Library's do
-    optionalProfileRead(readCount(user.id, 'favourites')),
+    optionalRead(readCount(user.id, 'favourites')),
   ]);
 
   const [identity, favourites, owner, visitor] = await Promise.all([

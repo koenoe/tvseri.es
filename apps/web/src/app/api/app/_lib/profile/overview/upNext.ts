@@ -18,7 +18,7 @@ import {
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 
 import { continueItemOf } from '../../home/itemMappers';
-import { optionalProfileRead } from '../profileUser';
+import { optionalRead } from '../../optionalRead';
 import { type OwnerLane, showOf } from './lane';
 
 type UpNextLane = OwnerLane<'upNext'>;
@@ -46,8 +46,8 @@ async function itemsOf(
     return [];
   }
   const [firstArt, secondArt, firstSeries] = await Promise.all([
-    optionalProfileRead(loadUpNextArt(first.seriesId)),
-    optionalProfileRead(loadUpNextArt(second?.seriesId)),
+    optionalRead(loadUpNextArt(first.seriesId)),
+    optionalRead(loadUpNextArt(second?.seriesId)),
     showOf(first.seriesId),
   ]);
   return upNext.map((item, idx) =>
@@ -65,7 +65,7 @@ async function pickOf(
 ): Promise<UpNextLane['borrowedPicks'][number] | null> {
   const [loaded, season] = await Promise.all([
     showOf(candidate.id),
-    optionalProfileRead(loadSeasonForWrite(candidate.id, 1)),
+    optionalRead(loadSeasonForWrite(candidate.id, 1)),
   ]);
   const series = loaded ?? candidate.listed;
   if (!series) {

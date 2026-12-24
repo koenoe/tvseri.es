@@ -11,7 +11,7 @@ import { apiFetch } from '@/lib/api/client';
 import { isNewToViewer } from '@/lib/marking/librarySets';
 import { readCount } from '@/lib/profile/counts';
 import { visitorFacts } from '@/lib/profile/heroCopy';
-import { optionalProfileRead } from '../profileUser';
+import { optionalRead } from '../../optionalRead';
 import {
   type ListPage,
   shelfTotal,
@@ -29,13 +29,13 @@ export async function visitorOverview(
   viewerLibrary: LibraryIds | null,
 ): Promise<VisitorOverview> {
   const [matchRaw, watchlistRaw, watchlistTotal] = await Promise.all([
-    optionalProfileRead(
+    optionalRead(
       apiFetch<TasteMatchResponse>('/user/:id/match', {
         accessToken: viewer.accessToken,
         params: { id: ownerId },
       }),
     ),
-    optionalProfileRead(
+    optionalRead(
       apiFetch<ListPage>('/user/:id/list/:list', {
         accessToken: viewer.accessToken,
         params: { id: ownerId, list: 'watchlist' },
@@ -43,7 +43,7 @@ export async function visitorOverview(
       }),
     ),
     // the head says the shelf's total, as the web's and the Library's do
-    optionalProfileRead(readCount(ownerId, 'watchlist')),
+    optionalRead(readCount(ownerId, 'watchlist')),
   ]);
 
   const upNext = overview?.upNext ?? [];

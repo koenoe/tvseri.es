@@ -45,7 +45,7 @@ import {
 import { readSetup } from '@/lib/welcome/account';
 import { setupFor } from '@/lib/welcome/viewerSetup';
 
-import { optionalProfileRead } from '../profile/profileUser';
+import { optionalRead } from '../optionalRead';
 import { appSections } from './homeSections';
 import { appSyncNoteOf } from './homeSyncNote';
 import { loadAppSyncStrip } from './homeSyncStrip';
@@ -69,10 +69,10 @@ export async function answerHomeMe(
   // only while it doesn't say the card is closed, as the web's Home does
   const connectionsRead = getHomeConnections(accessToken);
   const libraryRead = fetchLibraryIds(accessToken);
-  const moreGenreRead = optionalProfileRead(
+  const moreGenreRead = optionalRead(
     apiFetch<MoreGenre>('/me/home/more-genre', { accessToken }),
   );
-  const spotlightRead = optionalProfileRead(
+  const spotlightRead = optionalRead(
     apiFetch<SpotlightLines>('/me/home/spotlight-lines', { accessToken }),
   );
   // These need only the token, so they start beside the account's read. That
@@ -117,17 +117,17 @@ export async function answerHomeMe(
     user
       ? connectionsRead.then((connections) =>
           setupFor({ connections, region, user }, () =>
-            optionalProfileRead(readSetup(accessToken)),
+            optionalRead(readSetup(accessToken)),
           ),
         )
       : Promise.resolve(null),
-    optionalProfileRead(
+    optionalRead(
       apiFetch<Overview>('/me/overview', {
         accessToken,
         query: { region },
       }),
     ),
-    optionalProfileRead(
+    optionalRead(
       apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
         accessToken,
         query: { date: day },
@@ -137,7 +137,7 @@ export async function answerHomeMe(
     libraryRead,
     spotlightRead,
     // null on failure: the wall is everyone's
-    optionalProfileRead(
+    optionalRead(
       apiFetch<BingeWalls>('/me/home/binge-wall', {
         accessToken,
         query: { date: day },
@@ -234,7 +234,7 @@ export async function answerHomeMe(
   let moreGenreSummaries: Readonly<Record<number, ShowSummary>> = {};
   const moreGenreSlice = plannedMoreGenre?.items.slice(0, 20) ?? [];
   if (plannedMoreGenre?.genre && moreGenreSlice.length > 0) {
-    const rawSummaries = await optionalProfileRead(
+    const rawSummaries = await optionalRead(
       getShowSummaries(summaryIds(moreGenreSlice.map((show) => show.id))),
     );
     if (rawSummaries && !isUnavailable(rawSummaries)) {

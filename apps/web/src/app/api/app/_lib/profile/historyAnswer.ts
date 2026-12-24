@@ -25,8 +25,9 @@ import {
 } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
 import { sourceLabel } from '@/lib/watchSource/look';
+import { optionalRead } from '../optionalRead';
 import { recordSourceLookOf } from '../series/tiles';
-import { optionalProfileRead, requireAppProfile } from './profileUser';
+import { requireAppProfile } from './profileUser';
 
 /** A row's or a line's tag: a mark made here too, in a mixed run (`runTags`) */
 const toRecordSource = (tag: Readonly<{ source: WatchSource }> | null) =>
@@ -98,9 +99,7 @@ export async function answerProfileHistory(
 
   const [cameFromResult, viewerLibrary] = await Promise.all([
     loadCameFrom(read, from),
-    isOwner
-      ? Promise.resolve(null)
-      : optionalProfileRead(fetchLibraryIds(token)),
+    isOwner ? Promise.resolve(null) : optionalRead(fetchLibraryIds(token)),
   ]);
 
   const { first, timeZone, week, years } = cursor

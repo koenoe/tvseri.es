@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api/client';
 import { tags } from '@/lib/cache/tags';
 import {
   cacheLifeFor,
+  isUnavailable,
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
@@ -28,4 +29,13 @@ export async function loadTopRatedShows(): Promise<
   );
   cacheLifeFor('short', shows);
   return shows;
+}
+
+/**
+ * The same for "Seen any of these?", which stays away until the API answers:
+ * an outage is null; any other error is a bug and throws
+ */
+export async function loadTopRatedOrNull(): Promise<ReadonlyArray<TvSeries> | null> {
+  const shows = await loadTopRatedShows();
+  return isUnavailable(shows) ? null : shows;
 }

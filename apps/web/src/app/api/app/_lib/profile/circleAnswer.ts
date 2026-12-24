@@ -23,7 +23,8 @@ import { readCount } from '@/lib/profile/counts';
 import { loadFollowPage } from '@/lib/profile/pages';
 
 import { AppNotFound } from '../appRoute';
-import { optionalProfileRead, requireAppProfile } from './profileUser';
+import { optionalRead } from '../optionalRead';
+import { requireAppProfile } from './profileUser';
 
 type Copy = AppProfileCircle['copy'];
 
@@ -159,8 +160,8 @@ export async function answerProfileCircle(
         accessToken: viewer.accessToken,
         userId: user.id,
       }),
-      optionalProfileRead(readCount(user.id, 'following')),
-      optionalProfileRead(readCount(user.id, 'followers')),
+      optionalRead(readCount(user.id, 'following')),
+      optionalRead(readCount(user.id, 'followers')),
     ]);
 
   const counts =
@@ -221,7 +222,7 @@ export async function answerProfileFollow(
     method: follow ? 'POST' : 'DELETE',
     params: { id: user.id },
   });
-  const count = await optionalProfileRead(readCount(user.id, 'followers'));
+  const count = await optionalRead(readCount(user.id, 'followers'));
   return {
     followerCount: count ?? (follow ? 1 : 0),
     following: follow,

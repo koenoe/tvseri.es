@@ -19,7 +19,6 @@ import * as v from 'valibot';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { ApiError, apiFetch } from '@/lib/api/client';
-import { isUnavailable } from '@/lib/cache/unavailable';
 import { earlierLabel } from '@/lib/library/earlierLabel';
 import {
   hasStartedSeries,
@@ -38,14 +37,11 @@ import { readCount } from '@/lib/profile/counts';
 import { RELATION_LABEL, relationOf } from '@/lib/profile/relation';
 import { isShelfNotFound, loadShelfPage } from '@/lib/profile/shelfPage';
 import { defaultShelf, parseShelfQuery } from '@/lib/profile/shelfQuery';
-import { loadTopRatedShows } from '@/lib/series/topRated';
-
+import { loadTopRatedOrNull } from '@/lib/series/topRated';
+import { loadTrendingOrNull } from '@/lib/series/trending';
 import { AppNotFound } from '../appRoute';
-import {
-  optionalProfileRead,
-  readTrendingOrNull,
-  requireAppProfile,
-} from './profileUser';
+import { optionalRead } from '../optionalRead';
+import { requireAppProfile } from './profileUser';
 
 function toCounts(summary: LibrarySummary['counts']) {
   return {
@@ -95,11 +91,9 @@ export async function answerProfileLibrary(
         accessToken: token,
         params: { id: user.id },
       }),
-      optionalProfileRead(readCount(user.id, 'episodes')),
-      optionalProfileRead(readCount(user.id, 'finished')),
-      isOwner
-        ? Promise.resolve(null)
-        : optionalProfileRead(fetchLibraryIds(token)),
+      optionalRead(readCount(user.id, 'episodes')),
+      optionalRead(readCount(user.id, 'finished')),
+      isOwner ? Promise.resolve(null) : optionalRead(fetchLibraryIds(token)),
     ]);
 
   const rawCounts = summaryRaw.counts;
@@ -230,8 +224,8 @@ export async function answerProfileLibrary(
         [];
       if (shelf === 'watchlist') {
         const [trending, library] = await Promise.all([
-          readTrendingOrNull(),
-          optionalProfileRead(fetchLibraryIds(token)),
+          optionalRead(loadTrendingOrNull()),
+          optionalRead(fetchLibraryIds(token)),
         ]);
         suggestionsKind = 'popular';
         suggestions = (trending ?? [])
@@ -240,7 +234,7 @@ export async function answerProfileLibrary(
           .slice(0, 10)
           .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)));
       } else if (shelf === 'favourites') {
-        const finished = await optionalProfileRead(
+        const finished = await optionalRead(
           apiFetch<Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>>(
             '/user/:id/list/:list',
             {
@@ -258,19 +252,19 @@ export async function answerProfileLibrary(
         // As the website's (`loadSeenChoices`): all-time favourites, and
         // none at all without the owner's lists to check them against
         const [topRated, library] = await Promise.all([
-          optionalProfileRead(loadTopRatedShows()),
-          optionalProfileRead(fetchLibraryIds(token)),
+          optionalRead(loadTopRatedOrNull()),
+          optionalRead(fetchLibraryIds(token)),
         ]);
         suggestionsKind = 'seen';
         suggestions =
-          library && topRated && !isUnavailable(topRated)
+          library && topRated
             ? topRated
                 .filter((s) => isUnknown(library, s.id))
                 .slice(0, 8)
                 .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)))
             : [];
       } else if (shelf === 'watching') {
-        const overview = await optionalProfileRead(
+        const overview = await optionalRead(
           apiFetch<Overview>('/me/overview', { accessToken: token }),
         );
         if ((overview?.upNext.length ?? 0) === 0) {

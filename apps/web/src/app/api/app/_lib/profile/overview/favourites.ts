@@ -6,7 +6,7 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
 import { favouriteFacts, suggestionFacts } from '@/lib/profile/favouriteFacts';
 import { RELATION_LABEL, relationOf } from '@/lib/profile/relation';
-import { optionalProfileRead } from '../profileUser';
+import { optionalRead } from '../../optionalRead';
 import { type ListPage, shelfTotal, showOf } from './lane';
 
 /** Favourites, and what an owner with none is offered: series they finished */
@@ -38,7 +38,7 @@ export async function favouritesLane({
   );
   const finishedSuggestionsRaw =
     isOwner && favItems.length === 0
-      ? await optionalProfileRead(
+      ? await optionalRead(
           apiFetch<ListPage>('/user/:id/list/:list', {
             accessToken: viewer.accessToken,
             params: { id: userId, list: 'watched' },

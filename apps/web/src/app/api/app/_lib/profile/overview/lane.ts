@@ -8,7 +8,7 @@ import type {
 
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
-import { optionalProfileRead } from '../profileUser';
+import { optionalRead } from '../../optionalRead';
 
 export type ListPage = Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>;
 export type OwnerOverview = NonNullable<AppProfileOverview['owner']>;
@@ -20,7 +20,7 @@ export type OwnerLane<K extends keyof OwnerOverview> = NonNullable<
 
 /** A lane's series: null when it's gone, or when TMDB didn't answer */
 export const showOf = (id: number): Promise<TvSeries | null> =>
-  optionalProfileRead(loadSeriesOrNull(id));
+  optionalRead(loadSeriesOrNull(id));
 
 /**
  * A preview's head: the shelf's total (`readCount`), the web's number. 0

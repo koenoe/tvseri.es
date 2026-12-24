@@ -5,10 +5,11 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { SAVED_LIMIT } from '@/lib/profile/startDeck';
+import { loadTrendingOrNull } from '@/lib/series/trending';
 import { readSetup } from '@/lib/welcome/account';
 import { setupFor } from '@/lib/welcome/viewerSetup';
+import { optionalRead } from '../../optionalRead';
 import { buildLedgerAnswer } from '../ledgerAnswer';
-import { optionalProfileRead, readTrendingOrNull } from '../profileUser';
 import { almostDoneLane } from './almostDone';
 import { catchingUpLane } from './catchingUp';
 import { circleLane } from './circle';
@@ -30,7 +31,7 @@ async function ownerSetup(
   const user = await viewer.user();
   return user
     ? setupFor({ region, user }, () =>
-        optionalProfileRead(readSetup(viewer.accessToken)),
+        optionalRead(readSetup(viewer.accessToken)),
       )
     : null;
 }
@@ -47,21 +48,17 @@ export async function ownerOverview(
   const [setup, circleRaw, ledgerRaw, watchlistRaw, ownerLibrary, trendingRaw] =
     await Promise.all([
       ownerSetup(viewer, region),
-      optionalProfileRead(
-        apiFetch<Circle>('/me/circle', { accessToken: token }),
-      ),
-      optionalProfileRead(
-        apiFetch<Ledger>('/me/ledger', { accessToken: token }),
-      ),
-      optionalProfileRead(
+      optionalRead(apiFetch<Circle>('/me/circle', { accessToken: token })),
+      optionalRead(apiFetch<Ledger>('/me/ledger', { accessToken: token })),
+      optionalRead(
         apiFetch<ListPage>('/user/:id/list/:list', {
           accessToken: token,
           params: { id: viewer.id, list: 'watchlist' },
           query: { include: 'facts', limit: SAVED_LIMIT },
         }),
       ),
-      optionalProfileRead(fetchLibraryIds(token)),
-      readTrendingOrNull(),
+      optionalRead(fetchLibraryIds(token)),
+      optionalRead(loadTrendingOrNull()),
     ]);
   const ledgerShows = ledgerRaw?.shows.slice(0, 4) ?? [];
   // Pick one leaves out every pick Up next borrows

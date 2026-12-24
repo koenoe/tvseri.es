@@ -1,10 +1,10 @@
 import 'server-only';
 
 import { type SeenShow, unseenShows } from '@/lib/profile/unseenShows';
+import { loadTopRatedOrNull } from '@/lib/series/topRated';
 
 import { loadViewerLibrary } from '../../_data/library';
 import type { Profile } from '../../_data/profile';
-import { loadTopRated } from '../../_data/trending';
 
 /**
  * Day 0's "Seen any of these?": All-time favourites minus every show already
@@ -15,7 +15,7 @@ export async function loadSeenChoices(
   profile: Profile,
 ): Promise<ReadonlyArray<SeenShow>> {
   const [shows, library] = await Promise.all([
-    loadTopRated(),
+    loadTopRatedOrNull(),
     loadViewerLibrary(profile),
   ]);
   return unseenShows(shows ?? [], library);

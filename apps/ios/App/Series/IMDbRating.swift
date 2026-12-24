@@ -35,22 +35,8 @@ struct IMDbRating: View {
 
     private var badge: some View {
         let star: CGFloat = wide ? 28 : 26
-        let valueSize: CGFloat = wide ? 28 : 24
-        let valueLineHeight: CGFloat = wide ? 26 : 24
         let outOfTenSize: CGFloat = wide ? 16 : 15
         let isRated = imdb.rating != nil
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let valueFont = KitFont.uiFont(
-            face: .inter,
-            size: valueSize,
-            weight: .semibold,
-            textStyle: .title2,
-            typeSize: typeSize,
-            legibility: legibility
-        )
-        let scaledLineHeight = UIFontMetrics(forTextStyle: .title2)
-            .scaledValue(for: valueLineHeight, compatibleWith: traits)
-        let leading = scaledLineHeight - valueFont.lineHeight
         let outOfTenFont = KitFont.uiFont(
             face: .inter,
             size: outOfTenSize,
@@ -65,8 +51,7 @@ struct IMDbRating: View {
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s4) {
                     Text(imdb.rating?.value ?? "–")
-                        .font(Font(valueFont))
-                        .padding(.vertical, leading / 2)
+                        .kitFont(.numeral, weight: .semibold, size: wide ? 28 : 24, lineHeight: wide ? 26 : 24)
                         .monospacedDigit()
                         .foregroundStyle(isRated ? .white : .white.opacity(0.6))
                     Text(.imdbOutOfTen)

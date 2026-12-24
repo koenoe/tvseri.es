@@ -54,6 +54,7 @@ struct MarkChip: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.cornerRadius)
         let struck = state == .skipped || overlay == .struck
+        let look = self.look
 
         HStack(spacing: tight ? 4 : 5) {
             if busy {
@@ -62,7 +63,7 @@ struct MarkChip: View {
                     .tint(.white)
                     .frame(width: 11, height: 11)
             } else {
-                glyphView
+                glyph(state == .skipped ? .skip : look.mark)
             }
             Text(verbatim: label)
                 .kitFont(.caption, weight: .medium)
@@ -71,37 +72,56 @@ struct MarkChip: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
-        .foregroundStyle(textColor)
+        .foregroundStyle(.white.opacity(look.ink))
         .padding(.horizontal, compact ? 7 : (tight ? 5 : 9))
         .frame(maxWidth: .infinity)
         .frame(height: compact ? 24 : 32)
-        .background(fillColor, in: shape)
+        .background(.white.opacity(look.fill), in: shape)
         .overlay {
-            borderOverlay(shape: shape)
+            drawn(look.border, on: shape)
         }
         .opacity(state == .unaired && overlay == nil ? 0.3 : 1)
     }
 
-    private enum VisualMark { case eye, ring, next, skip }
+    private enum Mark { case eye, ring, next, skip }
 
-    private var visualMark: VisualMark {
-        if state == .skipped { return .skip }
+    private enum Border {
+        case line(Color, CGFloat)
+        case dashed
+        /// A gap in the ground's colour, then a white ring.
+        case target
+    }
+
+    private struct Look {
+        let mark: Mark
+        let fill: Double
+        let ink: Double
+        var border: Border?
+    }
+
+    /// What it shows: the overlay's look over the state's own, though a
+    /// skipped chip keeps its glyph under one.
+    private var look: Look {
         switch overlay {
-        case .run, .preview, .target: return .eye
-        case .unrun, .struck: return .ring
+        case .preview: Look(mark: .eye, fill: 0.22, ink: 1, border: .line(.white.opacity(0.35), 1))
+        case .run: Look(mark: .eye, fill: 0.24, ink: 1, border: .line(.white.opacity(0.6), 1.5))
+        case .target: Look(mark: .eye, fill: 0.30, ink: 1, border: .target)
+        case .struck: Look(mark: .ring, fill: 0, ink: 0.6, border: .line(.white.opacity(0.12), 1))
+        case .unrun: Look(mark: .ring, fill: 0, ink: 0.6, border: .line(.white.opacity(0.45), 1.5))
         case nil:
             switch state {
-            case .watched, .undated: return .eye
-            case .next: return .next
-            case .skipped: return .skip
-            case .open, .unaired: return .ring
+            case .open, .unaired: Look(mark: .ring, fill: 0.06, ink: 0.6, border: .line(.white.opacity(0.1), 1))
+            case .next: Look(mark: .next, fill: 0.06, ink: 1, border: .line(.cyan, 1.5))
+            case .undated: Look(mark: .eye, fill: 0.09, ink: 0.85, border: .dashed)
+            case .watched: Look(mark: .eye, fill: 0.17, ink: 1)
+            case .skipped: Look(mark: .skip, fill: 0, ink: 0.6, border: .line(.white.opacity(0.08), 1))
             }
         }
     }
 
     @ViewBuilder
-    private var glyphView: some View {
-        switch visualMark {
+    private func glyph(_ mark: Mark) -> some View {
+        switch mark {
         case .eye:
             GlyphIcon(systemName: "eye.fill", size: 11, weight: .semibold)
                 .opacity(0.65)
@@ -123,72 +143,24 @@ struct MarkChip: View {
         }
     }
 
-    private var fillColor: Color {
-        if let overlay {
-            switch overlay {
-            case .preview: return .white.opacity(0.22)
-            case .run: return .white.opacity(0.24)
-            case .target: return .white.opacity(0.30)
-            case .struck, .unrun: return .clear
-            }
-        }
-        switch state {
-        case .open, .unaired, .next: return .white.opacity(0.06)
-        case .undated: return .white.opacity(0.09)
-        case .watched: return .white.opacity(0.17)
-        case .skipped: return .clear
-        }
-    }
-
-    private var textColor: Color {
-        if let overlay {
-            switch overlay {
-            case .preview, .run, .target: return .white
-            case .struck, .unrun: return .white.opacity(0.6)
-            }
-        }
-        switch state {
-        case .watched, .next: return .white
-        case .undated: return .white.opacity(0.85)
-        case .open, .skipped, .unaired: return .white.opacity(0.6)
-        }
-    }
-
     @ViewBuilder
-    private func borderOverlay(shape: RoundedRectangle) -> some View {
-        if let overlay {
-            switch overlay {
-            case .preview:
-                shape.strokeBorder(.white.opacity(0.35), lineWidth: 1)
-            case .run:
-                shape.strokeBorder(.white.opacity(0.6), lineWidth: 1.5)
-            case .struck:
-                shape.strokeBorder(.white.opacity(0.12), lineWidth: 1)
-            case .unrun:
-                shape.strokeBorder(.white.opacity(0.45), lineWidth: 1.5)
-            case .target:
-                shape
-                    .stroke(groundColor, lineWidth: 2)
-                    .padding(-1)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Self.cornerRadius + 2)
-                            .stroke(.white, lineWidth: 2)
-                            .padding(-3)
-                    }
-            }
-        } else {
-            switch state {
-            case .open, .unaired:
-                shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-            case .undated:
-                shape.strokeBorder(.white.opacity(0.38), style: StrokeStyle(lineWidth: 1.5, dash: [3.5, 2.5]))
-            case .next:
-                shape.strokeBorder(Color.cyan, lineWidth: 1.5)
-            case .skipped:
-                shape.strokeBorder(.white.opacity(0.08), lineWidth: 1)
-            case .watched:
-                EmptyView()
-            }
+    private func drawn(_ border: Border?, on shape: RoundedRectangle) -> some View {
+        switch border {
+        case let .line(color, width):
+            shape.strokeBorder(color, lineWidth: width)
+        case .dashed:
+            shape.strokeBorder(.white.opacity(0.38), style: StrokeStyle(lineWidth: 1.5, dash: [3.5, 2.5]))
+        case .target:
+            shape
+                .stroke(groundColor, lineWidth: 2)
+                .padding(-1)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Self.cornerRadius + 2)
+                        .stroke(.white, lineWidth: 2)
+                        .padding(-3)
+                }
+        case nil:
+            EmptyView()
         }
     }
 

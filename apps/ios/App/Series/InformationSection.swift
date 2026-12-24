@@ -27,60 +27,27 @@ struct InformationSection: View {
     var body: some View {
         let grouped = partition(series.information)
         let effectivePose: Pose = typeSize.isAccessibilitySize ? .closed : pose
+        let columns: [[Series.Fact]] = switch effectivePose {
+        case .wide: [grouped.primary, grouped.secondary, grouped.network]
+        case .tall: [grouped.primary, grouped.secondary + grouped.network]
+        case .closed: [grouped.primary + grouped.secondary + grouped.network]
+        }
         return VStack(alignment: .leading, spacing: pose.bandHeadGap) {
             SectionHeader(title: .seriesInformation)
-            switch effectivePose {
-            case .wide:
-                HStack(alignment: .top, spacing: Spacing.s40) {
-                    factColumn(grouped.primary)
-                    factColumn(grouped.secondary)
+            HStack(alignment: .top, spacing: effectivePose == .wide ? Spacing.s40 : Spacing.s32) {
+                ForEach(Array(columns.enumerated()), id: \.offset) { index, facts in
                     VStack(alignment: .leading, spacing: Spacing.s24) {
-                        ForEach(Array(grouped.network.enumerated()), id: \.offset) { _, fact in
+                        ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
                             factView(fact)
                         }
-                        InformationLinks(series: series)
+                        if index == columns.count - 1 {
+                            InformationLinks(series: series)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            case .tall:
-                HStack(alignment: .top, spacing: Spacing.s32) {
-                    factColumn(grouped.primary)
-                    VStack(alignment: .leading, spacing: Spacing.s24) {
-                        ForEach(Array(grouped.secondary.enumerated()), id: \.offset) { _, fact in
-                            factView(fact)
-                        }
-                        ForEach(Array(grouped.network.enumerated()), id: \.offset) { _, fact in
-                            factView(fact)
-                        }
-                        InformationLinks(series: series)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            case .closed:
-                VStack(alignment: .leading, spacing: Spacing.s24) {
-                    ForEach(Array(grouped.primary.enumerated()), id: \.offset) { _, fact in
-                        factView(fact)
-                    }
-                    ForEach(Array(grouped.secondary.enumerated()), id: \.offset) { _, fact in
-                        factView(fact)
-                    }
-                    ForEach(Array(grouped.network.enumerated()), id: \.offset) { _, fact in
-                        factView(fact)
-                    }
-                    InformationLinks(series: series)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-    }
-
-    private func factColumn(_ facts: [Series.Fact]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s24) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                factView(fact)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func factView(_ fact: Series.Fact) -> some View {

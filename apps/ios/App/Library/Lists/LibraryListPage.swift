@@ -34,10 +34,15 @@ struct LibraryListPage: View {
         // last shelf's tiles mustn't show under this title.
         let current = session.library.flatMap { $0.shelf == shelf ? $0 : nil }
 
-        ScrollView {
+        LibraryPageHost(session: session, section: .library, shelf: shelf) {
             VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s16) {
-                header(current)
-                    .padding(.horizontal, Spacing.page)
+                LibraryPageTitle(
+                    title: destination.title(isOwner: isOwner),
+                    summary: current.map { LibraryListSummary.count($0.total) },
+                    ghostWidth: 80
+                ) {
+                    details(current)
+                }
 
                 ProfileLibraryView(
                     session: session,
@@ -49,77 +54,37 @@ struct LibraryListPage: View {
                     }
                 )
             }
-            .libraryPageTop(.title)
-            .padding(.bottom, Spacing.s64)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(alignment: .top) { Color.clear.frame(height: 0).recordsSnapshotFrame("library-page-top") }
         }
-        .scrollIndicators(.hidden)
         .libraryBulkBar(library: current, session: session, controls: controls, toast: presenter.toast)
-        // Search's keyboard comes up over the page, never into it (DESIGN.md).
+        // Search's keyboard comes up over the page and its bulk bar, never
+        // into them (DESIGN.md).
         .ignoresSafeArea(.keyboard)
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.ground))
-        .navigationTitle(destination.title(isOwner: isOwner))
-        .toolbarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
+        .libraryNavigationTitle(destination.title(isOwner: isOwner))
         .tabToolbar { toolbar(current) }
-        .task(id: "\(session.username)/\(shelf)") {
-            // Before the member is known the page draws its placeholders.
-            guard !session.username.isEmpty else { return }
-            // A link with a member's lens (Favourites' count: New to you)
-            // set the shelf and lens before selecting this page: kept.
-            let lens = session.libraryShelf == shelf ? session.libraryWith : nil
-            if session.library?.shelf != shelf || session.libraryShelf != shelf || session.library?.withFilter != lens {
-                await session.selectShelf(shelf, withFilter: lens, model: model)
-            } else if session.isStale(.library, model: model) {
-                await session.loadLibrary(model: model)
-            }
-        }
-        // A bulk write moves series off this shelf (and its Undo back on):
-        // only a fresh answer has its tiles and count.
-        .onChange(of: model.profileStore.bulkGeneration) { _, _ in
-            Task { await session.loadLibrary(model: model, joining: false) }
-        }
         .refreshable { await session.loadLibrary(model: model, joining: false) }
     }
 
-    private func header(_ library: ProfileLibrary?) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(destination.title(isOwner: isOwner))
-                .kitFont(.display)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("library-page-title")
-                .recordsSnapshotFrame("library-page-title")
-
-            if let library {
-                // The web's sub-page count: `text-[14px] leading-5 text-white/60`.
-                Text(LibraryListSummary.count(library.total))
-                    .kitFont(.bodySm, lineHeight: 20)
-                    .monospacedDigit()
+    /// Under the count: the shelf's own line open wide, where there's room
+    /// for it (the web's header), and what the list shows. Until the answer
+    /// lands each holds its own line box, so the grid never moves.
+    @ViewBuilder
+    private func details(_ library: ProfileLibrary?) -> some View {
+        if let library {
+            if kitWide, !library.description.isEmpty {
+                Text(library.description)
+                    .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
-
-                // Open wide has the room for the shelf's line, as the web's header.
-                if kitWide, !library.description.isEmpty {
-                    Text(library.description)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .padding(.top, Spacing.s4)
-                }
-
-                summary(library)
-            } else {
-                // The count, the shelf's line open wide and the summary, each
-                // in its own line box, so the grid lands where its ghost was.
-                GhostLine(.bodySm, lineHeight: 20, width: .points(80))
-                if kitWide {
-                    GhostLine(.meta, width: .fraction(0.6))
-                        .padding(.top, Spacing.s4)
-                }
-                GhostLine(.meta, weight: .medium, width: .points(140))
-                    .padding(.top, Spacing.s8)
+                    .padding(.top, Spacing.s4)
             }
+            summary(library)
+        } else {
+            if kitWide {
+                GhostLine(.meta, width: .fraction(0.6))
+                    .padding(.top, Spacing.s4)
+            }
+            GhostLine(.meta, weight: .medium, width: .points(140))
+                .padding(.top, Spacing.s8)
         }
     }
 

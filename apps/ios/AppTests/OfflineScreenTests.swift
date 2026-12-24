@@ -83,7 +83,7 @@ extension WindowSuites {
         }
 
         enum Page: String, CaseIterable {
-            case discover, home, library, member, person, series
+            case discover, home, library, member, person, series, shelf
 
             var needs: String {
                 switch self {
@@ -93,6 +93,7 @@ extension WindowSuites {
                 case .member: "This profile"
                 case .person: "This person’s page"
                 case .series: "This series"
+                case .shelf: "Your library"
                 }
             }
 
@@ -104,6 +105,7 @@ extension WindowSuites {
                 case .member: MemberLibrary(session: ProfileSession(username: "nina", region: "GB"), navigation: LibraryNavigation(selection: .overview))
                 case .person: NavigationStack { PersonScreen(route: PersonRoute(id: 17_419, name: "Sylvester Stallone")) }
                 case .series: NavigationStack { SeriesScreen(id: 136_315) }
+                case .shelf: LibraryRoot(navigation: LibraryNavigation(selection: .watchlist))
                 }
             }
         }

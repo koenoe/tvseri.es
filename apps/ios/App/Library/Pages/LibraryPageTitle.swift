@@ -5,11 +5,15 @@ import UIKit
 /// (the navigation title stays for VoiceOver and the Back button), with the
 /// page's summary or active filter under it: a read-out, never a second way
 /// into the filter (owner, 10 Dec: the toolbar's Filter is the one).
-struct LibraryPageTitle: View {
+struct LibraryPageTitle<Details: View>: View {
     let title: String
     /// Nil until the page's answer lands: a ghost line holds its place, so
     /// the page below never moves down when it comes.
-    var summary: String? = ""
+    let summary: String?
+    /// The ghost line's, near the words that take its place.
+    var ghostWidth: CGFloat = 120
+    /// The lines under the summary: a shelf's own.
+    @ViewBuilder let details: Details
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -22,8 +26,9 @@ struct LibraryPageTitle: View {
             if let summary {
                 if !summary.isEmpty { summaryText(summary) }
             } else {
-                GhostLine(.bodySm, lineHeight: 20, width: .points(120))
+                GhostLine(.bodySm, lineHeight: 20, width: .points(ghostWidth))
             }
+            details
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.page)
@@ -37,6 +42,12 @@ struct LibraryPageTitle: View {
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.6))
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension LibraryPageTitle where Details == EmptyView {
+    init(title: String, summary: String?) {
+        self.init(title: title, summary: summary, details: { EmptyView() })
     }
 }
 

@@ -28,6 +28,20 @@ struct WebGlassChrome<S: InsettableShape>: View {
     var includeDropShadow = true
 
     var body: some View {
+        Group {
+            // Without one, no shadow at all: a clear one is still drawn
+            // offscreen. Each place always or never has it.
+            if includeDropShadow {
+                surface.shadow(color: .black.opacity(0.16), radius: 10, y: 6)
+            } else {
+                surface
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var surface: some View {
         shape.fill(.white.opacity(tintOpacity))
             .overlay {
                 shape.fill(
@@ -56,13 +70,6 @@ struct WebGlassChrome<S: InsettableShape>: View {
                     lineWidth: 0.75
                 )
             }
-            .shadow(
-                color: includeDropShadow ? .black.opacity(0.16) : .clear,
-                radius: includeDropShadow ? 10 : 0,
-                y: includeDropShadow ? 6 : 0
-            )
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 

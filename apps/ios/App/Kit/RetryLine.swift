@@ -223,10 +223,15 @@ private struct FailedCardSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius)
-        content
+        let card = content
             .background { FailedCardFill(shape: shape) }
             .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 1) }
-            .shadow(color: .black.opacity(raised ? 0.35 : 0), radius: 10, y: 12)
+        // A look is raised or it isn't, and a clear shadow is still drawn offscreen.
+        if raised {
+            card.shadow(color: .black.opacity(0.35), radius: 10, y: 12)
+        } else {
+            card
+        }
     }
 }
 

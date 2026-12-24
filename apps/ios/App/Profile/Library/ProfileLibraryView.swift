@@ -22,8 +22,6 @@ struct ProfileLibraryView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.signInActions) private var signInActions
 
-    @State private var queryTask: Task<Void, Never>?
-
     private var placeholder: ProfileLibrary {
         let owner = session.isOwnProfile(model: model)
         guard let shelf else { return .placeholder(owner: owner) }
@@ -80,17 +78,7 @@ struct ProfileLibraryView: View {
                     upNext: session.overview?.owner?.upNext,
                     toast: toast
                 ) {
-                    session.libraryQuery = ""
-                    session.libraryFilter = nil
-                    Task {
-                        await session.loadLibrary(
-                            model: model,
-                            q: "",
-                            clearFilter: true,
-                            clearLetter: true,
-                            clearWithFilter: true
-                        )
-                    }
+                    Task { await session.resetLibraryFilters(model: model) }
                 }
             } else {
                 tilesGrid(library)
@@ -108,14 +96,6 @@ struct ProfileLibraryView: View {
             }
         }
         .padding(.horizontal, Spacing.page)
-        .onChange(of: session.libraryQuery) { _, next in
-            queryTask?.cancel()
-            queryTask = Task {
-                try? await Task.sleep(for: .milliseconds(250))
-                guard !Task.isCancelled else { return }
-                await session.loadLibrary(model: model, q: next)
-            }
-        }
     }
 
     private func tilesGrid(_ library: ProfileLibrary) -> some View {

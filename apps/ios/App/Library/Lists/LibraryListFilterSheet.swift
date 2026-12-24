@@ -12,14 +12,14 @@ struct LibraryListFilterSheet: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
+    /// The read waiting for a pause in the typing.
+    @State private var typing: Task<Void, Never>?
 
     var body: some View {
         if let library = session.library {
             let status = session.libraryFilter ?? library.filter
             LibraryFilterSheet(
-                find: .init(title: library.title, query: $session.libraryQuery) { next in
-                    Task { await session.loadLibrary(model: model, q: next) }
-                },
+                find: .init(title: library.title, query: query),
                 asSheet: asSheet,
                 reset: reset,
                 onClose: onClose
@@ -100,6 +100,26 @@ struct LibraryListFilterSheet: View {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /// What's typed, and only that, reads the shelf: an answer, another shelf
+    /// and Reset write `libraryQuery` too, and mustn't start or stop a read.
+    private var query: Binding<String> {
+        Binding {
+            session.libraryQuery
+        } set: { text in
+            guard text != session.libraryQuery else { return }
+            session.libraryQuery = text
+            typing?.cancel()
+            typing = Task {
+                if !text.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    // Emptied by Reset or another shelf in the pause.
+                    guard !Task.isCancelled, !session.libraryQuery.isEmpty else { return }
+                }
+                await session.loadLibrary(model: model, q: text)
             }
         }
     }

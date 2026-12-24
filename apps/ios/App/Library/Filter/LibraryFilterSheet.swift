@@ -12,7 +12,6 @@ struct LibraryFilterSheet<Sections: View>: View {
     struct Find {
         let title: String
         let query: Binding<String>
-        var onSubmit: (String) -> Void = { _ in }
     }
 
     /// The sheet's name: Filter, or what its one section picks (Months).
@@ -69,7 +68,7 @@ struct LibraryFilterSheet<Sections: View>: View {
                     title: find.title,
                     query: find.query,
                     findFocus: $findFocused,
-                    onSubmitQuery: find.onSubmit
+                    onSubmitQuery: { _ in }
                 )
                 .padding(.horizontal, Spacing.s4)
             }

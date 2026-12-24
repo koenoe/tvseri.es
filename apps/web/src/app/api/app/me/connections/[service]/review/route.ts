@@ -1,16 +1,13 @@
 import {
   type AppConnectionReviewPage,
-  ConnectionServiceSchema,
   ReviewCursorSchema,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { unresolvedPage } from '@/lib/connections/review/loadUnresolved';
 
-import { appError, appRoute } from '../../../../_lib/appRoute';
+import { appRoute } from '../../../../_lib/appRoute';
+import { type ServiceContext, serviceOf, valid } from '../../../../_lib/input';
 import { reviewGroupsAnswer } from '../../../../_lib/settings/connectionReview';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /**
  * `GET /api/app/me/connections/:service/review?cursor=`: Show more, the
@@ -21,24 +18,14 @@ export const GET = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionReviewPage | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
-    const cursor = v.safeParse(
+    context: ServiceContext,
+  ): Promise<AppConnectionReviewPage> => {
+    const service = await serviceOf(context);
+    const cursor = valid(
       ReviewCursorSchema,
       req.nextUrl.searchParams.get('cursor'),
     );
-    if (!cursor.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const { items, nextCursor } = await unresolvedPage(
-      viewer,
-      service,
-      cursor.output,
-    );
+    const { items, nextCursor } = await unresolvedPage(viewer, service, cursor);
     return {
       groups: reviewGroupsAnswer(items),
       nextCursor,

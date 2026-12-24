@@ -2,7 +2,6 @@ import {
   AppConnectionLinkInputSchema,
   type AppConnectionLinkReply,
   ConnectionLinkReplySchema,
-  ConnectionServiceSchema,
   isSignInCookie,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
@@ -10,7 +9,8 @@ import * as v from 'valibot';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { appSignIn } from '@/lib/connections/passCard';
 import { readAppConfig } from '../../../../_lib/appConfig';
-import { appError, appRoute } from '../../../../_lib/appRoute';
+import { AppNotFound, AppRefusal, appRoute } from '../../../../_lib/appRoute';
+import { bodyOf, type ServiceContext, serviceOf } from '../../../../_lib/input';
 
 import { linkRefusal } from '../../../../_lib/settings/connectionsAnswer';
 
@@ -20,8 +20,6 @@ import { linkRefusal } from '../../../../_lib/settings/connectionsAnswer';
  * extension's forward).
  */
 const LINK_TIMEOUT_MS = 14_000;
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /**
  * `POST /api/app/me/connections/:service/link`: the session the app read
@@ -37,26 +35,19 @@ export const POST = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionLinkReply | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
+    context: ServiceContext,
+  ): Promise<AppConnectionLinkReply> => {
+    const service = await serviceOf(context);
     const { connections } = await readAppConfig();
     if (connections.closed.includes(service)) {
-      return appError('NotFound', 404);
+      throw new AppNotFound();
     }
-    const input = v.safeParse(
-      AppConnectionLinkInputSchema,
-      await req.json().catch(() => null),
-    );
+    const { cookies } = await bodyOf(req, AppConnectionLinkInputSchema);
     // The app's sign-in for this service: none, nothing to link
     const signIn = appSignIn(service);
-    if (!input.success || !signIn) {
-      return appError('InvalidRequest', 400);
+    if (!signIn) {
+      throw new AppRefusal('InvalidRequest', 400);
     }
-    const { cookies } = input.output;
     try {
       const reply = await apiFetch('/me/connections/:service/link', {
         accessToken: viewer.accessToken,

@@ -1,9 +1,9 @@
 import { AppAddPasskeyInputSchema, type AppPasskeys } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { finishPasskeyAddFor, readPasskeysFor } from '@/lib/account/passkeys';
 
-import { appError, appRoute } from '../../_lib/appRoute';
+import { appRoute } from '../../_lib/appRoute';
+import { bodyOf } from '../../_lib/input';
 import {
   passkeyRefusal,
   passkeysAnswer,
@@ -26,15 +26,8 @@ export const GET = appRoute(
  */
 export const POST = appRoute(
   async (viewer, req): Promise<AppPasskeys | Response> => {
-    const body: unknown = await req.json().catch(() => null);
-    const input = v.safeParse(AppAddPasskeyInputSchema, body);
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const added = await finishPasskeyAddFor(
-      viewer,
-      registrationOf(input.output),
-    );
+    const input = await bodyOf(req, AppAddPasskeyInputSchema);
+    const added = await finishPasskeyAddFor(viewer, registrationOf(input));
     return added.ok ? passkeysAnswer(added.data) : passkeyRefusal(added.error);
   },
 );

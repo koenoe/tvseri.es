@@ -38,7 +38,7 @@ import { type AppTokenCheck, checkAppToken } from './integrity';
  *    reached;
  * 4. runs the handler on the shared core (`answerFor`: a failed read is
  *    `failed`'s answer, an `AccountGone` passing through as the sign-out;
- *    `AppNotFound` is a 404);
+ *    a thrown `AppRefusal` is its code, `AppNotFound` a 404);
  * 5. answers its data `private, no-cache` with a weak ETag, and 304 without
  *    a body when the app already holds it; a public read, the same for
  *    everyone, is the CDN's for its life (`Vary` on the build), for a build
@@ -273,27 +273,40 @@ export function degradedIf<Data extends object>(
 const isDegraded = (data: unknown): boolean =>
   typeof data === 'object' && data !== null && degradedAnswers.has(data);
 
+/** A refusal thrown from inside a handler: `appError`'s answer, as it is */
+export class AppRefusal extends Error {
+  readonly code: AppError['error'];
+  readonly status: number;
+
+  constructor(code: AppError['error'], status: number) {
+    super(code);
+    this.name = 'AppRefusal';
+    this.code = code;
+    this.status = status;
+  }
+}
+
 /**
  * What a handler throws when there is nothing at the path: no such series
  * (an adult one neither), season or episode, or an id that can't be one
  */
-export class AppNotFound extends Error {
+export class AppNotFound extends AppRefusal {
   constructor() {
-    super('Not found');
-    this.name = 'AppNotFound';
+    super('NotFound', 404);
   }
 }
 
-const notFoundAsAnswer = (error: unknown): Response => {
-  if (error instanceof AppNotFound) {
-    return appError('NotFound', 404);
+const refusalAsAnswer = (error: unknown): Response => {
+  if (error instanceof AppRefusal) {
+    return appError(error.code, error.status);
   }
   throw error;
 };
 
 /**
  * What an app handler gets: the viewer, the request, the route's context;
- * it returns the answer's data, or a refusal of its own (`appError`)
+ * it returns the answer's data, or a refusal of its own (`appError`, or a
+ * thrown `AppRefusal`)
  */
 type AppHandler<Viewer, Context, Data = unknown> = (
   viewer: Viewer,
@@ -388,7 +401,7 @@ function door<Viewer extends ViewerContext | null, Context, Data>(
                   : await caching.lifeOf(data);
             return answerData(req, data);
           })
-          .catch(notFoundAsAnswer),
+          .catch(refusalAsAnswer),
       ),
     );
     return finish(req, response, build.place, caching, life);

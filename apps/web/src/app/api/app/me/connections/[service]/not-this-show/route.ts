@@ -1,14 +1,9 @@
-import {
-  ConnectionServiceSchema,
-  NotThisShowForgetQuerySchema,
-} from '@tvseri.es/schemas';
-import * as v from 'valibot';
+import { NotThisShowForgetQuerySchema } from '@tvseri.es/schemas';
 
 import { forgetNotThisShowFor } from '@/lib/connections/writes';
 
-import { appError, appRoute } from '../../../../_lib/appRoute';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
+import { appRoute } from '../../../../_lib/appRoute';
+import { type ServiceContext, serviceOf, valid } from '../../../../_lib/input';
 
 /**
  * `DELETE /api/app/me/connections/:service/not-this-show?seriesId=&title=`:
@@ -17,19 +12,13 @@ type Context = Readonly<{ params: Promise<{ service: string }> }>;
  * `title` from the card's detail (the matcher's reading), not its line.
  */
 export const DELETE = appRoute(
-  async (viewer, req, { params }: Context): Promise<Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
-    const query = v.safeParse(
+  async (viewer, req, context: ServiceContext): Promise<Response> => {
+    const service = await serviceOf(context);
+    const query = valid(
       NotThisShowForgetQuerySchema,
       Object.fromEntries(req.nextUrl.searchParams),
     );
-    if (!query.success) {
-      return appError('InvalidRequest', 400);
-    }
-    await forgetNotThisShowFor(viewer, service, query.output);
+    await forgetNotThisShowFor(viewer, service, query);
     return new Response(null, { status: 204 });
   },
 );

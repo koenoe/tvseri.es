@@ -1,18 +1,19 @@
 import {
   type AppConnectionDismissed,
   AppConnectionDismissInputSchema,
-  ConnectionServiceSchema,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { dismissFor } from '@/lib/connections/review/reviewWrites';
 import { skippedToast } from '@/lib/connections/review/words';
 import { connectedService } from '@/lib/connections/services';
 
-import { appError, appRoute } from '../../../../../_lib/appRoute';
+import { appRoute } from '../../../../../_lib/appRoute';
+import {
+  bodyOf,
+  type ServiceContext,
+  serviceOf,
+} from '../../../../../_lib/input';
 import { partWayFailure } from '../../../../../_lib/settings/partWayFailure';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /**
  * `POST /api/app/me/connections/:service/review/dismiss { keys, title }`:
@@ -24,20 +25,10 @@ export const POST = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionDismissed | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
-    const input = v.safeParse(
-      AppConnectionDismissInputSchema,
-      await req.json().catch(() => null),
-    );
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const { keys, title } = input.output;
+    context: ServiceContext,
+  ): Promise<AppConnectionDismissed> => {
+    const service = await serviceOf(context);
+    const { keys, title } = await bodyOf(req, AppConnectionDismissInputSchema);
     const { closed, failed } = await dismissFor(viewer, service, keys);
     const failure = partWayFailure(connectedService(service).name, failed);
     return {

@@ -3,26 +3,24 @@ import {
   type AppProfileWatchProvidersResult,
   type AppSettingsServices,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { setServicesFor } from '@/lib/account/services';
-import { ApiError } from '@/lib/api/client';
 import { resolveRegionFromParam } from '@/lib/geo';
 import { toService } from '@/lib/watchProviders/appService';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 
 import { appError, appRoute } from '../../_lib/appRoute';
+import { bodyOf, memberOf } from '../../_lib/input';
 import { formatWatchesOn } from '../../_lib/profile/profileUser';
 import { servicesAnswer } from '../../_lib/settings/servicesAnswer';
 
 /** Settings' Streaming services: the region, the member's and the region's services */
 export const GET = appRoute(
   async (viewer, req): Promise<AppSettingsServices> => {
-    const user = await viewer.user();
-    if (!user) {
-      throw new ApiError(404, 'UserNotFound');
-    }
-    return servicesAnswer(user, req.nextUrl.searchParams.get('region'));
+    return servicesAnswer(
+      await memberOf(viewer),
+      req.nextUrl.searchParams.get('region'),
+    );
   },
 );
 
@@ -37,16 +35,10 @@ export const GET = appRoute(
  */
 export const PUT = appRoute(
   async (viewer, req): Promise<AppProfileWatchProvidersResult | Response> => {
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return appError('InvalidRequest', 400);
-    }
-    const parsed = v.safeParse(AppProfileWatchProvidersInputSchema, body);
-    if (!parsed.success) {
-      return appError('InvalidRequest', 400);
-    }
+    const { providerIds } = await bodyOf(
+      req,
+      AppProfileWatchProvidersInputSchema,
+    );
 
     const user = await viewer.user();
     // The region and the list the reads listed the services from
@@ -59,7 +51,6 @@ export const PUT = appRoute(
       ...(user?.watchProviders ?? []).map(({ id }) => id),
       ...regionProviders.map(({ id }) => id),
     ]);
-    const { providerIds } = parsed.output;
     if (providerIds.some((id) => !listed.has(id))) {
       return appError('Failed', 502);
     }

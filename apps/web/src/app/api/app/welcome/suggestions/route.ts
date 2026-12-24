@@ -1,10 +1,10 @@
 import type { AppWelcomeSuggestions } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { loadWelcomeSuggestions } from '@/lib/welcome/suggestions';
 import { WelcomeSuggestionsQuerySchema } from '@/lib/welcome/suggestionsQuery';
 
-import { appError, degradedIf, publicAppRoute } from '../../_lib/appRoute';
+import { degradedIf, publicAppRoute } from '../../_lib/appRoute';
+import { valid } from '../../_lib/input';
 
 /**
  * `GET /api/app/welcome/suggestions?list=&page=&region=&services=` or
@@ -17,15 +17,13 @@ import { appError, degradedIf, publicAppRoute } from '../../_lib/appRoute';
  */
 export const GET = publicAppRoute(
   'short',
-  async (req): Promise<AppWelcomeSuggestions | Response> => {
-    const query = v.safeParse(
-      WelcomeSuggestionsQuerySchema,
-      Object.fromEntries(req.nextUrl.searchParams),
+  async (req): Promise<AppWelcomeSuggestions> => {
+    const { answer, degraded } = await loadWelcomeSuggestions(
+      valid(
+        WelcomeSuggestionsQuerySchema,
+        Object.fromEntries(req.nextUrl.searchParams),
+      ),
     );
-    if (!query.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const { answer, degraded } = await loadWelcomeSuggestions(query.output);
     return degradedIf(answer, degraded);
   },
 );

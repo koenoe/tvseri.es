@@ -2,12 +2,11 @@ import {
   AppRegionInputSchema,
   type AppSettingsServices,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { setCountryFor } from '@/lib/account/services';
-import { ApiError } from '@/lib/api/client';
 
-import { appError, appRoute } from '../../_lib/appRoute';
+import { appRoute } from '../../_lib/appRoute';
+import { bodyOf, memberOf } from '../../_lib/input';
 import { servicesAnswer } from '../../_lib/settings/servicesAnswer';
 
 /**
@@ -16,20 +15,11 @@ import { servicesAnswer } from '../../_lib/settings/servicesAnswer';
  * the web's page reloads with its services; the member's own stay.
  */
 export const PUT = appRoute(
-  async (viewer, req): Promise<AppSettingsServices | Response> => {
-    const body: unknown = await req.json().catch(() => null);
-    const input = v.safeParse(AppRegionInputSchema, body);
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const { region } = input.output;
+  async (viewer, req): Promise<AppSettingsServices> => {
+    const { region } = await bodyOf(req, AppRegionInputSchema);
     await setCountryFor(viewer, region);
-    const user = await viewer.user();
-    if (!user) {
-      throw new ApiError(404, 'UserNotFound');
-    }
     return servicesAnswer(
-      { ...user, country: region },
+      { ...(await memberOf(viewer)), country: region },
       req.nextUrl.searchParams.get('region'),
     );
   },

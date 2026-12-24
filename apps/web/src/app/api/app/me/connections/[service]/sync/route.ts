@@ -1,16 +1,13 @@
 import {
   AppConnectionSyncInputSchema,
   type AppConnectionSyncReply,
-  ConnectionServiceSchema,
   isManualSync,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { requestSync } from '@/lib/connections/writes';
 
-import { appError, appRoute } from '../../../../_lib/appRoute';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
+import { AppNotFound, appRoute } from '../../../../_lib/appRoute';
+import { bodyOf, type ServiceContext, serviceOf } from '../../../../_lib/input';
 
 /**
  * `POST /api/app/me/connections/:service/sync`: Sync now, the web's
@@ -25,20 +22,13 @@ export const POST = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionSyncReply | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service) || isManualSync(service)) {
-      return appError('NotFound', 404);
+    context: ServiceContext,
+  ): Promise<AppConnectionSyncReply> => {
+    const service = await serviceOf(context);
+    if (isManualSync(service)) {
+      throw new AppNotFound();
     }
-    const input = v.safeParse(
-      AppConnectionSyncInputSchema,
-      await req.json().catch(() => null),
-    );
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const { since } = input.output;
+    const { since } = await bodyOf(req, AppConnectionSyncInputSchema);
     const state = await requestSync(
       viewer,
       service,

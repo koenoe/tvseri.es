@@ -1,9 +1,7 @@
-import {
-  type AppConnectionDetail,
-  type AppConnectionDisconnected,
-  ConnectionServiceSchema,
+import type {
+  AppConnectionDetail,
+  AppConnectionDisconnected,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { disconnectWords } from '@/lib/connections/cardWords';
 import { loadNotThisShow } from '@/lib/connections/loadNotThisShow';
@@ -13,11 +11,10 @@ import { reviewPlanOf } from '@/lib/connections/serviceCard';
 import { connectedService } from '@/lib/connections/services';
 import { disconnectService } from '@/lib/connections/writes';
 
-import { appError, appRoute } from '../../../_lib/appRoute';
+import { AppRefusal, appRoute } from '../../../_lib/appRoute';
+import { type ServiceContext, serviceOf } from '../../../_lib/input';
 import { connectionDetailAnswer } from '../../../_lib/settings/connectionDetail';
 import { connectionReviewAnswer } from '../../../_lib/settings/connectionReview';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /**
  * `GET /api/app/me/connections/:service`: an open card's detail, the web's
@@ -31,12 +28,9 @@ export const GET = appRoute(
   async (
     viewer,
     _req,
-    { params }: Context,
-  ): Promise<AppConnectionDetail | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
+    context: ServiceContext,
+  ): Promise<AppConnectionDetail> => {
+    const service = await serviceOf(context);
     const { accessToken } = viewer;
     // Started beside the status; they never reject, so leaving the review's
     // page unread (nothing to review) is safe
@@ -67,15 +61,12 @@ export const DELETE = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionDisconnected | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
+    context: ServiceContext,
+  ): Promise<AppConnectionDisconnected> => {
+    const service = await serviceOf(context);
     const remove = req.nextUrl.searchParams.get('remove');
     if (remove !== null && remove !== 'services') {
-      return appError('InvalidRequest', 400);
+      throw new AppRefusal('InvalidRequest', 400);
     }
     const { removedAt } = await disconnectService(
       viewer,

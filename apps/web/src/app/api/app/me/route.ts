@@ -4,7 +4,6 @@ import {
   ProfileInputSchema,
   type User,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { fetchMe } from '@/auth/me';
 import { deleteAccountFor } from '@/lib/account/deleteAccount';
@@ -15,6 +14,7 @@ import { resolveRegionFromHeaders } from '@/lib/geo';
 import { revalidateUserInHandler } from '@/lib/stats/revalidateUser';
 
 import { appError, appRoute } from '../_lib/appRoute';
+import { bodyOf, memberOf } from '../_lib/input';
 
 /** Field by field, never spread: the contract only ever grows by choice */
 const toAppMe = (user: User, headers: Headers): AppMe => ({
@@ -92,16 +92,8 @@ export const DELETE = appRoute(
  * Answers the member as saved, so the app replaces what it holds in one go.
  */
 export const PUT = appRoute(async (viewer, req): Promise<AppMe | Response> => {
-  const body: unknown = await req.json().catch(() => null);
-  const input = v.safeParse(ProfileInputSchema, body);
-  if (!input.success) {
-    return appError('InvalidRequest', 400);
-  }
-  const result = await updateProfileFor(
-    viewer,
-    input.output,
-    revalidateUserInHandler,
-  );
+  const input = await bodyOf(req, ProfileInputSchema);
+  const result = await updateProfileFor(viewer, input, revalidateUserInHandler);
   if (isNoProfile(result)) {
     throw new ApiError(404, 'UserNotFound');
   }
@@ -119,10 +111,7 @@ export const PUT = appRoute(async (viewer, req): Promise<AppMe | Response> => {
   }
   // The profile read before the save (`updateProfileFor` holds it), with
   // what the save changed
-  const user = await viewer.user();
-  if (!user) {
-    throw new ApiError(404, 'UserNotFound');
-  }
+  const user = await memberOf(viewer);
   const { name, username } = result.data;
   return toAppMe({ ...user, name, username }, req.headers);
 });

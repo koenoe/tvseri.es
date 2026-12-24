@@ -1,16 +1,17 @@
 import {
   AppConnectionDismissAllInputSchema,
   type AppConnectionDismissedAll,
-  ConnectionServiceSchema,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { skipAllFor } from '@/lib/connections/review/reviewWrites';
 import { skippedAllToast } from '@/lib/connections/review/words';
 
-import { appError, appRoute } from '../../../../../_lib/appRoute';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
+import { appRoute } from '../../../../../_lib/appRoute';
+import {
+  bodyOf,
+  type ServiceContext,
+  serviceOf,
+} from '../../../../../_lib/input';
 
 /**
  * `POST /api/app/me/connections/:service/review/dismiss-all { group }`:
@@ -21,20 +22,11 @@ export const POST = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionDismissedAll | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
-    const input = v.safeParse(
-      AppConnectionDismissAllInputSchema,
-      await req.json().catch(() => null),
-    );
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const closed = await skipAllFor(viewer, service, input.output.group);
+    context: ServiceContext,
+  ): Promise<AppConnectionDismissedAll> => {
+    const service = await serviceOf(context);
+    const { group } = await bodyOf(req, AppConnectionDismissAllInputSchema);
+    const closed = await skipAllFor(viewer, service, group);
     return { closed, toast: skippedAllToast(closed) };
   },
 );

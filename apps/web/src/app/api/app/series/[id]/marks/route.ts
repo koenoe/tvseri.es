@@ -5,7 +5,6 @@ import {
   type EpisodeRef,
 } from '@tvseri.es/schemas';
 import { unstable_rethrow } from 'next/navigation';
-import * as v from 'valibot';
 
 import { isAccountGone } from '@/auth/me';
 import { isNoProfile } from '@/lib/actions/noProfile';
@@ -14,6 +13,7 @@ import { nextEpisode } from '@/lib/marking/progress';
 import { writeMarks } from '@/lib/marking/server/write';
 import type { SeriesBase } from '@/lib/marking/types';
 import { appError, appRoute } from '../../../_lib/appRoute';
+import { bodyOf } from '../../../_lib/input';
 import { answerMark } from '../../../_lib/series/markAnswer';
 import { timeZoneOf } from '../../../_lib/series/markToast';
 import { seriesFor } from '../../../_lib/series/seriesFor';
@@ -122,23 +122,14 @@ export const POST = appRoute(
     { params }: Context,
   ): Promise<AppSeriesMarkResult | Response> => {
     const series = await seriesFor((await params).id);
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return appError('InvalidRequest', 400);
-    }
-    const parsed = v.safeParse(AppSeriesMarkInputSchema, body);
-    if (!parsed.success) {
-      return appError('InvalidRequest', 400);
-    }
+    const input = await bodyOf(req, AppSeriesMarkInputSchema);
     const query = req.nextUrl.searchParams;
     const regionParam = query.get('region');
     // a failed read refuses the write, as the web refuses a show whose
     // marks didn't load: an Undo is only as good as what it read
     const prior = await viewerViewOf(viewer, series);
-    const marked = parsed.output.kind === 'mark-next' ? nextOf(prior) : null;
-    const command = toCommand(series.id, parsed.output, marked);
+    const marked = input.kind === 'mark-next' ? nextOf(prior) : null;
+    const command = toCommand(series.id, input, marked);
     if (command) {
       const result = await writeMarks(viewer, command, {
         region: async (user) => resolveRegionFromParam(user, regionParam),
@@ -152,7 +143,7 @@ export const POST = appRoute(
       }
     }
     const answer = answerMark({
-      input: parsed.output,
+      input,
       marked,
       prior,
       regionParam,

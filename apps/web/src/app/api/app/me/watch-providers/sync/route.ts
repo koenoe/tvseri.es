@@ -1,8 +1,7 @@
 import type { AppSettingsServicesSync } from '@tvseri.es/schemas';
 
-import { ApiError } from '@/lib/api/client';
-
 import { appRoute } from '../../../_lib/appRoute';
+import { memberOf } from '../../../_lib/input';
 import { servicesSyncAnswer } from '../../../_lib/settings/servicesSyncAnswer';
 
 /**
@@ -12,12 +11,8 @@ import { servicesSyncAnswer } from '../../../_lib/settings/servicesSyncAnswer';
  */
 export const GET = appRoute(
   async (viewer, req): Promise<AppSettingsServicesSync> => {
-    const user = await viewer.user();
-    if (!user) {
-      throw new ApiError(404, 'UserNotFound');
-    }
     return servicesSyncAnswer(
-      user,
+      await memberOf(viewer),
       req.nextUrl.searchParams.get('region'),
       viewer.accessToken,
     );

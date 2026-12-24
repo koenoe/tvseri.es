@@ -1,14 +1,9 @@
-import {
-  AppConnectionKeepInputSchema,
-  ConnectionServiceSchema,
-} from '@tvseri.es/schemas';
-import * as v from 'valibot';
+import { AppConnectionKeepInputSchema } from '@tvseri.es/schemas';
 
 import { keepServiceFor } from '@/lib/connections/writes';
 
-import { appError, appRoute } from '../../../../_lib/appRoute';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
+import { appRoute } from '../../../../_lib/appRoute';
+import { bodyOf, type ServiceContext, serviceOf } from '../../../../_lib/input';
 
 /**
  * `POST /api/app/me/connections/:service/keep { at }`: Undo of "Also remove
@@ -16,19 +11,10 @@ type Context = Readonly<{ params: Promise<{ service: string }> }>;
  * (`keepServiceFor`): the service back where it stood, never twice.
  */
 export const POST = appRoute(
-  async (viewer, req, { params }: Context): Promise<Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
-    const input = v.safeParse(
-      AppConnectionKeepInputSchema,
-      await req.json().catch(() => null),
-    );
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    await keepServiceFor(viewer, service, input.output.at);
+  async (viewer, req, context: ServiceContext): Promise<Response> => {
+    const service = await serviceOf(context);
+    const { at } = await bodyOf(req, AppConnectionKeepInputSchema);
+    await keepServiceFor(viewer, service, at);
     return new Response(null, { status: 204 });
   },
 );

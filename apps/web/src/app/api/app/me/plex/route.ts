@@ -3,7 +3,6 @@ import {
   type AppPlexReply,
   UpdateWebhookSettingsSchema,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isLive, plexLook } from '@/lib/connections/appState';
@@ -16,7 +15,8 @@ import {
   disconnectPlexFor,
   updatePlexFor,
 } from '@/lib/connections/writes';
-import { appError, appRoute } from '../../_lib/appRoute';
+import { appRoute } from '../../_lib/appRoute';
+import { bodyOf } from '../../_lib/input';
 
 /**
  * Plex in the app: its open card's activity, and its writes, the web's
@@ -64,19 +64,10 @@ export const POST = appRoute(async (viewer): Promise<AppPlexReply> => {
  * or whose plays count (an account a play named; null: everyone). The API
  * refuses any other account (400).
  */
-export const PATCH = appRoute(
-  async (viewer, req): Promise<AppPlexReply | Response> => {
-    const input = v.safeParse(
-      UpdateWebhookSettingsSchema,
-      await req.json().catch(() => null),
-    );
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    await updatePlexFor(viewer, input.output);
-    return replyFor(viewer);
-  },
-);
+export const PATCH = appRoute(async (viewer, req): Promise<AppPlexReply> => {
+  await updatePlexFor(viewer, await bodyOf(req, UpdateWebhookSettingsSchema));
+  return replyFor(viewer);
+});
 
 /** `DELETE /api/app/me/plex`: Disconnect; what was marked stays */
 export const DELETE = appRoute(async (viewer): Promise<AppPlexReply> => {

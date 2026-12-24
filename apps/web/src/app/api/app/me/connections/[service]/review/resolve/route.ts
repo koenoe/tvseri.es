@@ -1,10 +1,8 @@
 import {
   type AppConnectionResolved,
   AppConnectionResolveInputSchema,
-  ConnectionServiceSchema,
   type ReviewPick,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import { resolveFor } from '@/lib/connections/review/reviewWrites';
 import { fixToast } from '@/lib/connections/review/words';
@@ -12,11 +10,14 @@ import { connectedService } from '@/lib/connections/services';
 import { loadSeriesForWrite } from '@/lib/series/forWrite';
 import { showLabelOf } from '@/lib/series/showLabelOf';
 
-import { appError, appRoute } from '../../../../../_lib/appRoute';
+import { appRoute } from '../../../../../_lib/appRoute';
+import {
+  bodyOf,
+  type ServiceContext,
+  serviceOf,
+} from '../../../../../_lib/input';
 import { reviewGroupsAnswer } from '../../../../../_lib/settings/connectionReview';
 import { partWayFailure } from '../../../../../_lib/settings/partWayFailure';
-
-type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /** A search's pick, named as the web's search result names it: "Top Boy (2019)" */
 const pickedName = async ({ seriesId }: ReviewPick): Promise<string> =>
@@ -33,20 +34,13 @@ export const POST = appRoute(
   async (
     viewer,
     req,
-    { params }: Context,
-  ): Promise<AppConnectionResolved | Response> => {
-    const { service } = await params;
-    if (!v.is(ConnectionServiceSchema, service)) {
-      return appError('NotFound', 404);
-    }
-    const input = v.safeParse(
+    context: ServiceContext,
+  ): Promise<AppConnectionResolved> => {
+    const service = await serviceOf(context);
+    const { entries, label, pick } = await bodyOf(
+      req,
       AppConnectionResolveInputSchema,
-      await req.json().catch(() => null),
     );
-    if (!input.success) {
-      return appError('InvalidRequest', 400);
-    }
-    const { entries, label, pick } = input.output;
     const { closed, failed, open, written } = await resolveFor(
       viewer,
       service,

@@ -26,6 +26,7 @@ export default function LeadService({
   if (!name) {
     return null;
   }
+  const markWidth = Math.round(HEIGHT_2X * (wordmark?.ratio ?? 0));
   return (
     <span className={SERVICE}>
       <Icon className="shrink-0" glyph={networkGlyph} size={15} />
@@ -37,7 +38,7 @@ export default function LeadService({
           silhouette={wordmark.silhouette}
           sizes="80px"
           src={wordmark.src}
-          width={Math.round(HEIGHT_2X * wordmark.ratio)}
+          width={markWidth}
         />
       ) : (
         <span className="truncate">{name}</span>

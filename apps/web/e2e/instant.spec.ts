@@ -26,6 +26,13 @@ test.describe('home (/)', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'New this week' }),
     ).toBeVisible();
+    // Premieres reads its lead's wordmark too: cached, so it's in the shell
+    await expect(
+      page
+        .locator('[data-slot="premieres"]')
+        .getByRole('link', { name: /^The White Lotus, Season 4 premiere, / })
+        .first(),
+    ).toBeAttached();
   };
 
   test('is instant on an initial page load', async ({ page, baseURL }) => {

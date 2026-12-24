@@ -11,6 +11,18 @@ function rowUtility(name: string): string {
   return body.slice(0, body.indexOf('}'));
 }
 
+describe('a row with a lead', () => {
+  it('holds the lead’s own width in the first ghost slot, a tile’s in any other row', () => {
+    expect(rowUtility(ROW_TILES.ticket)).toContain(
+      // 16:9 above the foot, as high as the 2:3 posters; the next one peeks
+      '[--row-lead:min(calc(var(--row-tile)*8/3),calc(100cqw_-_var(--row-start)_-_40px))]',
+    );
+    expect(rowUtility('row-ghost-slot')).toContain(
+      'first:w-[var(--row-lead,var(--row-tile))]',
+    );
+  });
+});
+
 const GUTTER = 32;
 const PHONES = [360, 390, 430] as const;
 

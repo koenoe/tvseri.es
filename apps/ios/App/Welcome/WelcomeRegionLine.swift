@@ -27,10 +27,11 @@ struct WelcomeRegionLine: View {
                     .kitFont(.meta, weight: .medium)
                     .foregroundStyle(.white.opacity(0.8))
                     .underline(true, color: .white.opacity(0.3))
+                    // On the label, where a plain button takes its press area from
+                    .padding(.vertical, Spacing.s4)
+                    .contentShape(Rectangle().inset(by: -Spacing.s12))
             }
             .buttonStyle(.plain)
-            .padding(.vertical, Spacing.s4)
-            .contentShape(Rectangle().inset(by: -Spacing.s12))
             .accessibilityLabel(Text(verbatim: Welcome.fill(welcome.region.changeLabel, ["country": region.inSentence])))
             Spacer(minLength: 0)
         }

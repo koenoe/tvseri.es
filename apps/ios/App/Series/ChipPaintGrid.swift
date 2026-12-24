@@ -8,6 +8,22 @@ struct ChipPaintRun: Equatable {
     let from: Int
     var to: Int
     let direction: ChipPaintDirection
+
+    /// The run as a gesture lands on chip `index`. The drag and the hold
+    /// recognise together: the second to start joins the run the first began,
+    /// or a hold in mid-drag would start it again from the chip under it.
+    static func started(_ current: Self?, at index: Int, in season: SeriesHistory.SeasonGroup, mode: HistoryEditMode) -> Self? {
+        if let current { return current }
+        guard season.episodes.indices.contains(index), season.episodes[index].isAired else { return nil }
+        let direction: ChipPaintDirection = (mode != .upTo && season.episodes[index].isWatched) ? .unmark : .mark
+        return Self(from: index, to: index, direction: direction)
+    }
+
+    /// The run dragged on to chip `index`; a chip not aired yet doesn't take it.
+    func moved(to index: Int, in season: SeriesHistory.SeasonGroup) -> Self {
+        guard season.episodes.indices.contains(index), season.episodes[index].isAired else { return self }
+        return Self(from: from, to: index, direction: direction)
+    }
 }
 
 /// The result of releasing a drag-to-paint run (`RunCommit` in `paint.ts`).
@@ -159,27 +175,19 @@ struct ChipPaintGrid: View {
     }
 
     private func startRun(at point: CGPoint) {
-        guard let index = hitChip(at: point),
-              season.episodes.indices.contains(index),
-              season.episodes[index].isAired
-        else { return }
-        let start = season.episodes[index]
-        let direction: ChipPaintDirection = (mode != .upTo && start.isWatched) ? .unmark : .mark
-        run = ChipPaintRun(from: index, to: index, direction: direction)
-        hapticStep += 1
+        guard let index = hitChip(at: point) else { return }
+        follow(ChipPaintRun.started(run, at: index, in: season, mode: mode))
     }
 
     private func moveRun(to point: CGPoint) {
-        guard var current = run,
-              let index = hitChip(at: point),
-              season.episodes.indices.contains(index),
-              season.episodes[index].isAired
-        else { return }
-        if current.to != index {
-            current.to = index
-            run = current
-            hapticStep += 1
-        }
+        guard let run, let index = hitChip(at: point) else { return }
+        follow(run.moved(to: index, in: season))
+    }
+
+    private func follow(_ next: ChipPaintRun?) {
+        guard next != run else { return }
+        run = next
+        hapticStep += 1
     }
 
     private func finishRun(commit: Bool) {

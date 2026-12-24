@@ -26,11 +26,7 @@ final class DiagnosticsLog {
         case let .appLaunch(launch):
             logger.error("Slow launch of \(launch.launchDuration.formatted(), privacy: .public) in \(build, privacy: .public)")
         default:
-            return
-        }
-        // The full report (call stacks included), for a sysdiagnose.
-        if let data = try? JSONEncoder().encode(report), let json = String(data: data, encoding: .utf8) {
-            logger.debug("\(json, privacy: .private)")
+            break
         }
     }
 }

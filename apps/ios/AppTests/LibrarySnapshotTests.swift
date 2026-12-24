@@ -54,7 +54,11 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames.keys.contains { $0.hasPrefix("history-row-") } }, limit: 600), "no rows")
                 await SnapshotWindow.settle()
-                heights[menuAway] = SnapshotFrames.frames.filter { $0.key.hasPrefix("history-row-") }.mapValues(\.height)
+                // On screen: a row the menu's coming pushed off keeps the
+                // height of its first pass, at the window's width.
+                heights[menuAway] = SnapshotFrames.frames
+                    .filter { $0.key.hasPrefix("history-row-") && SnapshotFrames.isShown($0.key, in: window.bounds) }
+                    .mapValues(\.height)
                 SnapshotPNG.save(window, as: menuAway ? "library-history-fullwidth-wide" : "library-history-column-wide")
             }
             let (whole, column) = try (#require(heights[true]), #require(heights[false]))

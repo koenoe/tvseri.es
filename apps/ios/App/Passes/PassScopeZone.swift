@@ -70,11 +70,11 @@ struct PassScopeZone: View {
     }
 
     private func choice(width: CGFloat?) -> some View {
-        SegmentedSwitch(
+        SegmentedInset(
             items: [.init(id: "since", label: scope.words.since), .init(id: "everything", label: scope.words.everything)],
             selection: shown == .everything ? "everything" : "since",
             label: scope.words.title,
-            look: .inset(width: width)
+            width: width
         ) { id in
             pick = id == "everything" ? .everything : .since(since)
         }
@@ -126,11 +126,9 @@ struct PassScopeZone: View {
 struct PassPress: ButtonStyle {
     var scale: CGFloat = 0.96
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
-            .animation(PassMotion.easeOut(0.14), value: configuration.isPressed)
+            .kitPress(configuration.isPressed, scale: scale, animation: PassMotion.easeOut(0.14))
     }
 }

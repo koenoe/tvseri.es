@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// `SegmentedSwitch`'s `.inset` look (spec §1.1): the items share the width
-/// equally; the thumb moves by transform only, on the passes' 260 ms curve,
-/// at once under Reduce Motion. System words (SF), as the system's own
+/// The passes' switch (spec §1.1, the frames' 176 × 32): equal halves on a
+/// black/30 r9 track; the white/24 r7 thumb moves under the pressed one by
+/// transform only, on the passes' 260 ms curve, at once under Reduce Motion. System words (SF), as the system's own
 /// segmented control draws them.
 struct SegmentedInset: View {
     let items: [SegmentedSwitch.Item]
     let selection: String
     let label: String
     /// Its own, else the room it's given
-    let width: CGFloat?
+    var width: CGFloat?
     let select: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

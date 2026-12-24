@@ -4,18 +4,8 @@ import SwiftUI
 /// apart, 38 tall), each item 30 tall in body-sm medium white/60; the
 /// pressed one white on a white/15 fill that glides from the last one
 /// pressed. A landing's switch (By kind, Next door, Made for, The best of)
-/// and Language's script switch.
-///
-/// `.inset`: the passes' control (spec §1.1, the frames' 176 × 32): equal
-/// halves on a black/30 r9 track, a white/24 r7 thumb that slides under
-/// the pressed one (`SegmentedInset`).
+/// and Language's script switch. The passes' own is `SegmentedInset`.
 struct SegmentedSwitch: View {
-    enum Look: Equatable {
-        case track
-        /// Its width; nil: the room it's given
-        case inset(width: CGFloat?)
-    }
-
     struct Item: Identifiable, Equatable {
         let id: String
         let label: String
@@ -26,22 +16,12 @@ struct SegmentedSwitch: View {
     let items: [Item]
     let selection: String
     let label: String
-    var look = Look.track
     let select: (String) -> Void
 
     @Namespace private var fill
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        switch look {
-        case .track:
-            track
-        case let .inset(width):
-            SegmentedInset(items: items, selection: selection, label: label, width: width, select: select)
-        }
-    }
-
-    private var track: some View {
         HStack(spacing: Spacing.s4) {
             ForEach(items) { item in
                 let pressed = item.id == selection

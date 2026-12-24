@@ -28,11 +28,10 @@ struct PlexWhoRow: View {
             PassPageRow(title: who.title, line: who.line(onlyMe ? .me : .all))
             // The API refuses an account no play named: until one has, the
             // switch rests on Everyone and can't be pressed
-            SegmentedSwitch(
+            SegmentedInset(
                 items: [.init(id: "all", label: who.all), .init(id: "me", label: who.me.label)],
                 selection: onlyMe ? "me" : "all",
-                label: who.title,
-                look: .inset(width: nil)
+                label: who.title
             ) { id in
                 onOnlyMe(id == "me")
             }

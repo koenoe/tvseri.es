@@ -5,13 +5,13 @@ import {
   type AppProfileBulkResult,
   type AppProfileLibrary,
   type BulkLibraryOp,
+  type LibraryIds,
   type LibraryShelf,
   LibraryShelfSchema,
   type LibrarySummary,
   type ListItemWithFacts,
   librarySortsOf,
   type Overview,
-  type TvSeries,
   type WatchingFilter,
 } from '@tvseri.es/schemas';
 import { knownColorOrEmpty } from '@tvseri.es/utils';
@@ -19,6 +19,7 @@ import * as v from 'valibot';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { ApiError, apiFetch } from '@/lib/api/client';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import { earlierLabel } from '@/lib/library/earlierLabel';
 import {
   hasStartedSeries,
@@ -30,12 +31,14 @@ import {
   visitorEmptyTitle,
   watchlistEmptyCopy,
 } from '@/lib/library/shelfCopy';
+import { isNewToViewer } from '@/lib/marking/librarySets';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { writeMarks } from '@/lib/marking/server/write';
 import { readCount } from '@/lib/profile/counts';
 import { RELATION_LABEL, relationOf } from '@/lib/profile/relation';
 import { isShelfNotFound, loadShelfPage } from '@/lib/profile/shelfPage';
 import { defaultShelf, parseShelfQuery } from '@/lib/profile/shelfQuery';
+import { loadTopRatedShows } from '@/lib/series/topRated';
 
 import { AppNotFound } from '../appRoute';
 import {
@@ -60,14 +63,12 @@ type Suggestion = NonNullable<
   AppProfileLibrary['empty']
 >['suggestions'][number];
 
-/** An empty shelf's suggestion: on none of the owner's lists yet */
+/** On none of the owner's lists, and not one they stopped */
+const isUnknown = (library: LibraryIds, seriesId: number) =>
+  isNewToViewer(library, seriesId) && !library.stopped?.includes(seriesId);
+
 const suggestionOf = (
-  series: Readonly<{
-    id: number;
-    posterImage: string;
-    slug: string;
-    title: string;
-  }>,
+  series: Readonly<{ id: number; posterImage: string; title: string }>,
   backdropColor: string,
 ): Suggestion => ({
   backdropColor,
@@ -228,17 +229,14 @@ export async function answerProfileLibrary(
       let suggestions: NonNullable<AppProfileLibrary['empty']>['suggestions'] =
         [];
       if (shelf === 'watchlist') {
-        const trending = (await readTrendingOrNull()) ?? [];
-        const libraryIds = await optionalProfileRead(fetchLibraryIds(token));
-        const known = new Set<number>([
-          ...(libraryIds?.watched ?? []),
-          ...(libraryIds?.inProgress ?? []),
-          ...(libraryIds?.watchlist ?? []),
-          ...(libraryIds?.stopped ?? []),
+        const [trending, library] = await Promise.all([
+          readTrendingOrNull(),
+          optionalProfileRead(fetchLibraryIds(token)),
         ]);
         suggestionsKind = 'popular';
-        suggestions = trending
-          .filter((s: TvSeries) => !known.has(s.id) && s.posterImage)
+        suggestions = (trending ?? [])
+          .filter((s) => !library || isUnknown(library, s.id))
+          .filter((s) => s.posterImage)
           .slice(0, 10)
           .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)));
       } else if (shelf === 'favourites') {
@@ -257,11 +255,20 @@ export async function answerProfileLibrary(
           .slice(0, 10)
           .map((s) => suggestionOf(s, ''));
       } else if (shelf === 'finished') {
-        const trending = (await readTrendingOrNull()) ?? [];
+        // As the website's (`loadSeenChoices`): all-time favourites, and
+        // none at all without the owner's lists to check them against
+        const [topRated, library] = await Promise.all([
+          optionalProfileRead(loadTopRatedShows()),
+          optionalProfileRead(fetchLibraryIds(token)),
+        ]);
         suggestionsKind = 'seen';
-        suggestions = trending
-          .slice(0, 8)
-          .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)));
+        suggestions =
+          library && topRated && !isUnavailable(topRated)
+            ? topRated
+                .filter((s) => isUnknown(library, s.id))
+                .slice(0, 8)
+                .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)))
+            : [];
       } else if (shelf === 'watching') {
         const overview = await optionalProfileRead(
           apiFetch<Overview>('/me/overview', { accessToken: token }),

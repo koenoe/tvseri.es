@@ -1,6 +1,9 @@
+import type { TvSeries } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiFetch } from '@/lib/api/client';
 import {
+  answerApiReads,
   appRequest,
   changeApiAnswer,
   paramsOf,
@@ -62,6 +65,37 @@ describe('GET /api/app/u/[username]/library', () => {
     const body = await res.json();
     expect(body.empty).not.toBeNull();
     await expectContract('profile-library', 'empty', body);
+  });
+
+  it('asks “Seen any of these?” with well-known series on none of the owner’s lists', async () => {
+    const { PEOPLE } = await import(
+      '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+    );
+    const topRated = await apiFetch<ReadonlyArray<TvSeries>>(
+      '/collection/top-rated',
+    );
+    const [favourite, started, stopped, saved] = topRated.map(({ id }) => id);
+    answerApiReads(['/me/library-ids'], () =>
+      Response.json({
+        favorites: [favourite],
+        inProgress: [started],
+        started: [],
+        stopped: [stopped],
+        watched: [],
+        watchlist: [saved],
+      }),
+    );
+    const res = await GET(
+      appRequest('/u/nina/library?shelf=finished', {
+        viewer: PEOPLE.nina.user.id,
+      }),
+      paramsOf({ username: 'nina' }),
+    );
+    const { empty } = await res.json();
+    expect(empty.suggestionsKind).toBe('seen');
+    expect(
+      empty.suggestions.map(({ seriesId }: { seriesId: number }) => seriesId),
+    ).toEqual(topRated.slice(4, 12).map(({ id }) => id));
   });
 
   it('says how many were marked as seen only when the page is the whole shelf', async () => {

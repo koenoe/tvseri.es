@@ -12,17 +12,16 @@ import {
   getWeekly,
 } from '@/lib/stats/loaders';
 import { getOtherStreaks } from '@/lib/stats/otherStreaks';
-import { type SentencePart, yearSentence } from '@/lib/stats/sentence';
+import {
+  type SentencePart,
+  topGenres,
+  topProvider,
+  yearSentence,
+} from '@/lib/stats/sentence';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import ShareButton from '../share/ShareButton';
 import type { SectionProps } from '../types';
 import WeekChart from './WeekChart';
-
-/** The best of a list by count, most first (the API's order isn't promised) */
-const top = <T extends Readonly<{ count: number }>>(
-  items: ReadonlyArray<T>,
-  take: number,
-) => [...items].sort((x, y) => y.count - x.count).slice(0, take);
 
 export default async function YearHeader({
   shareable,
@@ -54,17 +53,13 @@ export default async function YearHeader({
     : await getOtherStreaks(user.id, year, years.years);
   const { currentWeek } = clock;
   const sentence = yearSentence({
-    genres: isUnavailable(genres)
-      ? []
-      : top(genres, 2).map((item) => item.genre),
+    genres: isUnavailable(genres) ? [] : topGenres(genres),
     joinedYear: new Date(user.createdAt).getUTCFullYear(),
     longestStreakYet: longestStreakYet(
       summary.current.longestStreak,
       streaks.filter((streak) => typeof streak === 'number'),
     ),
-    provider: isUnavailable(providers)
-      ? null
-      : (top(providers, 1)[0]?.name ?? null),
+    provider: isUnavailable(providers) ? null : topProvider(providers),
     state,
     summary,
     username: user.username,

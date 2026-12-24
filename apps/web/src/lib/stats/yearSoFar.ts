@@ -13,6 +13,7 @@ import {
   getSummary,
   getWeekly,
 } from '@/lib/stats/loaders';
+import { topGenres, topProvider } from '@/lib/stats/sentence';
 
 /** What the sidebar's "{year} so far" needs */
 export type YearSoFarStats = Readonly<{
@@ -29,11 +30,6 @@ export type YearSoFarStats = Readonly<{
   provider: string | null;
 }>;
 
-const TOP_GENRES = 2;
-
-const byCount = <T extends Readonly<{ count: number }>>(a: T, b: T) =>
-  b.count - a.count;
-
 const toYearSoFar = (
   summary: StatsSummary,
   weekly: ReadonlyArray<StatsWeeklyItem>,
@@ -41,11 +37,8 @@ const toYearSoFar = (
   providers: ReadonlyArray<StatsProviderItem>,
 ): YearSoFarStats => ({
   episodes: summary.current.episodeCount,
-  genres: [...genres]
-    .sort(byCount)
-    .slice(0, TOP_GENRES)
-    .map((item) => item.genre),
-  provider: [...providers].sort(byCount)[0]?.name ?? null,
+  genres: topGenres(genres),
+  provider: topProvider(providers),
   runtime: summary.current.totalRuntime,
   series: summary.current.seriesCount,
   weeks: [...weekly]

@@ -1,7 +1,13 @@
-import type { StatsMetrics, StatsSummary } from '@tvseri.es/schemas';
+import type {
+  StatsGenreItem,
+  StatsMetrics,
+  StatsProviderItem,
+  StatsSummary,
+} from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 import type { YearState } from '@/lib/stats/statsYear';
 import { formatStatsRuntime } from './format';
+import type { YearSoFarStats } from './yearSoFar';
 
 /** A run of the sentence; `strong` runs are drawn white and 600 */
 export type SentencePart = Readonly<{ text: string; strong?: boolean }>;
@@ -31,21 +37,35 @@ export function headline(
   return `${hours}, ${shows.charAt(0).toLowerCase()}${shows.slice(1)}`;
 }
 
+/** The best of a list by count, most first (the API's order isn't promised) */
+const top = <T extends Readonly<{ count: number }>>(
+  items: ReadonlyArray<T>,
+  take: number,
+) => [...items].sort((a, b) => b.count - a.count).slice(0, take);
+
+/** The two genres a year's sentence names */
+export const topGenres = (genres: ReadonlyArray<StatsGenreItem>) =>
+  top(genres, 2).map((item) => item.genre);
+
+/** The service a year's sentence names, if any */
+export const topProvider = (providers: ReadonlyArray<StatsProviderItem>) =>
+  top(providers, 1)[0]?.name ?? null;
+
 type SentenceInput = Readonly<{
   summary: StatsSummary;
   state: YearState;
   joinedYear: number;
   year: number;
   username: string;
-  /** The two biggest genres, most series first */
+  /** `topGenres` */
   genres: ReadonlyArray<string>;
-  /** The provider with most series */
+  /** `topProvider` */
   provider: string | null;
   longestStreakYet: boolean;
 }>;
 
 const totals = (
-  current: StatsMetrics,
+  current: Pick<StatsMetrics, 'episodeCount' | 'seriesCount' | 'totalRuntime'>,
   soFar: boolean,
 ): ReadonlyArray<SentencePart> => [
   { strong: true, text: formatGrouped(current.episodeCount) },
@@ -142,6 +162,21 @@ export function yearSentence(
     ...(line ? comparison(summary, line, input.longestStreakYet) : []),
   ];
 }
+
+/** The app's line under "{year} so far": the year in progress, in one line */
+export const yearSoFarSentence = ({
+  episodes,
+  genres,
+  provider,
+  runtime,
+  series,
+}: YearSoFarStats): ReadonlyArray<SentencePart> => [
+  ...totals(
+    { episodeCount: episodes, seriesCount: series, totalRuntime: runtime },
+    true,
+  ),
+  ...mostly(genres, provider),
+];
 
 export const sentenceText = (parts: ReadonlyArray<SentencePart>) =>
   parts.map((part) => part.text).join('');

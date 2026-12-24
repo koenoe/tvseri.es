@@ -85,7 +85,7 @@ export async function answerProfileOverview(
     isOwner
       ? Promise.resolve(null)
       : optionalProfileRead(fetchLibraryIds(viewer.accessToken)),
-    yearSoFarLane(user.id, user.username, user.createdAt, now),
+    yearSoFarLane(user.id, now),
     // the head says the shelf's total, as the web's and the Library's do
     optionalProfileRead(readCount(user.id, 'favourites')),
   ]);

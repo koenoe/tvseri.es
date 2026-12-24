@@ -70,7 +70,13 @@ import {
 } from '@/lib/stats/nightModel';
 import { getOtherStreaks } from '@/lib/stats/otherStreaks';
 import { unwatchedPopular } from '@/lib/stats/popularModel';
-import { headline, sentenceText, yearSentence } from '@/lib/stats/sentence';
+import {
+  headline,
+  sentenceText,
+  topGenres,
+  topProvider,
+  yearSentence,
+} from '@/lib/stats/sentence';
 import { buildServices, serviceStatusWords } from '@/lib/stats/servicesModel';
 import { buildTimeline, endReference } from '@/lib/stats/showsModel';
 import {
@@ -300,19 +306,16 @@ export async function answerProfileStats(
   const bracket = streakBracket(dailyData.longestStreak, year);
 
   const sortedGenres = [...genres].sort((a, b) => b.count - a.count);
-  const topGenres = sortedGenres.slice(0, 2).map((g) => g.genre);
-  const topProvider =
-    [...providers].sort((a, b) => b.count - a.count)[0]?.name ?? null;
 
   const sentence = sentenceText(
     yearSentence({
-      genres: topGenres,
+      genres: topGenres(genres),
       joinedYear,
       longestStreakYet: longestStreakYet(
         summary.current.longestStreak,
         otherStreaks.filter((streak) => typeof streak === 'number'),
       ),
-      provider: topProvider,
+      provider: topProvider(providers),
       state,
       summary,
       username: userLoaded.username,

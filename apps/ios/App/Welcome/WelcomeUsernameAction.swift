@@ -7,9 +7,9 @@ import SwiftUI
 @Observable
 final class WelcomeUsernameAction {
     var disabled = false
-    /// Optimistically holds the username submitted in this Welcome run so
-    /// navigating Back from Step 5 before `saveProfile` settles still shows it.
-    @ObservationIgnored var submittedUsername: String?
+    /// The username submitted in this Welcome run, so Back from Step 5
+    /// before `saveProfile` settles still shows it; nil again once refused.
+    var submittedUsername: String?
     @ObservationIgnored private(set) var ownerID: UUID?
     @ObservationIgnored private var onSubmit: (() -> Void)?
 

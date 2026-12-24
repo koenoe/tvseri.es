@@ -52,10 +52,7 @@ struct WelcomeUsernameStep: View {
                         style: .welcome,
                         onRetry: {
                             let name = draft.username
-                            Task {
-                                await checker.recheck(name, model: model, oldLink: false)
-                                syncAction()
-                            }
+                            Task { await checker.recheck(name, model: model, oldLink: false) }
                         },
                         onSubmit: submit
                     )
@@ -99,16 +96,22 @@ struct WelcomeUsernameStep: View {
                 draft = ProfileDraft(name: model.me?.name ?? "", username: currentUsername)
             }
             action.register(owner: ownerID, submit: submit)
-            syncAction()
         }
         .onDisappear {
             action.unregister(owner: ownerID)
         }
         .task(id: draft.username) {
             await checker.checkDraft(draft, model: model, oldLink: false)
-            syncAction()
         }
-        .onChange(of: draft.username) { _, _ in syncAction() }
+        .onChange(of: canSubmit, initial: true) { action.disabled = !canSubmit }
+        // Back while its save ran showed the new name as the member's;
+        // refused, the server still has the old one
+        .onChange(of: action.submittedUsername) { refused, submitted in
+            guard submitted == nil, let refused, draft.savedUsername == refused else { return }
+            let typed = draft.username
+            draft = ProfileDraft(name: model.me?.name ?? "", username: model.me?.username ?? welcome.username.current)
+            if typed != refused { draft.username = typed }
+        }
     }
 
     private var hint: UsernameHint {
@@ -118,10 +121,6 @@ struct WelcomeUsernameStep: View {
     private var canSubmit: Bool {
         if draft.username == draft.savedUsername { return true }
         return draft.canSave(hint: checker.current(draft))
-    }
-
-    private func syncAction() {
-        action.disabled = !canSubmit
     }
 
     private func pickAnother() {
@@ -147,32 +146,30 @@ struct WelcomeUsernameStep: View {
         let currentToast = toast
         let currentAction = action
         let takenMessage = welcome.username.taken
+        // Still on its way from the first Continue: this one only moves on
+        let isBeingSaved = chosen == action.submittedUsername && chosen != model.me?.username
         if chosen != saved {
             currentAction.submittedUsername = chosen
         }
         onSaved()
+        guard !isBeingSaved else { return }
         Task {
             if chosen == saved {
                 await currentModel.keepUsername()
                 return
             }
-            switch await currentModel.saveProfile(name: name, username: chosen) {
+            let outcome = await currentModel.saveProfile(name: name, username: chosen)
+            if outcome != .saved, currentAction.submittedUsername == chosen {
+                currentAction.submittedUsername = nil
+            }
+            switch outcome {
             case .saved:
                 break
             case .taken:
-                if currentAction.submittedUsername == chosen {
-                    currentAction.submittedUsername = nil
-                }
                 currentToast?.show(takenMessage, isError: true)
             case .signedOut:
-                if currentAction.submittedUsername == chosen {
-                    currentAction.submittedUsername = nil
-                }
                 currentToast?.showSignIn()
             case .invalid, .failed:
-                if currentAction.submittedUsername == chosen {
-                    currentAction.submittedUsername = nil
-                }
                 currentToast?.show(String(localized: .saveFailed), isError: true)
             }
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The tab bar: Home · Discover · Library, plus the detached Search circle (`role: .prominent`)
-/// that toggles the Search overlay without leaving the
+/// The tab bar: Home · Discover · Library, plus the detached Search circle
+/// (`role: .prominent`) that toggles the Search overlay without leaving the
 /// current tab (`Search-redesign.dc.html`). Every tab icon comes from the 22 pt `Glyph` set
 /// so optical size and stroke weight match across the pill and detached Search circle.
 enum AppTab: CaseIterable, Hashable {

@@ -34,10 +34,18 @@ extension SeriesMenuTile {
     }
 }
 
+/// Written out: `@Entry` refuses a closure.
+private struct OpenSeriesRemoteKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (SeriesMenuTile) -> Void)? = nil
+}
+
 extension EnvironmentValues {
     /// Opens a series' Remote from a long-press menu: set where the
     /// viewer's own in-progress surfaces live (Home, the Library).
-    @Entry var openSeriesRemote: (@MainActor @Sendable (SeriesMenuTile) -> Void)?
+    var openSeriesRemote: (@MainActor @Sendable (SeriesMenuTile) -> Void)? {
+        get { self[OpenSeriesRemoteKey.self] }
+        set { self[OpenSeriesRemoteKey.self] = newValue }
+    }
 }
 
 extension View {

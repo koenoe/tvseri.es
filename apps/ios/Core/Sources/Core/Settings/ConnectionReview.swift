@@ -43,13 +43,6 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
         public let row: Row
         public let watchedAt: Double
 
-        public init(key: String, label: String, row: Row, watchedAt: Double) {
-            self.key = key
-            self.label = label
-            self.row = row
-            self.watchedAt = watchedAt
-        }
-
         private enum CodingKeys: String, CodingKey { case key, label, row, watchedAt }
 
         public func encode(to encoder: any Encoder) throws {
@@ -158,15 +151,6 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
         public var title: String
         public var why: String
         public var id: String { key }
-
-        public init(ask: Ask, entries: [Entry], key: String, query: String, title: String, why: String) {
-            self.ask = ask
-            self.entries = entries
-            self.key = key
-            self.query = query
-            self.title = title
-            self.why = why
-        }
     }
 
     public struct Group: Decodable, Sendable, Equatable, Identifiable {

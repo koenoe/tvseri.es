@@ -9,21 +9,6 @@ public struct SignInConfig: Decodable, Sendable, Equatable {
     public var others: String
     public var ways: [SignInWay]
 
-    public init(title: String, others: String, ways: [SignInWay]) {
-        self.title = title
-        self.others = others
-        self.ways = ways
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        title = (try? container.decodeIfPresent(String.self, forKey: .title)).flatMap { $0 } ?? Self.bundled.title
-        others = (try? container.decodeIfPresent(String.self, forKey: .others)).flatMap { $0 } ?? Self.bundled.others
-        let ways = (try? container.decodeIfPresent(Lossy<SignInWay>.self, forKey: .ways))?.elements ?? []
-        // A list with no way in would leave the app with none: the bundled one.
-        self.ways = ways.isEmpty ? Self.bundled.ways : ways
-    }
-
     private enum CodingKeys: String, CodingKey {
         case title, others, ways
     }
@@ -61,4 +46,15 @@ public struct SignInConfig: Decodable, Sendable, Equatable {
             SignInWay(id: "code", label: "Continue with email", detail: "We email you a code"),
         ]
     )
+}
+
+extension SignInConfig {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = (try? container.decodeIfPresent(String.self, forKey: .title)).flatMap { $0 } ?? Self.bundled.title
+        others = (try? container.decodeIfPresent(String.self, forKey: .others)).flatMap { $0 } ?? Self.bundled.others
+        let ways = (try? container.decodeIfPresent(Lossy<SignInWay>.self, forKey: .ways))?.elements ?? []
+        // A list with no way in would leave the app with none: the bundled one.
+        self.ways = ways.isEmpty ? Self.bundled.ways : ways
+    }
 }

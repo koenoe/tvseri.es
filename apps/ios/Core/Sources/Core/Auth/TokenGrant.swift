@@ -6,10 +6,4 @@ public struct TokenGrant: Sendable, Equatable {
     public var accessToken: String
     public var refreshToken: String
     public var expiresIn: TimeInterval
-
-    public init(accessToken: String, refreshToken: String, expiresIn: TimeInterval) {
-        self.accessToken = accessToken
-        self.refreshToken = refreshToken
-        self.expiresIn = expiresIn
-    }
 }

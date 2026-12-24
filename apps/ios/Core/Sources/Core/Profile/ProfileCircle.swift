@@ -25,12 +25,6 @@ public struct ProfileSocialPage: Decodable, Sendable, Equatable {
 
 /// `GET /api/app/u/[username]/circle`: Owner or visitor Circle / followers & following overview.
 public struct ProfileCircle: Decodable, Sendable, Equatable {
-    public enum Kind: String, OpenEnum {
-        case owner
-        case visitor
-        case unknown
-    }
-
     public struct WatchingNow: Decodable, Sendable, Equatable {
         public var title: String
     }

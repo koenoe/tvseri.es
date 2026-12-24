@@ -41,60 +41,6 @@ public struct PersonPage: Decodable, Sendable, Equatable {
         case awards, biography, career, collaborators, facts, family, id, image, knownFor, lifeYears, links, name,
              nameFit, path, series
     }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(Int.self, forKey: .id)
-        name = try c.decode(String.self, forKey: .name)
-        image = c.section(String.self, forKey: .image) ?? ""
-        path = c.section(String.self, forKey: .path) ?? ""
-        biography = c.section(String.self, forKey: .biography) ?? ""
-        lifeYears = c.section(String.self, forKey: .lifeYears)
-        nameFit = c.section(Double.self, forKey: .nameFit)
-        facts = c.lossySection([Fact].self, forKey: .facts) ?? []
-        links = c.section(Links.self, forKey: .links) ?? Links(imdb: nil, socials: [])
-        family = c.section(Family.self, forKey: .family) ?? Family(awards: nil, children: nil, spouse: nil)
-        knownFor = c.section(KnownFor.self, forKey: .knownFor) ?? KnownFor(items: [], state: .failed)
-        career = c.section(Career.self, forKey: .career) ?? Career(all: nil, chart: nil, state: .failed)
-        series = c.section(SeriesList.self, forKey: .series) ?? .failed
-        collaborators = c.section(Collaborators.self, forKey: .collaborators)
-            ?? Collaborators(people: [], state: .failed)
-        awards = c.section(Awards.self, forKey: .awards) ?? Awards(cards: [], more: nil, state: .failed)
-    }
-
-    public init(
-        awards: Awards,
-        biography: String,
-        career: Career,
-        collaborators: Collaborators,
-        facts: [Fact],
-        family: Family,
-        id: Int,
-        image: String,
-        knownFor: KnownFor,
-        lifeYears: String?,
-        links: Links,
-        name: String,
-        nameFit: Double?,
-        path: String,
-        series: SeriesList
-    ) {
-        self.awards = awards
-        self.biography = biography
-        self.career = career
-        self.collaborators = collaborators
-        self.facts = facts
-        self.family = family
-        self.id = id
-        self.image = image
-        self.knownFor = knownFor
-        self.lifeYears = lifeYears
-        self.links = links
-        self.name = name
-        self.nameFit = nameFit
-        self.path = path
-        self.series = series
-    }
 }
 
 // MARK: - Header
@@ -104,11 +50,6 @@ extension PersonPage {
     public struct Fact: Decodable, Sendable, Equatable {
         public var icon: AppIcon
         public var text: String
-
-        public init(icon: AppIcon, text: String) {
-            self.icon = icon
-            self.text = text
-        }
     }
 
     public struct Links: Decodable, Sendable, Equatable {
@@ -117,18 +58,6 @@ extension PersonPage {
         public var socials: [Social]
 
         private enum CodingKeys: String, CodingKey { case imdb, socials }
-
-        public init(imdb: String?, socials: [Social]) {
-            self.imdb = imdb
-            self.socials = socials
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            imdb = c.section(String.self, forKey: .imdb)
-            // A network this build has no mark for is left out.
-            socials = (c.lossySection([Social].self, forKey: .socials) ?? []).filter { $0.kind != .unknown }
-        }
 
         /// Whether the Links row has anything to draw.
         public var isEmpty: Bool { imdb == nil && socials.isEmpty }
@@ -191,18 +120,6 @@ extension PersonPage {
 
         private enum CodingKeys: String, CodingKey { case items, state }
 
-        public init(items: [Item], state: PartState) {
-            self.items = items
-            self.state = state
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            state = try c.decode(PartState.self, forKey: .state)
-            // A kind of work this build can't draw is left out.
-            items = (c.lossySection([Item].self, forKey: .items) ?? []).filter { $0.kind != .unknown }
-        }
-
         public struct Item: Decodable, Sendable, Equatable, Identifiable {
             public enum Kind: String, OpenEnum {
                 /// Drawn desaturated, and opens nothing.
@@ -234,23 +151,12 @@ extension PersonPage {
         public var all: String?
         public var chart: Chart?
         public var state: PartState
-
-        public init(all: String?, chart: Chart?, state: PartState) {
-            self.all = all
-            self.chart = chart
-            self.state = state
-        }
     }
 
     /// A stretch of the track, in % of its width.
     public struct Span: Decodable, Sendable, Equatable, Hashable {
-        public var end: Double
         public var start: Double
-
-        public init(start: Double, end: Double) {
-            self.start = start
-            self.end = end
-        }
+        public var end: Double
     }
 
     /// The career drawn: every position in % of the track, so the app
@@ -367,33 +273,6 @@ extension PersonPage {
             case selfLine = "self"
         }
 
-        public init(
-            filters: [Filter],
-            preview: Int,
-            rows: [ShowRow],
-            selfLine: SelfLine?,
-            state: PartState,
-            upcoming: [ShowRow]
-        ) {
-            self.filters = filters
-            self.preview = preview
-            self.rows = rows
-            self.selfLine = selfLine
-            self.state = state
-            self.upcoming = upcoming
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            state = try c.decode(PartState.self, forKey: .state)
-            preview = c.section(Int.self, forKey: .preview) ?? 6
-            // A filter this build can't pick is left out.
-            filters = (c.lossySection([Filter].self, forKey: .filters) ?? []).filter { $0.id != .unknown }
-            rows = c.lossySection([ShowRow].self, forKey: .rows) ?? []
-            upcoming = c.lossySection([ShowRow].self, forKey: .upcoming) ?? []
-            selfLine = c.section(SelfLine.self, forKey: .selfLine)
-        }
-
         /// The rows a filter shows, in the answer's order.
         public func rows(for filter: Filter.ID) -> [ShowRow] {
             switch filter {
@@ -445,11 +324,6 @@ extension PersonPage {
     public struct Collaborators: Decodable, Sendable, Equatable {
         public var people: [Collaborator]
         public var state: PartState
-
-        public init(people: [Collaborator], state: PartState) {
-            self.people = people
-            self.state = state
-        }
     }
 
     public struct Collaborator: Decodable, Sendable, Equatable, Identifiable {
@@ -469,12 +343,6 @@ extension PersonPage {
         /// "All 87": opens the awards sheet; nil with one award.
         public var more: String?
         public var state: PartState
-
-        public init(cards: [Card], more: String?, state: PartState) {
-            self.cards = cards
-            self.more = more
-            self.state = state
-        }
     }
 
     public struct Card: Decodable, Sendable, Equatable, Hashable {
@@ -500,5 +368,58 @@ extension Screen where Value == PersonPage {
     /// The person page for everyone.
     public static func person(_ id: Int) -> Screen {
         Screen(key: "person-\(id)", path: "/api/app/person/\(id)", access: .public)
+    }
+}
+
+extension PersonPage {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        image = c.section(String.self, forKey: .image) ?? ""
+        path = c.section(String.self, forKey: .path) ?? ""
+        biography = c.section(String.self, forKey: .biography) ?? ""
+        lifeYears = c.section(String.self, forKey: .lifeYears)
+        nameFit = c.section(Double.self, forKey: .nameFit)
+        facts = c.lossySection([Fact].self, forKey: .facts) ?? []
+        links = c.section(Links.self, forKey: .links) ?? Links(imdb: nil, socials: [])
+        family = c.section(Family.self, forKey: .family) ?? Family(awards: nil, children: nil, spouse: nil)
+        knownFor = c.section(KnownFor.self, forKey: .knownFor) ?? KnownFor(items: [], state: .failed)
+        career = c.section(Career.self, forKey: .career) ?? Career(all: nil, chart: nil, state: .failed)
+        series = c.section(SeriesList.self, forKey: .series) ?? .failed
+        collaborators = c.section(Collaborators.self, forKey: .collaborators)
+            ?? Collaborators(people: [], state: .failed)
+        awards = c.section(Awards.self, forKey: .awards) ?? Awards(cards: [], more: nil, state: .failed)
+    }
+}
+
+extension PersonPage.Links {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        imdb = c.section(String.self, forKey: .imdb)
+        // A network this build has no mark for is left out.
+        socials = (c.lossySection([PersonPage.Social].self, forKey: .socials) ?? []).filter { $0.kind != .unknown }
+    }
+}
+
+extension PersonPage.KnownFor {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        state = try c.decode(PersonPage.PartState.self, forKey: .state)
+        // A kind of work this build can't draw is left out.
+        items = (c.lossySection([Item].self, forKey: .items) ?? []).filter { $0.kind != .unknown }
+    }
+}
+
+extension PersonPage.SeriesList {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        state = try c.decode(PersonPage.PartState.self, forKey: .state)
+        preview = c.section(Int.self, forKey: .preview) ?? 6
+        // A filter this build can't pick is left out.
+        filters = (c.lossySection([PersonPage.Filter].self, forKey: .filters) ?? []).filter { $0.id != .unknown }
+        rows = c.lossySection([PersonPage.ShowRow].self, forKey: .rows) ?? []
+        upcoming = c.lossySection([PersonPage.ShowRow].self, forKey: .upcoming) ?? []
+        selfLine = c.section(PersonPage.SelfLine.self, forKey: .selfLine)
     }
 }

@@ -7,11 +7,6 @@ public struct ListState: Equatable, Sendable {
     public var isOn: Bool?
     /// Its write is in flight.
     public var isBusy: Bool
-
-    public init(isOn: Bool?, isBusy: Bool) {
-        self.isOn = isOn
-        self.isBusy = isBusy
-    }
 }
 
 /// What a press did.

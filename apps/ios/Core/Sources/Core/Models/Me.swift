@@ -34,21 +34,6 @@ public struct Me: Codable, Sendable, Equatable {
         self.createdAt = createdAt
         self.welcomeSeen = welcomeSeen
     }
-
-    private enum CodingKeys: String, CodingKey {
-        case id, username, name, email, region, createdAt, welcomeSeen
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(String.self, forKey: .id)
-        username = try c.decode(String.self, forKey: .username)
-        name = try c.decodeIfPresent(String.self, forKey: .name)
-        email = try c.decodeIfPresent(String.self, forKey: .email)
-        region = try c.decode(String.self, forKey: .region)
-        createdAt = try c.decode(String.self, forKey: .createdAt)
-        welcomeSeen = try c.decode(Bool.self, forKey: .welcomeSeen)
-    }
 }
 
 extension Me {

@@ -7,11 +7,6 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
     public struct Lists: Decodable, Sendable, Equatable {
         public var favourite: Bool
         public var watchlist: Bool
-
-        public init(favourite: Bool, watchlist: Bool) {
-            self.favourite = favourite
-            self.watchlist = watchlist
-        }
     }
 
     public enum FactKind: String, OpenEnum {
@@ -77,11 +72,6 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
 
         public var flex: Double
         public var kind: Kind
-
-        public init(flex: Double, kind: Kind) {
-            self.flex = flex
-            self.kind = kind
-        }
     }
 
     public struct SeasonState: Decodable, Sendable, Equatable {
@@ -90,33 +80,6 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         public var segments: [SeasonSegment]
         public var state: String
         public var tone: SeasonTone
-
-        private enum CodingKeys: String, CodingKey {
-            case label, number, segments, state, tone
-        }
-
-        public init(
-            label: String,
-            number: Int,
-            segments: [SeasonSegment] = [],
-            state: String,
-            tone: SeasonTone
-        ) {
-            self.label = label
-            self.number = number
-            self.segments = segments
-            self.state = state
-            self.tone = tone
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            label = try c.decode(String.self, forKey: .label)
-            number = try c.decode(Int.self, forKey: .number)
-            segments = try c.decodeIfPresent([SeasonSegment].self, forKey: .segments) ?? []
-            state = try c.decode(String.self, forKey: .state)
-            tone = try c.decode(SeasonTone.self, forKey: .tone)
-        }
     }
 
     public enum TasteLevel: String, OpenEnum {

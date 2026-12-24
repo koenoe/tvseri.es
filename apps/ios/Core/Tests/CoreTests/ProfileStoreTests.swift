@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Synchronization
 import Testing

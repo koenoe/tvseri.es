@@ -29,11 +29,6 @@ public struct Season: Decodable, Sendable, Equatable {
 
         public var kind: Kind
         public var text: String
-
-        public init(kind: Kind, text: String) {
-            self.kind = kind
-            self.text = text
-        }
     }
 
     /// Next up; its overview is the tile's.
@@ -50,12 +45,6 @@ public struct Season: Decodable, Sendable, Equatable {
         public var narrow: Int
         /// Open tiles before the fold wide; nil: wide shows them all.
         public var wide: Int?
-
-        public init(label: String, narrow: Int, wide: Int?) {
-            self.label = label
-            self.narrow = narrow
-            self.wide = wide
-        }
     }
 
     public struct LineEpisode: Decodable, Sendable, Equatable {

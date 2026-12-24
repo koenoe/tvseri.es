@@ -8,9 +8,4 @@ public struct PasskeyChallenge: Sendable, Equatable {
     /// The registrable domain (`tvseri.es`): the platform provider's
     /// `relyingPartyIdentifier`.
     public let relyingParty: String
-
-    public init(challenge: Data, relyingParty: String) {
-        self.challenge = challenge
-        self.relyingParty = relyingParty
-    }
 }

@@ -163,27 +163,4 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         self.title = title
         self.total = total
     }
-
-    private enum CodingKeys: String, CodingKey {
-        case action, bars, body, close, count, doneCount, empty, handle, heading, line, next, posters, preview, title, total
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        next = try c.decode(SetupPart.self, forKey: .next)
-        action = try c.decode(String.self, forKey: .action)
-        bars = try c.decode([Bar].self, forKey: .bars)
-        body = try c.decode(String.self, forKey: .body)
-        count = try c.decode(String.self, forKey: .count)
-        doneCount = try c.decode(Int.self, forKey: .doneCount)
-        empty = try c.decode(Empties.self, forKey: .empty)
-        close = try c.decode(Close.self, forKey: .close)
-        handle = try c.decodeIfPresent(String.self, forKey: .handle)
-        heading = try c.decode(String.self, forKey: .heading)
-        line = try c.decode(String.self, forKey: .line)
-        posters = try c.decode([String].self, forKey: .posters)
-        preview = try c.decode(Preview.self, forKey: .preview)
-        title = try c.decode(String.self, forKey: .title)
-        total = try c.decode(Int.self, forKey: .total)
-    }
 }

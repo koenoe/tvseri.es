@@ -8,16 +8,6 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         /// On tvseri.es, in the server's order.
         public var webLinks: [SettingsWebLink]
 
-        public init(webLinks: [SettingsWebLink]) {
-            self.webLinks = webLinks
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            let links = try container.decodeIfPresent(Lossy<SettingsWebLink>.self, forKey: .webLinks)?.elements
-            webLinks = links ?? AppConfig.bundled.settings.webLinks
-        }
-
         private enum CodingKeys: String, CodingKey {
             case webLinks
         }
@@ -38,48 +28,15 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         /// "Try again": the failed screen's primary, where Continue sits.
         public var tryAgain: String
 
-        public init(failed: String, failedBody: String, later: String, steps: [SetupPart], tryAgain: String) {
-            self.failed = failed
-            self.failedBody = failedBody
-            self.later = later
-            self.steps = steps
-            self.tryAgain = tryAgain
-        }
-
         private enum CodingKeys: String, CodingKey {
             case failed, failedBody, later, steps, tryAgain
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            failed = try c.decode(String.self, forKey: .failed)
-            failedBody = try c.decode(String.self, forKey: .failedBody)
-            later = try c.decode(String.self, forKey: .later)
-            // A step a later server adds is left out, as the welcome's own.
-            steps = try c.decode([SetupPart].self, forKey: .steps).filter { $0 != .unknown }
-            tryAgain = try c.decode(String.self, forKey: .tryAgain)
         }
     }
 
     public var settings: Settings
     /// The ways in (`SignInConfig`).
-    public var signIn: SignInConfig
-    public var welcome: WelcomeWords
-
-    public init(settings: Settings, signIn: SignInConfig = .bundled, welcome: WelcomeWords = AppConfig.bundledWelcome) {
-        self.settings = settings
-        self.signIn = signIn
-        self.welcome = welcome
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        settings = try container.decodeIfPresent(Settings.self, forKey: .settings) ?? Self.bundled.settings
-        // An older server sends none, a broken one the wrong shape: either
-        // way the bundled ways, so sign-in always has its buttons.
-        signIn = (try? container.decodeIfPresent(SignInConfig.self, forKey: .signIn)).flatMap { $0 } ?? .bundled
-        welcome = (try? container.decodeIfPresent(WelcomeWords.self, forKey: .welcome)).flatMap { $0 } ?? Self.bundledWelcome
-    }
+    public var signIn = SignInConfig.bundled
+    public var welcome = AppConfig.bundledWelcome
 
     private enum CodingKeys: String, CodingKey {
         case settings, signIn, welcome
@@ -120,5 +77,36 @@ extension Screen where Value == AppConfig {
     /// The same for everyone, so read without the member's token.
     public static var config: Screen<AppConfig> {
         Screen(key: "app-config", path: "/api/app/config", access: .public)
+    }
+}
+
+extension AppConfig {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        settings = try container.decodeIfPresent(Settings.self, forKey: .settings) ?? Self.bundled.settings
+        // An older server sends none, a broken one the wrong shape: either
+        // way the bundled ways, so sign-in always has its buttons.
+        signIn = (try? container.decodeIfPresent(SignInConfig.self, forKey: .signIn)).flatMap { $0 } ?? .bundled
+        welcome = (try? container.decodeIfPresent(WelcomeWords.self, forKey: .welcome)).flatMap { $0 } ?? Self.bundledWelcome
+    }
+}
+
+extension AppConfig.Settings {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let links = try container.decodeIfPresent(Lossy<SettingsWebLink>.self, forKey: .webLinks)?.elements
+        webLinks = links ?? AppConfig.bundled.settings.webLinks
+    }
+}
+
+extension AppConfig.WelcomeWords {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        failed = try c.decode(String.self, forKey: .failed)
+        failedBody = try c.decode(String.self, forKey: .failedBody)
+        later = try c.decode(String.self, forKey: .later)
+        // A step a later server adds is left out, as the welcome's own.
+        steps = try c.decode([SetupPart].self, forKey: .steps).filter { $0 != .unknown }
+        tryAgain = try c.decode(String.self, forKey: .tryAgain)
     }
 }

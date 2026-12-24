@@ -34,43 +34,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var toWatch: Int
         public var watchedCount: Int
 
-        private enum CodingKeys: String, CodingKey {
-            case airedCount, airedPercent, allOutOn, backdrop, backdropColor
-            case code, dripFact, episode, episodeTitle, facts, hasMoreAiredSeasons, lastWatchedAt
-            case lastWatchedCode, lastWatchedService, logo, poster, runtime, season, seasonDone
-            case seriesId, timeLeftMinutes, title, totalCount
-            case toWatch, watchedCount
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            airedCount = try c.decode(Int.self, forKey: .airedCount)
-            airedPercent = try c.decode(Double.self, forKey: .airedPercent)
-            allOutOn = try c.decodeIfPresent(String.self, forKey: .allOutOn)
-            backdrop = try c.decode(String.self, forKey: .backdrop)
-            backdropColor = try c.decode(String.self, forKey: .backdropColor)
-            code = try c.decode(String.self, forKey: .code)
-            dripFact = try c.decodeIfPresent(String.self, forKey: .dripFact)
-            episode = try c.decode(Int.self, forKey: .episode)
-            episodeTitle = try c.decode(String.self, forKey: .episodeTitle)
-            facts = try c.decode([UpNextFact].self, forKey: .facts)
-            hasMoreAiredSeasons = try c.decode(Bool.self, forKey: .hasMoreAiredSeasons)
-            lastWatchedAt = try c.decodeIfPresent(Double.self, forKey: .lastWatchedAt)
-            lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
-            lastWatchedService = try c.decodeIfPresent(String.self, forKey: .lastWatchedService)
-            logo = try c.decode(String.self, forKey: .logo)
-            poster = try c.decode(String.self, forKey: .poster)
-            runtime = try c.decode(Double.self, forKey: .runtime)
-            season = try c.decode(Int.self, forKey: .season)
-            watchedCount = try c.decode(Int.self, forKey: .watchedCount)
-            totalCount = try c.decode(Int.self, forKey: .totalCount)
-            seasonDone = try c.decode(Int.self, forKey: .seasonDone)
-            seriesId = try c.decode(Int.self, forKey: .seriesId)
-            toWatch = try c.decode(Int.self, forKey: .toWatch)
-            timeLeftMinutes = try c.decodeIfPresent(Int.self, forKey: .timeLeftMinutes)
-            title = try c.decode(String.self, forKey: .title)
-        }
-
         /// The card's pill (`contract/rules/relative-date/lastWatched`):
         /// "S02E03 · BBC iPlayer, last night" for a watch a sync brought,
         /// "Last watched S02E03 yesterday" for any other. Nil with nothing
@@ -163,31 +126,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var seriesId: Int
         public var title: String
         public var waiting: Bool
-
-        private enum CodingKeys: String, CodingKey {
-            case airDate, code, color, episode, facts, kind
-            case label, note, onWatchlist, poster
-            case provider, season, seriesId, title, waiting
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            airDate = try c.decode(String.self, forKey: .airDate)
-            code = try c.decodeIfPresent(String.self, forKey: .code)
-            color = try c.decode(String.self, forKey: .color)
-            episode = try c.decode(Int.self, forKey: .episode)
-            facts = try c.decode([String].self, forKey: .facts)
-            kind = try c.decode(Kind.self, forKey: .kind)
-            label = try c.decode(String.self, forKey: .label)
-            note = try c.decodeIfPresent(String.self, forKey: .note)
-            onWatchlist = try c.decode(Bool.self, forKey: .onWatchlist)
-            poster = try c.decode(String.self, forKey: .poster)
-            provider = try c.decodeIfPresent(Provider.self, forKey: .provider)
-            season = try c.decode(Int.self, forKey: .season)
-            seriesId = try c.decode(Int.self, forKey: .seriesId)
-            title = try c.decode(String.self, forKey: .title)
-            waiting = try c.decode(Bool.self, forKey: .waiting)
-        }
     }
 
     public struct BecauseYouWatched: Decodable, Sendable, Equatable {

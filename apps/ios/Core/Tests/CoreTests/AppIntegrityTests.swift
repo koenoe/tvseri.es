@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import CryptoKit
 import Foundation
 import Synchronization

@@ -22,9 +22,4 @@ public enum IntegrityServerFailure: Error, Sendable, Equatable {
 public struct AppToken: Decodable, Sendable, Equatable {
     public var token: String
     public var expiresIn: TimeInterval
-
-    public init(token: String, expiresIn: TimeInterval) {
-        self.token = token
-        self.expiresIn = expiresIn
-    }
 }

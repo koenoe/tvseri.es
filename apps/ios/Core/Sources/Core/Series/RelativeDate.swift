@@ -12,11 +12,6 @@ public enum RelativeDate {
 
         public let count: Int
         public let unit: Unit
-
-        public init(count: Int, unit: Unit) {
-            self.count = count
-            self.unit = unit
-        }
     }
 
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]

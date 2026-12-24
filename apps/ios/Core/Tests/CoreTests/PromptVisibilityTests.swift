@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Testing
 
@@ -146,9 +146,9 @@ struct PromptVisibilityTests {
 
         let searchFuture = SearchResults.SeriesResult(id: 4, poster: "", title: "Future", year: "2099")
         #expect(!searchFuture.inferredHasAired(now: now))
-        let searchExplicitFalse = SearchResults.SeriesResult(id: 5, poster: "", title: "Unaired", year: "2025", hasAired: false)
+        let searchExplicitFalse = SearchResults.SeriesResult(hasAired: false, id: 5, poster: "", title: "Unaired", year: "2025")
         #expect(!searchExplicitFalse.inferredHasAired(now: now))
-        let searchAired = SearchResults.SeriesResult(id: 6, poster: "", title: "Aired", year: "2024", hasAired: true)
+        let searchAired = SearchResults.SeriesResult(hasAired: true, id: 6, poster: "", title: "Aired", year: "2024")
         #expect(searchAired.inferredHasAired(now: now))
     }
 }

@@ -81,28 +81,6 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         self.watchesOn = watchesOn
         self.watchesOnExtra = watchesOnExtra
     }
-
-    private enum CodingKeys: String, CodingKey {
-        case countsFailed, createdAt, episodesCount, finishedCount, followersCount, following, followingCount
-        case followsYou, isDayZero, isOwner, username, watchesOn, watchesOnExtra
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        countsFailed = try c.decode(Bool.self, forKey: .countsFailed)
-        createdAt = try c.decode(String.self, forKey: .createdAt)
-        episodesCount = try c.decode(Int.self, forKey: .episodesCount)
-        finishedCount = try c.decode(Int.self, forKey: .finishedCount)
-        followersCount = try c.decode(Int.self, forKey: .followersCount)
-        following = try c.decodeIfPresent(Bool.self, forKey: .following)
-        followingCount = try c.decode(Int.self, forKey: .followingCount)
-        followsYou = try c.decode(Bool.self, forKey: .followsYou)
-        isDayZero = try c.decode(Bool.self, forKey: .isDayZero)
-        isOwner = try c.decode(Bool.self, forKey: .isOwner)
-        username = try c.decode(String.self, forKey: .username)
-        watchesOn = try c.decode([ProfileProviderIcon].self, forKey: .watchesOn)
-        watchesOnExtra = try c.decode(Int.self, forKey: .watchesOnExtra)
-    }
 }
 
 extension ProfileIdentity {

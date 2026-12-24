@@ -12,56 +12,10 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
         public var mark: EpisodeMark
         /// The record as Undo posts it back; nil unless watched.
         public var restore: RestoreWhen?
-        public var runtime: Int
+        public var runtime = 0
         public var source: WatchRecord.Source?
         public var title: String
         public var watchedAt: Int64?
-
-        private enum CodingKeys: String, CodingKey {
-            case airDate, airDateText, code, dateUnknown, episodeNumber
-            case mark, restore, runtime, source, title, watchedAt
-        }
-
-        public init(
-            airDate: String,
-            airDateText: String,
-            code: String,
-            dateUnknown: Bool,
-            episodeNumber: Int,
-            mark: EpisodeMark,
-            restore: RestoreWhen? = nil,
-            runtime: Int = 0,
-            source: WatchRecord.Source? = nil,
-            title: String,
-            watchedAt: Int64?
-        ) {
-            self.airDate = airDate
-            self.airDateText = airDateText
-            self.code = code
-            self.dateUnknown = dateUnknown
-            self.episodeNumber = episodeNumber
-            self.mark = mark
-            self.restore = restore
-            self.runtime = runtime
-            self.source = source
-            self.title = title
-            self.watchedAt = watchedAt
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            airDate = try c.decode(String.self, forKey: .airDate)
-            airDateText = try c.decode(String.self, forKey: .airDateText)
-            code = try c.decode(String.self, forKey: .code)
-            dateUnknown = try c.decode(Bool.self, forKey: .dateUnknown)
-            episodeNumber = try c.decode(Int.self, forKey: .episodeNumber)
-            mark = try c.decode(EpisodeMark.self, forKey: .mark)
-            restore = try c.decodeIfPresent(RestoreWhen.self, forKey: .restore)
-            runtime = try c.decodeIfPresent(Int.self, forKey: .runtime) ?? 0
-            source = c.section(WatchRecord.Source.self, forKey: .source)
-            title = try c.decode(String.self, forKey: .title)
-            watchedAt = try c.decodeIfPresent(Int64.self, forKey: .watchedAt)
-        }
 
         public var id: String { code }
 

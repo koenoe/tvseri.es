@@ -14,14 +14,6 @@ public struct ServicesWrites: Sendable {
     public var saveServices: @MainActor @Sendable ([Int]) async throws(LoadError) -> [StreamingService]
     public var changeRegion: @MainActor @Sendable (String) async throws(LoadError) -> SettingsServices
 
-    public init(
-        saveServices: @escaping @MainActor @Sendable ([Int]) async throws(LoadError) -> [StreamingService],
-        changeRegion: @escaping @MainActor @Sendable (String) async throws(LoadError) -> SettingsServices
-    ) {
-        self.saveServices = saveServices
-        self.changeRegion = changeRegion
-    }
-
     /// The model's writes: a services save also tells the profile, which
     /// shows them and reads its pages again.
     public static func model(_ model: AppModel) -> ServicesWrites {

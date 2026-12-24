@@ -14,18 +14,12 @@ public struct PasskeyCreation: Decodable, Sendable, Equatable {
     /// The account's address, as the passwords app lists it.
     public let userName: String
 
-    public init(challenge: Data, excludedIDs: [Data], relyingParty: String, userID: Data, userName: String) {
-        self.challenge = challenge
-        self.excludedIDs = excludedIDs
-        self.relyingParty = relyingParty
-        self.userID = userID
-        self.userName = userName
-    }
-
     private enum CodingKeys: String, CodingKey {
         case challenge, excludeCredentialIds, rpId, userId, userName
     }
+}
 
+extension PasskeyCreation {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         func bytes(_ text: String, _ key: CodingKeys) throws -> Data {

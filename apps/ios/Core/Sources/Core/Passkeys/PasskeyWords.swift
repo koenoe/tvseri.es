@@ -26,12 +26,6 @@ public struct PasskeyWords: Codable, Sendable, Equatable {
         public var lastUsed: String
         public var unused: String
 
-        public init(added: String, lastUsed: String, unused: String) {
-            self.added = added
-            self.lastUsed = lastUsed
-            self.unused = unused
-        }
-
         /// Until an answer brings the web's.
         public static let fallback = Dates(added: "Added", lastUsed: "Last used", unused: "Not used yet")
     }

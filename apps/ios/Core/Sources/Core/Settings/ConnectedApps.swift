@@ -54,10 +54,6 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public struct Wallet: Decodable, Sendable, Equatable {
         /// The linked passes, Plex's `plex` included, in the member's order
         public let order: [String]
-
-        public init(order: [String]) {
-            self.order = order
-        }
     }
 
     public static let connectedApps = Screen<ConnectedApps>(key: "settings-connected-apps", path: "/api/app/me/connections")

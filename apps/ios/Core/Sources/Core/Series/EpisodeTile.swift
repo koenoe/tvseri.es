@@ -24,26 +24,6 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
 
     public var id: String { code }
 
-    private enum CodingKeys: String, CodingKey {
-        case airDate, airDateText, code, description, episodeNumber, mark, record, runtime, runtimeMinutes, seasonNumber, still, title
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        airDate = try container.decode(String.self, forKey: .airDate)
-        airDateText = try container.decode(String.self, forKey: .airDateText)
-        code = try container.decode(String.self, forKey: .code)
-        description = try container.decode(String.self, forKey: .description)
-        episodeNumber = try container.decode(Int.self, forKey: .episodeNumber)
-        mark = try container.decode(EpisodeMark.self, forKey: .mark)
-        record = try container.decodeIfPresent(WatchRecord.self, forKey: .record)
-        runtime = try container.decode(String.self, forKey: .runtime)
-        runtimeMinutes = try container.decode(Int.self, forKey: .runtimeMinutes)
-        seasonNumber = try container.decode(Int.self, forKey: .seasonNumber)
-        still = try container.decode(String.self, forKey: .still)
-        title = try container.decode(String.self, forKey: .title)
-    }
-
     public var ref: Episode.Ref {
         Episode.Ref(seasonNumber: seasonNumber, episodeNumber: episodeNumber)
     }

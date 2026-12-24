@@ -8,13 +8,6 @@ public struct SearchRecentSeries: Codable, Equatable, Identifiable, Sendable {
     public let title: String
     public let poster: String
     public let year: String
-
-    public init(id: Int, title: String, poster: String, year: String) {
-        self.id = id
-        self.title = title
-        self.poster = poster
-        self.year = year
-    }
 }
 
 /// Core Search state machine (UI-agnostic, fully testable in `CoreTests`):

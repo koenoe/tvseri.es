@@ -4,9 +4,4 @@
 public struct IntegrityKey: Codable, Sendable, Equatable {
     public var keyId: String
     public var attested: Bool
-
-    public init(keyId: String, attested: Bool) {
-        self.keyId = keyId
-        self.attested = attested
-    }
 }

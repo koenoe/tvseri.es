@@ -32,11 +32,6 @@ public struct PersonMe: Decodable, Sendable, Equatable {
         /// "3 of 67 series".
         public var series: String
 
-        public init(episodes: String, series: String) {
-            self.episodes = episodes
-            self.series = series
-        }
-
         /// The line's stand-in, drawn hidden to hold its space.
         public static let placeholder = Watched(episodes: "74 episodes", series: "3 of 67 series")
     }

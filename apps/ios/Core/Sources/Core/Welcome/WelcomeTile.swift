@@ -19,11 +19,6 @@ public struct WelcomeState: Decodable, Sendable, Equatable {
     public var kind: Kind
     public var label: String
 
-    public init(kind: Kind, label: String) {
-        self.kind = kind
-        self.label = label
-    }
-
     /// Caught up (Finished or Up to date): the profile preview's "caught up".
     /// Which step counts it is `WelcomeStanding`'s.
     public var isSeen: Bool {
@@ -92,13 +87,6 @@ public struct WelcomeTop: Decodable, Sendable, Equatable {
     /// "Today’s top series" or "Today’s top on your services"
     public var label: String
     public var title: String
-
-    public init(backdrop: String, backdropColor: String?, label: String, title: String) {
-        self.backdrop = backdrop
-        self.backdropColor = backdropColor
-        self.label = label
-        self.title = title
-    }
 }
 
 /// `GET /api/app/welcome/suggestions`: one page of a step's grid.
@@ -109,21 +97,8 @@ public struct WelcomeSuggestions: Decodable, Sendable, Equatable {
     /// On the watching list's first page only.
     public var top: WelcomeTop?
 
-    public init(items: [WelcomeTile], nextPage: Int?, top: WelcomeTop?) {
-        self.items = items
-        self.nextPage = nextPage
-        self.top = top
-    }
-
     private enum CodingKeys: String, CodingKey {
         case items, nextPage, top
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        items = try c.decode(Lossy<WelcomeTile>.self, forKey: .items).elements
-        nextPage = c.section(Int.self, forKey: .nextPage)
-        top = c.section(WelcomeTop.self, forKey: .top)
     }
 }
 
@@ -136,12 +111,6 @@ public struct WelcomeStates: Decodable, Sendable, Equatable {
         private enum CodingKeys: String, CodingKey {
             case seriesId, state
         }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            seriesId = try c.decode(Int.self, forKey: .seriesId)
-            state = c.section(WelcomeState.self, forKey: .state)
-        }
     }
 
     public var states: [Entry]
@@ -152,12 +121,6 @@ public struct WelcomeStamped: Decodable, Sendable, Equatable {
     public var dismissed: Bool
     public var usernameChosen: Bool
     public var welcomeSeen: Bool
-
-    public init(dismissed: Bool = false, usernameChosen: Bool, welcomeSeen: Bool) {
-        self.dismissed = dismissed
-        self.usernameChosen = usernameChosen
-        self.welcomeSeen = welcomeSeen
-    }
 }
 
 /// The lists a step's grid can show.
@@ -175,5 +138,22 @@ extension WelcomeList {
     /// of Top rated and Trending per region.
     public var readsServices: Bool {
         self == .onYourServices || self == .watching
+    }
+}
+
+extension WelcomeSuggestions {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = try c.decode(Lossy<WelcomeTile>.self, forKey: .items).elements
+        nextPage = c.section(Int.self, forKey: .nextPage)
+        top = c.section(WelcomeTop.self, forKey: .top)
+    }
+}
+
+extension WelcomeStates.Entry {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        seriesId = try c.decode(Int.self, forKey: .seriesId)
+        state = c.section(WelcomeState.self, forKey: .state)
     }
 }

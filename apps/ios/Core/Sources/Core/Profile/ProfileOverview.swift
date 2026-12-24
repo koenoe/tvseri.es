@@ -4,11 +4,6 @@ import Foundation
 public struct ProfileFollowResult: Decodable, Sendable, Equatable {
     public var followerCount: Int
     public var following: Bool
-
-    public init(followerCount: Int, following: Bool) {
-        self.followerCount = followerCount
-        self.following = following
-    }
 }
 
 /// `PUT /api/app/me/watch-providers` response payload.
@@ -17,12 +12,6 @@ public struct ProfileWatchProvidersResult: Decodable, Sendable, Equatable {
     public var watchesOnExtra: Int
     /// The list the API kept, in order: Settings' shelf takes it as saved.
     public var services: [StreamingService]
-
-    public init(watchesOn: [ProfileProviderIcon], watchesOnExtra: Int, services: [StreamingService] = []) {
-        self.watchesOn = watchesOn
-        self.watchesOnExtra = watchesOnExtra
-        self.services = services
-    }
 }
 
 /// `GET /api/app/u/[username]/overview`: Complete owner or visitor Overview page.

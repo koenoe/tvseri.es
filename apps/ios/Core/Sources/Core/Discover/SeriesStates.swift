@@ -29,11 +29,6 @@ public struct SeriesState: Decodable, Sendable, Equatable {
     public struct Face: Decodable, Sendable, Equatable {
         public var label: String
         public var fact: String?
-
-        public init(label: String, fact: String?) {
-            self.label = label
-            self.fact = fact
-        }
     }
 
     public struct Next: Decodable, Sendable, Equatable {

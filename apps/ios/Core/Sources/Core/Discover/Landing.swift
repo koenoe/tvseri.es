@@ -23,15 +23,6 @@ public struct Landing: Decodable, Sendable, Equatable {
         public var phone: String
         public var wide: String
 
-        public init(phone: String, wide: String) {
-            self.phone = phone
-            self.wide = wide
-        }
-
-        public init(_ both: String) {
-            self.init(phone: both, wide: both)
-        }
-
         public func text(wide isWide: Bool) -> String { isWide ? wide : phone }
     }
 

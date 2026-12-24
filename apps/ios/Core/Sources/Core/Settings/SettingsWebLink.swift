@@ -20,13 +20,6 @@ public struct SettingsWebLink: Decodable, Sendable, Equatable, Identifiable {
 
     public var id: Kind { kind }
 
-    public init(kind: Kind, title: String, subtitle: String, path: String) {
-        self.kind = kind
-        self.title = title
-        self.subtitle = subtitle
-        self.path = path
-    }
-
     /// The page on the website at `host`. Only a path on our own site is
     /// opened: a config edit can't send members to another site.
     public func url(host: String) -> URL? {

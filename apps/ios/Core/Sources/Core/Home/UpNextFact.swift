@@ -8,18 +8,10 @@ public struct UpNextFact: Decodable, Sendable, Equatable {
     }
 
     /// The one fact the line draws in the highlight colour.
-    public var highlight: Bool
+    public var highlight = false
     public var icon: AppIcon
     public var kind: Kind
     public var text: String
     /// Drawn only where the line is wide; a phone leaves it out.
-    public var wideOnly: Bool
-
-    public init(highlight: Bool = false, icon: AppIcon, kind: Kind, text: String, wideOnly: Bool = false) {
-        self.highlight = highlight
-        self.icon = icon
-        self.kind = kind
-        self.text = text
-        self.wideOnly = wideOnly
-    }
+    public var wideOnly = false
 }

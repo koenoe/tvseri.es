@@ -44,13 +44,6 @@ public struct DiscoverShow: Decodable, Sendable, Equatable, Identifiable {
     public var title: String
     /// "2019", '' when unknown.
     public var year: String
-
-    public init(id: Int, poster: String, title: String, year: String) {
-        self.id = id
-        self.poster = poster
-        self.title = title
-        self.year = year
-    }
 }
 
 /// A network's logo: white where `silhouette`, else on a light chip.
@@ -65,11 +58,6 @@ public struct Wordmark: Decodable, Sendable, Equatable {
 public struct DiscoverMetaItem: Decodable, Sendable, Equatable {
     public var icon: AppIcon
     public var text: String
-
-    public init(icon: AppIcon, text: String) {
-        self.icon = icon
-        self.text = text
-    }
 }
 
 /// A landing's link chip (a theme, a sub-genre) or an index's entry.
@@ -78,11 +66,6 @@ public struct LandingChip: Decodable, Sendable, Equatable, Identifiable {
     public var target: LandingTarget
 
     public var id: LandingTarget { target }
-
-    public init(label: String, target: LandingTarget) {
-        self.label = label
-        self.target = target
-    }
 }
 
 extension Array where Element == LandingChip {

@@ -9,11 +9,6 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
         public var label: String
         /// TMDB square logo URL; nil for CSV
         public var logo: String?
-
-        public init(label: String, logo: String?) {
-            self.label = label
-            self.logo = logo
-        }
     }
 
     /// Epoch ms of the watch; nil when the words are whole.

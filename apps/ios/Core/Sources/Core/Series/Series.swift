@@ -97,11 +97,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
         public var confidence: Confidence?
         public var reason: String
-
-        public init(confidence: Confidence?, reason: String) {
-            self.confidence = confidence
-            self.reason = reason
-        }
     }
 
     /// The network, as Information draws it (the web's `Network`): its
@@ -120,13 +115,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int
         public var poster: String
         public var title: String
-
-        public init(color: String = "", id: Int, poster: String, title: String) {
-            self.color = color
-            self.id = id
-            self.poster = poster
-            self.title = title
-        }
     }
 
     public struct ContentRating: Decodable, Sendable, Equatable {
@@ -198,12 +186,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var icon: AppIcon
         public var kind: Kind
         public var text: String
-
-        public init(icon: AppIcon, kind: Kind, text: String) {
-            self.icon = icon
-            self.kind = kind
-            self.text = text
-        }
     }
 
     /// A season in the season menu.
@@ -234,15 +216,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
                 }
             }
             return nil
-        }
-
-        public init(name: String, number: Int, sub: String, state: String, tone: SeriesMe.SeasonTone, label: String) {
-            self.name = name
-            self.number = number
-            self.sub = sub
-            self.state = state
-            self.tone = tone
-            self.label = label
         }
     }
 
@@ -294,11 +267,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         /// "All 10 out Fri Dec 18" or "All out: no date yet · back when the last one airs"
         public var offer: String
         public var season: Int
-
-        public init(offer: String, season: Int) {
-            self.offer = offer
-            self.season = season
-        }
     }
 
     /// The airing weekly season a signed-out visitor can sign in to wait out; nil otherwise.

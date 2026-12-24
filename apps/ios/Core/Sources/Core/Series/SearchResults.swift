@@ -15,27 +15,6 @@ public struct SearchResults: Decodable, Sendable, Equatable {
         /// The first air year, '' when unknown.
         public var year: String
 
-        private enum CodingKeys: String, CodingKey {
-            case hasAired, id, poster, title, year
-        }
-
-        public init(id: Int, poster: String, title: String, year: String, hasAired: Bool? = nil) {
-            self.hasAired = hasAired
-            self.id = id
-            self.poster = poster
-            self.title = title
-            self.year = year
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            hasAired = try c.decodeIfPresent(Bool.self, forKey: .hasAired)
-            id = try c.decode(Int.self, forKey: .id)
-            poster = try c.decode(String.self, forKey: .poster)
-            title = try c.decode(String.self, forKey: .title)
-            year = try c.decode(String.self, forKey: .year)
-        }
-
         public func inferredHasAired(now: Date = .now) -> Bool {
             if let hasAired { return hasAired }
             if let releaseYear = Int(year), releaseYear > Calendar.current.component(.year, from: now) {
@@ -61,20 +40,6 @@ public struct SearchResults: Decodable, Sendable, Equatable {
     public var series: [SeriesResult]
     /// "Nothing for “zzz”"; nil with results or without a query.
     public var status: String?
-
-    public init(
-        first: First,
-        people: [PersonResult],
-        query: String,
-        series: [SeriesResult],
-        status: String?
-    ) {
-        self.first = first
-        self.people = people
-        self.query = query
-        self.series = series
-        self.status = status
-    }
 }
 
 /// `GET /api/app/search/me?q=`: the signed-in overlay for Search.
@@ -85,10 +50,6 @@ public struct SearchMe: Decodable, Sendable, Equatable {
     }
 
     public var members: [MemberResult]
-
-    public init(members: [MemberResult] = []) {
-        self.members = members
-    }
 }
 
 extension AppModel {

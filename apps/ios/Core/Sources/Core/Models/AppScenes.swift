@@ -7,16 +7,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var credit: String
         public var ground: String
         public var quote: String?
-
-        public init(
-            credit: String,
-            ground: String,
-            quote: String?
-        ) {
-            self.credit = credit
-            self.ground = ground
-            self.quote = quote
-        }
     }
 
     public struct StillScene: Decodable, Sendable, Equatable {
@@ -25,20 +15,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var kicker: String
         public var still: StillMeta
         public var title: String
-
-        public init(
-            body: String,
-            code: String,
-            kicker: String,
-            still: StillMeta,
-            title: String
-        ) {
-            self.body = body
-            self.code = code
-            self.kicker = kicker
-            self.still = still
-            self.title = title
-        }
     }
 
     public struct HeadlineStill: Decodable, Sendable, Equatable, Identifiable {
@@ -51,26 +27,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var quote: String?
         /// The picture itself, for a still the app may not have (Update's).
         public var backdrop: String?
-
-        public init(
-            credit: String,
-            ground: String,
-            headline: String,
-            id: String,
-            phonePosition: String,
-            position: String,
-            quote: String?,
-            backdrop: String? = nil
-        ) {
-            self.backdrop = backdrop
-            self.credit = credit
-            self.ground = ground
-            self.headline = headline
-            self.id = id
-            self.phonePosition = phonePosition
-            self.position = position
-            self.quote = quote
-        }
     }
 
     public struct NotFoundScene: Decodable, Sendable, Equatable {
@@ -78,18 +34,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var code: String
         public var kicker: String
         public var stills: [HeadlineStill]
-
-        public init(
-            body: String,
-            code: String,
-            kicker: String,
-            stills: [HeadlineStill]
-        ) {
-            self.body = body
-            self.code = code
-            self.kicker = kicker
-            self.stills = stills
-        }
     }
 
     public struct OfflineScene: Decodable, Sendable, Equatable {
@@ -98,18 +42,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var code: String
         public var kicker: String
         public var stills: [HeadlineStill]
-
-        public init(
-            appBody: String,
-            code: String,
-            kicker: String,
-            stills: [HeadlineStill]
-        ) {
-            self.appBody = appBody
-            self.code = code
-            self.kicker = kicker
-            self.stills = stills
-        }
 
         public func body(for page: String) -> String {
             appBody.replacing("{page}", with: page)
@@ -126,28 +58,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var position: String
         public var quote: String?
         public var title: String
-
-        public init(
-            backdrop: String?,
-            body: String,
-            credit: String,
-            ground: String,
-            id: String,
-            phonePosition: String,
-            position: String,
-            quote: String?,
-            title: String
-        ) {
-            self.backdrop = backdrop
-            self.body = body
-            self.credit = credit
-            self.ground = ground
-            self.id = id
-            self.phonePosition = phonePosition
-            self.position = position
-            self.quote = quote
-            self.title = title
-        }
     }
 
     public struct SignIn: Decodable, Sendable, Equatable {
@@ -155,18 +65,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var kicker: String
         public var scenes: [SignInScene]
         public var secondaryAction: String
-
-        public init(
-            code: String,
-            kicker: String,
-            scenes: [SignInScene],
-            secondaryAction: String
-        ) {
-            self.code = code
-            self.kicker = kicker
-            self.scenes = scenes
-            self.secondaryAction = secondaryAction
-        }
     }
 
     /// The server no longer takes this build.
@@ -176,14 +74,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var code: String
         public var kicker: String
         public var stills: [HeadlineStill]
-
-        public init(action: String, body: String, code: String, kicker: String, stills: [HeadlineStill]) {
-            self.action = action
-            self.body = body
-            self.code = code
-            self.kicker = kicker
-            self.stills = stills
-        }
     }
 
     public var dataDown: StillScene
@@ -191,20 +81,6 @@ public struct AppScenes: Decodable, Sendable, Equatable {
     public var offline: OfflineScene
     public var signIn: SignIn
     public var update: UpdateScene
-
-    public init(
-        dataDown: StillScene,
-        notFound: NotFoundScene,
-        offline: OfflineScene,
-        signIn: SignIn,
-        update: UpdateScene
-    ) {
-        self.dataDown = dataDown
-        self.notFound = notFound
-        self.offline = offline
-        self.signIn = signIn
-        self.update = update
-    }
 
     /// Raw bundled JSON bytes for offline snapshot fallback and Debug demo stubbing.
     public static let bundledJSONData: Data = {

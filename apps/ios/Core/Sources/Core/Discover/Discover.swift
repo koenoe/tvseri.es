@@ -26,11 +26,6 @@ public struct Discover: Decodable, Sendable, Equatable {
             public var x: Double
             public var y: Double
 
-            public init(x: Double, y: Double) {
-                self.x = x
-                self.y = y
-            }
-
             /// The point as a unit point, kept inside the picture.
             public var clamped: Focus {
                 Focus(x: min(max(x, 0), 1), y: min(max(y, 0), 1))

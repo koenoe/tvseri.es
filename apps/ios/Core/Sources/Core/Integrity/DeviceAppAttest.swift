@@ -3,7 +3,7 @@ import Foundation
 
 /// The device's own App Attest service.
 public struct DeviceAppAttest: AppAttesting {
-    public init() {}
+
 
     public var isSupported: Bool {
         DCAppAttestService.shared.isSupported

@@ -78,14 +78,6 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
                 factsKnown = false
             }
         }
-
-        public init(factsKnown: Bool, inProgress: Bool, library: LibraryOn, stopped: Bool, upNext: UpNext?) {
-            self.factsKnown = factsKnown
-            self.inProgress = inProgress
-            self.library = library
-            self.stopped = stopped
-            self.upNext = upNext
-        }
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -132,24 +124,6 @@ public struct LibraryOn: Decodable, Sendable, Equatable {
     /// In progress and not stopped (a snoozed one too).
     public var watching: Bool
     public var watchlist: Bool
-
-    public init(
-        favourite: Bool = false,
-        finished: Bool = false,
-        snoozed: Bool = false,
-        stopped: Bool = false,
-        upToDate: Bool = false,
-        watching: Bool = false,
-        watchlist: Bool = false
-    ) {
-        self.favourite = favourite
-        self.finished = finished
-        self.snoozed = snoozed
-        self.stopped = stopped
-        self.upToDate = upToDate
-        self.watching = watching
-        self.watchlist = watchlist
-    }
 
     private enum CodingKeys: String, CodingKey {
         case favourite, finished, snoozed, stopped, upToDate, watching, watchlist

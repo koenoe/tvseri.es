@@ -9,13 +9,6 @@ public nonisolated enum StatsTimelineMath {
         public let shortLabel: String
         public let fullLabel: String
         public let fraction: Double
-
-        public init(month: Int, shortLabel: String, fullLabel: String, fraction: Double) {
-            self.month = month
-            self.shortLabel = shortLabel
-            self.fullLabel = fullLabel
-            self.fraction = fraction
-        }
     }
 
     public static let weeksCount = 53

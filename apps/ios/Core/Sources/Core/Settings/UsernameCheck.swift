@@ -12,10 +12,4 @@ public struct UsernameCheck: Decodable, Sendable, Equatable {
     public var canSave: Bool
     public var message: String
     public var tone: Tone
-
-    public init(canSave: Bool, message: String, tone: Tone) {
-        self.canSave = canSave
-        self.message = message
-        self.tone = tone
-    }
 }

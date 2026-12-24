@@ -66,22 +66,6 @@ public struct RestoreWhen: Sendable, Hashable, Codable {
     /// An import's id or a sync's tag: the restored mark rejoins it.
     public var importId: String?
 
-    public init(
-        watchedAt: Int64,
-        dateUnknown: Bool = false,
-        source: String? = nil,
-        runtime: Int? = nil,
-        provider: String? = nil,
-        importId: String? = nil
-    ) {
-        self.watchedAt = watchedAt
-        self.dateUnknown = dateUnknown
-        self.source = source
-        self.runtime = runtime
-        self.provider = provider
-        self.importId = importId
-    }
-
     private enum CodingKeys: String, CodingKey {
         case dateUnknown, importId, kind, provider, runtime, source, watchedAt
     }

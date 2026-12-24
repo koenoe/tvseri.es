@@ -260,6 +260,31 @@ struct ProfileStateGapsTests {
         #expect(!older.contains("from="))
     }
 
+    /// The server says how many watches have no date on the last page alone:
+    /// a diary of several pages says it once that page is in.
+    @Test func theLastPageBringsTheLineOfUndatedWatches() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let first = try Fixture.data("app/profile-history/owner.json") { object in
+            object["nextCursor"] = "100"
+            object["undatedLine"] = NSNull()
+        }
+        let last = try Fixture.data("app/profile-history/owner.json") { object in
+            object["nextCursor"] = NSNull()
+            object["undatedLine"] = "75 watches have no date"
+        }
+        await h.server.answerAPI { request in
+            (200, [:], request.url?.query()?.contains("cursor=") == true ? last : first)
+        }
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.loadHistory(model: model)
+        #expect(session.history?.undatedLine == nil)
+
+        await session.loadMoreHistory(model: model)
+        #expect(session.history?.undatedLine == "75 watches have no date")
+    }
+
     // MARK: - Row 24: the next page fails
 
     @Test func aFailedCirclePageSaysSoUntilATryAgainLands() async throws {

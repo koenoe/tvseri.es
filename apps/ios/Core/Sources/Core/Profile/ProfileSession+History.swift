@@ -150,6 +150,8 @@ extension ProfileSession {
             }
         }
         merged.nextCursor = nextPage.nextCursor
+        // The server says it on the last page alone.
+        merged.undatedLine = nextPage.undatedLine
         return merged
     }
 }

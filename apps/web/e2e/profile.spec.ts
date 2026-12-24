@@ -1,6 +1,7 @@
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { navigationArrived } from './helpers/navigationFetches';
+import { prefetched } from './helpers/prefetched';
 import { signInAs } from './helpers/session';
 import { expect, test } from './helpers/test';
 import { pageSettled, phoneScrollbars } from './helpers/viewport';
@@ -60,6 +61,7 @@ test.describe('profile signed in', () => {
   test('the History tab is instant and keeps the identity mounted', async ({
     page,
   }) => {
+    const historyShell = prefetched(page, (path) => path === '/u/alex/history');
     await page.goto('/u/alex');
     const sidebar = page.getByRole('complementary', { name: 'About alex' });
     await expect(sidebar).toBeVisible();
@@ -67,6 +69,7 @@ test.describe('profile signed in', () => {
     await page
       .locator('[data-slot="profile-identity"]')
       .evaluate((node) => node.setAttribute('data-kept', ''));
+    await historyShell;
     await instant(page, async () => {
       await page
         .getByRole('navigation', { name: 'Profile' })
@@ -125,11 +128,17 @@ test.describe('profile signed in', () => {
   // A click without intent gets the Stats route's App Shell: the year's
   // skeleton commits at once, the year streams in
   test('the Stats tab is instant', async ({ page }) => {
+    // Without it the tap and the link both fetched the shell under the lock,
+    // and once in hundreds of runs the navigation then never committed
+    const statsShell = prefetched(page, (path) =>
+      path.startsWith('/u/alex/stats/'),
+    );
     await page.goto('/u/alex');
     const stats = page
       .getByRole('navigation', { name: 'Profile' })
       .getByRole('link', { name: 'Stats' });
     await expect(stats).toBeVisible();
+    await statsShell;
     await instant(page, async () => {
       await stats.click();
       await page.waitForURL(/\/u\/alex\/stats\/\d{4}$/);

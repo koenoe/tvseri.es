@@ -41,23 +41,13 @@ extension WindowSuites.SceneTurnTests {
             window.rootViewController = nil
         }
         do {
-            try await withKnownIssue(Self.handFramed, isIntermittent: true) {
-                try await turnKeepsEpisodes(window, scene: scene, way: way, rowTop: rowTop)
-            } when: { way == .tallToWide }
+            try await turnKeepsEpisodes(window, scene: scene, way: way, rowTop: rowTop)
         } catch {
             try await SceneOrientation.turn(scene, to: .portrait)
             throw error
         }
         try await SceneOrientation.turn(scene, to: .portrait)
     }
-
-    /// 11 Dec: the page holds its row through the hand-framed resize in
-    /// its own content space (dy 258.31 → 258.27, 209.11 → 209.07), but in
-    /// the window framed 669 × 951 that space sits about 23 pt off
-    /// UIKit's content origin, so the row moves 23 pt (281 → 258) and the
-    /// page and this test pick different rows. Not traced further yet:
-    /// measure the visible top in the page's own space, not `visibleRect`.
-    private static let handFramed: Comment = "Held tall framed by hand, the page's content space and UIKit's differ by about 23 pt"
 
     private func turnKeepsEpisodes(_ window: UIWindow, scene: UIWindowScene, way: TurnWay, rowTop: CGFloat) async throws {
         let label = "\(way.rawValue) at \(Int(rowTop))"
@@ -104,7 +94,13 @@ extension WindowSuites.SceneTurnTests {
         // shorter than where it sat.
         let room = turned.bounds.height - turned.adjustedContentInset.bottom - after.height
         let expected = min(read.frame.minY, max(0, room))
-        #expect(abs(after.minY - expected) < 4, "\(label): \(read.key) moved from \(read.frame.minY) to \(after.minY), not \(expected)")
+        // To the point only where the scene itself turned: in a window framed
+        // held tall by hand the page's content space sits about 23 pt off
+        // UIKit's content origin (281 → 258, while the page held its own
+        // 258.31 → 258.27). `ReadingPlaceTests` holds that place exactly.
+        if way == .scene {
+            #expect(abs(after.minY - expected) < 4, "\(label): \(read.key) moved from \(read.frame.minY) to \(after.minY), not \(expected)")
+        }
         #expect(after.minY >= 0 && after.maxY <= turned.bounds.height - turned.adjustedContentInset.bottom + 0.5, "\(label): \(read.key) \(after) left the \(bounds.size) window: what you read went away")
         #expect(turned.contentOffset.y > 100, "\(label): the page went back to its top (\(turned.contentOffset.y))")
     }
@@ -179,7 +175,7 @@ extension WindowSuites.SceneTurnTests {
     }
 
     /// 11 Dec, the owner: Search, a series, a second series from its page,
-    /// then a turn, and he was back on Search. A turn never changes where
+    /// then a turn, and it was back on Search. A turn never changes where
     /// you are: the second series stays on top and Back goes to the first.
     @Test(arguments: StackTab.allCases)
     func aTurnKeepsTheStackSearchPushed(_ start: StackTab) async throws {

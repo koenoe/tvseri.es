@@ -83,40 +83,16 @@ extension Series {
     /// The placeholder on the opening tile's colour (and backdrop when the
     /// source already drew it), so the loading page's ground and hero art
     /// stay continuous from frame 0 of a push (DESIGN.md, Motion: Ground).
-    @MainActor public static func placeholder(ground: String, backdrop: String = "", id: Int = 0) -> Series {
-        let hasGround = HexColor(ground) != nil
-        guard hasGround || !backdrop.isEmpty else {
-            var copy = placeholder
-            copy.id = id
-            return copy
-        }
-        let key = "\(hasGround ? ground : "")|\(backdrop)"
-        if let kept = Placeholders.grounded[key] {
-            var copy = kept
-            copy.id = id
-            return copy
-        }
-        var json = Placeholders.series
-        if hasGround {
-            json = json.replacing(#""backdropColor":"""#, with: #""backdropColor":"\#(ground)""#)
-        }
-        if !backdrop.isEmpty,
-           let encoded = try? JSONEncoder().encode(backdrop),
-           let literal = String(data: encoded, encoding: .utf8) {
-            json = json.replacing(#""backdrop":"""#, with: #""backdrop":\#(literal)"#)
-        }
-        let series: Series = Placeholders.decode(json)
-        Placeholders.grounded[key] = series
-        var copy = series
+    public static func placeholder(ground: String, backdrop: String = "", id: Int = 0) -> Series {
+        var copy = placeholder
         copy.id = id
+        if HexColor(ground) != nil { copy.art.backdropColor = ground }
+        if !backdrop.isEmpty { copy.art.backdrop = backdrop }
         return copy
     }
 }
 
 enum Placeholders {
-    /// `Series.placeholder(ground:)`'s answers, one per colour seen.
-    @MainActor static var grounded: [String: Series] = [:]
-
     static func decode<Value: Decodable>(_ json: String) -> Value {
         do {
             return try JSONDecoder().decode(Value.self, from: Data(json.utf8))

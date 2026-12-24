@@ -34,9 +34,9 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     /// `data-show-prompt="unknown"` until then); never from a failed read.
     public var hasLibrary: Bool
     /// Series IDs where the signed-in member already answered or has `askFirstTracking == false`.
-    public var promptAnsweredIds: [Int]
+    public var promptAnsweredIds: Set<Int>
     /// Series IDs where the Seen-before prompt is already satisfied (`watched ∪ inProgress ∪ started ∪ promptAnswered`).
-    public var promptSuppressedIds: [Int]
+    public var promptSuppressedIds: Set<Int>
 
     public static let defaultsKey = "tvseries.homeSlotHint.v1"
 
@@ -51,8 +51,8 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         hasBecauseYouWatched: Bool = false,
         hasMoreGenre: Bool = false,
         hasLibrary: Bool = false,
-        promptAnsweredIds: [Int] = [],
-        promptSuppressedIds: [Int] = []
+        promptAnsweredIds: Set<Int> = [],
+        promptSuppressedIds: Set<Int> = []
     ) {
         self.topSlot = topSlot
         self.hasSetup = hasSetup

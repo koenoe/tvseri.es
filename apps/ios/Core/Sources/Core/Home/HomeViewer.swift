@@ -22,7 +22,6 @@ public final class HomeViewer {
     private(set) var baseInProgress: Set<Int> = []
     private(set) var baseStarted: Set<Int> = []
     public private(set) var spotlightLines: [String: String] = [:]
-    public private(set) var promptAnsweredIds: Set<Int> = []
     /// The viewer's series: their writes move them between lanes.
     @ObservationIgnored weak var store: SeriesStore?
 
@@ -58,9 +57,7 @@ public final class HomeViewer {
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let loaded = HomeSlotHint.load(from: defaults)
-        self.slotHint = loaded
-        self.promptAnsweredIds = Set(loaded.promptAnsweredIds)
+        slotHint = HomeSlotHint.load(from: defaults)
     }
 
     /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
@@ -99,7 +96,7 @@ public final class HomeViewer {
         isWatched(seriesID)
             || isInProgress(seriesID)
             || isStarted(seriesID)
-            || promptAnsweredIds.contains(seriesID)
+            || slotHint.promptAnsweredIds.contains(seriesID)
             || slotHint.promptSuppressedIds.contains(seriesID)
     }
 
@@ -109,61 +106,33 @@ public final class HomeViewer {
     /// observation tells readers of every write (an `insert` of a present id
     /// too), equal or not.
     public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {
-        var changed = false
-        if !me.askFirstTracking {
-            if !promptAnsweredIds.contains(seriesID) {
-                promptAnsweredIds.insert(seriesID)
-                changed = true
-            }
+        guard me.askFirstTracking else {
             if me.started || me.allWatched || me.remote.stop.latched, !baseStarted.contains(seriesID) {
                 baseStarted.insert(seriesID)
-                changed = true
             }
-            if !slotHint.promptSuppressedIds.contains(seriesID) {
-                slotHint.promptSuppressedIds = (slotHint.promptSuppressedIds + [seriesID]).sorted()
-                changed = true
-            }
-        } else {
-            if promptAnsweredIds.contains(seriesID) {
-                promptAnsweredIds.remove(seriesID)
-                changed = true
-            }
-            if baseStarted.contains(seriesID) {
-                baseStarted.remove(seriesID)
-                changed = true
-            }
-            if slotHint.promptSuppressedIds.contains(seriesID) {
-                slotHint.promptSuppressedIds.removeAll { $0 == seriesID }
-                changed = true
-            }
+            markPromptAnswered(seriesID)
+            return
         }
-        if syncAnsweredHint() || changed {
-            slotHint.save(to: defaults)
-        }
+        if baseStarted.contains(seriesID) { baseStarted.remove(seriesID) }
+        var hint = slotHint
+        hint.promptAnsweredIds.remove(seriesID)
+        hint.promptSuppressedIds.remove(seriesID)
+        keep(hint)
     }
 
     /// Records that a signed-in member answered or no longer needs `SeenBeforePrompt` for `seriesID`.
     public func markPromptAnswered(_ seriesID: Int) {
-        var changed = false
-        if !promptAnsweredIds.contains(seriesID) {
-            promptAnsweredIds.insert(seriesID)
-            changed = true
-        }
-        if !slotHint.promptSuppressedIds.contains(seriesID) {
-            slotHint.promptSuppressedIds = (slotHint.promptSuppressedIds + [seriesID]).sorted()
-            changed = true
-        }
-        if syncAnsweredHint() || changed {
-            slotHint.save(to: defaults)
-        }
+        var hint = slotHint
+        hint.promptAnsweredIds.insert(seriesID)
+        hint.promptSuppressedIds.insert(seriesID)
+        keep(hint)
     }
 
-    /// The hint's answered ids follow `promptAnsweredIds`; true when they moved.
-    private func syncAnsweredHint() -> Bool {
-        let sorted = promptAnsweredIds.sorted()
-        guard slotHint.promptAnsweredIds != sorted else { return false }
-        slotHint.promptAnsweredIds = sorted
-        return true
+    /// The hint, assigned and saved only when it changed.
+    private func keep(_ hint: HomeSlotHint) {
+        guard hint != slotHint else { return }
+        slotHint = hint
+        hint.save(to: defaults)
     }
 
     public func load(model: AppModel, region: String = Locale.appRegion, force: Bool = false) async {
@@ -335,7 +304,6 @@ public final class HomeViewer {
         baseInProgress = []
         baseStarted = []
         spotlightLines = [:]
-        promptAnsweredIds = []
         slotHint = HomeSlotHint()
         HomeSlotHint.clear(from: defaults)
     }
@@ -344,10 +312,11 @@ public final class HomeViewer {
     /// next shows, and a launch before that has no ghost of a closed one
     func setupStamped(closed: Bool) {
         answered = nil
-        guard closed, slotHint.hasSetup || slotHint.setupNext != nil else { return }
-        slotHint.hasSetup = false
-        slotHint.setupNext = nil
-        slotHint.save(to: defaults)
+        guard closed else { return }
+        var hint = slotHint
+        hint.hasSetup = false
+        hint.setupNext = nil
+        keep(hint)
     }
 
     /// Takes an answer, read when the store's clock said `since` (the
@@ -367,10 +336,10 @@ public final class HomeViewer {
             update(\.loadedOnce, to: true)
         }
         update(\.personalFailed, to: false)
-        update(\.baseWatchlist, to: me.watchlistSet)
-        update(\.baseWatched, to: me.watchedSet)
-        update(\.baseInProgress, to: me.inProgressSet)
-        update(\.baseStarted, to: me.startedSet)
+        update(\.baseWatchlist, to: Set(me.watchlistIds))
+        update(\.baseWatched, to: Set(me.watchedIds))
+        update(\.baseInProgress, to: Set(me.inProgressIds))
+        update(\.baseStarted, to: Set(me.startedIds))
         update(\.spotlightLines, to: me.spotlightLines)
 
         // A row whose read failed keeps the shape the device last saw: its
@@ -382,11 +351,11 @@ public final class HomeViewer {
         } else {
             .none
         }
-        let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
+        let answered = slotHint.promptAnsweredIds
         // The row starts at three series (the server's rule): a ghost of one
         // or two would hold a row that never comes.
         let week = me.thisWeek.count < 3 ? 0 : min(me.thisWeek.count, 4)
-        let nextHint = HomeSlotHint(
+        keep(HomeSlotHint(
             topSlot: topSlot,
             hasSetup: me.setup != nil,
             setupNext: me.setup?.next,
@@ -399,13 +368,9 @@ public final class HomeViewer {
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
             hasLibrary: true,
-            promptAnsweredIds: promptAnsweredIds.sorted(),
-            promptSuppressedIds: suppressed
-        )
-        if nextHint != slotHint {
-            slotHint = nextHint
-            nextHint.save(to: defaults)
-        }
+            promptAnsweredIds: answered,
+            promptSuppressedIds: baseWatched.union(baseInProgress).union(baseStarted).union(answered)
+        ))
     }
 
     /// Assigns only a different value: observation tells readers of every

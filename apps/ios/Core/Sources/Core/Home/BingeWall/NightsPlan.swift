@@ -12,7 +12,7 @@ public struct NightsPlan: Equatable, Sendable {
     public let nightly: String
     public let nights: Int
     /// The last night as `YYYY-MM-DD`.
-    public let finishDay: String
+    let finishDay: String
 
     /// `minutes`: all the episodes together; `today`: the viewer's,
     /// `YYYY-MM-DD`.

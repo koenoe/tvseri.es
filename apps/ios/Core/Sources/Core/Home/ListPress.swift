@@ -6,7 +6,7 @@ public struct ListState: Equatable, Sendable {
     /// state of its own: the control draws its ghost.
     public var isOn: Bool?
     /// Its write is in flight.
-    public var isBusy: Bool
+    public var isBusy = false
 }
 
 /// What a press did.
@@ -30,35 +30,33 @@ extension AppModel {
     /// (`fallback`).
     public func listState(_ list: SeriesMarkCommand.ListKind, seriesID: Int, fallback: Bool? = nil) -> ListState {
         guard phase == .signedIn else {
-            return ListState(isOn: false, isBusy: false)
+            return ListState(isOn: false)
         }
         // Made on first read, so a press that starts later re-renders this control.
         let entry = seriesStore.entry(seriesID)
-        let pending = entry.pendingValue(list)
-        let busy = pending != nil
-        if let pending {
-            return ListState(isOn: pending, isBusy: busy)
+        if let pending = entry.pendingValue(list) {
+            return ListState(isOn: pending, isBusy: true)
         }
         if let me = entry.me {
-            return ListState(isOn: list == .watchlist ? me.lists.watchlist : me.lists.favourite, isBusy: busy)
+            return ListState(isOn: list == .watchlist ? me.lists.watchlist : me.lists.favourite)
         }
         if let library = entry.library, let on = list == .watchlist ? library.watchlist : library.favourite {
-            return ListState(isOn: on, isBusy: busy)
+            return ListState(isOn: on)
         }
         let viewer = homeViewer
         // The library answer itself, not `hasLibraryHint`: the persisted hint
         // and a failed first load carry no watchlist, and an empty set would
         // overrule an item that knows the series is on it.
         if list == .watchlist, viewer.answer != nil {
-            return ListState(isOn: viewer.isOnWatchlist(seriesID), isBusy: busy)
+            return ListState(isOn: viewer.isOnWatchlist(seriesID))
         }
         if let fallback {
-            return ListState(isOn: fallback, isBusy: busy)
+            return ListState(isOn: fallback)
         }
         // Nothing to go on: a ghost until the library loads, then its set
         // (empty after a failed load: the button works, as "off").
         let known = list == .watchlist && viewer.loadedOnce
-        return ListState(isOn: known ? viewer.isOnWatchlist(seriesID) : nil, isBusy: busy)
+        return ListState(isOn: known ? viewer.isOnWatchlist(seriesID) : nil)
     }
 
     /// The one press for a series' watchlist or favourites control: the
@@ -104,12 +102,12 @@ extension AppModel {
         }
     }
 
-    public func isStarted(_ seriesID: Int) -> Bool {
+    private func isStarted(_ seriesID: Int) -> Bool {
         if let me = seriesStore.existing(seriesID)?.me, me.started || me.allWatched { return true }
         return homeViewer.isInProgress(seriesID) || homeViewer.isWatched(seriesID)
     }
 
-    public func isAllWatched(_ seriesID: Int) -> Bool {
+    private func isAllWatched(_ seriesID: Int) -> Bool {
         seriesStore.existing(seriesID)?.me?.allWatched == true || homeViewer.isWatched(seriesID)
     }
 

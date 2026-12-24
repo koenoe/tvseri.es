@@ -28,7 +28,6 @@ struct HomeViewerObservationTests {
             ("personalFailed", { _ = viewer.personalFailed }),
             ("slotHint", { _ = viewer.slotHint }),
             ("spotlightLines", { _ = viewer.spotlightLines }),
-            ("promptAnsweredIds", { _ = viewer.promptAnsweredIds }),
             ("baseWatchlist", { _ = viewer.baseWatchlist }),
             ("baseWatched", { _ = viewer.baseWatched }),
             ("baseInProgress", { _ = viewer.baseInProgress }),
@@ -121,7 +120,7 @@ struct HomeViewerObservationTests {
 
         let fired = await invalidated(viewer) { viewer.recordSeriesMe(me, for: Self.bear) }
 
-        #expect(fired == ["promptAnsweredIds", "baseStarted", "slotHint"])
+        #expect(fired == ["baseStarted", "slotHint"])
     }
 
     @Test func finishingASeriesTellsTheWatchedReaders() async throws {

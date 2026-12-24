@@ -218,11 +218,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             self.title = title
         }
     }
-
-    public var watchedSet: Set<Int> { Set(watchedIds) }
-    public var watchlistSet: Set<Int> { Set(watchlistIds) }
-    public var inProgressSet: Set<Int> { Set(inProgressIds) }
-    public var startedSet: Set<Int> { Set(startedIds) }
 }
 
 extension Screen where Value == HomeMe {

@@ -22,15 +22,8 @@ struct ProfileSessionHeader: View {
             .accessibilityHidden(failed)
             .overlay {
                 if failed {
-                    GeometryReader { room in
-                        RetryLine(
-                            message: "Profile didn’t load.",
-                            // The block's 16 padding each way inside the room.
-                            minHeight: max(0, room.size.height - 2 * Spacing.s16),
-                            look: .line
-                        ) {
-                            await session.retry(.overview, model: model)
-                        }
+                    RetryLine(message: "Profile didn’t load.", look: .line) {
+                        await session.retry(.overview, model: model)
                     }
                     .recordsSnapshotFrame("profile-header-failed")
                 }

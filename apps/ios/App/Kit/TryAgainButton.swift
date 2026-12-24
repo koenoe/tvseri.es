@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// Busy while a retry runs (the web's `TryAgain`): a spinner in the icon
 /// slot, "Loading…", dimmed and deaf to taps, as wide as its wider label so
-/// nothing moves. An async retry is busy until it returns; a place that
+/// nothing moves. A retry is busy until it returns; a place that
 /// runs the retry itself says so with `pending`.
 struct TryAgainButton: View {
     enum Look: Equatable {
@@ -24,14 +24,8 @@ struct TryAgainButton: View {
     @State private var running = false
 
     private enum Retry {
-        case now(() -> Void)
         case running(() async -> Void)
         case pending(Bool, () -> Void)
-    }
-
-    init(_ look: Look = .capsule(.compact), retry: @escaping () -> Void) {
-        self.look = look
-        self.retry = .now(retry)
     }
 
     /// Busy until `retry` returns.
@@ -103,7 +97,7 @@ struct TryAgainButton: View {
 
     private func press() {
         switch retry {
-        case let .now(retry), let .pending(_, retry):
+        case let .pending(_, retry):
             retry()
         case let .running(retry):
             guard !running else { return }

@@ -378,7 +378,7 @@ struct SearchResultsBody: View {
     private func errorLine(query: String) -> some View {
         actionLine(.warning20, String(localized: .searchFailed(query))) {
             // The one Try again, as a word on the white surface.
-            TryAgainButton(.word, retry: onRetry)
+            TryAgainButton(.word, pending: false, retry: onRetry)
         }
     }
 

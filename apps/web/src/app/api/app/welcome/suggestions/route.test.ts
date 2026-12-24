@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
   failApiReads,
   useStubApi,
@@ -248,5 +250,24 @@ describe('GET /api/app/welcome/states', () => {
       136315, 1399,
     ]);
     await expectContract('welcome-states', 'member', body);
+  });
+
+  // Every series unpicked would take away the ones the member just answered
+  it.each([
+    ['the sign-out for a gone account', accountGone, 401, 'AccountGone'],
+    [
+      'a failed read while the API is away',
+      () => Response.json({}, { status: 503 }),
+      502,
+      'Failed',
+    ],
+  ])('answers %s, never “nothing picked”', async (_, answer, status, error) => {
+    answerApiReads(['/me/series-states'], answer);
+    const res = await STATES(
+      appRequest('/welcome/states?ids=136315', { viewer: VIEWERS.alex.id }),
+      undefined,
+    );
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error });
   });
 });

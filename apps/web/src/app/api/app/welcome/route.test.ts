@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
   useStubApi,
   verifyStubToken,
@@ -103,6 +105,21 @@ describe('PUT /api/app/me/welcome', () => {
       }),
       undefined,
     );
+
+  it.each([
+    ['is the sign-out for a gone account', accountGone, 401, 'AccountGone'],
+    [
+      'is Failed while the API is away',
+      () => Response.json({}, { status: 503 }),
+      502,
+      'Failed',
+    ],
+  ])('%s', async (_, answer, status, error) => {
+    answerApiReads(['/me/welcome'], answer);
+    const res = await stamp({ seen: true });
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error });
+  });
 
   it('stamps the welcome as seen, which the app’s /me then says', async () => {
     const before = await (

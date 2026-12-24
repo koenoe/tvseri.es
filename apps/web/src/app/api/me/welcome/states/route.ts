@@ -11,7 +11,7 @@ import { ownPagesRoute } from '../../../handlers';
 /**
  * `GET /api/me/welcome/states?ids=`: the viewer's layer over the public
  * welcome grid, each tile's worded state in the asked order (as the app's
- * `/api/app/welcome/states`); a failed read leaves them unpicked
+ * `/api/app/welcome/states`)
  */
 export const GET = ownPagesRoute(async (viewer, req) => {
   const query = v.safeParse(WelcomeStatesQuerySchema, {

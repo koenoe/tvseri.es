@@ -20,41 +20,34 @@ export const WelcomeStatesQuerySchema = v.object({
 
 /**
  * The viewer's layer over the public suggestions: each asked series' state,
- * worded, in the asked order. A failed read leaves them unpicked, so the
- * grid still draws.
+ * worded, in the asked order. A failed read throws: both clients keep the
+ * states they have and ask again, where "unpicked" would take those away.
  */
 export async function readWelcomeStates(
   accessToken: string,
   ids: ReadonlyArray<number>,
 ): Promise<AppWelcomeStates> {
   const bounded = ids.slice(0, SERIES_STATES_MAX_IDS);
-  const unpicked = (): AppWelcomeStates => ({
-    states: bounded.map((seriesId) => ({ seriesId, state: null })),
-  });
   if (bounded.length === 0) {
-    return unpicked();
+    return { states: [] };
   }
-  try {
-    const { states } = await apiFetch('/me/series-states', {
-      accessToken,
-      query: { ids: bounded.join(',') },
-      schema: SeriesStatesSchema,
-    });
-    return {
-      states: bounded.map((seriesId) => {
-        const state = states[String(seriesId)];
-        return {
-          seriesId,
-          state: state
-            ? welcomeStateOf(
-                toControlState(state),
-                state.state === 'watching' && state.stopped === true,
-              )
-            : null,
-        };
-      }),
-    };
-  } catch {
-    return unpicked();
-  }
+  const { states } = await apiFetch('/me/series-states', {
+    accessToken,
+    query: { ids: bounded.join(',') },
+    schema: SeriesStatesSchema,
+  });
+  return {
+    states: bounded.map((seriesId) => {
+      const state = states[String(seriesId)];
+      return {
+        seriesId,
+        state: state
+          ? welcomeStateOf(
+              toControlState(state),
+              state.state === 'watching' && state.stopped === true,
+            )
+          : null,
+      };
+    }),
+  };
 }

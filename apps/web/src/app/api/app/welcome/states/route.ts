@@ -10,8 +10,7 @@ import { appError, appRoute } from '../../_lib/appRoute';
 
 /**
  * `GET /api/app/welcome/states?ids=`: the viewer's layer over the public
- * suggestions, each tile's worded state, one per id in the asked order (a
- * failed read leaves them unpicked)
+ * suggestions, each tile's worded state, one per id in the asked order
  */
 export const GET = appRoute(
   async (viewer, req): Promise<AppWelcomeStates | Response> => {

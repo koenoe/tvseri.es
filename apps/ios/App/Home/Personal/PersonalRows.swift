@@ -170,6 +170,7 @@ struct BecauseYouWatchedSection: View {
                             title: tile.title,
                             source: "because-you-watched",
                             color: tile.color,
+                            hasAired: tile.inferredHasAired(),
                             isWatched: watched.contains(tile.id)
                         )
                         if !tile.metaItems.isEmpty {

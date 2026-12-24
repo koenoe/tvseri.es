@@ -48,5 +48,38 @@ extension WindowSuites {
             }, limit: 300)
             #expect(slide?.accessibilityValue == ([tile.label] + tile.facts).joined(separator: ", "))
         }
+
+        /// A recommendation that hasn't started says so to the page it opens
+        /// (its first frame asks nothing about episodes) as every other row does
+        @Test(arguments: [true, false])
+        func aRecommendationKnowsWhetherItsSeriesHasAired(_ hasAired: Bool) async throws {
+            let home = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("home/signed-out").utf8)) as? [String: Any])
+            let picks = try #require((home["sections"] as? [[String: Any]])?.first { $0["kind"] as? String == "top-picks" })
+            let tile = try #require((picks["items"] as? [[String: Any]])?.first).merging(["hasAired": hasAired]) { $1 }
+            let answer = try JSONSerialization.data(withJSONObject: ["items": [tile], "subtitle": "", "title": "Because you watched"])
+            let because = try JSONDecoder().decode(HomeMe.BecauseYouWatched.self, from: answer)
+            var opened: SeriesRoute?
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(
+                NavigationStack {
+                    BecauseYouWatchedSection(data: because)
+                        .navigationDestination(for: SeriesRoute.self) { route in Color.clear.onAppear { opened = route } }
+                }
+                .environment(model),
+                in: SnapshotWindow.closed
+            )
+            defer { window.isHidden = true }
+            var poster: NSObject?
+            let title = try #require(because.items.first?.title)
+            _ = await SnapshotWindow.frames(until: {
+                poster = AccessibilityTree.first(in: window) { $0 == title }
+                return poster != nil
+            }, limit: 300)
+            _ = try #require(poster, "no \(title)").accessibilityActivate()
+            _ = await SnapshotWindow.frames(until: { opened != nil }, limit: 180)
+            #expect(opened?.hasAired == hasAired)
+        }
     }
 }

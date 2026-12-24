@@ -28,7 +28,7 @@ struct SeriesMenuLabelTests {
     @Test func everySeriesTitleIsOneLineAtTheDefaultSize() {
         for surface in SeriesMenu.Surface.allCases {
             for state in Self.states {
-                for item in SeriesMenu.items(on: surface, state) {
+                for item in SeriesMenu.sections(on: surface, state).joined() {
                     fits(item.label, "\(surface)")
                 }
             }

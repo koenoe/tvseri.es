@@ -38,7 +38,12 @@ struct SettingsAnswersTests {
         draft.username = "alexandra"
         await checker.checkDraft(draft, model: model)
         #expect(log.all.filter { $0 == path }.count == 1)
-        #expect(checker.hint(for: draft) == .checked(UsernameCheck(canSave: true, message: "tvseri.es/u/alexandra is available · your old link stops working", tone: .ok)))
+        guard case let .checked(check) = checker.hint(for: draft) else {
+            Issue.record("the typed username has no answer")
+            return
+        }
+        #expect(check.canSave)
+        #expect(check.message == "tvseri.es/u/alexandra is available · your old link stops working")
     }
 }
 

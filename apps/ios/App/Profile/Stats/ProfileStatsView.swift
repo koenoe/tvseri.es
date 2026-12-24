@@ -87,8 +87,7 @@ struct ProfileStatsView: View {
         utc.timeZone = .gmt
         let today = utc.dateComponents([.year, .month], from: now)
         let lastCardYear = today.month == 12 ? (today.year ?? year) : (today.year ?? year) - 1
-        stats.hasShareCard = year <= lastCardYear
-        stats.shareCardPath = stats.hasShareCard ? "/u/placeholder/stats/\(year)" : nil
+        stats.shareCardPath = year <= lastCardYear ? "/u/placeholder/stats/\(year)" : nil
         return stats
     }
 
@@ -96,7 +95,6 @@ struct ProfileStatsView: View {
     /// where the year has a share card. Never links to `/card` directly because
     /// `/card` is owner-authenticated.
     static func shareURL(_ stats: ProfileStats, model: AppModel) -> URL? {
-        guard stats.hasShareCard else { return nil }
         guard let rawPath = stats.shareCardPath else { return nil }
         let pagePath = rawPath.hasSuffix("/card") ? String(rawPath.dropLast("/card".count)) : rawPath
         return model.webURL(pagePath)

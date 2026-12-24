@@ -1,4 +1,8 @@
-import type { StatsSummary, StatsYears } from '@tvseri.es/schemas';
+import type {
+  AppProfileStats,
+  StatsSummary,
+  StatsYears,
+} from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -12,6 +16,20 @@ import { expectContract } from '../../../../_lib/testing/contract';
 import '../../../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
+
+/** The sections that are null only when their read failed */
+const SECTIONS = [
+  'countries',
+  'everyDay',
+  'finished',
+  'firstAndLast',
+  'genres',
+  'glance',
+  'popularUnwatched',
+  'services',
+  'shows',
+  'when',
+] as const;
 
 describe('GET /api/app/u/[username]/stats/[year]', () => {
   it('answers publicly signed out for a finished year', async () => {
@@ -128,6 +146,61 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
       );
     },
   );
+
+  describe('a section whose read failed', () => {
+    const statsWithout = async (
+      ...paths: ReadonlyArray<string | RegExp>
+    ): Promise<AppProfileStats> => {
+      failApiReads(...paths);
+      const res = await GET(
+        appRequest('/u/lena/stats/2025', { viewer: null }),
+        paramsOf({ username: 'lena', year: '2025' }),
+      );
+      expect(res.status).toBe(200);
+      return res.json();
+    };
+
+    it.each([
+      ['countries', /\/stats\/2025\/countries$/],
+      ['everyDay', /\/stats\/2025\/daily$/],
+      ['finished', /\/stats\/2025\/finished$/],
+      ['firstAndLast', /\/stats\/2025\/spotlight$/],
+      ['genres', /\/stats\/2025\/genres$/],
+      ['glance', /\/stats\/2025\/weekly$/],
+      ['glance', /\/stats\/2025\/favorites-count$/],
+      ['popularUnwatched', /\/stats\/2025\/watched-series$/],
+      ['popularUnwatched', '/popular/2025'],
+      ['services', /\/stats\/2025\/providers$/],
+      ['shows', /\/stats\/2025\/shows$/],
+      ['when', /\/stats\/2025\/when$/],
+    ] as const)('is null, never empty: %s (%s)', async (section, path) => {
+      const body = await statsWithout(path);
+      expect(body[section]).toBeNull();
+      expect(body.degraded).toBe(true);
+      const failed = SECTIONS.filter((name) => body[name] === null);
+      expect(failed).toEqual([section]);
+    });
+
+    it('leaves the others as they are, the sentence without its part', async () => {
+      const body = await statsWithout(
+        /\/stats\/2025\/(genres|providers|daily)$/,
+      );
+      expect(body.glance?.sentence).toMatch(/^615 episodes of 71 series, /);
+      expect(body.glance?.streakBracket).toBeNull();
+      await expectContract('profile-stats', 'outage', body);
+    });
+  });
+
+  it('gives a popular series its genre and length, as the web does', async () => {
+    const body: AppProfileStats = await (
+      await GET(
+        appRequest('/u/lena/stats/2025', { viewer: null }),
+        paramsOf({ username: 'lena', year: '2025' }),
+      )
+    ).json();
+    expect(body.degraded).toBe(false);
+    expect(body.popularUnwatched?.[0]?.meta).toMatch(/ · \d+ episodes$/);
+  });
 
   it('leaves out backdated years before 2000, whose reads the API refuses with a 400', async () => {
     answerApiReads([/\/stats\/1999\//], () =>

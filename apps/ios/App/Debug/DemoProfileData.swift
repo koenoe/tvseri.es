@@ -167,7 +167,6 @@ nonisolated enum DemoProfileData {
             {
               "airDate": "2026-12-08",
               "backdropColor": "#1c2223",
-              "cancelled": false,
               "code": "S04E01",
               "episode": 1,
               "footnote": "Series finale",
@@ -272,7 +271,6 @@ nonisolated enum DemoProfileData {
                 "episodeCount": 10,
                 "runs": [
                   { "from": 1, "kind": "watched", "to": 3 },
-                  { "from": 4, "kind": "gap", "to": 4 },
                   { "from": 5, "kind": "watched", "to": 10 }
                 ],
                 "season": 3
@@ -1297,7 +1295,6 @@ nonisolated enum DemoProfileData {
         return DemoContract.edited(statsCurrent) { answer in
             answer["year"] = year
             answer["isCurrentYear"] = false
-            answer["hasShareCard"] = false
             answer["shareCardPath"] = NSNull()
         }
     }
@@ -1448,7 +1445,6 @@ nonisolated enum DemoProfileData {
           8, 6, 7, 9, 10, 8, 7, 6, 8, 5, 0, 0, 0, 0
         ]
       },
-      "hasShareCard": true,
       "identity": {
         "createdAt": "2024-03-14T10:00:00.000Z",
         "countsFailed": false,
@@ -1507,24 +1503,27 @@ nonisolated enum DemoProfileData {
       "popularUnwatched": [
         {
           "backdropColor": "#1c2223",
+          "meta": "Sci-Fi · 26 episodes",
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
           "seriesId": 70523,
-          "title": "Dark",
-          "year": "2017"
+          "slug": "dark",
+          "title": "Dark"
         },
         {
           "backdropColor": "#18242c",
+          "meta": "Drama · 10 episodes",
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
           "seriesId": 250308,
-          "title": "Cupertino",
-          "year": "2026"
+          "slug": "cupertino",
+          "title": "Cupertino"
         },
         {
           "backdropColor": "#242220",
+          "meta": "Crime · 8 episodes",
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/jgfHT7oLJtBDlRABiTTEp2AEret.jpg",
           "seriesId": 259496,
-          "title": "The Lowdown",
-          "year": "2025"
+          "slug": "the-lowdown",
+          "title": "The Lowdown"
         }
       ],
       "services": {
@@ -1545,8 +1544,7 @@ nonisolated enum DemoProfileData {
             "statusKind": "synced",
             "statusLong": "Synced",
             "statusShort": "Synced",
-            "subtitle": "Severance, Bad Monkey",
-            "topShows": ["Severance", "Bad Monkey"]
+            "subtitle": "Severance, Bad Monkey"
           },
           {
             "count": 88,
@@ -1556,8 +1554,7 @@ nonisolated enum DemoProfileData {
             "statusKind": "listed",
             "statusLong": "In your services",
             "statusShort": "Listed",
-            "subtitle": "The Bear, Dark",
-            "topShows": ["The Bear", "Dark"]
+            "subtitle": "The Bear, Dark"
           }
         ],
         "usedCount": 2

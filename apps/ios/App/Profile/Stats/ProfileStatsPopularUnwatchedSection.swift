@@ -49,11 +49,11 @@ struct ProfileStatsPopularUnwatchedSection: View {
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
 
-                            if !item.year.isEmpty {
-                                Text(item.year)
+                            if let meta = item.meta, !meta.isEmpty {
+                                Text(meta)
                                     .kitFont(kitWide ? .meta : .caption)
-                                    .monospacedDigit()
                                     .foregroundStyle(.white.opacity(0.6))
+                                    .lineLimit(1)
                             }
                         }
                     }

@@ -82,7 +82,8 @@ const AppStatsGenreRowSchema = v.strictObject({
   count: v.number(),
   fraction: v.number(),
   name: v.string(),
-  slug: v.string(),
+  /** Always '', for the builds that require it */
+  slug: v.literal(''),
 });
 
 const AppStatsUsedServiceSchema = v.strictObject({
@@ -94,7 +95,8 @@ const AppStatsUsedServiceSchema = v.strictObject({
   statusLong: v.string(),
   statusShort: v.string(),
   subtitle: v.nullable(v.string()),
-  topShows: v.array(v.string()),
+  /** Always empty, for the builds that require it: `subtitle` names them */
+  topShows: v.pipe(v.array(v.string()), v.length(0)),
 });
 
 const AppStatsUnusedServiceSchema = v.strictObject({
@@ -112,13 +114,20 @@ const AppStatsCountryRowSchema = v.strictObject({
 
 const AppStatsPopularUnwatchedSchema = v.strictObject({
   backdropColor: v.string(),
+  /** "Drama · 10 episodes"; '' when TMDB has neither */
+  meta: v.string(),
   poster: v.string(),
   seriesId: v.number(),
   title: v.string(),
-  year: v.string(),
+  /** Always '', for the builds that require it */
+  year: v.literal(''),
 });
 
-/** `GET /api/app/u/[username]/stats/[year]` (public, viewer-blind) */
+/**
+ * `GET /api/app/u/[username]/stats/[year]` (public, viewer-blind). A section
+ * is null when its read failed; `biggestNight` and `newOrBack` also when the
+ * year has none.
+ */
 export const AppProfileStatsSchema = v.strictObject({
   biggestNight: v.nullable(
     v.strictObject({
@@ -136,42 +145,54 @@ export const AppProfileStatsSchema = v.strictObject({
       title: v.string(),
     }),
   ),
-  countries: v.strictObject({
-    items: v.array(AppStatsCountryRowSchema),
-    totalCount: v.number(),
-  }),
+  countries: v.nullable(
+    v.strictObject({
+      items: v.array(AppStatsCountryRowSchema),
+      totalCount: v.number(),
+    }),
+  ),
+  /** Part of it didn't load: the app keeps the good copy it has */
+  degraded: v.boolean(),
   empty: v.boolean(),
-  everyDay: v.strictObject({
-    activeDays: v.number(),
-    busiestDayText: v.nullable(v.string()),
-    busiestWeekText: v.nullable(v.string()),
-    days: v.array(AppStatsDayCellSchema),
-    streakText: v.nullable(v.string()),
-  }),
-  finished: v.strictObject({
-    items: v.array(AppStatsFinishedItemSchema),
-    totalCount: v.number(),
-  }),
-  firstAndLast: v.strictObject({
-    first: v.nullable(AppStatsMomentSchema),
-    last: v.nullable(AppStatsMomentSchema),
-  }),
-  genres: v.array(AppStatsGenreRowSchema),
-  glance: v.strictObject({
-    currentWeekIndex: v.nullable(v.number()),
-    headline: v.nullable(v.string()),
-    peakWeekIndex: v.nullable(v.number()),
-    sentence: v.string(),
-    streakBracket: v.nullable(
-      v.strictObject({
-        endWeek: v.number(),
-        label: v.string(),
-        startWeek: v.number(),
-      }),
-    ),
-    tiles: v.array(AppStatsTileSchema),
-    weeklyCounts: v.array(v.number()),
-  }),
+  everyDay: v.nullable(
+    v.strictObject({
+      activeDays: v.number(),
+      busiestDayText: v.nullable(v.string()),
+      busiestWeekText: v.nullable(v.string()),
+      days: v.array(AppStatsDayCellSchema),
+      streakText: v.nullable(v.string()),
+    }),
+  ),
+  finished: v.nullable(
+    v.strictObject({
+      items: v.array(AppStatsFinishedItemSchema),
+      totalCount: v.number(),
+    }),
+  ),
+  firstAndLast: v.nullable(
+    v.strictObject({
+      first: v.nullable(AppStatsMomentSchema),
+      last: v.nullable(AppStatsMomentSchema),
+    }),
+  ),
+  genres: v.nullable(v.array(AppStatsGenreRowSchema)),
+  glance: v.nullable(
+    v.strictObject({
+      currentWeekIndex: v.nullable(v.number()),
+      headline: v.nullable(v.string()),
+      peakWeekIndex: v.nullable(v.number()),
+      sentence: v.string(),
+      streakBracket: v.nullable(
+        v.strictObject({
+          endWeek: v.number(),
+          label: v.string(),
+          startWeek: v.number(),
+        }),
+      ),
+      tiles: v.array(AppStatsTileSchema),
+      weeklyCounts: v.array(v.number()),
+    }),
+  ),
   hasShareCard: v.boolean(),
   identity: AppProfileIdentitySchema,
   isCurrentYear: v.boolean(),
@@ -184,25 +205,31 @@ export const AppProfileStatsSchema = v.strictObject({
       firstTimePosters: v.array(AppStatsPosterSchema),
     }),
   ),
-  popularUnwatched: v.array(AppStatsPopularUnwatchedSchema),
-  services: v.strictObject({
-    unused: v.array(AppStatsUnusedServiceSchema),
-    used: v.array(AppStatsUsedServiceSchema),
-    usedCount: v.number(),
-  }),
+  popularUnwatched: v.nullable(v.array(AppStatsPopularUnwatchedSchema)),
+  services: v.nullable(
+    v.strictObject({
+      unused: v.array(AppStatsUnusedServiceSchema),
+      used: v.array(AppStatsUsedServiceSchema),
+      usedCount: v.number(),
+    }),
+  ),
   shareCardPath: v.nullable(v.string()),
-  shows: v.strictObject({
-    items: v.array(AppStatsShowRowSchema),
-    totalCount: v.number(),
-  }),
-  when: v.strictObject({
-    bulkNote: v.nullable(v.string()),
-    daytimeText: v.nullable(v.string()),
-    headline: v.nullable(v.string()),
-    hours: v.array(v.number()),
-    nightShareText: v.nullable(v.string()),
-    weekdays: v.array(v.number()),
-  }),
+  shows: v.nullable(
+    v.strictObject({
+      items: v.array(AppStatsShowRowSchema),
+      totalCount: v.number(),
+    }),
+  ),
+  when: v.nullable(
+    v.strictObject({
+      bulkNote: v.nullable(v.string()),
+      daytimeText: v.nullable(v.string()),
+      headline: v.nullable(v.string()),
+      hours: v.array(v.number()),
+      nightShareText: v.nullable(v.string()),
+      weekdays: v.array(v.number()),
+    }),
+  ),
   year: v.number(),
   years: v.array(AppStatsYearSummarySchema),
 });

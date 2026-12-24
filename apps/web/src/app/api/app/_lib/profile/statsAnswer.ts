@@ -2,19 +2,9 @@ import 'server-only';
 
 import type {
   AppProfileStats,
-  StatsCountries,
-  StatsDaily,
-  StatsFavoritesCount,
-  StatsFinished,
-  StatsGenreItem,
-  StatsNewOrBack,
-  StatsProviderItem,
-  StatsShows,
   StatsSpotlight,
   StatsSummary,
-  StatsWatchedSeriesItem,
   StatsWeeklyItem,
-  StatsWhen,
 } from '@tvseri.es/schemas';
 import {
   formatDuration,
@@ -58,6 +48,7 @@ import {
   getWatchedSeries,
   getWeekly,
   getWhen,
+  type Loaded,
 } from '@/lib/stats/loaders';
 import { rankCountries } from '@/lib/stats/mapModel';
 import {
@@ -69,7 +60,7 @@ import {
   pickBinge,
 } from '@/lib/stats/nightModel';
 import { getOtherStreaks } from '@/lib/stats/otherStreaks';
-import { unwatchedPopular } from '@/lib/stats/popularModel';
+import { popularMeta, unwatchedPopular } from '@/lib/stats/popularModel';
 import {
   headline,
   sentenceText,
@@ -101,6 +92,12 @@ import { identityOf } from './profileUser';
  */
 const artOf = (id: number) => getSeriesArt(id).catch(() => UNAVAILABLE);
 
+/** A section of the answer, once its read worked */
+type Section<K extends keyof AppProfileStats> = NonNullable<AppProfileStats[K]>;
+
+const readOrNull = <T>(loaded: Loaded<T>): T | null =>
+  isUnavailable(loaded) ? null : loaded;
+
 const WEEKS_IN_YEAR = 53;
 
 /** A year's episodes per week, week 0 to 52; a week out of range is dropped */
@@ -115,21 +112,11 @@ function weekCountsOf(weekly: ReadonlyArray<StatsWeeklyItem>): number[] {
 }
 
 /**
- * The genre landing's slug (`sci-fi-fantasy`, as `GENRES` in
- * @tvseri.es/constants names them). Not `toSlug`: slugify spells `&` as
- * "and" (`sci-fi-and-fantasy`), a landing that doesn't exist.
- */
-const slugifyGenre = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-/**
  * `GET /api/app/u/[username]/stats/[year]`: public (works signed out!),
- * viewer-blind, kept by the CDN for the route's `STATS_CACHE` life; an
- * answer with a section that didn't load is marked degraded, so the CDN
- * keeps it only for the outage life.
+ * viewer-blind, kept by the CDN for the route's `STATS_CACHE` life. A section
+ * that didn't load is null, as the web draws `StatsUnavailable` for it, and
+ * marks the answer degraded: the CDN keeps it only for the outage life, and
+ * the app keeps the good copy it has.
  */
 export async function answerProfileStats(
   username: string,
@@ -195,62 +182,20 @@ export async function answerProfileStats(
   }
 
   const summary: StatsSummary = summaryLoaded;
-  const favCount: StatsFavoritesCount = isUnavailable(favCountLoaded)
-    ? { current: 0, previous: 0 }
-    : favCountLoaded;
-  const spotlight: StatsSpotlight = isUnavailable(spotlightLoaded)
-    ? { first: null, last: null }
-    : spotlightLoaded;
-  const weekly: ReadonlyArray<StatsWeeklyItem> = isUnavailable(weeklyLoaded)
-    ? []
-    : weeklyLoaded;
-  const genres: ReadonlyArray<StatsGenreItem> = isUnavailable(genresLoaded)
-    ? []
-    : genresLoaded;
-  const providers: ReadonlyArray<StatsProviderItem> = isUnavailable(
-    providersLoaded,
-  )
-    ? []
-    : providersLoaded;
-  const countries: StatsCountries = isUnavailable(countriesLoaded)
-    ? {}
-    : countriesLoaded;
-  const watchedSeries: ReadonlyArray<StatsWatchedSeriesItem> = isUnavailable(
-    watchedSeriesLoaded,
-  )
-    ? []
-    : watchedSeriesLoaded;
-  const showsData: StatsShows = isUnavailable(showsLoaded)
-    ? { shows: [] }
-    : showsLoaded;
-  const finishedData: StatsFinished = isUnavailable(finishedLoaded)
-    ? { count: 0, shows: [] }
-    : finishedLoaded;
-  const dailyData: StatsDaily = isUnavailable(dailyLoaded)
-    ? {
-        activeDays: 0,
-        busiestDay: null,
-        busiestWeek: null,
-        days: [],
-        longestStreak: null,
-      }
-    : dailyLoaded;
-  const whenData: StatsWhen = isUnavailable(whenLoaded)
-    ? {
-        biggestNight: null,
-        bulkExcluded: 0,
-        daytime: { weekday: 0, weekend: 0 },
-        episodes: 0,
-        hours: new Array<number>(24).fill(0),
-        otherNights: [],
-        timeUnknown: 0,
-        timeZone: 'UTC',
-        weekdays: new Array<number>(7).fill(0),
-      }
-    : whenLoaded;
-  const newOrBackData: StatsNewOrBack = isUnavailable(newOrBackLoaded)
-    ? { back: [], new: [] }
-    : newOrBackLoaded;
+  // Null: the read failed, so its section is null and the app says so
+  const favCount = readOrNull(favCountLoaded);
+  const spotlight = readOrNull(spotlightLoaded);
+  const weekly = readOrNull(weeklyLoaded);
+  const genres = readOrNull(genresLoaded);
+  const providers = readOrNull(providersLoaded);
+  const countries = readOrNull(countriesLoaded);
+  const watchedSeries = readOrNull(watchedSeriesLoaded);
+  const showsData = readOrNull(showsLoaded);
+  const finishedData = readOrNull(finishedLoaded);
+  const dailyData = readOrNull(dailyLoaded);
+  const whenData = readOrNull(whenLoaded);
+  const newOrBackData = readOrNull(newOrBackLoaded);
+  const popular = readOrNull(popularLoaded);
 
   // public: no follow state, and Day zero only from counts that loaded
   const identity: AppProfileStats['identity'] = identityOf(
@@ -274,7 +219,7 @@ export async function answerProfileStats(
     getOtherStreaks(userLoaded.id, year, sortedYears),
   ]);
   const weeklyByYear = otherWeeks.map((loaded) =>
-    loaded === null ? weekly : isUnavailable(loaded) ? [] : loaded,
+    loaded === null ? (weekly ?? []) : isUnavailable(loaded) ? [] : loaded,
   );
 
   const yearsSummary: AppProfileStats['years'] = sortedYears.map(
@@ -285,7 +230,7 @@ export async function answerProfileStats(
     }),
   );
   // Weekly counts for the chart
-  const weeklyCounts = weekCountsOf(weekly);
+  const weeklyCounts = weekCountsOf(weekly ?? []);
   if (!yearsSummary.some((y) => y.year === year)) {
     yearsSummary.unshift({
       episodeCount: summary.current.episodeCount,
@@ -303,19 +248,19 @@ export async function answerProfileStats(
     maxWeekVal > 0 ? weeklyCounts.indexOf(maxWeekVal) : null;
   const currentWeekIndex =
     state === 'current' ? yearWeekIndex(now.getTime(), year) : null;
-  const bracket = streakBracket(dailyData.longestStreak, year);
+  const bracket = dailyData && streakBracket(dailyData.longestStreak, year);
 
-  const sortedGenres = [...genres].sort((a, b) => b.count - a.count);
+  const sortedGenres = genres && [...genres].sort((a, b) => b.count - a.count);
 
   const sentence = sentenceText(
     yearSentence({
-      genres: topGenres(genres),
+      genres: genres ? topGenres(genres) : [],
       joinedYear,
       longestStreakYet: longestStreakYet(
         summary.current.longestStreak,
         otherStreaks.filter((streak) => typeof streak === 'number'),
       ),
-      provider: topProvider(providers),
+      provider: providers && topProvider(providers),
       state,
       summary,
       username: userLoaded.username,
@@ -323,15 +268,17 @@ export async function answerProfileStats(
     }),
   );
 
-  const tiles = buildTiles({
-    favorites: favCount,
-    firstYear: year === joinedYear,
-    summary,
-    year,
-  });
+  const tiles =
+    favCount &&
+    buildTiles({
+      favorites: favCount,
+      firstYear: year === joinedYear,
+      summary,
+      year,
+    });
   const tileIdMap: Record<
-    (typeof tiles)[number]['icon'],
-    AppProfileStats['glance']['tiles'][number]['id']
+    ReturnType<typeof buildTiles>[number]['icon'],
+    Section<'glance'>['tiles'][number]['id']
   > = {
     average: 'average',
     episodes: 'episodes',
@@ -342,22 +289,30 @@ export async function answerProfileStats(
   };
 
   // Shows timeline
-  const finishedIds = new Set(finishedData.shows.map((s) => s.id));
-  const reference = endReference(showsData.shows, year, state);
-  const timeline = buildTimeline(showsData.shows, finishedIds, year, reference);
-  const rawShowById = new Map(showsData.shows.map((s) => [s.id, s]));
+  const finishedIds = new Set(finishedData?.shows.map((s) => s.id));
+  const timeline =
+    showsData &&
+    buildTimeline(
+      showsData.shows,
+      finishedIds,
+      year,
+      endReference(showsData.shows, year, state),
+    );
+  const rawShowById = new Map(showsData?.shows.map((s) => [s.id, s]));
 
   // Finished showcase & Biggest night series art, read at once
-  const dominant = whenData.biggestNight
+  const dominant = whenData?.biggestNight
     ? dominantSeries(whenData.biggestNight.items)
     : undefined;
-  const secondNight = whenData.otherNights[0];
+  const secondNight = whenData?.otherNights[0];
   const secondDominant = secondNight
     ? dominantSeries(secondNight.items)
     : undefined;
-  const bingeShow = pickBinge(showsData.shows);
+  const bingeShow = showsData ? pickBinge(showsData.shows) : undefined;
   const [finishedArt, dominantArt, secondArt, bingeArt] = await Promise.all([
-    Promise.all(finishedData.shows.slice(0, 6).map((s) => artOf(s.id))),
+    Promise.all(
+      (finishedData?.shows ?? []).slice(0, 6).map((s) => artOf(s.id)),
+    ),
     dominant ? artOf(dominant.seriesId) : null,
     secondDominant ? artOf(secondDominant.seriesId) : null,
     bingeShow ? artOf(bingeShow.id) : null,
@@ -365,7 +320,7 @@ export async function answerProfileStats(
 
   const mapMoment = (
     item: StatsSpotlight['first'],
-  ): AppProfileStats['firstAndLast']['first'] => {
+  ): Section<'firstAndLast'>['first'] => {
     if (!item) {
       return null;
     }
@@ -385,23 +340,21 @@ export async function answerProfileStats(
   };
 
   // Every day grid & monthly counts
-  const countsPerDay = dayCounts(year, dailyData.days);
   const jan1 = Date.UTC(year, 0, 1);
-  const everyDayCells: AppProfileStats['everyDay']['days'] = countsPerDay.map(
-    (count, dayOffset) => {
-      const iso = new Date(jan1 + dayOffset * 86400000)
-        .toISOString()
-        .slice(0, 10);
-      return {
-        date: iso,
-        step: intensityStep(count),
-      };
-    },
-  );
+  const everyDay: AppProfileStats['everyDay'] = dailyData && {
+    activeDays: dailyData.activeDays,
+    busiestDayText: busiestDayText(dailyData.busiestDay) ?? null,
+    busiestWeekText: busiestWeekText(dailyData.busiestWeek) ?? null,
+    days: dayCounts(year, dailyData.days).map((count, dayOffset) => ({
+      date: new Date(jan1 + dayOffset * 86400000).toISOString().slice(0, 10),
+      step: intensityStep(count),
+    })),
+    streakText: streakText(dailyData.longestStreak, year) ?? null,
+  };
 
   // Biggest night
   let biggestNight: AppProfileStats['biggestNight'] = null;
-  if (whenData.biggestNight && dominant) {
+  if (whenData?.biggestNight && dominant) {
     const resolvedArt = isUnavailable(dominantArt) ? null : dominantArt;
     const range = episodeRun(
       dominant.items.map((i) => ({
@@ -438,31 +391,31 @@ export async function answerProfileStats(
   }
 
   // Genres
-  const topGenreMax = sortedGenres[0]?.count ?? 0;
-  const genreItems: AppProfileStats['genres'] = sortedGenres
-    .slice(0, 10)
-    .map((g) => ({
+  const topGenreMax = sortedGenres?.[0]?.count ?? 0;
+  const genreItems: AppProfileStats['genres'] =
+    sortedGenres?.slice(0, 10).map((g) => ({
       count: g.count,
       fraction: topGenreMax > 0 ? g.count / topGenreMax : 0,
       name: g.genre,
-      slug: slugifyGenre(g.genre),
-    }));
+      slug: '',
+    })) ?? null;
 
   // Services
-  const builtServices = buildServices(
-    providers,
-    userLoaded.watchProviders,
-    year,
-  );
-  const usedMax = builtServices.used[0]?.bar ?? 100;
+  const builtServices =
+    providers && buildServices(providers, userLoaded.watchProviders, year);
+  const usedMax = builtServices?.used[0]?.bar ?? 100;
 
   // Countries
-  const rankedCountries = rankCountries(countries);
+  const rankedCountries = countries && rankCountries(countries);
 
   // Popular unwatched
-  const popularList = isUnavailable(popularLoaded) ? [] : popularLoaded;
-  const watchedIds = watchedSeries.map((s) => s.id);
-  const unwatched = unwatchedPopular(popularList, watchedIds);
+  const unwatched =
+    popular &&
+    watchedSeries &&
+    unwatchedPopular(
+      popular,
+      watchedSeries.map((s) => s.id),
+    );
 
   const shareAllowed = hasShareCard(year, now) && !isEmpty;
 
@@ -492,7 +445,7 @@ export async function answerProfileStats(
 
   const answer: AppProfileStats = {
     biggestNight,
-    countries: {
+    countries: rankedCountries && {
       items: rankedCountries.slice(0, 6).map((c) => ({
         code: c.code ?? '',
         count: c.count,
@@ -500,15 +453,10 @@ export async function answerProfileStats(
       })),
       totalCount: rankedCountries.length,
     },
+    degraded,
     empty: isEmpty,
-    everyDay: {
-      activeDays: dailyData.activeDays,
-      busiestDayText: busiestDayText(dailyData.busiestDay) ?? null,
-      busiestWeekText: busiestWeekText(dailyData.busiestWeek) ?? null,
-      days: everyDayCells,
-      streakText: streakText(dailyData.longestStreak, year) ?? null,
-    },
-    finished: {
+    everyDay,
+    finished: finishedData && {
       items: finishedData.shows.slice(0, 6).map((show, idx) => {
         const tile = finishedTile(show, year);
         const art = finishedArt[idx];
@@ -526,46 +474,47 @@ export async function answerProfileStats(
       }),
       totalCount: finishedData.count,
     },
-    firstAndLast: {
+    firstAndLast: spotlight && {
       first: mapMoment(spotlight.first),
       last: mapMoment(spotlight.last),
     },
     genres: genreItems,
-    glance: {
-      currentWeekIndex,
-      headline: headline(summary, state),
-      peakWeekIndex,
-      sentence,
-      streakBracket: bracket
-        ? {
-            endWeek: Math.round(
-              ((bracket.left + bracket.width) / 100) * 53 - 1,
-            ),
-            label: bracket.label,
-            startWeek: Math.round((bracket.left / 100) * 53),
-          }
-        : null,
-      tiles: tiles.map((t) => ({
-        deltaText: t.delta.amount ?? null,
-        deltaTone:
-          t.delta.direction === 'up'
-            ? 'cyan'
-            : t.delta.direction === 'down'
-              ? 'pink'
-              : 'neutral',
-        id: tileIdMap[t.icon],
-        label: t.label,
-        subtext: t.delta.versus || null,
-        value: t.value,
-      })),
-      weeklyCounts,
-    },
+    glance: weekly &&
+      tiles && {
+        currentWeekIndex,
+        headline: headline(summary, state),
+        peakWeekIndex,
+        sentence,
+        streakBracket: bracket
+          ? {
+              endWeek: Math.round(
+                ((bracket.left + bracket.width) / 100) * 53 - 1,
+              ),
+              label: bracket.label,
+              startWeek: Math.round((bracket.left / 100) * 53),
+            }
+          : null,
+        tiles: tiles.map((t) => ({
+          deltaText: t.delta.amount ?? null,
+          deltaTone:
+            t.delta.direction === 'up'
+              ? 'cyan'
+              : t.delta.direction === 'down'
+                ? 'pink'
+                : 'neutral',
+          id: tileIdMap[t.icon],
+          label: t.label,
+          subtext: t.delta.versus || null,
+          value: t.value,
+        })),
+        weeklyCounts,
+      },
     hasShareCard: shareAllowed,
     identity,
     isCurrentYear: state === 'current',
     latestNonEmptyYear,
     newOrBack:
-      newOrBackData.new.length + newOrBackData.back.length > 0
+      newOrBackData && newOrBackData.new.length + newOrBackData.back.length > 0
         ? {
             backCount: newOrBackData.back.length,
             backPosters: newOrBackData.back.slice(0, 5).map((s) => ({
@@ -581,14 +530,16 @@ export async function answerProfileStats(
             })),
           }
         : null,
-    popularUnwatched: unwatched.map((p) => ({
-      backdropColor: '',
-      poster: p.posterImage ?? '',
-      seriesId: p.id,
-      title: p.title,
-      year: '',
-    })),
-    services: {
+    popularUnwatched:
+      unwatched?.map((p) => ({
+        backdropColor: '',
+        meta: popularMeta(p),
+        poster: p.posterImage ?? '',
+        seriesId: p.id,
+        title: p.title,
+        year: '',
+      })) ?? null,
+    services: builtServices && {
       unused: builtServices.unused.map((u) => ({
         logo: u.logo ?? '',
         name: u.name,
@@ -614,7 +565,7 @@ export async function answerProfileStats(
     shareCardPath: shareAllowed
       ? `/u/${userLoaded.username}/stats/${year}/card`
       : null,
-    shows: {
+    shows: timeline && {
       items: timeline.rows.map((r, orderIndex) => {
         const raw = rawShowById.get(r.id);
         return {
@@ -637,7 +588,7 @@ export async function answerProfileStats(
       }),
       totalCount: timeline.total,
     },
-    when: {
+    when: whenData && {
       bulkNote: bulkNote(whenData.bulkExcluded, whenData.timeUnknown) ?? null,
       daytimeText: daytimeText(whenData.daytime) ?? null,
       headline: peakText(whenData.weekdays, whenData.hours) ?? null,

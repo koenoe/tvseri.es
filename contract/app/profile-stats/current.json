@@ -48,6 +48,7 @@
     ],
     "totalCount": 7
   },
+  "degraded": false,
   "empty": false,
   "everyDay": {
     "activeDays": 101,
@@ -1635,43 +1636,43 @@
       "count": 14,
       "fraction": 1,
       "name": "Crime",
-      "slug": "crime"
+      "slug": ""
     },
     {
       "count": 13,
       "fraction": 0.9285714285714286,
       "name": "Drama",
-      "slug": "drama"
+      "slug": ""
     },
     {
       "count": 6,
       "fraction": 0.42857142857142855,
       "name": "Comedy",
-      "slug": "comedy"
+      "slug": ""
     },
     {
       "count": 5,
       "fraction": 0.35714285714285715,
       "name": "Mystery",
-      "slug": "mystery"
+      "slug": ""
     },
     {
       "count": 4,
       "fraction": 0.2857142857142857,
       "name": "Action & Adventure",
-      "slug": "action-adventure"
+      "slug": ""
     },
     {
       "count": 4,
       "fraction": 0.2857142857142857,
       "name": "Sci-Fi & Fantasy",
-      "slug": "sci-fi-fantasy"
+      "slug": ""
     },
     {
       "count": 2,
       "fraction": 0.14285714285714285,
       "name": "Documentary",
-      "slug": "documentary"
+      "slug": ""
     }
   ],
   "glance": {
@@ -1890,6 +1891,7 @@
   "popularUnwatched": [
     {
       "backdropColor": "",
+      "meta": "Crime · 9 episodes",
       "poster": "",
       "seriesId": 9501,
       "title": "Daredevil: Born Again",
@@ -1897,6 +1899,7 @@
     },
     {
       "backdropColor": "",
+      "meta": "Sci-Fi · 9 episodes",
       "poster": "",
       "seriesId": 9502,
       "title": "Pluribus",
@@ -1904,6 +1907,7 @@
     },
     {
       "backdropColor": "",
+      "meta": "Drama · 4 episodes",
       "poster": "",
       "seriesId": 9006,
       "title": "Adolescence",
@@ -1911,6 +1915,7 @@
     },
     {
       "backdropColor": "",
+      "meta": "Drama · 8 episodes",
       "poster": "",
       "seriesId": 9503,
       "title": "Paradise",
@@ -1918,6 +1923,7 @@
     },
     {
       "backdropColor": "",
+      "meta": "Drama · 21 episodes",
       "poster": "",
       "seriesId": 9004,
       "title": "The White Lotus",

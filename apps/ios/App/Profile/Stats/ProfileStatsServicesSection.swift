@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Web `Services` (`services/Services.tsx`): `ProfileLaneCard` adapting between
 /// compact 3-column phone rows (`< md`: logo + name/shows + short pill) and
-/// 4-column desktop rows (`>= md`: logo + name/topShows + progress bar + full pill).
+/// 4-column desktop rows (`>= md`: logo + name/series + progress bar + full pill).
 struct ProfileStatsServicesSection: View {
     let services: ProfileStats.Services
 
@@ -34,14 +34,10 @@ struct ProfileStatsServicesSection: View {
                     Text(service.name)
                         .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white)
-                    if !service.topShows.isEmpty {
-                        Text(service.topShows.joined(separator: ", "))
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
+                    seriesLine(service)
                 }
-                .frame(width: 220, alignment: .leading)
+                // The server fits the line to this width (`SERIES_LINE_PX`).
+                .frame(width: 230, alignment: .leading)
 
                 GeometryReader { proxy in
                     // Loading: the track alone, no share.
@@ -76,17 +72,7 @@ struct ProfileStatsServicesSection: View {
                     Text(service.name)
                         .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white)
-                    if let subtitle = service.subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    } else if !service.topShows.isEmpty {
-                        Text(service.topShows.joined(separator: ", "))
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
+                    seriesLine(service)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -96,6 +82,17 @@ struct ProfileStatsServicesSection: View {
             .overlay(alignment: .top) {
                 Rectangle().fill(.white.opacity(0.06)).frame(height: 1)
             }
+        }
+    }
+
+    /// "Billions, Barry, The Pitt and 30 more"
+    @ViewBuilder
+    private func seriesLine(_ service: ProfileStats.UsedService) -> some View {
+        if let subtitle = service.subtitle, !subtitle.isEmpty {
+            Text(subtitle)
+                .kitFont(.caption)
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
         }
     }
 

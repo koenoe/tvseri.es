@@ -99,11 +99,10 @@ public struct ProfileStats: Sendable, Equatable {
     }
 
     public struct GenreRow: Decodable, Sendable, Equatable, Identifiable {
-        public var id: String { slug.isEmpty ? name : slug }
+        public var id: String { name }
         public var count: Int
         public var fraction: Double
         public var name: String
-        public var slug: String
     }
 
     public struct UsedService: Decodable, Sendable, Equatable, Identifiable {
@@ -122,8 +121,8 @@ public struct ProfileStats: Sendable, Equatable {
         public var statusKind: StatusKind
         public var statusLong: String
         public var statusShort: String
+        /// "Billions, Barry, The Pitt and 30 more"
         public var subtitle: String?
-        public var topShows: [String]
     }
 
     public struct UnusedService: Decodable, Sendable, Equatable, Identifiable {
@@ -144,10 +143,11 @@ public struct ProfileStats: Sendable, Equatable {
     public struct PopularUnwatched: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
         public var backdropColor: String
+        /// "Drama · 10 episodes"; nil in a copy kept from before the server sent it.
+        public var meta: String?
         public var poster: String
         public var seriesId: Int
         public var title: String
-        public var year: String
     }
 
     public struct BiggestNight: Decodable, Sendable, Equatable {
@@ -231,18 +231,20 @@ public struct ProfileStats: Sendable, Equatable {
         public var weekdays: [Int]
     }
 
-    // Each section decodes on its own (`section`): nil is one this build
-    // couldn't read, drawn as its failed block. `biggestNight` and
-    // `newOrBack` are nil by design too, so a failed one just hides.
+    // Each section decodes on its own (`section`): nil is one that failed on
+    // the server or that this build couldn't read, drawn as its failed block.
+    // `biggestNight` and `newOrBack` are nil by design too, so a failed one
+    // just hides.
     public var biggestNight: BiggestNight?
     public var countries: Countries?
+    /// The server couldn't read part of it (`PartialAnswer`).
+    public var degraded: Bool
     public var empty: Bool
     public var everyDay: EveryDay?
     public var finished: Finished?
     public var firstAndLast: FirstAndLast?
     public var genres: [GenreRow]?
     public var glance: Glance?
-    public var hasShareCard: Bool
     /// The page's frame (with `year`): the parts that fail the whole answer.
     public var identity: ProfileIdentity
     public var isCurrentYear: Bool
@@ -250,6 +252,7 @@ public struct ProfileStats: Sendable, Equatable {
     public var newOrBack: NewOrBack?
     public var popularUnwatched: [PopularUnwatched]?
     public var services: Services?
+    /// Nil for a year without a share card.
     public var shareCardPath: String?
     public var shows: Shows?
     public var when: When?
@@ -258,9 +261,11 @@ public struct ProfileStats: Sendable, Equatable {
     public var years: [YearSummary]
 }
 
+extension ProfileStats: PartialAnswer {}
+
 extension ProfileStats: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case biggestNight, countries, empty, everyDay, finished, firstAndLast, genres, glance, hasShareCard,
+        case biggestNight, countries, degraded, empty, everyDay, finished, firstAndLast, genres, glance,
              identity, isCurrentYear, latestNonEmptyYear, newOrBack, popularUnwatched, services, shareCardPath,
              shows, when, year, years
     }
@@ -270,8 +275,8 @@ extension ProfileStats: Decodable {
         identity = try c.decode(ProfileIdentity.self, forKey: .identity)
         year = try c.decode(Int.self, forKey: .year)
         isCurrentYear = try c.decode(Bool.self, forKey: .isCurrentYear)
+        degraded = c.section(Bool.self, forKey: .degraded) ?? false
         empty = c.section(Bool.self, forKey: .empty) ?? false
-        hasShareCard = c.section(Bool.self, forKey: .hasShareCard) ?? false
         shareCardPath = c.section(String.self, forKey: .shareCardPath)
         latestNonEmptyYear = c.section(Int.self, forKey: .latestNonEmptyYear)
         years = c.lossySection([YearSummary].self, forKey: .years) ?? []

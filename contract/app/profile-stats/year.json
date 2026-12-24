@@ -48,6 +48,7 @@
     ],
     "totalCount": 9
   },
+  "degraded": false,
   "empty": false,
   "everyDay": {
     "activeDays": 292,
@@ -1637,55 +1638,55 @@
       "count": 48,
       "fraction": 1,
       "name": "Drama",
-      "slug": "drama"
+      "slug": ""
     },
     {
       "count": 25,
       "fraction": 0.5208333333333334,
       "name": "Crime",
-      "slug": "crime"
+      "slug": ""
     },
     {
       "count": 20,
       "fraction": 0.4166666666666667,
       "name": "Documentary",
-      "slug": "documentary"
+      "slug": ""
     },
     {
       "count": 19,
       "fraction": 0.3958333333333333,
       "name": "Comedy",
-      "slug": "comedy"
+      "slug": ""
     },
     {
       "count": 10,
       "fraction": 0.20833333333333334,
       "name": "Action & Adventure",
-      "slug": "action-adventure"
+      "slug": ""
     },
     {
       "count": 9,
       "fraction": 0.1875,
       "name": "Mystery",
-      "slug": "mystery"
+      "slug": ""
     },
     {
       "count": 6,
       "fraction": 0.125,
       "name": "Reality",
-      "slug": "reality"
+      "slug": ""
     },
     {
       "count": 3,
       "fraction": 0.0625,
       "name": "War & Politics",
-      "slug": "war-politics"
+      "slug": ""
     },
     {
       "count": 1,
       "fraction": 0.020833333333333332,
       "name": "Sci-Fi & Fantasy",
-      "slug": "sci-fi-fantasy"
+      "slug": ""
     }
   ],
   "glance": {
@@ -1904,6 +1905,7 @@
   "popularUnwatched": [
     {
       "backdropColor": "",
+      "meta": "Crime · 9 episodes",
       "poster": "",
       "seriesId": 9501,
       "title": "Daredevil: Born Again",
@@ -1911,6 +1913,7 @@
     },
     {
       "backdropColor": "",
+      "meta": "Sci-Fi · 9 episodes",
       "poster": "",
       "seriesId": 9502,
       "title": "Pluribus",
@@ -1918,6 +1921,7 @@
     },
     {
       "backdropColor": "",
+      "meta": "Drama · 8 episodes",
       "poster": "",
       "seriesId": 9503,
       "title": "Paradise",

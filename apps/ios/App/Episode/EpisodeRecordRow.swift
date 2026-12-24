@@ -39,7 +39,7 @@ struct EpisodeRecordRow: View {
             }
             let base = record.text(now: today)
             if pose == .wide, let at = record.at {
-                return "\(base) · \(Self.timeString(fromMs: at))"
+                return "\(base) · \(RelativeDate.clock(Date(timeIntervalSince1970: at / 1000)))"
             }
             return base
         }()
@@ -194,16 +194,6 @@ struct EpisodeRecordRow: View {
         }
     }
 
-    private static let wideTimeFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = "HH:mm"
-        return fmt
-    }()
-
-    private static func timeString(fromMs ms: Double) -> String {
-        wideTimeFormatter.string(from: Date(timeIntervalSince1970: ms / 1000))
-    }
 
     private var separatorDot: some View {
         Text(verbatim: "·")

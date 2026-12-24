@@ -44,21 +44,6 @@ public enum WatchDateChoice: Sendable, Equatable {
 /// Pure calendar & timestamp helpers for the Monday-first inline watch-date picker.
 public enum WatchDateCalendar {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
-    private static let utcCalendar = Calendar.utcGregorian
-    private static let airWeekdaySameYearFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = posixLocale
-        fmt.timeZone = .gmt
-        fmt.dateFormat = "EEE MMM d"
-        return fmt
-    }()
-    private static let airWeekdayFullFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = posixLocale
-        fmt.timeZone = .gmt
-        fmt.dateFormat = "EEE MMM d, yyyy"
-        return fmt
-    }()
     private static let spokenDayFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.locale = posixLocale
@@ -147,12 +132,13 @@ public enum WatchDateCalendar {
         spokenDayFormatter.string(from: date)
     }
 
-    /// Formats a date as `"Mon, Mar 4"` or `"Fri Nov 18"` (`formatAirWeekdayDate` on web).
+    /// `"Fri Nov 18"`, or `"Fri Nov 18, 2025"` in another year (`formatAirWeekdayDate` on web).
     public static func formatAirWeekdayDate(_ iso: String, now: Date = .now) -> String? {
         guard let date = RelativeDate.parseDay(iso) else { return nil }
-        let sameYear = utcCalendar.component(.year, from: date) == utcCalendar.component(.year, from: now)
-        return sameYear
-            ? airWeekdaySameYearFormatter.string(from: date)
-            : airWeekdayFullFormatter.string(from: date)
+        let utc = Calendar.utcGregorian
+        let parts = utc.dateComponents([.year, .month, .day, .weekday], from: date)
+        let weekday = RelativeDate.weekdays[(parts.weekday ?? 1) - 1]
+        let day = "\(weekday) \(RelativeDate.shortMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
+        return parts.year == utc.component(.year, from: now) ? day : "\(day), \(parts.year ?? 0)"
     }
 }

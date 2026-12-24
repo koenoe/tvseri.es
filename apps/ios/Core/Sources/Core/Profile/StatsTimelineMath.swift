@@ -19,10 +19,6 @@ public nonisolated enum StatsTimelineMath {
     public static let quarters = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec"]
 
     private static let daySeconds: Double = 86_400
-    private static let fullMonths = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    ]
 
     /// Monday of ISO week 1 (`firstMondayOf(year)` in `packages/utils/src/isoWeek.ts`), UTC midnight.
     public static func firstMondayUTC(year: Int) -> Date {
@@ -49,7 +45,7 @@ public nonisolated enum StatsTimelineMath {
             return MonthTick(
                 month: monthIndex,
                 shortLabel: RelativeDate.shortMonths[monthIndex],
-                fullLabel: fullMonths[monthIndex],
+                fullLabel: RelativeDate.longMonths[monthIndex],
                 fraction: fraction
             )
         }
@@ -168,8 +164,8 @@ public nonisolated enum StatsTimelineMath {
     /// Full month span in view (`"October to December"` or `"March"`) for VoiceOver announcements.
     public static func monthsInView(fromWeek: Double, toWeek: Double, year: Int) -> String {
         let lastWeek = Int(min(max(fromWeek, ceil(toWeek) - 1), Double(weeksCount - 1)))
-        let first = fullMonths[monthOfWeek(Int(floor(fromWeek)), year: year)]
-        let last = fullMonths[monthOfWeek(lastWeek, year: year)]
+        let first = RelativeDate.longMonths[monthOfWeek(Int(floor(fromWeek)), year: year)]
+        let last = RelativeDate.longMonths[monthOfWeek(lastWeek, year: year)]
         return first == last ? first : "\(first) to \(last)"
     }
 

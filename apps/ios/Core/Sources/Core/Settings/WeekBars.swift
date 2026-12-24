@@ -20,8 +20,6 @@ public enum WeekBars {
     static let emptyBar: Double = 3
     public static let minBar: Double = 8
 
-    private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-
     /// The seven days ending on `today` in `zone`, oldest first, stepping by
     /// calendar date (a week with a clock change still has seven days)
     public static func week(marks: [Date], today: Date = .now, zone: TimeZone = .current) -> [Day] {
@@ -37,13 +35,12 @@ public enum WeekBars {
         for mark in marks {
             counts[dayKey(mark, zone: zone), default: 0] += 1
         }
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = .gmt
+        let utc = Calendar.utcGregorian
         let last = utc.date(from: DateComponents(year: today.year, month: today.month, day: today.day)) ?? .distantPast
         return (0 ..< 7).map { index in
             let date = utc.date(byAdding: .day, value: index - 6, to: last) ?? last
             let parts = utc.dateComponents([.year, .month, .day, .weekday], from: date)
-            let weekday = weekdays[((parts.weekday ?? 1) - 1) % 7]
+            let weekday = RelativeDate.weekdays[((parts.weekday ?? 1) - 1) % 7]
             let dayKey = key(parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
             return Day(
                 key: dayKey,

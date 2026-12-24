@@ -14,15 +14,13 @@ extension WindowSuites {
         @Test func aTicketCountsFromTheAppsDay() async throws {
             let me = try JSONDecoder().decode(HomeMe.self, from: Data(DemoHomeMeData.member.utf8))
             let item = try #require(me.thisWeek.first)
-            var utc = Calendar(identifier: .gregorian)
-            utc.timeZone = .gmt
             // "2026-11-13" at 00:00 UTC.
             let airDayFormat = ISO8601DateFormatter()
             airDayFormat.formatOptions = [.withFullDate]
             airDayFormat.timeZone = .gmt
             let airDay = try #require(airDayFormat.date(from: item.airDate))
-            let dayBefore = try #require(utc.date(byAdding: .hour, value: -12, to: airDay))
-            let onTheDay = try #require(utc.date(byAdding: .hour, value: 12, to: airDay))
+            let dayBefore = try #require(Calendar.utcGregorian.date(byAdding: .hour, value: -12, to: airDay))
+            let onTheDay = try #require(Calendar.utcGregorian.date(byAdding: .hour, value: 12, to: airDay))
 
             #expect(try await Self.label(item, today: dayBefore).contains("1 day"))
             #expect(try await Self.label(item, today: onTheDay).contains("Today"))

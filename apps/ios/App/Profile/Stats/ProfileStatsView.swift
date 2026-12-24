@@ -83,9 +83,7 @@ struct ProfileStatsView: View {
         var stats = ProfileStats.placeholder
         stats.year = year
         stats.isCurrentYear = year == currentYear
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = .gmt
-        let today = utc.dateComponents([.year, .month], from: now)
+        let today = Calendar.utcGregorian.dateComponents([.year, .month], from: now)
         let lastCardYear = today.month == 12 ? (today.year ?? year) : (today.year ?? year) - 1
         stats.shareCardPath = year <= lastCardYear ? "/u/placeholder/stats/\(year)" : nil
         return stats

@@ -112,7 +112,7 @@ struct InlineDatePanel: View {
                     LazyVGrid(columns: quickColumns, spacing: Spacing.s8) {
                         quickCard(
                             title: "Just now",
-                            detail: "Today, \(Self.shortTime(now))",
+                            detail: "Today, \(RelativeDate.clock(now))",
                             isOn: activeChoice == .now
                         ) {
                             onPickWhen(.now)
@@ -279,19 +279,7 @@ struct InlineDatePanel: View {
         return fmt
     }()
 
-    private static let shortTimeFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.timeZone = .autoupdatingCurrent
-        fmt.dateFormat = "HH:mm"
-        return fmt
-    }()
-
     private func shortDay(_ date: Date) -> String {
         Self.shortDayFormatter.string(from: date)
-    }
-
-    private static func shortTime(_ date: Date) -> String {
-        shortTimeFormatter.string(from: date)
     }
 }

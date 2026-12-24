@@ -219,18 +219,25 @@ struct EpisodeSheet: View {
         }
         // ‹ and › read their episode in the step's first frame: read in now.
         async let steps: Void = restoreSteps(around: resolvedEpisode.episode)
-        do {
+        do throws(LoadError) {
             // A write made while the read is out may not be in it.
             let stamp = marks.readStamp
             let fresh = try await model.load(screen)
             if current == target {
                 episode = fresh
                 readStamp = stamp
+                failed = false
             }
         } catch {
-            if episode?.ref != target { failed = true }
+            if Self.failed(error, reading: target, current: current, shown: episode?.ref) { failed = true }
         }
         await steps
+    }
+
+    /// Whether a read that threw leaves the sheet without its episode: not
+    /// one called off, nor one for an episode stepped away from since.
+    static func failed(_ error: LoadError, reading target: Episode.Ref, current: Episode.Ref, shown: Episode.Ref?) -> Bool {
+        !error.isCancellation && target == current && shown != target
     }
 
     /// The kept copies of the episodes either side, into memory off the

@@ -35,7 +35,7 @@ struct FactIconTests {
         ]
         for (fact, glyph) in hero { #expect(ProfileFactGlyph.hero(fact) == glyph, "\(fact)") }
 
-        #expect(["2025", "2 seasons", "Crime"].map(ProfileFactGlyph.shared) == [.calendar13, .season13, .tag13])
+        #expect(["2025", "2 seasons", "Crime"].map { ProfileFactGlyph.shared($0) } == [.calendar13, .season13, .tag13])
         #expect(ProfileFactGlyph.relation("You’re both up to date") == .complete13)
         #expect(ProfileFactGlyph.relation("You’re both watching") == .eye13)
     }

@@ -1,6 +1,7 @@
 import type { AppPersonAwards } from '@tvseri.es/schemas';
 import { upperFirst } from '@tvseri.es/utils';
 
+import { isTmdbId } from '@/app/api/handlers';
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { awardCountLine, awardLists } from '@/lib/person/awards';
@@ -34,12 +35,15 @@ const awardsLife = ({ nominated, won }: AppPersonAwards) =>
 export const GET = publicAppRoute(
   awardsLife,
   async (_req, { params }: Context): Promise<AppPersonAwards> => {
-    const person = await personFor((await params).id);
-    const data = await loadFamilyAndAwards(person.id);
+    const { id } = await params;
+    const [, data] = await Promise.all([
+      personFor(id),
+      isTmdbId(id) ? loadFamilyAndAwards(Number(id)) : null,
+    ]);
     if (isUnavailable(data)) {
       throw new ApiError(503, 'Unavailable');
     }
-    const { nominated, won } = awardLists(data.awards?.items ?? []);
+    const { nominated, won } = awardLists(data?.awards?.items ?? []);
     return {
       counts: awardCountLine(won.length, nominated.length),
       nominated: nominated.map(appAward),

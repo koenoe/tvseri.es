@@ -94,7 +94,7 @@ export function answerApiReads(
       pathname: string;
       query: URLSearchParams;
     }>,
-  ) => Response,
+  ) => Response | Promise<Response>,
 ): void {
   const stub = vi.mocked(fetch).getMockImplementation();
   vi.mocked(fetch).mockImplementation((input, init) => {

@@ -90,14 +90,13 @@ export async function answerProfileOverview(
     optionalProfileRead(readCount(user.id, 'favourites')),
   ]);
 
-  const identity = await buildProfileIdentity(user, {
-    follow: followValues,
-    isOwner,
-    overview: overviewRaw,
-  });
-
-  return {
-    favourites: await favouritesLane({
+  const [identity, favourites, owner, visitor] = await Promise.all([
+    buildProfileIdentity(user, {
+      follow: followValues,
+      isOwner,
+      overview: overviewRaw,
+    }),
+    favouritesLane({
       isOwner,
       now,
       page: favouritesRaw,
@@ -106,22 +105,26 @@ export async function answerProfileOverview(
       viewer,
       viewerLibrary,
     }),
-    identity,
-    owner: isOwner
-      ? await ownerOverview(viewer, region, overviewRaw, now)
-      : null,
-    // null when the history didn't load
-    recentlyWatched:
-      recentRaw && recentlyWatchedLane(recentRaw.items, isOwner, viewerLibrary),
-    visitor: isOwner
+    isOwner ? ownerOverview(viewer, region, overviewRaw, now) : null,
+    isOwner
       ? null
-      : await visitorOverview(
+      : visitorOverview(
           viewer,
           user.id,
           user.username,
           overviewRaw,
           viewerLibrary,
         ),
+  ]);
+
+  return {
+    favourites,
+    identity,
+    owner,
+    // null when the history didn't load
+    recentlyWatched:
+      recentRaw && recentlyWatchedLane(recentRaw.items, isOwner, viewerLibrary),
+    visitor,
     yearSoFar,
   };
 }

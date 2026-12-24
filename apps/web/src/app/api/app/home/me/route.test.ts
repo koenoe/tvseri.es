@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   failApiReads,
@@ -660,18 +661,19 @@ describe('GET /api/app/home/me', () => {
     }
   });
 
-  it('fails with 502 instead of caching empty library state when library-ids fails', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/library-ids') {
-        return Response.json({ message: 'Outage' }, { status: 500 });
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
+  it('is AccountGone even when a read beside the account’s fails sooner', async () => {
+    failApiReads('/me/library-ids');
+    answerApiReads(['/me'], async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return accountGone();
     });
+    const res = await GET(appRequest('/home/me'), undefined);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
+  });
+
+  it('fails with 502 instead of caching empty library state when library-ids fails', async () => {
+    failApiReads('/me/library-ids');
     const res = await GET(appRequest('/home/me'), undefined);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });

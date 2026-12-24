@@ -1,5 +1,6 @@
 import type { AppCredits } from '@tvseri.es/schemas';
 
+import { isTmdbId } from '@/app/api/handlers';
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import type { CastCrewPerson } from '@/lib/series/castAndCrew';
@@ -30,8 +31,11 @@ const toPerson = ({ id, image, name, role }: CastCrewPerson) => ({
 export const GET = publicAppRoute(
   'short',
   async (_req, { params }: Context): Promise<AppCredits> => {
-    const series = await seriesFor((await params).id);
-    const credits = await loadSeriesCredits(series.id);
+    const { id } = await params;
+    const [series, credits] = await Promise.all([
+      seriesFor(id),
+      isTmdbId(id) ? loadSeriesCredits(Number(id)) : null,
+    ]);
     if (isUnavailable(credits)) {
       throw new ApiError(503, 'Unavailable');
     }

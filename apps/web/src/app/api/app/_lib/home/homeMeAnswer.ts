@@ -64,19 +64,38 @@ export async function answerHomeMe(
   viewer: ViewerContext,
   fallbackRegion: string,
 ): Promise<AppHomeMe> {
+  const { accessToken } = viewer;
+  // One read: the sync note draws it, and Finish setting up asks the API
+  // only while it doesn't say the card is closed, as the web's Home does
+  const connectionsRead = getHomeConnections(accessToken);
+  const libraryRead = fetchLibraryIds(accessToken);
+  const moreGenreRead = optionalProfileRead(
+    apiFetch<MoreGenre>('/me/home/more-genre', { accessToken }),
+  );
+  const spotlightRead = optionalProfileRead(
+    apiFetch<SpotlightLines>('/me/home/spotlight-lines', { accessToken }),
+  );
+  // These need only the token, so they start beside the account's read. That
+  // one is still awaited first: a gone account answers as one, whichever
+  // read fails before it
+  for (const read of [
+    connectionsRead,
+    libraryRead,
+    moreGenreRead,
+    spotlightRead,
+  ]) {
+    read.catch(() => undefined);
+  }
   const day = await getHomeDay();
   const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
-  // One read: the sync note draws it, and Finish setting up asks the API
-  // only while it doesn't say the card is closed, as the web's Home does
-  const connectionsRead = getHomeConnections(viewer.accessToken);
   // Shown with Continue watching or in its place: a first sync's own edge,
   // read beside the rest once the links are in
   const syncStripRead = connectionsRead.then((connections) =>
     connections && user
       ? loadAppSyncStrip(
-          viewer.accessToken,
+          accessToken,
           connections,
           user.watchProviders ?? [],
           now,
@@ -98,37 +117,29 @@ export async function answerHomeMe(
     user
       ? connectionsRead.then((connections) =>
           setupFor({ connections, region, user }, () =>
-            optionalProfileRead(readSetup(viewer.accessToken)),
+            optionalProfileRead(readSetup(accessToken)),
           ),
         )
       : Promise.resolve(null),
     optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
-        accessToken: viewer.accessToken,
+        accessToken,
         query: { region },
       }),
     ),
     optionalProfileRead(
       apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
-        accessToken: viewer.accessToken,
+        accessToken,
         query: { date: day },
       }),
     ),
-    optionalProfileRead(
-      apiFetch<MoreGenre>('/me/home/more-genre', {
-        accessToken: viewer.accessToken,
-      }),
-    ),
-    fetchLibraryIds(viewer.accessToken),
-    optionalProfileRead(
-      apiFetch<SpotlightLines>('/me/home/spotlight-lines', {
-        accessToken: viewer.accessToken,
-      }),
-    ),
+    moreGenreRead,
+    libraryRead,
+    spotlightRead,
     // null on failure: the wall is everyone's
     optionalProfileRead(
       apiFetch<BingeWalls>('/me/home/binge-wall', {
-        accessToken: viewer.accessToken,
+        accessToken,
         query: { date: day },
       }),
     ),

@@ -15,8 +15,7 @@ struct ScheduleTicketView: View {
     let code: String?
     let label: String
     let note: String?
-    let isPremiere: Bool
-    let isFinale: Bool
+    let kind: TicketStub.Kind
     let waiting: Bool
     let onWatchlist: Bool
     let provider: ProfileProviderIcon?
@@ -38,8 +37,11 @@ struct ScheduleTicketView: View {
         self.code = item.code
         self.label = item.label
         self.note = item.note
-        self.isPremiere = item.kind == .premiere
-        self.isFinale = item.kind == .finale
+        self.kind = switch item.kind {
+        case .premiere: .premiere
+        case .finale: .finale
+        case .episode, .unknown: .episode
+        }
         self.waiting = item.waiting
         self.onWatchlist = item.onWatchlist
         self.provider = item.provider.map { ProfileProviderIcon(logo: $0.logo, name: $0.name) }
@@ -66,8 +68,11 @@ struct ScheduleTicketView: View {
         self.code = ticket.code
         self.label = ticket.label
         self.note = ticket.note
-        self.isPremiere = ticket.kind == .premiere
-        self.isFinale = ticket.kind == .finale
+        self.kind = switch ticket.kind {
+        case .premiere: .premiere
+        case .finale: .finale
+        case .episode, .unknown: .episode
+        }
         self.waiting = ticket.held
         self.onWatchlist = ticket.onWatchlist
         self.provider = show?.provider
@@ -92,14 +97,7 @@ struct ScheduleTicketView: View {
         let daysToGo = RelativeDate.daysTo(airDate: airDate, now: today)
         let isPast = (daysToGo ?? 0) < 0
         let countdown = daysToGo.flatMap { $0 >= 0 ? RelativeDate.countdownOf(daysToGo: $0) : nil }
-        let stubKind: TicketStub.Kind = if isFinale {
-            .finale
-        } else if isPremiere {
-            .premiere
-        } else {
-            .episode
-        }
-        let labelColor: Color = stubKind == .finale ? .cyan : .pinkLight
+        let labelColor: Color = kind == .finale ? .cyan : .pinkLight
         let dateText = dateTextOverride?.isEmpty == false
             ? (dateTextOverride ?? airDate)
             : (WatchDateCalendar.formatAirWeekdayDate(airDate) ?? airDate)
@@ -119,7 +117,7 @@ struct ScheduleTicketView: View {
 
         let ticket = ZStack(alignment: .topTrailing) {
             HStack(spacing: 0) {
-                TicketStub(countdown: countdown, kind: stubKind, isPast: isPast)
+                TicketStub(countdown: countdown, kind: kind, isPast: isPast)
                     .frame(width: 78)
 
                 HStack(alignment: .top, spacing: compactLayout ? Spacing.s12 : 14) {
@@ -172,7 +170,7 @@ struct ScheduleTicketView: View {
                     Color.white.opacity(0.1)
                 }
                 .frame(width: 20, height: 20)
-                .clipShape(RoundedRectangle(cornerRadius: compactLayout ? 5 : 6))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
                 .padding(.top, Spacing.s12)
                 .padding(.trailing, Spacing.s16)
             }
@@ -181,21 +179,7 @@ struct ScheduleTicketView: View {
         .background(.white.opacity(0.05))
         .clipShape(TicketShape(stub: 78))
 
-        Group {
-            if let navigator {
-                Button {
-                    onBeforeNavigate?()
-                    navigator.open(route)
-                } label: {
-                    ticket
-                }
-            } else {
-                NavigationLink(value: route) { ticket }
-                    .simultaneousGesture(TapGesture().onEnded {
-                        onBeforeNavigate?()
-                    })
-            }
-        }
+        Button { open(route) } label: { ticket }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
         .accessibilityLabel(spokenLabel)
@@ -205,6 +189,16 @@ struct ScheduleTicketView: View {
             on: menuSurface,
             in: TicketShape(stub: 78)
         )
+    }
+
+    /// Checked at the tap, not in `body`: tests host a ticket with no stack.
+    private func open(_ route: SeriesRoute) {
+        guard let navigator else {
+            assertionFailure("No DiscoverNavigator here, so series \(route.id) can't be pushed.")
+            return
+        }
+        onBeforeNavigate?()
+        navigator.open(route)
     }
 
     /// The ticket's state at the date row's end: its 12 pt glyph, with its
@@ -284,8 +278,9 @@ struct ScheduleTicketView: View {
             switch countdown.unit {
             case .today: "Today"
             case .day: countdown.count == 1 ? "1 day" : "\(countdown.count) days"
-            case .week: countdown.count == 1 ? "1 week" : "\(countdown.count) weeks"
-            case .month: countdown.count == 1 ? "1 month" : "\(countdown.count) months"
+            // Weeks start at two and months at three (`countdownOf`).
+            case .week: "\(countdown.count) weeks"
+            case .month: "\(countdown.count) months"
             }
         } else {
             nil

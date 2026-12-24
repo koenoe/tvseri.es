@@ -40,6 +40,7 @@ extension AppModel {
     /// read would open on the card as it was
     @discardableResult
     public func stampSetupClosed(_ closed: Bool) async -> Bool {
+        let member = me?.id
         let before = setupStamp
         let stamp = Task {
             // A close that never saved leaves nothing to undo
@@ -48,6 +49,8 @@ extension AppModel {
         }
         setupStamp = stamp
         let stamped = await stamp.value
+        // Signed out meanwhile: the next account's card is its own.
+        guard phase == .signedIn, me?.id == member else { return false }
         guard stamped else {
             if setupClosed == closed { setupClosed = !closed }
             return false

@@ -22,4 +22,39 @@ struct SetupVisibilityTests {
         #expect(viewer.answer?.setup == nil)
         #expect(!viewer.slotHint.hasSetup)
     }
+
+    enum SignOut: CaseIterable, Sendable {
+        /// While the Undo's write is out.
+        case duringTheUndo
+        /// The toast's Undo, tapped once the session is over.
+        case beforeTheUndo
+    }
+
+    /// Undo of a closed card meets a sign-out: the next account's card shows.
+    @Test(arguments: SignOut.allCases)
+    func anUndoThatMeetsASignOutLeavesTheNextAccountsCardOpen(_ end: SignOut) async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+        let gate = ManualGate()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/me/welcome" { await gate.wait() }
+        }
+
+        switch end {
+        case .duringTheUndo:
+            let undo = Task { await model.stampSetupClosed(false) }
+            await gate.waitUntilEntered()
+            await model.endSession()
+            await gate.release()
+            _ = await undo.value
+        case .beforeTheUndo:
+            await model.endSession()
+            _ = await model.stampSetupClosed(false)
+        }
+
+        #expect(!model.setupClosed)
+    }
 }

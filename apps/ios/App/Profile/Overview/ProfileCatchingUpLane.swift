@@ -111,14 +111,10 @@ struct ProfileCatchingUpLane: View {
     /// closed display's, 282 pt inside its card) three chips and "+N" ran
     /// 18 pt past the edge, so the last chips go to "+N" first.
     private func chipStrip(_ item: ProfileOverview.CatchingUpItem, route: SeriesRoute) -> some View {
-        let visibleCap = pose == .tall ? 4 : 3
-        return ViewThatFits(in: .horizontal) {
-            chipRow(item, route: route, cap: visibleCap)
-            if visibleCap > 3 {
-                chipRow(item, route: route, cap: 3)
+        ViewThatFits(in: .horizontal) {
+            ForEach((1...(pose == .tall ? 4 : 3)).reversed(), id: \.self) { cap in
+                chipRow(item, route: route, cap: cap)
             }
-            chipRow(item, route: route, cap: 2)
-            chipRow(item, route: route, cap: 1)
         }
     }
 
@@ -138,17 +134,7 @@ struct ProfileCatchingUpLane: View {
                     Button {
                         markThroughChip(item, throughIndex: index)
                     } label: {
-                        Text(chip.label)
-                            .kitFont(.caption, weight: .medium)
-                            .monospacedDigit()
-                            .foregroundStyle(active ? Color.ink : .white.opacity(0.8))
-                            .padding(.horizontal, 10)
-                            .frame(minWidth: 46)
-                        .frame(height: 30)
-                            .background(active ? Color.white : .white.opacity(0.06), in: .rect(cornerRadius: 8))
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
-                            .padding(.vertical, -7)
+                        chipLabel(chip.label, ink: active ? .ink : .white.opacity(0.8), fill: active ? .white : .white.opacity(0.06))
                     }
                     .buttonStyle(.plain)
                     .disabled(!model.seriesStore.entry(item.seriesId).savingRefs.isDisjoint(with: refs))
@@ -158,14 +144,7 @@ struct ProfileCatchingUpLane: View {
 
             if hiddenOverflow > 0 {
                 NavigationLink(value: route) {
-                    Text("+\(hiddenOverflow)")
-                        .kitFont(.caption, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.8))
-                        .padding(.horizontal, 10)
-                        .frame(minWidth: 46)
-                        .frame(height: 30)
-                        .background(.white.opacity(0.06), in: .rect(cornerRadius: 8))
+                    chipLabel("+\(hiddenOverflow)", ink: .white.opacity(0.8), fill: .white.opacity(0.06))
                 }
                 .buttonStyle(.plain)
             }
@@ -176,21 +155,30 @@ struct ProfileCatchingUpLane: View {
                     .frame(width: 2, height: 16)
 
                 NavigationLink(value: route) {
-                    Text(nextChip)
-                        .kitFont(.caption, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(isOut ? Color.cyan : Color.pinkLight)
-                        .padding(.horizontal, 10)
-                        .frame(minWidth: 46)
-                        .frame(height: 30)
-                        .background(
-                            (isOut ? Color.cyan : Color.pink).opacity(isOut ? 0.10 : 0.18),
-                            in: .rect(cornerRadius: 8)
-                        )
+                    chipLabel(
+                        nextChip,
+                        ink: isOut ? .cyan : .pinkLight,
+                        fill: isOut ? .cyan.opacity(0.10) : .pink.opacity(0.18)
+                    )
                 }
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    /// 30 tall in the row, 44 to the finger.
+    private func chipLabel(_ text: String, ink: Color, fill: Color) -> some View {
+        Text(text)
+            .kitFont(.caption, weight: .medium)
+            .monospacedDigit()
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .frame(minWidth: 46)
+            .frame(height: 30)
+            .background(fill, in: .rect(cornerRadius: 8))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+            .padding(.vertical, -7)
     }
 
     private func nextUpLine(_ item: ProfileOverview.CatchingUpItem) -> some View {

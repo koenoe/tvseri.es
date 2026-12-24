@@ -90,6 +90,7 @@ struct ProfileSeasonLedgerLane: View {
 
     private func showHeader(_ active: ProfileLedger, openCount: Int) -> some View {
         let route = SeriesRoute(id: active.seriesId, source: "profile-ledger", season: active.holes.first?.season)
+        let tile = SeriesMenuTile(id: active.seriesId, title: active.title, poster: active.poster)
         let extraCount = max(0, active.holes.count - 3)
         let seasonWord = active.seasonCount == 1 ? "season" : "seasons"
         let missingText = openCount == 0
@@ -111,11 +112,16 @@ struct ProfileSeasonLedgerLane: View {
                                 .lineLimit(1)
 
                             if extraCount > 0 {
-                                Button("+\(extraCount) more") {
-                                    onOpenHistory(SeriesMenuTile(id: active.seriesId, title: active.title, poster: active.poster))
+                                Button {
+                                    onOpenHistory(tile)
+                                } label: {
+                                    Text("+\(extraCount) more")
+                                        .kitFont(.meta)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .frame(minHeight: 44)
+                                        .contentShape(.rect)
+                                        .padding(.vertical, -12)
                                 }
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
                                 .buttonStyle(.plain)
                             }
                         }
@@ -133,6 +139,12 @@ struct ProfileSeasonLedgerLane: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
+            // VoiceOver reads the link as one element, the "+N more" in it.
+            .accessibilityActions {
+                if extraCount > 0 {
+                    Button("Watch history") { onOpenHistory(tile) }
+                }
+            }
         }
         .padding(.horizontal, Spacing.s4)
         .padding(.top, Spacing.s2)

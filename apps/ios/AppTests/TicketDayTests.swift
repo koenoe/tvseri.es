@@ -28,7 +28,24 @@ extension WindowSuites {
             #expect(try await Self.label(item, today: onTheDay).contains("Today"))
         }
 
-        private static func label(_ item: HomeMe.ThisWeekItem, today: Date) async throws -> String {
+        /// The service's logo says where it airs, from the held-tall ticket up:
+        /// VoiceOver hears its name with the rest, and nothing where the
+        /// ticket draws none.
+        @Test func aTicketSaysTheServiceItDraws() async throws {
+            let me = try JSONDecoder().decode(HomeMe.self, from: Data(DemoHomeMeData.member.utf8))
+            let item = try #require(me.thisWeek.first { $0.provider != nil })
+            let service = "on \(try #require(item.provider).name)"
+
+            #expect(try await Self.label(item, in: SnapshotWindow.tall).contains(service))
+            #expect(try await Self.label(item, in: SnapshotWindow.wide).contains(service))
+            #expect(try await !Self.label(item, in: SnapshotWindow.closed).contains(service))
+        }
+
+        private static func label(
+            _ item: HomeMe.ThisWeekItem,
+            today: Date = .now,
+            in pose: SnapshotWindow.Pose = SnapshotWindow.closed
+        ) async throws -> String {
             let view = ScheduleTicketView(item: item)
                 .environment(\.today, today)
                 .environment(DemoServices.model(.signedIn))
@@ -36,7 +53,7 @@ extension WindowSuites {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Color(.ground))
             AccessibilityTree.enable()
-            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(view, in: pose)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(10)
             let ticket = try #require(AccessibilityTree.first(in: window) { $0.contains(item.title) }, "no ticket")

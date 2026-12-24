@@ -112,8 +112,8 @@ struct ScheduleTicketView: View {
             episode: episode,
             hasAired: nextAired
         )
-        let spokenLabel = accessibilityLabelText(countdown: countdown, isPast: isPast, dateText: dateText)
-        let showProvider = pose != .closed && !compactLayout && provider != nil && !(provider?.logo.isEmpty ?? true)
+        let shownProvider = pose != .closed && !compactLayout ? provider.flatMap { $0.logo.isEmpty ? nil : $0 } : nil
+        let spokenLabel = accessibilityLabelText(countdown: countdown, isPast: isPast, dateText: dateText, service: shownProvider?.name)
         let posterWidth: CGFloat = compactLayout ? 48 : 56
         let posterHeight: CGFloat = compactLayout ? 72 : 84
 
@@ -131,7 +131,7 @@ struct ScheduleTicketView: View {
                             .kitFont(.bodySm, weight: .semibold)
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                            .padding(.trailing, showProvider ? Spacing.s24 : 0)
+                            .padding(.trailing, shownProvider != nil ? Spacing.s24 : 0)
 
                         if code != nil || !label.isEmpty || (note?.isEmpty == false) {
                             if typeSize.isAccessibilitySize {
@@ -167,7 +167,7 @@ struct ScheduleTicketView: View {
                 .padding(.vertical, compactLayout ? Spacing.s12 : 14)
             }
 
-            if showProvider, let provider {
+            if let provider = shownProvider {
                 LogoMark(url: provider.logo, slot: .icon) {
                     Color.white.opacity(0.1)
                 }
@@ -175,7 +175,6 @@ struct ScheduleTicketView: View {
                 .clipShape(RoundedRectangle(cornerRadius: compactLayout ? 5 : 6))
                 .padding(.top, Spacing.s12)
                 .padding(.trailing, Spacing.s16)
-                .accessibilityLabel(provider.name)
             }
         }
         .frame(minHeight: compactLayout ? 84 : 88)
@@ -276,7 +275,8 @@ struct ScheduleTicketView: View {
     private func accessibilityLabelText(
         countdown: RelativeDate.Countdown?,
         isPast: Bool,
-        dateText: String
+        dateText: String,
+        service: String?
     ) -> String {
         let stubText: String? = if isPast {
             "Aired"
@@ -305,6 +305,7 @@ struct ScheduleTicketView: View {
             note,
             dateText,
             statusText,
+            service.map { "on \($0)" },
         ]
         .compactMap { $0 }
         .filter { !$0.isEmpty }

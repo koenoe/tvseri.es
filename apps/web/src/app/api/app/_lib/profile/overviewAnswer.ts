@@ -11,6 +11,7 @@ import { apiFetch } from '@/lib/api/client';
 import { resolveRegionFromParam } from '@/lib/geo';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { readCount } from '@/lib/profile/counts';
+import { readFollowState } from '@/lib/profile/follow';
 
 import { optionalRead } from '../optionalRead';
 import { favouritesLane } from './overview/favourites';
@@ -19,11 +20,7 @@ import { ownerOverview } from './overview/ownerOverview';
 import { recentlyWatchedLane } from './overview/recentlyWatched';
 import { visitorOverview } from './overview/visitorOverview';
 import { yearSoFarLane } from './overview/yearSoFar';
-import {
-  buildProfileIdentity,
-  readFollowValues,
-  requireAppProfile,
-} from './profileUser';
+import { buildProfileIdentity, requireAppProfile } from './profileUser';
 
 type WatchedPage = Readonly<{ items: ReadonlyArray<WatchedItem> }>;
 
@@ -48,7 +45,7 @@ export async function answerProfileOverview(
   );
 
   const [
-    followValues,
+    follow,
     overviewRaw,
     favouritesRaw,
     recentRaw,
@@ -56,7 +53,9 @@ export async function answerProfileOverview(
     yearSoFar,
     favouritesTotal,
   ] = await Promise.all([
-    readFollowValues(viewer.accessToken, viewer.id, user.id, isOwner),
+    isOwner
+      ? null
+      : optionalRead(readFollowState(viewer.accessToken, viewer.id, user.id)),
     optionalRead(
       isOwner
         ? apiFetch<Overview>('/me/overview', {
@@ -92,7 +91,7 @@ export async function answerProfileOverview(
 
   const [identity, favourites, owner, visitor] = await Promise.all([
     buildProfileIdentity(user, {
-      follow: followValues,
+      follow,
       isOwner,
       overview: overviewRaw,
     }),

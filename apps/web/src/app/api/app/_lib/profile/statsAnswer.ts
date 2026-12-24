@@ -257,7 +257,7 @@ export async function answerProfileStats(
     userLoaded,
     countsLoaded,
     {
-      follow: { following: null, followsYou: false },
+      follow: null,
       isDayZero: !isUnavailable(countsLoaded) && countsLoaded.episodes === 0,
       isOwner: false,
     },

@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Testing
 
@@ -49,6 +49,23 @@ struct SeriesMarkContractTests {
         #expect(answer.placement?.series.library.watching == true)
         #expect(answer.placement?.series.upNext?.code == "S03E06")
         #expect(answer.seasons.map(\.number) == [3])
+    }
+
+    /// An Up next this build can't read is unknown, never gone: the card
+    /// stays in Continue watching, and the shelves beside it still count.
+    @Test func anUnreadableUpNextIsUnknownAndKeepsTheShelves() throws {
+        let answer = try Fixture.markResult("mark-episodes") { object in
+            var placement = object["placement"] as? [String: Any] ?? [:]
+            var series = placement["series"] as? [String: Any] ?? [:]
+            series["upNext"] = ["code": 306]
+            placement["series"] = series
+            object["placement"] = placement
+        }
+
+        let series = try #require(answer.placement?.series)
+        #expect(series.upNext == nil)
+        #expect(!series.factsKnown)
+        #expect(series.library.watching)
     }
 
     @Test func anUnmarksUndoPutsTheSyncsRecordBackWhole() throws {

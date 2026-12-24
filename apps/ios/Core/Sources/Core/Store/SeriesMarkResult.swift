@@ -71,7 +71,12 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
             inProgress = try c.decode(Bool.self, forKey: .inProgress)
             library = try c.decode(LibraryOn.self, forKey: .library)
             stopped = (try c.decode(Stop.self, forKey: .stop)).stopped
-            upNext = c.section(UpNext.self, forKey: .upNext)
+            do {
+                upNext = try c.decodeIfPresent(UpNext.self, forKey: .upNext)
+            } catch {
+                // One this build can't read is unknown too: the card stays.
+                factsKnown = false
+            }
         }
 
         public init(factsKnown: Bool, inProgress: Bool, library: LibraryOn, stopped: Bool, upNext: UpNext?) {

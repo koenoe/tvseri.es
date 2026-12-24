@@ -220,9 +220,10 @@ struct ServicesEditorTests {
     @Test func quickPicksSettleOnTheLatestTheServerTook() async {
         let (editor, page, server) = setUp([])
         let nl = Self.page(region: "NL", selected: [])
+        var saved = 0
 
-        let first = editor.choose("NL", on: page, writes: server.writes, feedback: .init(), message: nil)
-        let second = editor.choose("US", on: page, writes: server.writes, feedback: .init(), message: nil)
+        let first = editor.choose("NL", on: page, writes: server.writes, feedback: .init(), message: nil) { saved += 1 }
+        let second = editor.choose("US", on: page, writes: server.writes, feedback: .init(), message: nil) { saved += 1 }
         await server.regionsSent(2)
         server.answerRegion(0, .success(nl))
         await first?.value
@@ -234,6 +235,28 @@ struct ServicesEditorTests {
 
         #expect(page.services == nl)
         #expect(!editor.switchingRegion)
+        // The server's region changed, so what follows it is read again.
+        #expect(saved == 1)
+    }
+
+    @Test func aRegionPickTellsOnlyWhenTheServerHoldsAnother() async {
+        let (editor, page, server) = setUp([])
+        var saved: [String?] = []
+        let tell: @MainActor () async -> Void = { saved.append(page.services?.region.code) }
+
+        let failing = editor.choose("US", on: page, writes: server.writes, feedback: .init(), message: nil, onSaved: tell)
+        await server.regionsSent(1)
+        #expect(saved.isEmpty)
+        server.answerRegion(0, .failure(Self.failure))
+        await failing?.value
+        #expect(saved.isEmpty)
+
+        let taken = editor.choose("NL", on: page, writes: server.writes, feedback: .init(), message: nil, onSaved: tell)
+        await server.regionsSent(2)
+        #expect(saved.isEmpty)
+        server.answerRegion(1, .success(Self.page(region: "NL", selected: [])))
+        await taken?.value
+        #expect(saved == ["NL"])
     }
 
     // MARK: Property

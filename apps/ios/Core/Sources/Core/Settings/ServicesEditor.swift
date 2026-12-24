@@ -64,9 +64,10 @@ public final class ServicesEditor {
     public private(set) var switchingRegion = false
     /// Services saves in flight, and the list before the first of them.
     @ObservationIgnored private var selections: (ledger: SaveLedger<[StreamingService]>, start: [StreamingService])?
-    /// Region picks in flight: the card shows a pick at once, and quick
-    /// picks settle on the latest one the server took.
-    @ObservationIgnored private var regions: SaveLedger<String>?
+    /// Region picks in flight, and the region before the first of them: the
+    /// card shows a pick at once, and quick picks settle on the latest one
+    /// the server took.
+    @ObservationIgnored private var regions: (ledger: SaveLedger<String>, start: String)?
     /// The page for the region the server holds: what a failed pick goes
     /// back to.
     @ObservationIgnored private var heldPage: SettingsServices?
@@ -122,8 +123,8 @@ public final class ServicesEditor {
     /// Shows the pick at once (with `message`'s toast and its Undo) and
     /// saves it; the new region's services arrive with the answer. Once
     /// every pick has answered the page is the one for the region the server
-    /// holds, so a failed pick goes back to it. `onSaved` runs when the
-    /// latest pick was saved.
+    /// holds, so a failed pick goes back to it. `onSaved` runs then, when
+    /// that region differs from the one before them.
     @discardableResult
     public func choose(
         _ code: String,
@@ -134,12 +135,12 @@ public final class ServicesEditor {
         onSaved: (@MainActor () async -> Void)? = nil
     ) -> Task<Void, Never>? {
         guard let shown = page.services else { return nil }
-        var ledger = regions ?? SaveLedger(shown.region.code)
-        let previous = ledger.wanted
+        var batch = regions ?? (ledger: SaveLedger(shown.region.code), start: shown.region.code)
+        let previous = batch.ledger.wanted
         guard code != previous else { return nil }
         if regions == nil { heldPage = shown }
-        let sent = ledger.want { _ in code }
-        regions = ledger
+        let sent = batch.ledger.want { _ in code }
+        regions = batch
         switchingRegion = true
         let name = shown.countryName(code)
         feedback.animate {
@@ -158,18 +159,18 @@ public final class ServicesEditor {
             } catch {
                 feedback.failed(error)
             }
-            guard var ledger = regions else { return }
-            let held = ledger.settle(sent.seq, ok: answer != nil, kept: answer?.region.code)
-            regions = ledger
+            guard var batch = regions else { return }
+            let held = batch.ledger.settle(sent.seq, ok: answer != nil, kept: answer?.region.code)
+            regions = batch
             if let answer, held == answer.region.code { heldPage = answer }
-            guard ledger.isSettled, let settled = heldPage else { return }
+            guard batch.ledger.isSettled, let settled = heldPage else { return }
             // Settled: the next pick starts from the page as it is then
             // (a reorder since included).
             regions = nil
             heldPage = nil
             switchingRegion = false
             feedback.animate { page.services = settled }
-            if answer != nil {
+            if held != batch.start {
                 await onSaved?()
             }
         }

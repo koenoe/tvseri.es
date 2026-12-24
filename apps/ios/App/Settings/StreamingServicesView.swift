@@ -35,12 +35,6 @@ struct StreamingServicesView: View {
         }
         // Back from Connected apps: a row's line and ↗ follow its links
         .task { await data.refreshStaleServicesSync(model) }
-        // Another country: its services, and where each row is listed
-        .onChange(of: data.services?.region.code) { old, new in
-            guard old != nil, old != new else { return }
-            data.servicesSyncChanged()
-            Task { await data.refreshStaleServicesSync(model) }
-        }
     }
 
     private func content(_ page: SettingsServices) -> some View {
@@ -70,7 +64,12 @@ struct StreamingServicesView: View {
 
     private func pick(_ code: String) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { picking = false }
-        editor.choose(code, data: data, model: model, toast: toast, reduceMotion: reduceMotion)
+        editor.choose(code, data: data, model: model, toast: toast, reduceMotion: reduceMotion) {
+            // Where each row is listed: the server answers for the saved
+            // country, so only once the pick is saved
+            data.servicesSyncChanged()
+            await data.refreshStaleServicesSync(model)
+        }
     }
 
     private func add(_ service: StreamingService) {
@@ -87,7 +86,10 @@ struct StreamingServicesView: View {
 extension SettingsServices {
     /// The page's skeleton: the real components on a stand-in answer.
     static let placeholder: SettingsServices = {
-        let services = (1...10).map { StreamingService(connection: nil, id: -$0, logo: "", name: "Service name") }
+        // Ten names of one width: services of one name are one service
+        let services = ["name", "naem", "nmae", "nmea", "neam", "nema", "anme", "anem", "amne", "amen"].enumerated().map {
+            StreamingService(connection: nil, id: -1 - $0.offset, logo: "", name: "Service \($0.element)")
+        }
         return SettingsServices(
             countries: [],
             providers: services,

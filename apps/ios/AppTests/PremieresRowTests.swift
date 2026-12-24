@@ -33,6 +33,12 @@ extension WindowSuites {
             #expect(layout.height == (pose == .closed ? 324 : 340))
         }
 
+        /// The website's `@max-[301px]:hidden`: 300 or narrower has none.
+        @Test func aNarrowLeadLeavesItsServiceOut() {
+            #expect(!PremiereTicketLayout(row: 340, pose: .closed, typeSize: .large).hasService)
+            #expect(PremiereTicketLayout(row: 341, pose: .closed, typeSize: .large).hasService)
+        }
+
         /// The longest words the server can send stand whole in the foot, at
         /// every text size and in Bold Text, on the narrowest lead with a
         /// service (the closed Duo's 310) and beside it.

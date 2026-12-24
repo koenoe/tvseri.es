@@ -44,12 +44,7 @@ export type Tally = Readonly<{
 export type GroupId = 'ambiguous' | 'notFound' | 'noEpisode';
 
 export type RunPhase =
-  | 'starting'
-  | 'running'
-  | 'stopped'
-  | 'done'
-  | 'undoing'
-  | 'undone';
+  'starting' | 'running' | 'stopped' | 'done' | 'undoing' | 'undone';
 
 export type RunState = Readonly<{
   importId: string | null;

@@ -52,10 +52,7 @@ export const IMPORT_ENDPOINT = '/api/account/import';
  *   the row (a cell too long, a date out of range).
  */
 export type ImportProblemKind =
-  | 'ambiguous'
-  | 'series-not-found'
-  | 'episode-not-found'
-  | 'failed';
+  'ambiguous' | 'series-not-found' | 'episode-not-found' | 'failed';
 
 export type ImportProblem = Readonly<{
   kind: ImportProblemKind;

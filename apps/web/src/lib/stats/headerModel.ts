@@ -8,12 +8,7 @@ import { dateMs, WEEKS } from '@/lib/stats/weeks';
 import { formatAverage, formatStatsRuntime, percentageDelta } from './format';
 
 export type TileIcon =
-  | 'runtime'
-  | 'episodes'
-  | 'average'
-  | 'series'
-  | 'streak'
-  | 'favorites';
+  'runtime' | 'episodes' | 'average' | 'series' | 'streak' | 'favorites';
 
 export type TileDelta = Readonly<{
   direction: 'up' | 'down' | null;

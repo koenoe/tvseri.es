@@ -13,8 +13,7 @@ import { formatLocalDate } from '@/lib/format/datePattern';
  * whole history. Only the first sync on a connection asks.
  */
 export type SyncScopeChoice =
-  | Readonly<{ kind: 'since'; since: number }>
-  | Readonly<{ kind: 'everything' }>;
+  Readonly<{ kind: 'since'; since: number }> | Readonly<{ kind: 'everything' }>;
 
 export type SinceChoice = Readonly<{ day: number; key: string; label: string }>;
 

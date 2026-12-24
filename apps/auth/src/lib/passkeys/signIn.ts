@@ -61,8 +61,7 @@ export type PasskeyRefusal = Readonly<{
 }>;
 
 export type PasskeyResult =
-  | Readonly<{ ok: true; user: SignedIn }>
-  | PasskeyRefusal;
+  Readonly<{ ok: true; user: SignedIn }> | PasskeyRefusal;
 
 const refuse = (
   description: string,

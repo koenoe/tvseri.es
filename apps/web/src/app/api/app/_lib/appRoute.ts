@@ -197,8 +197,7 @@ type Caching<Data> = Readonly<
  * failed, lives shorter)
  */
 type PublicLife<Data> =
-  | keyof typeof CACHE_HEADERS
-  | ((data: Data) => string | Promise<string>);
+  keyof typeof CACHE_HEADERS | ((data: Data) => string | Promise<string>);
 
 /**
  * What a public read's answer varies by: the build, whose 426 gate and

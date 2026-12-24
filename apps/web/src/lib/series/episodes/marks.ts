@@ -11,12 +11,7 @@ import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
  * without a date, watched, Next up, or open.
  */
 export type EpisodeMark =
-  | 'unaired'
-  | 'skipped'
-  | 'unknown'
-  | 'watched'
-  | 'next'
-  | 'open';
+  'unaired' | 'skipped' | 'unknown' | 'watched' | 'next' | 'open';
 
 export type MarkedEpisode = Readonly<{
   episode: ShowEpisode;

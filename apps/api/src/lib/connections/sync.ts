@@ -71,10 +71,7 @@ import { type PagePlay, suggestUnfinished } from './unfinished';
 
 /** `stale`: the run lost its claim. `later`: the same message goes again after that many seconds */
 export type SyncOutcome =
-  | 'done'
-  | 'failed'
-  | 'stale'
-  | Readonly<{ later: number }>;
+  'done' | 'failed' | 'stale' | Readonly<{ later: number }>;
 
 /** Service refusals (429/5xx) in a row before the run fails */
 const MAX_STRIKES = 3;

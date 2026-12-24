@@ -183,8 +183,7 @@ export const tabLabels = (images: SeriesImages) => ({
 });
 
 export type Availability =
-  | Readonly<{ canChoose: true }>
-  | Readonly<{ canChoose: false; why: string }>;
+  Readonly<{ canChoose: true }> | Readonly<{ canChoose: false; why: string }>;
 
 /**
  * The Remote key opens the tray when there is something to pick: another

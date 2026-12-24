@@ -20,12 +20,7 @@
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 
 export type RowTiles =
-  | 'backdrop'
-  | 'card'
-  | 'picture'
-  | 'poster'
-  | 'ranked'
-  | 'ticket';
+  'backdrop' | 'card' | 'picture' | 'poster' | 'ranked' | 'ticket';
 
 /**
  * `page`: a full-bleed row on the page grid. `column`: a row inside a page

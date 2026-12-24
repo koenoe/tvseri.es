@@ -127,11 +127,11 @@ jobs:
     # Playwright's image: WebKit's system libraries come with it. Installed
     # by apt on the runner they took 40 s to 4 minutes (139 MB from a mirror
     # at 0.7 MB/s). Pinned by digest, as a tag can be moved: the tag is
-    # v1.66.0-noble, and both follow @playwright/test's version (raise them
+    # v1.66.1-noble, and both follow @playwright/test's version (raise them
     # together, the new digest from the registry's manifest for the new tag);
     # the install step below still fetches the browsers if the two drift apart
     container:
-      image: mcr.microsoft.com/playwright@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      image: mcr.microsoft.com/playwright@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --ipc=host
 
     steps:

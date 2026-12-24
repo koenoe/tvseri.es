@@ -16,8 +16,7 @@ type ProcessImageEvent = Readonly<{
 }>;
 
 type ProcessImageResult =
-  | Readonly<{ color: string }>
-  | Readonly<{ silhouette: boolean }>;
+  Readonly<{ color: string }> | Readonly<{ silhouette: boolean }>;
 
 // The API stops waiting for this Lambda after 8s (lib/imageLambda.ts),
 // cold start included: one attempt that leaves time for processing

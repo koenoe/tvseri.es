@@ -9,12 +9,7 @@ import {
 import type { Glyph } from '@/components/ui/icon/types';
 
 export type SettingsSectionId =
-  | 'profile'
-  | 'passkeys'
-  | 'services'
-  | 'import'
-  | 'connected-apps'
-  | 'data';
+  'profile' | 'passkeys' | 'services' | 'import' | 'connected-apps' | 'data';
 
 export type SettingsSection = Readonly<{
   id: SettingsSectionId;

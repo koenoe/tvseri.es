@@ -14,9 +14,7 @@ import type { PickerRequest } from '../../_lib/dialogs';
 
 /** Pure: `now` and the episode's title/air date come in. */
 export type PickerAnswer =
-  | WhenChoice
-  | Readonly<{ kind: 'skip' }>
-  | Readonly<{ kind: 'unmark' }>;
+  WhenChoice | Readonly<{ kind: 'skip' }> | Readonly<{ kind: 'unmark' }>;
 
 export type PickerOption = Readonly<{
   key: string;
@@ -43,13 +41,7 @@ export type PickerModel = Readonly<{
 const shortDay = (date: Date) => format(date, WEEKDAY_PATTERN);
 
 type Current =
-  | 'now'
-  | 'yesterday'
-  | 'weekend'
-  | 'release'
-  | 'unknown'
-  | 'skip'
-  | null;
+  'now' | 'yesterday' | 'weekend' | 'release' | 'unknown' | 'skip' | null;
 
 /** Which answer one episode's record matches (its day, no date, skipped). */
 function currentOf(

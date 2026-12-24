@@ -4,12 +4,7 @@ import { librarySets } from '@/lib/marking/librarySets';
 
 /** What someone's show is to the person looking */
 export type Relation =
-  | 'both-love'
-  | 'both-stopped'
-  | 'new'
-  | 'seen'
-  | 'watching'
-  | 'watchlist';
+  'both-love' | 'both-stopped' | 'new' | 'seen' | 'watching' | 'watchlist';
 
 export const RELATION_LABEL: Readonly<Record<Relation, string>> = {
   'both-love': 'You both like this',

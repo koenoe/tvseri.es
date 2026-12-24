@@ -8,11 +8,7 @@ import type { ParsedFile } from './importState';
  */
 
 export type FileRejection =
-  | 'several'
-  | 'too-big'
-  | 'not-csv'
-  | 'empty'
-  | 'unreadable';
+  'several' | 'too-big' | 'not-csv' | 'empty' | 'unreadable';
 
 export const REJECTION_COPY: Readonly<Record<FileRejection, string>> = {
   empty: 'That file has no rows.',

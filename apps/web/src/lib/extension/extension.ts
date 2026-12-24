@@ -28,11 +28,7 @@ export const EXTENSION_STORE_URL =
 
 /** `outdated`: installed, but from before the service was added */
 export type ExtensionCheck =
-  | 'checking'
-  | 'unsupported'
-  | 'missing'
-  | 'outdated'
-  | 'present';
+  'checking' | 'unsupported' | 'missing' | 'outdated' | 'present';
 
 /** A ping is instant when installed; past this, it isn't */
 const PING_TIMEOUT_MS = 1500;

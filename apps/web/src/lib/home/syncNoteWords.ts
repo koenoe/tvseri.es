@@ -19,8 +19,7 @@ export type WordsPart = Readonly<{
  * so the reader formats it) or when the episodes came in (`syncedNight`)
  */
 export type SyncNotePart =
-  | WordsPart
-  | Readonly<{ at: number; kind: 'clock' | 'night' }>;
+  WordsPart | Readonly<{ at: number; kind: 'clock' | 'night' }>;
 
 const SEP: SyncNotePart = { kind: 'sep', text: ' · ' };
 const text = (value: string): SyncNotePart => ({ kind: 'text', text: value });

@@ -1,7 +1,7 @@
 {
   "devDependencies": {
-    "@aws-sdk/client-lambda": "^3.1189.0",
-    "@aws-sdk/client-sqs": "^3.1189.0",
+    "@aws-sdk/client-lambda": "^3.1196.0",
+    "@aws-sdk/client-sqs": "^3.1196.0",
     "@openauthjs/openauth": "0.4.3",
     "@tvseri.es/api": "workspace:*",
     "@tvseri.es/typescript-config": "workspace:*",

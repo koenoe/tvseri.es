@@ -20,8 +20,7 @@ const STATS_CACHE_KEYS = [
 const ALL_TIME_KEY = 'all-time';
 
 export type StatsCacheKey =
-  | (typeof STATS_CACHE_KEYS)[number]
-  | typeof ALL_TIME_KEY;
+  (typeof STATS_CACHE_KEYS)[number] | typeof ALL_TIME_KEY;
 
 /**
  * A segment whose answer gained fields gets a new key version, so answers

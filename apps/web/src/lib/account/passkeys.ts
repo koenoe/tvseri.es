@@ -34,11 +34,7 @@ import { apiFetch } from '@/lib/api/client';
  * in too long ago (`reauth-required`: sign in again, then add)
  */
 export type PasskeyError =
-  | ActionError
-  | 'already-added'
-  | 'limit'
-  | 'not-verified'
-  | 'reauth-required';
+  ActionError | 'already-added' | 'limit' | 'not-verified' | 'reauth-required';
 
 type Token = Pick<ViewerContext, 'accessToken'>;
 

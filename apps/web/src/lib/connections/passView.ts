@@ -45,12 +45,7 @@ export type PassBrowser = Readonly<{
  * its face, the dot saying it
  */
 export type PassZone =
-  | 'head'
-  | 'issuing'
-  | 'live'
-  | 'scope'
-  | 'signed-out'
-  | 'syncing';
+  'head' | 'issuing' | 'live' | 'scope' | 'signed-out' | 'syncing';
 
 export type PassView = Readonly<{
   /**

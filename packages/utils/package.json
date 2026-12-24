@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "@aws-sdk/client-kms": "^3.1189.0",
-    "@aws-sdk/client-sesv2": "^3.1189.0",
+    "@aws-sdk/client-kms": "^3.1196.0",
+    "@aws-sdk/client-sesv2": "^3.1196.0",
     "@tvseri.es/constants": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "slugify": "^1.6.9",

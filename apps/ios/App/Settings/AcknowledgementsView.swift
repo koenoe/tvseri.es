@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// The fonts' and packages' licences, as their licences ask: the text ships
-/// with the app. One card of rows; a row opens its licence.
+/// Where the data comes from, in the website's own words as its owners ask,
+/// then the fonts' and packages' licences: the text ships with the app. One
+/// card of rows; a row opens its licence.
 struct AcknowledgementsView: View {
     let onOpen: (Acknowledgement) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            SettingsPageHeader(title: String(localized: .acknowledgements))
+            SettingsPageHeader(title: String(localized: .acknowledgements), lede: String(localized: .dataCredit))
             VStack(spacing: 0) {
                 ForEach(Acknowledgement.all) { item in
                     if item != Acknowledgement.all.first {

@@ -265,6 +265,18 @@
         }
       }
     },
+    "dataCredit": {
+      "comment": "Top of Acknowledgements: where the data comes from, word for word as the website's footer says it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This site uses data from TMDB, ratings from OMDb (CC BY-NC 4.0) and streaming availability from JustWatch but is neither certified nor endorsed by them."
+          }
+        }
+      }
+    },
     "deleteAccount": {
       "comment": "Your data: the section's title.",
       "extractionState": "manual",

@@ -20,6 +20,8 @@ struct LandingScreen: View {
     @State private var states: SeriesStates?
     /// A decade's card from its ranked list (LA7).
     @State private var presentation = OverlayPresenter<LandingSheet>()
+    /// Its own, as the series page's: a decade's sheet lies over the shell's.
+    @State private var toast = ToastCenter()
 
     var body: some View {
         let screen = Screen<Landing>.landing(kind, slug: slug)
@@ -58,7 +60,7 @@ struct LandingScreen: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .duoOverlays(presentation) { sheet in
+        .duoOverlays(presentation, toast: toast) { sheet in
             switch sheet {
             case let .decade(item): DecadeSheet(item: item, onClose: close)
             }
@@ -74,6 +76,7 @@ struct LandingScreen: View {
         } panels: { _ in
             EmptyView()
         }
+        .environment(\.toastCenter, toast)
         .task { await load() }
         .task(id: model.phase) { await loadStates() }
     }

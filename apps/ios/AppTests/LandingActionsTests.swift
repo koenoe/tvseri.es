@@ -36,5 +36,85 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Close", in: window) != nil }, limit: 120), "\(pose.name): the card opened without Close")
             }
         }
+
+        /// A decade's card signed in, closed, held tall and on an upright
+        /// iPhone: the last two are sheets with a stack of their own.
+        private nonisolated static let cardPoses = ["closed", "tall", "promax"]
+        private static let gameOfThrones = 100_033
+        private static let states = "/api/app/me/series-states"
+
+        /// Seen it marks a whole series, so it says so, once, with Undo.
+        @Test(arguments: cardPoses)
+        func seenItOnADecadesCardOffersUndo(_ name: String) async throws {
+            let marks = "/api/app/series/\(Self.gameOfThrones)/marks"
+            let model = DemoServices.model(.signedIn, answers: [Self.states: #"{"states":[]}"#, marks: DemoContract.answer("series-marks/mark-episodes")])
+            let (window, _) = try await openCard(on: name, model)
+            defer { hide(window) }
+            try await seenIt("Game of Thrones", in: window, name)
+        }
+
+        @Test(arguments: ["closed", "wide"])
+        func seenItOnASpotlightOffersUndo(_ name: String) async throws {
+            let marks = "/api/app/series/100045/marks"
+            let model = DemoServices.model(.signedIn, answers: [Self.states: #"{"states":[]}"#, marks: DemoContract.answer("series-marks/mark-episodes")])
+            let (window, _) = try await show(.theme, "dystopia", on: name, model)
+            defer { hide(window) }
+            try await seenIt("Black Mirror", in: window, name)
+        }
+
+        private func seenIt(_ title: String, in window: UIWindow, _ name: String) async throws {
+            let key = { AccessibilityTree.element(labelled: "Mark \(title) as seen", in: window) }
+            #expect(await SnapshotWindow.frames(until: { key() != nil }, limit: 300), "\(name): no Seen it")
+            _ = key()?.accessibilityActivate()
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Undo", in: window) != nil }), "\(name): nothing says what Seen it did")
+            #expect(SnapshotFrames.peak["toast"] == 1, "\(name): \(SnapshotFrames.peak["toast"] ?? 0) toasts for one press")
+        }
+
+        private func openCard(on name: String, _ model: AppModel) async throws -> (UIWindow, Place) {
+            let (window, place) = try await show(.decade, "2010s", on: name, model)
+            let row = { AccessibilityTree.first(in: window) { $0.hasPrefix("1. Game of Thrones") } }
+            #expect(await SnapshotWindow.frames(until: { row() != nil }, limit: 300), "\(name): no ranked row")
+            await SnapshotWindow.settle()
+            _ = row()?.accessibilityActivate()
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Close", in: window) != nil }), "\(name): the card never opened")
+            return (window, place)
+        }
+
+        private func show(_ kind: LandingKind, _ slug: String, on name: String, _ model: AppModel) async throws -> (UIWindow, Place) {
+            AccessibilityTree.enable()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            await model.refresh()
+            await model.homeViewer.load(model: model)
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == name })
+            let place = Place()
+            let root = Stack(kind: kind, slug: slug, place: place).environment(model)
+            let insets = pose.name == "promax" ? UIEdgeInsets(top: 62, left: 0, bottom: 0, right: 0) : nil
+            return (try SnapshotWindow.show(root, in: pose, systemInsets: insets), place)
+        }
+
+        private func hide(_ window: UIWindow) {
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        @Observable
+        private final class Place {
+            var path = NavigationPath()
+        }
+
+        private struct Stack: View {
+            let kind: LandingKind
+            let slug: String
+            @Bindable var place: Place
+
+            var body: some View {
+                NavigationStack(path: $place.path) {
+                    LandingScreen(kind: kind, slug: slug)
+                        .seriesNavigation()
+                        .landingNavigation(path: $place.path, onDiscover: true)
+                }
+            }
+        }
     }
 }

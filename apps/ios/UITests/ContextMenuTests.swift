@@ -43,6 +43,28 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit watch history"].waitForExistence(timeout: 5), "the Remote never opened from the menu")
     }
 
+    /// Discover keeps no toast of its own: a write from its menu that fails
+    /// (the demo's every mark does) says so in the shell's.
+    @MainActor
+    func testAFailedWriteFromDiscoversMenuSaysSo() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        let tab = app.buttons["Discover"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "no Discover tab")
+        tab.tap()
+        let tile = app.buttons["Breaking Bad"].firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 20), "Discover never showed its favourites")
+        XCTAssertTrue(tile.scrollOnScreen(in: app), "Breaking Bad never came into view: \(tile.placement(in: app))")
+
+        tile.press(forDuration: 1.2)
+        let key = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Favourite'")).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 3), "the menu has no Favourite")
+        key.tap()
+        XCTAssertTrue(app.buttons["Try again"].waitForExistence(timeout: 8), "the failed write said nothing")
+    }
+
     /// Every key's title on one line at the default type size: a key
     /// without a second line is as tall as Share, which can't wrap; the
     /// mark adds only its one-line second line (a wrapped title would add a

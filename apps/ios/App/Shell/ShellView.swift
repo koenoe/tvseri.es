@@ -200,6 +200,9 @@ struct ShellView: View {
         let path = Bindable(place).path
         return content(path)
             .memberLibraries(place.members, path: path)
+            // For the pages that draw no toast of their own (Discover, an
+            // index, a person): what a write there did shows over the tabs.
+            .environment(\.toastCenter, shellToast)
             // A tab's toolbar items exist only while it's on show
             // (`tabToolbar`): Search keeps the tab under it on show.
             .environment(\.tabOnShow, tab == place.tab)

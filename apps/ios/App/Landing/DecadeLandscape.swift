@@ -270,6 +270,7 @@ struct DecadeSheet: View {
     let item: Landing.LandscapeItem
     let onClose: () -> Void
 
+    @Environment(\.toastCenter) private var toast
     @State private var height: CGFloat = 320
     @State private var bar = FittedSheet.barEstimate
 
@@ -290,5 +291,9 @@ struct DecadeSheet: View {
         .presentationDetents([FittedSheet.detent(content: height, bar: bar)])
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
+        // The landing's host hides its own under a sheet.
+        .overlay {
+            if let toast { ToastOverlay(center: toast) }
+        }
     }
 }

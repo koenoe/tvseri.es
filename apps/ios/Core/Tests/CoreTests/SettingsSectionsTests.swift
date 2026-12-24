@@ -254,11 +254,7 @@ struct SettingsSectionsTests {
     // MARK: Writes
 
     @Test func savingTheProfileSendsBothFieldsAndHoldsTheSavedMember() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let saved = try Contract.data("app/me/saved.json")
         await h.server.answerAPI { _ in (200, [:], saved) }
 
@@ -274,11 +270,7 @@ struct SettingsSectionsTests {
 
     @Test(arguments: [(409, AppModel.ProfileSaveOutcome.taken), (400, .invalid), (502, .failed)])
     func aRefusedSaveKeepsTheMember(_ status: Int, _ expected: AppModel.ProfileSaveOutcome) async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (status, [:], Data(#"{"error":"Failed"}"#.utf8)) }
 
         #expect(await model.saveProfile(name: "Alex", username: "avery") == expected)
@@ -287,11 +279,7 @@ struct SettingsSectionsTests {
     }
 
     @Test func checkingAUsernameAsksWithTheDraftAndTheSavedOne() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let saved = try #require(model.me?.username)
         let body = try Contract.data("app/username-check/available.json")
         await h.server.answerAPI { _ in (200, [:], body) }
@@ -308,11 +296,7 @@ struct SettingsSectionsTests {
     }
 
     @Test func changingTheRegionSendsItAndTheMemberFollows() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let changed = try Contract.data("app/settings-services/region-changed.json")
         await h.server.answerAPI { _ in (200, [:], changed) }
 

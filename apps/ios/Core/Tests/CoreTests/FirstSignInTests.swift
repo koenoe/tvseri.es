@@ -6,10 +6,6 @@ import Testing
 /// wrote (`contract/rules/first-sign-in`): `/me`'s `createdAt` no earlier
 /// than a minute before the app started the sign-in.
 struct FirstSignInTests {
-    private struct Rule: Decodable {
-        let cases: [Case]
-    }
-
     private struct Case: Decodable {
         let createdAt: String
         let expected: Bool
@@ -17,8 +13,7 @@ struct FirstSignInTests {
     }
 
     @Test func isFirstSignInMatchesTheWeb() throws {
-        let rule = try JSONDecoder().decode(Rule.self, from: Contract.data("rules/first-sign-in/isFirstSignIn.json"))
-        for c in rule.cases {
+        for c in try Contract.cases("first-sign-in/isFirstSignIn", as: Case.self) {
             let started = c.startedAt.map { Date(timeIntervalSince1970: $0 / 1000) }
             #expect(Me.isFirstSignIn(createdAt: c.createdAt, startedAt: started) == c.expected, "\(c.createdAt), \(String(describing: c.startedAt))")
         }

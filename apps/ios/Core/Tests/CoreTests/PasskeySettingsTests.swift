@@ -21,15 +21,6 @@ struct PasskeySettingsTests {
         attestationObject: Data([0xa3, 0x63, 0x66, 0x6d])
     )
 
-    private func signedIn() async throws -> (Harness, AppModel) {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
-        return (h, model)
-    }
-
     // MARK: Contract
 
     @Test func theContractsListIsTheMembersTwoAndTheOfferIsANewAccountsEmptyOne() throws {
@@ -107,7 +98,7 @@ struct PasskeySettingsTests {
     // MARK: Add
 
     @Test func addingAsksForOptionsThenSendsThePlatformsAnswerAndKeepsTheList() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/me/passkeys/options"
                 ? (200, [:], Data(Self.creation.utf8))
@@ -138,7 +129,7 @@ struct PasskeySettingsTests {
 
     /// The device's model names a passkey; the API takes 50 at most.
     @Test func theNameIsTrimmedAndCutToTheAPIsLimit() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/me/passkeys/options"
                 ? (200, [:], Data(Self.creation.utf8))
@@ -153,7 +144,7 @@ struct PasskeySettingsTests {
     }
 
     @Test func closingThePlatformsSheetSendsNothing() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (200, [:], Data(Self.creation.utf8)) }
 
         let outcome = await model.addPasskey(name: "iPhone") { _ in nil }
@@ -165,7 +156,7 @@ struct PasskeySettingsTests {
     /// The device already holds one of the account's passkeys (its
     /// `excludedCredentials`): the same as the server's 409.
     @Test func aPasskeyAlreadyOnTheDeviceIsAlreadyAdded() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (200, [:], Data(Self.creation.utf8)) }
 
         #expect(await model.addPasskey(name: "iPhone") { _ in throw PasskeyPlatformFailure.alreadyOnDevice } == .alreadyAdded)
@@ -181,7 +172,7 @@ struct PasskeySettingsTests {
         (502, "Failed", .failed),
     ])
     func theServersRefusalSaysWhy(_ status: Int, _ code: String, _ expected: PasskeyAddOutcome) async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/me/passkeys/options"
                 ? (200, [:], Data(Self.creation.utf8))
@@ -210,7 +201,7 @@ struct PasskeySettingsTests {
     }
 
     @Test func closingTheSheetChangesNothing() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
 
         #expect(await model.signInAgain { _ in nil } == .cancelled)
         #expect(model.phase == .signedIn)
@@ -219,7 +210,7 @@ struct PasskeySettingsTests {
 
     /// The toast says so; the sign-in card never shows it later.
     @Test func aSignInAgainThatFailsKeepsTheSessionAndLeavesNoCardError() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
 
         #expect(await model.signInAgain { _ in throw URLError(.notConnectedToInternet) } == .failed(.unavailable))
         #expect(model.phase == .signedIn)
@@ -228,7 +219,7 @@ struct PasskeySettingsTests {
     }
 
     @Test func anotherAccountAtTheSheetSignsOutRatherThanMixingTwoMembers() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         let other = Data(#"{"createdAt":"2024-11-03T10:00:00.000Z","email":null,"id":"01STUBOTHER000000000000000","name":null,"region":"US","username":"sam","welcomeSeen":true}"#.utf8)
         await h.server.answerAPI { _ in (200, [:], other) }
 
@@ -240,7 +231,7 @@ struct PasskeySettingsTests {
 
     /// At the limit the options are refused before the platform is asked.
     @Test func atTheLimitThePlatformIsNeverAsked() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (409, [:], Data(#"{"error":"PasskeyLimit"}"#.utf8)) }
         var asked = false
 
@@ -256,7 +247,7 @@ struct PasskeySettingsTests {
     // MARK: Rename and remove
 
     @Test func renamingSendsTheTrimmedNameToThePasskeysPath() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (200, [:], Data(Self.listed.utf8)) }
 
         let outcome = await model.renamePasskey("c3R1Yi1wYXNza2V5LWFsZXgtbWFj", to: "  Work Mac ")
@@ -269,7 +260,7 @@ struct PasskeySettingsTests {
     }
 
     @Test func removingDeletesThePasskeysPath() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (200, [:], Data(Self.listed.utf8)) }
 
         let outcome = await model.removePasskey("c3R1Yi1wYXNza2V5LWFsZXgtbWFj")
@@ -283,7 +274,7 @@ struct PasskeySettingsTests {
     /// so it can't reach past its own path segment.
     @Test(arguments: ["../me", "a/b", "a b", "a%2Fb", ""])
     func anIdThatIsntBase64URLIsNeverSent(_ id: String) async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (200, [:], Data(Self.listed.utf8)) }
 
         #expect(await model.removePasskey(id) == .failed)
@@ -293,7 +284,7 @@ struct PasskeySettingsTests {
 
     @Test(arguments: [(404, PasskeyChangeOutcome.gone), (502, .failed), (400, .failed)])
     func aRefusedChangeSaysSo(_ status: Int, _ expected: PasskeyChangeOutcome) async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (status, [:], Data(#"{"error":"Failed"}"#.utf8)) }
 
         #expect(await model.renamePasskey("id", to: "Mac") == expected)
@@ -302,7 +293,7 @@ struct PasskeySettingsTests {
     }
 
     @Test func anEmptyNameIsNeverSent() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
 
         #expect(await model.renamePasskey("id", to: "   ") == .failed)
         #expect(await h.server.requests.contains { $0.httpMethod == "PATCH" } == false)

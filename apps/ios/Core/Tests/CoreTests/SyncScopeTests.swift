@@ -102,11 +102,7 @@ struct SyncScopeTests {
     // MARK: Sync now
 
     private func signedIn() async throws -> (Harness, AppModel) {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         await h.server.answerAPI { _ in (200, [:], Data(#"{"state":"queued"}"#.utf8)) }
         return (h, model)
     }

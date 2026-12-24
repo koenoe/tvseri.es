@@ -23,15 +23,6 @@ struct ConnectedAppsTests {
         #expect(decoded == [dot])
     }
 
-    private func signedIn() async throws -> (Harness, AppModel) {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
-        return (h, model)
-    }
-
     /// The API as the sign-in meets it: the link's `answer`.
     private func answer(_ h: Harness, link answer: String = linked, linkStatus: Int = 200) async {
         await h.server.answerAPI { request in
@@ -155,7 +146,7 @@ struct ConnectedAppsTests {
     /// The review's bug: the session cookie lands before the profile picker,
     /// and a link made then imports the wrong profile.
     @Test func aSessionInTheJarIsNeverSentBeforeDone() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h)
         let signIn = try netflix()
 
@@ -174,7 +165,7 @@ struct ConnectedAppsTests {
     }
 
     @Test func doneWithoutASessionSaysSoAndSendsNothing() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h)
         let signIn = try netflix()
 
@@ -187,7 +178,7 @@ struct ConnectedAppsTests {
     }
 
     @Test func aRefusedLinkShowsTheServersWordsAndDoneTriesAgain() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h, link: Self.signedOut)
         let signIn = try netflix()
 
@@ -208,7 +199,7 @@ struct ConnectedAppsTests {
     }
 
     @Test func aLinkWithNoAnswerSaysSoAndDoneTriesAgain() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h, link: #"{"error":"Failed"}"#, linkStatus: 502)
         let signIn = try netflix()
 
@@ -220,7 +211,7 @@ struct ConnectedAppsTests {
 
     /// Closed under the link, which lands all the same: the place hears it
     @Test func aLinkThatLandsAfterCloseIsToldToThePlace() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h)
         let signIn = try netflix()
 
@@ -236,7 +227,7 @@ struct ConnectedAppsTests {
     }
 
     @Test func closingBeforeTheLinkSendsNothingThenOrLater() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h)
         let signIn = try netflix()
 
@@ -248,7 +239,7 @@ struct ConnectedAppsTests {
     }
 
     @Test func aLinkThatSucceedsDropsTheKeptPage() async throws {
-        let (h, model) = try await signedIn()
+        let (h, model) = try await Harness.signedIn()
         await answer(h)
 
         let reply = try await model.linkConnection("netflix", cookies: [Self.session])

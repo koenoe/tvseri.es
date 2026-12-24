@@ -12,11 +12,7 @@ struct ProfileStateGapsTests {
     // MARK: - Row 1: nothing of a member outlives their session
 
     @Test func theOwnersLibrarySessionIsTheSignedInMembersAndOnlyTheirs() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (_, model) = try await Harness.signedIn()
         let first = model.ownerProfile
         #expect(first.username == "alex")
 
@@ -26,11 +22,7 @@ struct ProfileStateGapsTests {
     }
 
     @Test func signingOutDropsTheOwnersLibraryAtOnce() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let overview = try Contract.data("app/profile-overview/owner.json")
         await h.server.answerAPI { _ in (200, [:], overview) }
         await model.ownerProfile.loadOverview(model: model)
@@ -46,11 +38,7 @@ struct ProfileStateGapsTests {
     /// Another member signs in without a relaunch: until their `/me` lands
     /// the Library is unnamed (its placeholders), never the last member's.
     @Test func anotherMemberSigningInNeverSeesTheLastMembersLibrary() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let overview = try Contract.data("app/profile-overview/owner.json")
         await h.server.answerAPI { _ in (200, [:], overview) }
         await model.ownerProfile.loadOverview(model: model)
@@ -79,11 +67,7 @@ struct ProfileStateGapsTests {
     /// A member's profile as one viewer saw it (their match, whether they
     /// follow) is never what the next viewer's session starts from.
     @Test func aMembersProfileAsYouSawItLeavesWithYourSession() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let visitor = try Contract.data("app/profile-overview/visitor.json")
         await h.server.answerAPI { _ in (200, [:], visitor) }
         let seen = ProfileSession(username: "mara")
@@ -156,11 +140,7 @@ struct ProfileStateGapsTests {
     /// Your own handle answering 404 (renamed on the web a moment ago) is
     /// each part's failure, not the 404 page over your Library.
     @Test func yourOwnHandlesFirst404IsAFailureNotAMemberGone() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let username = try #require(model.me?.username)
         await h.server.answerAPI { _ in (404, [:], Data(#"{"error":"NotFound"}"#.utf8)) }
 

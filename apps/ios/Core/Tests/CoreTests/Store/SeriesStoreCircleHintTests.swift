@@ -10,11 +10,7 @@ struct SeriesStoreCircleHintTests {
     private let bear = 136_315
 
     @Test func aSeriesTheStoreReceivesTeachesTheCircleRowItsShape() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         #expect(model.circleRowReserve(seriesID: bear) == .nothing)
 
         model.seriesStore.receive(bear, me: try Self.me(circle: ["favourite", "wants", "watching"]))

@@ -5,10 +5,6 @@ import Testing
 /// The review list's merge, replayed from the web card's own regrouping
 /// (`contract/rules/review-merge`)
 struct ReviewMergeTests {
-    private struct Rule: Decodable {
-        let cases: [Case]
-    }
-
     private struct Case: Decodable {
         struct Held: Decodable {
             let groups: [ConnectionReview.Group]
@@ -30,9 +26,9 @@ struct ReviewMergeTests {
     }
 
     @Test func everyCaseMergesAsTheWeb() throws {
-        let rule = try JSONDecoder().decode(Rule.self, from: Contract.data("rules/review-merge/merge.json"))
-        #expect(rule.cases.count >= 9)
-        for c in rule.cases {
+        let cases = try Contract.cases("review-merge/merge", as: Case.self)
+        #expect(cases.count >= 9)
+        for c in cases {
             var list = ReviewList(groups: c.held.groups, order: c.held.order)
             if c.incoming.kind == "page" {
                 list.add(groups: c.incoming.groups ?? [], order: c.incoming.order ?? [])

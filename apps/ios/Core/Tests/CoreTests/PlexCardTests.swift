@@ -33,11 +33,7 @@ struct PlexCardTests {
     /// Everyone is an explicit null (the API's "nobody limits it"), never a
     /// missing key; only what changed is sent
     @Test func whosePlaysCountSendsNullForEveryone() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let written = try Contract.data("app/plex-write/paused.json")
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/me/plex" ? (200, [:], written) : (204, [:], Data())
@@ -53,11 +49,7 @@ struct PlexCardTests {
     /// The URL is a secret: read fresh each time it's asked for, kept in no
     /// screen cache
     @Test func theURLIsReadFreshAndNeverKept() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let answer = try Contract.data("app/plex-url/url.json")
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/me/plex/url" ? (200, [:], answer) : (204, [:], Data())

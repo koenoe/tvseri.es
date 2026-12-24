@@ -6,24 +6,20 @@ import Testing
 /// The overview's two lanes: the web's rule replayed from its cases
 /// (`contract/rules/profile-lanes`), and what must hold for any heights.
 struct ProfileLanesTests {
-    private struct Rule: Decodable {
-        struct Case: Decodable {
-            struct Block: Decodable {
-                let empty: Bool
-                let height: Double
-                let name: String
-            }
-
-            let blocks: [Block]
-            let expected: [[String]]
+    private struct Case: Decodable {
+        struct Block: Decodable {
+            let empty: Bool
+            let height: Double
+            let name: String
         }
 
-        let cases: [Case]
+        let blocks: [Block]
+        let expected: [[String]]
     }
 
     @Test(arguments: [("owner", ProfileLanes.Rule.owner), ("visitor", .visitor)])
     func everyBlockStandsWhereTheWebPutsIt(_ name: String, _ rule: ProfileLanes.Rule) throws {
-        let cases = try JSONDecoder().decode(Rule.self, from: Contract.data("rules/profile-lanes/\(name).json")).cases
+        let cases = try Contract.cases("profile-lanes/\(name)", as: Case.self)
         #expect(cases.count >= 14)
         for c in cases {
             let lanes = ProfileLanes(c.blocks.map { .init(isEmpty: $0.empty, first: $0.height, second: $0.height) }, by: rule)

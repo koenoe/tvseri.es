@@ -7,14 +7,6 @@ import Testing
 /// (`contract/rules/binge-wall`): the wall's rectangles, its names and the
 /// nights a pick takes.
 struct BingeWallRulesTests {
-    private struct Rule<Case: Decodable>: Decodable {
-        let cases: [Case]
-    }
-
-    private static func cases<Case: Decodable>(_ name: String, _: Case.Type = Case.self) throws -> [Case] {
-        try JSONDecoder().decode(Rule<Case>.self, from: Contract.data("rules/binge-wall/\(name).json")).cases
-    }
-
     private struct LayoutCase: Decodable {
         struct Box: Decodable {
             let index: Int?
@@ -43,7 +35,7 @@ struct BingeWallRulesTests {
     }
 
     @Test func everyWallIsLaidOutAsTheWebs() throws {
-        let cases = try Self.cases("layout", LayoutCase.self)
+        let cases = try Contract.cases("binge-wall/layout", as: LayoutCase.self)
         #expect(cases.count >= 40)
         for c in cases {
             let layout = BingeWallLayout(c.minutes, in: CGSize(width: c.size.width, height: c.size.height), nested: c.nested)
@@ -69,7 +61,7 @@ struct BingeWallRulesTests {
     }
 
     @Test func everyWallIsNamedForTheViewersDayAndPlace() throws {
-        for c in try Self.cases("names", NameCase.self) {
+        for c in try Contract.cases("binge-wall/names", as: NameCase.self) {
             let key = try #require(Home.BingeWall.Key(rawValue: c.key))
             let label = "\(c.key), \(c.day), \(c.country ?? "nowhere")"
             #expect(key.name(country: c.country, day: c.day) == c.expected.name, "\(label)")
@@ -83,7 +75,7 @@ struct BingeWallRulesTests {
     }
 
     @Test func theSouthernCountriesAreTheWebs() throws {
-        #expect(Home.BingeWall.Key.southern == Set(try Self.cases("southern", CountryCase.self).map(\.country)))
+        #expect(Home.BingeWall.Key.southern == Set(try Contract.cases("binge-wall/southern", as: CountryCase.self).map(\.country)))
     }
 
     private struct NightsCase: Decodable {
@@ -106,7 +98,7 @@ struct BingeWallRulesTests {
     }
 
     @Test func everyPlanEndsOnTheWebsNight() throws {
-        for c in try Self.cases("nightsPlan", NightsCase.self) {
+        for c in try Contract.cases("binge-wall/nightsPlan", as: NightsCase.self) {
             let pace = NightsPace(try #require(Home.BingeWall.Key(rawValue: c.key)), episodes: c.episodes)
             #expect(pace.start == c.start, "\(c.key), \(c.episodes)")
             #expect(pace.most == c.max, "\(c.key), \(c.episodes)")

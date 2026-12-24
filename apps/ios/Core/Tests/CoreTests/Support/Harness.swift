@@ -65,6 +65,17 @@ struct Harness {
         await server.answerAPI { _ in (200, ["ETag": #"W/"me-1""#], body) }
     }
 
+    /// A member signed in, their `/me` read.
+    @MainActor
+    static func signedIn() async throws -> (Harness, AppModel) {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+        return (h, model)
+    }
+
     @MainActor
     func model() -> AppModel {
         AppModel(services: services, defaults: defaults)

@@ -5,10 +5,6 @@ import Testing
 /// The live card's week, replayed from the cases the web's own functions
 /// wrote (`contract/rules/week-bars`)
 struct WeekBarsTests {
-    private struct Rule<Case: Decodable>: Decodable {
-        let cases: [Case]
-    }
-
     private struct WeekCase: Decodable {
         struct Day: Decodable {
             let count: Int
@@ -37,14 +33,8 @@ struct WeekBarsTests {
         let label: String
     }
 
-    private func cases<Case: Decodable>(_ name: String, as: Case.Type) throws -> [Case] {
-        try JSONDecoder().decode(Rule<Case>.self, from: Contract.data("rules/week-bars/\(name).json")).cases
-    }
-
     @Test func weekOfMatchesTheWeb() throws {
-        let cases = try cases("weekOf", as: WeekCase.self)
-        #expect(!cases.isEmpty)
-        for c in cases {
+        for c in try Contract.cases("week-bars/weekOf", as: WeekCase.self) {
             let zone = try #require(TimeZone(identifier: c.zone))
             let parts = c.today.split(separator: "-").compactMap { Int($0) }
             let week = WeekBars.week(marks: c.marks.map { Date(timeIntervalSince1970: $0 / 1000) }, today: (parts[0], parts[1], parts[2]), zone: zone)
@@ -57,13 +47,13 @@ struct WeekBarsTests {
     }
 
     @Test func barHeightMatchesTheWeb() throws {
-        for c in try cases("barHeight", as: BarCase.self) {
+        for c in try Contract.cases("week-bars/barHeight", as: BarCase.self) {
             #expect(WeekBars.barHeight(count: c.count, busiest: c.busiest, tallest: c.tallest) == c.expected, "\(c)")
         }
     }
 
     @Test func dayNameMatchesTheWeb() throws {
-        for c in try cases("dayName", as: NameCase.self) {
+        for c in try Contract.cases("week-bars/dayName", as: NameCase.self) {
             #expect(WeekBars.dayName(label: c.label, count: c.count) == c.expected)
         }
     }

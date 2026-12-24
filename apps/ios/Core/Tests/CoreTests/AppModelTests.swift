@@ -453,11 +453,7 @@ struct AppModelTests {
     }
 
     @Test func anotherUsernameRemovesNothing() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
 
         let outcome = await model.deleteAccount(confirm: "koen")
 

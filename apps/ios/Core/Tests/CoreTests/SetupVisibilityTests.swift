@@ -33,11 +33,7 @@ struct SetupVisibilityTests {
     /// Undo of a closed card meets a sign-out: the next account's card shows.
     @Test(arguments: SignOut.allCases)
     func anUndoThatMeetsASignOutLeavesTheNextAccountsCardOpen(_ end: SignOut) async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = h.model()
-        await model.refresh()
+        let (h, model) = try await Harness.signedIn()
         let gate = ManualGate()
         await h.server.onAPIPath { path in
             if path == "/api/app/me/welcome" { await gate.wait() }

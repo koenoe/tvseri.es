@@ -8,10 +8,6 @@ import Testing
 /// cases they wrote (`contract/rules/welcome-standing`).
 @MainActor
 struct WelcomeStandingTests {
-    private struct Rule<Case: Decodable>: Decodable {
-        let cases: [Case]
-    }
-
     private struct StandingCase: Decodable {
         let expected: String
         let kind: String?
@@ -29,12 +25,7 @@ struct WelcomeStandingTests {
     }
 
     @Test func standingMatchesTheWeb() throws {
-        let rule = try JSONDecoder().decode(
-            Rule<StandingCase>.self,
-            from: Contract.data("rules/welcome-standing/welcomeStanding.json")
-        )
-        #expect(!rule.cases.isEmpty)
-        for c in rule.cases {
+        for c in try Contract.cases("welcome-standing/welcomeStanding", as: StandingCase.self) {
             let step = try #require(SetupPart(rawValue: c.step))
             let standing = WelcomeStanding(try Self.state(c.kind), on: step)
             #expect(standing.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil")")
@@ -42,12 +33,7 @@ struct WelcomeStandingTests {
     }
 
     @Test func tileWordsMatchTheWeb() throws {
-        let rule = try JSONDecoder().decode(
-            Rule<WordsCase>.self,
-            from: Contract.data("rules/welcome-standing/welcomeTileWords.json")
-        )
-        #expect(!rule.cases.isEmpty)
-        for c in rule.cases {
+        for c in try Contract.cases("welcome-standing/welcomeTileWords", as: WordsCase.self) {
             let step = try #require(SetupPart(rawValue: c.step))
             let words = WelcomeTileWords(try Self.state(c.kind), on: step)
             #expect(words?.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil")")

@@ -119,7 +119,7 @@ struct WelcomeServicesStep: View {
                             droppedServices = []
                             pendingSwitchSelected = page.selected
                         }
-                        editor.choose(code, announce: true, data: settingsData, model: model, toast: toast, reduceMotion: reduceMotion) {
+                        editor.choose(code, data: settingsData, model: model, toast: toast, reduceMotion: reduceMotion) {
                             await session.servicesChanged(settingsData.services, model: model)
                         }
                     }

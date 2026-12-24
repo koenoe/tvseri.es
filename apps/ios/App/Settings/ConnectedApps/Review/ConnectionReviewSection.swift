@@ -38,7 +38,7 @@ struct ConnectionReviewSection: View {
                     .allowsHitTesting(!isLoading)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
-                    .accessibilityValue(Text(verbatim: open ? "Expanded" : "Collapsed"))
+                    .accessibilityValue(Text(open ? .expanded : .collapsed))
                     .transition(.opacity)
             }
             FoldAway(shown: open && !review.isEmpty) {

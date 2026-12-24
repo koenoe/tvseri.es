@@ -13,17 +13,17 @@ struct YourServicesSection: View {
     let regionInSentence: String
     /// The rows that can sync (`ServicesSync`); nil while they're read
     /// or when they didn't load
-    var sync: ServicesSync?
+    let sync: ServicesSync?
     /// Being read: a service that can sync holds a ghost line
-    var syncPending = false
+    let syncPending: Bool
     /// Under the list, while one of the services can sync
-    var note: ServicesSync.Note?
+    let note: ServicesSync.Note?
     let onChange: ([StreamingService]) -> Void
     let onRemove: (StreamingService) -> Void
     /// Connected apps with a service's card open
-    var onOpenCard: (String) -> Void = { _ in }
+    let onOpenCard: (String) -> Void
     /// Connected apps, from the note's link
-    var onOpenConnectedApps: () -> Void = {}
+    let onOpenConnectedApps: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drag: ServiceDrag?

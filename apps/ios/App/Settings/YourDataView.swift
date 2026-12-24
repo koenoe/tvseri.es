@@ -14,6 +14,7 @@ struct YourDataView: View {
     @State private var isConfirming = false
     @State private var typed = ""
     @State private var isDeleting = false
+    /// Never `.deleted`
     @State private var refusal: AppModel.DeleteOutcome?
 
     var body: some View {
@@ -22,7 +23,7 @@ struct YourDataView: View {
             stats
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 DeleteAccountCard(isDeleting: isDeleting) { isConfirming = true }
-                if let refusal, refusal != .deleted {
+                if let refusal {
                     Text(refusal == .mismatch ? .deleteMismatch : .deleteFailed)
                         .kitFont(.caption)
                         .foregroundStyle(Color(.danger))

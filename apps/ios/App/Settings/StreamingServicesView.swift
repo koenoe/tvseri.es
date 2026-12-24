@@ -9,9 +9,9 @@ import SwiftUI
 struct StreamingServicesView: View {
     let data: SettingsData
     /// Connected apps with a service's card open (a row's ↗ or Connect to sync)
-    var onOpenCard: (String) -> Void = { _ in }
+    let onOpenCard: (String) -> Void
     /// Connected apps (the note's link)
-    var onOpenConnectedApps: () -> Void = {}
+    let onOpenConnectedApps: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -70,7 +70,7 @@ struct StreamingServicesView: View {
 
     private func pick(_ code: String) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { picking = false }
-        editor.choose(code, announce: true, data: data, model: model, toast: toast, reduceMotion: reduceMotion)
+        editor.choose(code, data: data, model: model, toast: toast, reduceMotion: reduceMotion)
     }
 
     private func add(_ service: StreamingService) {

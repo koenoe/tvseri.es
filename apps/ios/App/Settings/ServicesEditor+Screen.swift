@@ -18,7 +18,6 @@ extension ServicesEditor {
 
     func choose(
         _ code: String,
-        announce: Bool,
         data: SettingsData,
         model: AppModel,
         toast: ToastCenter?,
@@ -26,8 +25,7 @@ extension ServicesEditor {
         onSaved: (@MainActor () async -> Void)? = nil
     ) {
         let name = data.services?.countryName(code) ?? code
-        let message = announce ? String(localized: .regionChosen(name)) : nil
-        choose(code, on: data, writes: .model(model), feedback: .screen(toast, reduceMotion: reduceMotion), message: message, onSaved: onSaved)
+        choose(code, on: data, writes: .model(model), feedback: .screen(toast, reduceMotion: reduceMotion), message: String(localized: .regionChosen(name)), onSaved: onSaved)
     }
 }
 

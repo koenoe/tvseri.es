@@ -23,10 +23,8 @@ struct ConnectionSignInSheet: View {
     /// folding away, 160 ms). At rest the spinner turns on the render
     /// server, and the page has its load to do anyway.
     @State private var web: ConnectionWebPage?
-    private let card: ConnectionCard.SignIn
 
     init(service: String, signIn: ConnectionCard.SignIn, done: String, unreachable: String, onEnd: @escaping (ConnectionSignIn.Outcome) -> Void) {
-        card = signIn
         self.done = done
         self.onEnd = onEnd
         _signIn = State(initialValue: ConnectionSignIn(service: service, signIn: signIn, unreachable: unreachable))
@@ -45,7 +43,7 @@ struct ConnectionSignInSheet: View {
         }
         .pageQuestion(web)
         .onPresentationSettled {
-            if web == nil { web = ConnectionWebPage(signIn: card) }
+            if web == nil { web = ConnectionWebPage(signIn: signIn.signIn) }
         }
         // A load's end checks the jar too, in case a change notice was missed
         .onChange(of: web?.page.isLoading) { _, loading in

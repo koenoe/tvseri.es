@@ -44,12 +44,9 @@ struct ProfileForm: View {
                 SettingsFieldNote(text: String(localized: .fieldEmailNote))
             }
         }
-        .onChange(of: draft.name) { _, name in clamp(\.name, name) }
-    }
-
-    /// The API's limit (`ProfileInputSchema`; the username's is its field's).
-    private func clamp(_ field: WritableKeyPath<ProfileDraft, String>, _ value: String) {
-        guard value.count > 128 else { return }
-        draft[keyPath: field] = String(value.prefix(128))
+        // The API's limit (`ProfileInputSchema`; the username's is its field's).
+        .onChange(of: draft.name) { _, name in
+            if name.count > 128 { draft.name = String(name.prefix(128)) }
+        }
     }
 }

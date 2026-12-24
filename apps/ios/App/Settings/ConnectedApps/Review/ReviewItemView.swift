@@ -45,7 +45,7 @@ struct ReviewItemView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityValue(Text(verbatim: open ? "Expanded" : "Collapsed"))
+                    .accessibilityValue(Text(open ? .expanded : .collapsed))
                     .accessibilityHint(Text(verbatim: hint))
                     skip()
                 }

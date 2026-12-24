@@ -73,7 +73,7 @@ struct SettingsColumns: View {
                 if let page {
                     section(page)
                         .modifier(SettingsSwiped(by: swipe))
-                        .transition(push(from: .trailing))
+                        .transition(push)
                         .id(page)
                 }
             }
@@ -206,8 +206,8 @@ struct SettingsColumns: View {
 
     // MARK: Motion
 
-    private func push(from edge: Edge) -> AnyTransition {
-        reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
+    private var push: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity)
     }
 }
 

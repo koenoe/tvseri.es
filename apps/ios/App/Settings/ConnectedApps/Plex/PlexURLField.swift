@@ -12,8 +12,6 @@ struct PlexURLField: View {
     let pending: Bool
     let onToggle: () -> Void
     let onCopy: () async -> Bool
-    /// black/30 on the pass; white/5 in the page's group
-    var ground: Color = .black.opacity(0.3)
 
     @State private var copied = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,7 +47,7 @@ struct PlexURLField: View {
         .padding(.trailing, Spacing.s4)
         .padding(.vertical, Spacing.s4)
         .frame(minHeight: 44)
-        .background(ground, in: .capsule)
+        .background(.black.opacity(0.3), in: .capsule)
     }
 
     private var token: String {

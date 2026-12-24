@@ -41,7 +41,7 @@ struct PassFoldRow<Content: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: spoken ?? "\(title), \(line)"))
-            .accessibilityValue(Text(verbatim: open ? "Expanded" : "Collapsed"))
+            .accessibilityValue(Text(open ? .expanded : .collapsed))
             FoldAway(shown: open) {
                 content().padding(.bottom, Spacing.s12)
             }

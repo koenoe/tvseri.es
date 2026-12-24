@@ -14,9 +14,14 @@ public enum RelativeDate {
         public let unit: Unit
     }
 
-    private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    /// The web's English month abbreviations, which the Stats pages share.
+    /// The web's English names, Sunday and January first.
+    static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    private static let longWeekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     public static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    static let longMonths = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    ]
 
     private static let utc = Calendar.utcGregorian
 
@@ -137,6 +142,14 @@ public enum RelativeDate {
         case 1: "1 day to the premiere"
         default: "\(days) days to the premiere"
         }
+    }
+
+    /// A calendar day's heading, "Thursday, December 24"; `airDate` itself
+    /// when it isn't a `YYYY-MM-DD` day.
+    public static func longDay(_ airDate: String) -> String {
+        guard let date = parseDay(airDate) else { return airDate }
+        let parts = utc.dateComponents([.month, .day, .weekday], from: date)
+        return "\(longWeekdays[(parts.weekday ?? 1) - 1]), \(longMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
     }
 
     /// Whole UTC days from now to a `YYYY-MM-DD` day (0 today, negative

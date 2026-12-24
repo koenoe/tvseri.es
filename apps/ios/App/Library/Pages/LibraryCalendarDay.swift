@@ -32,7 +32,7 @@ struct LibraryCalendarDay: View {
     /// What VoiceOver hears when the closed page brings the day into view:
     /// its heading and summary, as the list shows them.
     static func announcement(for selected: String, in calendar: ProfileCalendar) -> String {
-        let heading = ProfileCalendarDayContent.longHeading(selected)
+        let heading = RelativeDate.longDay(selected)
         if let day = calendar.days.first(where: { $0.date == selected }) {
             return "\(heading), \(day.summary)"
         }
@@ -42,7 +42,7 @@ struct LibraryCalendarDay: View {
 
     private func nothingAirs(_ selected: String) -> some View {
         let isToday = selected == calendar.today
-        let heading = ProfileCalendarDayContent.longHeading(selected)
+        let heading = RelativeDate.longDay(selected)
 
         return VStack(alignment: .leading, spacing: Spacing.s12) {
             VStack(alignment: .leading, spacing: Spacing.s2) {

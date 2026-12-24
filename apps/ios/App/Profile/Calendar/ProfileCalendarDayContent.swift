@@ -52,7 +52,7 @@ struct ProfileCalendarDayContent: View {
                     VStack(alignment: .leading, spacing: Spacing.s12) {
                         if showHeader {
                             VStack(alignment: .leading, spacing: Spacing.s2) {
-                                Text(Self.longHeading(day.date))
+                                Text(RelativeDate.longDay(day.date))
                                     .kitFont(.title3, weight: .semibold)
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
@@ -85,17 +85,9 @@ struct ProfileCalendarDayContent: View {
                             }
                         } else if let maxScrollHeight {
                             let listCap = max(120, maxScrollHeight - (hasFooter ? 60 : 12))
-                            CappedHeightLayout(maxHeight: listCap) {
-                                ViewThatFits(in: .vertical) {
-                                    ticketsList(day: day, showsByID: showsByID)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    ScrollView {
-                                        ticketsList(day: day, showsByID: showsByID)
-                                            .padding(.vertical, 2)
-                                    }
-                                    .scrollIndicators(.hidden)
-                                    .scrollBounceBehavior(.basedOnSize)
-                                }
+                            CappedScroll(maxHeight: listCap) {
+                                ticketsList(day: day, showsByID: showsByID)
+                                    .modifier(ScrolledListInset())
                             }
                         } else {
                             ticketsList(day: day, showsByID: showsByID)
@@ -197,14 +189,13 @@ struct ProfileCalendarDayContent: View {
             .padding(.bottom, asSheet ? Spacing.s4 : 0)
         }
     }
+}
 
-    static func longHeading(_ isoDate: String) -> String {
-        let parts = isoDate.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return isoDate }
-        let cal = WatchDateCalendar.mondayCalendar()
-        guard let date = cal.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else {
-            return isoDate
-        }
-        return date.formatted(.dateTime.weekday(.wide).month(.wide).day())
+/// 2 pt above and below the tickets once their list scrolls.
+private struct ScrolledListInset: ViewModifier {
+    @Environment(\.cappedScrollFits) private var fits
+
+    func body(content: Content) -> some View {
+        content.padding(.vertical, fits ? 0 : 2)
     }
 }

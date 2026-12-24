@@ -128,7 +128,7 @@ private struct ProfileOverlayHost: ViewModifier {
                 CloseCircleButton(action: { presentation.close() })
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ProfileCalendarDayContent.longHeading(date))
+                    Text(RelativeDate.longDay(date))
                         .kitFont(.body, weight: .semibold, lineHeight: 24)
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -205,7 +205,7 @@ private struct ProfileCalendarDaySheetView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 1) {
-                        Text(ProfileCalendarDayContent.longHeading(activeDate))
+                        Text(RelativeDate.longDay(activeDate))
                             .kitFont(.body, weight: .semibold, lineHeight: 24)
                             .foregroundStyle(.white)
                             .lineLimit(1)

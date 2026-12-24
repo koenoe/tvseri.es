@@ -59,6 +59,9 @@ struct ProfileCalendarDayPopoverOverlay: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(target != nil ? .isModal : [])
+            .accessibilityAction(.escape, onClose)
         }
         .ignoresSafeArea()
         .onChange(of: target) { _, next in

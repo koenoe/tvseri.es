@@ -34,29 +34,6 @@ final class SearchState {
         }
     }
 
-    // MARK: - Forwarded session state
-
-    var query: String {
-        get { session.query }
-        set { session.query = newValue }
-    }
-
-    var results: SearchResults? { session.results }
-    var members: [SearchMe.MemberResult] { session.members }
-    var isShowingGhosts: Bool { session.isShowingGhosts }
-    var isStale: Bool { session.isStale }
-    var failedQuery: String? { session.failedQuery }
-    var recent: [SearchRecentSeries] { session.recent }
-    var showsRecents: Bool { session.showsRecents }
-    var asksSignIn: Bool { session.asksSignIn }
-    var topResult: SearchSession.Top? { session.topResult }
-
-    // MARK: - Presentation & navigation lifecycle
-
-    func syncAuthScope(signedIn: Bool) {
-        session.syncAuthScope(signedIn: signedIn)
-    }
-
     /// How Search opens and closes, and what it hands over to (a tab, a
     /// pushed page, Settings): none with Reduce Motion.
     static func motion(reduceMotion: Bool) -> Animation? {
@@ -86,22 +63,6 @@ final class SearchState {
         session.clear()
     }
 
-    func updateQuery(_ raw: String, model: AppModel) {
-        session.updateQuery(raw, model: model)
-    }
-
-    func submitImmediately(model: AppModel, openTopOnArrive: Bool = false) {
-        session.submitImmediately(model: model, openTopOnArrive: openTopOnArrive)
-    }
-
-    func retry(model: AppModel) {
-        session.retry(model: model)
-    }
-
-    func clear() {
-        session.clear()
-    }
-
     func recordOpened(id: Int, title: String, poster: String, year: String, from tab: AppTab, priorDepth: Int) {
         session.recordRecent(id: id, title: title, poster: poster, year: year)
         leave(for: tab, priorDepth: priorDepth)
@@ -116,21 +77,17 @@ final class SearchState {
         let trimmed = snapshotQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         session.clear()
         isOpen = false
-        shouldFocusOnOpen = false
         returnTarget = trimmed.isEmpty ? nil : (tab: tab, depth: priorDepth, query: snapshotQuery)
     }
 
     /// Re-presents the search card with the keyboard focused and restores any
     /// snapshotted non-empty query when Back returns the user to the exact tab
     /// and stack depth from which they opened a result.
-    func handleStackChange(tab: AppTab, depth: Int, model: AppModel? = nil) {
+    func handleStackChange(tab: AppTab, depth: Int, model: AppModel) {
         guard let target = returnTarget, target.tab == tab, depth <= target.depth else { return }
-        let snapshotQuery = target.query
         returnTarget = nil
         shouldFocusOnOpen = true
-        if !snapshotQuery.isEmpty, let model {
-            session.updateQuery(snapshotQuery, model: model)
-        }
+        session.updateQuery(target.query, model: model)
         isOpen = true
     }
 }

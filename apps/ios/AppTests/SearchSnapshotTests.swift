@@ -27,7 +27,7 @@ extension WindowSuites {
                 search.open(focus: false)
                 if query != "recent" {
                     search.session.query = query
-                    search.submitImmediately(model: model)
+                    search.session.submitImmediately(model: model)
                     await search.session.settle()
                 }
                 let root = SearchOverlay(search: search, onOpen: { _ in })

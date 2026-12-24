@@ -12,7 +12,6 @@ nonisolated struct SearchOverlayLayout: Equatable {
     let top: CGFloat
     let bottom: CGFloat
     let maxCardHeight: CGFloat
-    let keyboardVisible: Bool
 
     static func resolve(
         container: CGRect,
@@ -59,8 +58,7 @@ nonisolated struct SearchOverlayLayout: Equatable {
             trailing: trailing,
             top: top,
             bottom: bottom,
-            maxCardHeight: maxCardHeight,
-            keyboardVisible: keyboardVisible
+            maxCardHeight: maxCardHeight
         )
     }
 }
@@ -96,6 +94,8 @@ struct SearchOverlay: View {
     @State private var dragOffset: CGFloat = 0
     @State private var fallbackWindowInsets: EdgeInsets = EdgeInsets()
 
+    private var session: SearchSession { search.session }
+
     private func open(_ target: SearchTarget) {
         fieldFocused = false
         onOpen(target)
@@ -124,18 +124,15 @@ struct SearchOverlay: View {
                 // After the card has left the tree, so it leaves from where
                 // a swipe down let go of it.
                 dragOffset = 0
-                search.session.onEnterAheadMatch = nil
+                session.onEnterAheadMatch = nil
             }
         }
-        .onChange(of: model.phase) { _, phase in
-            search.syncAuthScope(signedIn: phase == .signedIn)
-        }
-        .onChange(of: search.session.query) { _, next in
+        .onChange(of: session.query) { _, next in
             if search.isOpen {
-                search.updateQuery(next, model: model)
+                session.updateQuery(next, model: model)
             }
         }
-        .onChange(of: search.asksSignIn) { _, asks in
+        .onChange(of: session.asksSignIn) { _, asks in
             if asks {
                 AccessibilityNotification.Announcement(String(localized: .searchMembersSignIn)).post()
             }
@@ -151,8 +148,8 @@ struct SearchOverlay: View {
                 trailing: window.right
             )
         }
-        search.syncAuthScope(signedIn: model.phase == .signedIn)
-        search.session.onEnterAheadMatch = { open(SearchTarget($0)) }
+        session.syncAuthScope(signedIn: model.phase == .signedIn)
+        session.onEnterAheadMatch = { open(SearchTarget($0)) }
         guard search.shouldFocusOnOpen else { return }
         // Back reopens Search as the stack pops: the card shows at once, the
         // keyboard waits for the pop to end.
@@ -236,10 +233,10 @@ struct SearchOverlay: View {
         return VStack(spacing: 0) {
             if hasBody {
                 SearchResultsBody(
-                    search: search,
+                    session: session,
                     desktopLayout: pose == .tall,
                     onOpen: open,
-                    onRetry: { search.retry(model: model) }
+                    onRetry: { session.retry(model: model) }
                 )
             }
             fieldBar
@@ -270,10 +267,10 @@ struct SearchOverlay: View {
     /// While typing over Recent chips before ghosts or results appear, keep
     /// Recent visible so the card never collapses and pops back open.
     private var hasBody: Bool {
-        if search.showsRecents {
-            return !search.recent.isEmpty
+        if session.showsRecents {
+            return !session.recent.isEmpty
         }
-        return search.asksSignIn || search.isShowingGhosts || search.results != nil || !search.members.isEmpty || search.failedQuery != nil
+        return session.asksSignIn || session.isShowingGhosts || session.results != nil || !session.members.isEmpty || session.failedQuery != nil
     }
 
     /// Bottom bar (64 pt): 44 pt pill search field + 44 pt Close circle.
@@ -299,19 +296,19 @@ struct SearchOverlay: View {
                 .focused($fieldFocused)
                 .onSubmit {
                     // Return opens the first result as drawn (the web's Enter).
-                    if let first = search.topResult {
+                    if let first = session.topResult {
                         open(SearchTarget(first))
                     } else {
-                        search.submitImmediately(model: model, openTopOnArrive: true)
+                        session.submitImmediately(model: model, openTopOnArrive: true)
                         fieldFocused = false
                     }
                 }
                 .accessibilityLabel(Text(.searchFieldLabel))
                 .accessibilitySortPriority(3)
 
-                if !search.query.isEmpty {
+                if !session.query.isEmpty {
                     Button {
-                        search.clear()
+                        session.clear()
                         fieldFocused = true
                     } label: {
                         Image(systemName: "xmark.circle.fill")
@@ -325,7 +322,7 @@ struct SearchOverlay: View {
                 }
             }
             .padding(.leading, Spacing.s12)
-            .padding(.trailing, search.query.isEmpty ? Spacing.s12 : Spacing.s2)
+            .padding(.trailing, session.query.isEmpty ? Spacing.s12 : Spacing.s2)
             .frame(minHeight: 44)
             .background(Color(.sRGB, red: 118 / 255, green: 118 / 255, blue: 128 / 255, opacity: 0.12), in: .capsule)
 
@@ -366,9 +363,9 @@ struct SearchOverlay: View {
     private var effectiveSafeArea: EdgeInsets {
         EdgeInsets(
             top: insets.top > 0 ? insets.top : fallbackWindowInsets.top,
-            leading: insets.leading,
+            leading: 0,
             bottom: insets.bottom > 0 ? insets.bottom : fallbackWindowInsets.bottom,
-            trailing: insets.trailing
+            trailing: 0
         )
     }
 

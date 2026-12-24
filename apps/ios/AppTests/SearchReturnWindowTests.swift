@@ -45,7 +45,7 @@ extension WindowSuites {
             try SimulatorKeyboard.allowFullHeight()
 
             search.open(focus: true)
-            search.query = "bear"
+            search.session.query = "bear"
             let found = await AccessibilityTree.element(in: window, limit: 600) { $0.hasPrefix("The Bear") }
             let result = try #require(found, "\(label): no result for bear")
             #expect(result.accessibilityActivate(), "\(label): the result didn't take the press")
@@ -61,7 +61,7 @@ extension WindowSuites {
             await SnapshotWindow.frames(untilStill: { Self.keyboardTop(in: window) })
 
             #expect(search.isOpen, "\(label): Back didn't bring Search back")
-            #expect(search.query == "bear", "\(label): Back brought Search back without its query")
+            #expect(search.session.query == "bear", "\(label): Back brought Search back without its query")
             let field = try #require(window.firstTextField, "\(label): Search came back without its field")
             #expect(field.isFirstResponder, "\(label): the field isn't focused")
             let fieldFrame = field.convert(field.bounds, to: window)

@@ -197,7 +197,7 @@ extension WindowSuites.SceneTurnTests {
         try await Task.sleep(for: .seconds(2))
 
         search.open(focus: false)
-        search.query = "bear"
+        search.session.query = "bear"
         try await Task.sleep(for: .seconds(2))
         let result = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("The Bear") }, "\(label): no result for bear")
         #expect(result.accessibilityActivate(), "\(label): the result didn't take the press")

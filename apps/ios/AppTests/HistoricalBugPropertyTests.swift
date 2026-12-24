@@ -548,8 +548,8 @@ extension WindowSuites {
             case .recent:
                 search.session.recordRecent(id: 136_315, title: "The Bear", poster: "", year: "2022")
             case .results:
-                search.query = "bear"
-                search.submitImmediately(model: model)
+                search.session.query = "bear"
+                search.session.submitImmediately(model: model)
             }
             if keyboard {
                 try SimulatorKeyboard.allowFullHeight()
@@ -606,7 +606,7 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(150))
             if content == .results {
                 await search.session.settle()
-                #expect(search.results != nil, "no results for bear")
+                #expect(search.session.results != nil, "no results for bear")
             }
             if keyboard {
                 // A run's first keyboard can take a second or two to load.

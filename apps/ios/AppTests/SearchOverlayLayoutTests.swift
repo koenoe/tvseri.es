@@ -26,7 +26,6 @@ struct SearchOverlayLayoutTests {
             trailingBarInset: pose == .closed ? 84 : 0
         )
         #expect(container.maxY - layout.bottom == keyboard.minY - Spacing.s8)
-        #expect(layout.keyboardVisible)
     }
 
     /// Never offset twice nor clipped, at every pose, keyboard, bar and inset.
@@ -69,7 +68,6 @@ struct SearchOverlayLayoutTests {
                                 }
                                 #expect(resolved.top == max(safeTop, Spacing.s8))
                                 #expect(resolved.maxCardHeight >= 140)
-                                #expect(resolved.keyboardVisible == (kbHeight > 0))
                                 // Open wide the card keeps the trailing pane;
                                 // closed it clears the bars until the keyboard
                                 // is up; held tall the bars are top and bottom.

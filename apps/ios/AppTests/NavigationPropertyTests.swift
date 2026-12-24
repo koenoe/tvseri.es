@@ -120,11 +120,11 @@ struct NavigationPropertyTests {
                     search.open(focus: true)
                     returns = nil
                 case 1:
-                    search.updateQuery(random.pick(["bear", "", "  ", "@koen"]), model: model)
+                    search.session.updateQuery(random.pick(["bear", "", "  ", "@koen"]), model: model)
                 case 2:
                     // A result opened from an open Search pushes on this tab.
                     guard search.isOpen else { continue }
-                    let typed = !search.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    let typed = !search.session.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     search.recordOpened(id: 136_315, title: "The Bear", poster: "", year: "2022", from: tab, priorDepth: depth[tab, default: 0])
                     returns = typed ? (tab, depth[tab, default: 0]) : nil
                     depth[tab, default: 0] += 1

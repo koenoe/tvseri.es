@@ -10,8 +10,8 @@ struct SearchStateTests {
         let state = try SearchState.fresh()
         let model = DemoServices.model(.signedOut)
         let long = String(repeating: "a", count: 120)
-        state.updateQuery(long, model: model)
-        #expect(state.query.count == SearchSession.maxQueryLength)
+        state.session.updateQuery(long, model: model)
+        #expect(state.session.query.count == SearchSession.maxQueryLength)
     }
 
     @Test
@@ -20,23 +20,24 @@ struct SearchStateTests {
         for id in 1...6 {
             state.recordOpened(id: id, title: "Show \(id)", poster: "", year: "2026", from: .home, priorDepth: 0)
         }
-        #expect(state.recent.map(\.id) == [6, 5, 4, 3])
+        #expect(state.session.recent.map(\.id) == [6, 5, 4, 3])
 
         state.recordOpened(id: 4, title: "Show 4", poster: "", year: "2026", from: .home, priorDepth: 0)
-        #expect(state.recent.map(\.id) == [4, 6, 5, 3])
+        #expect(state.session.recent.map(\.id) == [4, 6, 5, 3])
     }
 
     @Test
     func openingRecentWithEmptyQueryDoesNotReopenSearchOnBack() throws {
         let state = try SearchState.fresh()
+        let model = DemoServices.model(.signedOut)
         state.open(focus: true)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
         #expect(!state.isOpen)
 
-        state.handleStackChange(tab: .home, depth: 1)
+        state.handleStackChange(tab: .home, depth: 1, model: model)
         #expect(!state.isOpen)
 
-        state.handleStackChange(tab: .home, depth: 0)
+        state.handleStackChange(tab: .home, depth: 0, model: model)
         #expect(!state.isOpen)
     }
 
@@ -45,7 +46,7 @@ struct SearchStateTests {
         let state = try SearchState.fresh()
         let model = DemoServices.model(.signedOut)
         state.open(focus: true)
-        state.updateQuery("bear", model: model)
+        state.session.updateQuery("bear", model: model)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
         #expect(!state.isOpen)
 
@@ -55,7 +56,7 @@ struct SearchStateTests {
         state.handleStackChange(tab: .home, depth: 0, model: model)
         #expect(state.isOpen)
         #expect(state.shouldFocusOnOpen)
-        #expect(state.query == "bear")
+        #expect(state.session.query == "bear")
     }
 
     /// Open → result → Home reselected (or any tab selected) → the stack pops
@@ -66,7 +67,7 @@ struct SearchStateTests {
         let state = try SearchState.fresh()
         let model = DemoServices.model(.signedOut)
         state.open(focus: true)
-        state.updateQuery("bear", model: model)
+        state.session.updateQuery("bear", model: model)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
         state.handleStackChange(tab: .home, depth: 1, model: model)
 
@@ -75,6 +76,6 @@ struct SearchStateTests {
             state.handleStackChange(tab: tab, depth: 0, model: model)
         }
         #expect(!state.isOpen)
-        #expect(state.query.isEmpty)
+        #expect(state.session.query.isEmpty)
     }
 }

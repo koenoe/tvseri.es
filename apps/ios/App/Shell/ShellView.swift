@@ -158,7 +158,7 @@ struct ShellView: View {
         }
         // Settings and Search history belong to the signed-in member: close with the session.
         .onChange(of: model.phase) { _, phase in
-            search.syncAuthScope(signedIn: phase == .signedIn)
+            search.session.syncAuthScope(signedIn: phase == .signedIn)
             search.close()
             // Signed in from it, it has done its job; signed out, it starts over.
             overlays.close()
@@ -333,8 +333,8 @@ struct ShellView: View {
 
     private func openSearch(with query: String) {
         overlays.close()
-        search.query = query
-        search.updateQuery(query, model: model)
+        search.session.query = query
+        search.session.updateQuery(query, model: model)
         withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
             search.open(focus: true)
         }

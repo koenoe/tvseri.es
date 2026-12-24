@@ -346,8 +346,8 @@ final class ShellWindow {
         try #require(await SnapshotWindow.frames(until: { self.depth == 1 }, limit: 300) || depth > 1, "no stack to open \(result) on")
         let before = depth
         search.open(focus: false)
-        search.query = query
-        search.updateQuery(query, model: model)
+        search.session.query = query
+        search.session.updateQuery(query, model: model)
         try await press(result)
         let pushed = await SnapshotWindow.frames(until: { self.depth == before + 1 }, limit: 300)
         try #require(pushed, "\(result) didn't open")

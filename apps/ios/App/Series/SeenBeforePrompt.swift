@@ -2,70 +2,54 @@ import Core
 import SwiftUI
 
 /// "Seen The Bear before?" (`FirstTrackingPrompt` + `PromptCard` on web):
-/// - Signed out: shown unless dismissed on this device; every answer opens
-///   sign-in, Not now hides locally.
-/// - Signed in: shown when `me.askFirstTracking == true`; embeds `CircleRow`
-///   under a subtle `white/10` hairline when the member's circle has this
-///   series (`YourCircleSlot variant="card"`). "Just starting" & "Not now"
+/// - Signed out: every answer opens sign-in, Not now hides it on this device.
+/// - Signed in: embeds `CircleRow` under a subtle hairline when the member's
+///   circle has this series (`YourCircleSlot variant="card"`). "Just starting" & "Not now"
 ///   save `firstTracking` prefs, "I'm up to…" opens `UpToSheet`, and
 ///   "Finished it all" asks when they finished and marks the whole series.
+///
+/// Whether it shows is the hero's to say (`PromptVisibility`).
 struct SeenBeforePrompt: View {
     let seriesID: Int
     let title: String
     let prompt: Series.Prompt
-    var me: SeriesMe? = nil
+    var me: SeriesMe?
     var topPadding: CGFloat = 0
-    var forceVisible = false
-    var onStarting: (() -> Void)? = nil
-    var onUpTo: (() -> Void)? = nil
-    var onFinished: (() -> Void)? = nil
-    var onNotNow: (() -> Void)? = nil
-    var onOpenCircle: (() -> Void)? = nil
+    let onStarting: () -> Void
+    let onUpTo: (() -> Void)?
+    let onFinished: () -> Void
+    let onNotNow: () -> Void
+    let onOpenCircle: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
-    @AppStorage("promptDismissed") private var dismissed = ""
 
     var body: some View {
-        if shouldShow {
-            VStack(alignment: .leading, spacing: 0) {
-                if useWideRow {
-                    wideCard
-                } else {
-                    phoneCard
-                }
-                if let me, !me.knownCircle.isEmpty, let onOpenCircle {
-                    Rectangle()
-                        .fill(.white.opacity(0.08))
-                        .frame(height: 1)
-                        .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
-                    CircleRow(me: me, variant: .card, onOpenCircle: onOpenCircle)
-                        .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
-                        .padding(.vertical, Spacing.s12)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            if useWideRow {
+                wideCard
+            } else {
+                phoneCard
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelGlass(in: Self.shape)
-            .background { PromptCardEdge(shape: Self.shape) }
-            .padding(.top, topPadding)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(prompt.label)
-            .transition(.opacity)
+            if let me, !me.knownCircle.isEmpty, let onOpenCircle {
+                Rectangle()
+                    .fill(.white.opacity(0.08))
+                    .frame(height: 1)
+                    .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
+                CircleRow(me: me, variant: .card, onOpenCircle: onOpenCircle)
+                    .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
+                    .padding(.vertical, Spacing.s12)
+            }
         }
-    }
-
-    private var shouldShow: Bool {
-        if forceVisible {
-            return true
-        }
-        if model.phase == .signedIn {
-            // Never fall back to `isDismissed` or render while `me == nil`:
-            // `SeriesHero` renders `PromptGhost` when `hint == .show`.
-            return me?.askFirstTracking == true
-        }
-        return !isDismissed
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelGlass(in: Self.shape)
+        .background { PromptCardEdge(shape: Self.shape) }
+        .padding(.top, topPadding)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(prompt.label)
+        .transition(.opacity)
     }
 
     private var useWideRow: Bool {
@@ -119,7 +103,7 @@ struct SeenBeforePrompt: View {
         answer(prompt.starting, wide: wide) {
             if model.phase == .signedIn {
                 model.homeViewer.markPromptAnswered(seriesID)
-                onStarting?()
+                onStarting()
             } else {
                 signInActions.ask()
             }
@@ -134,7 +118,7 @@ struct SeenBeforePrompt: View {
         answer(prompt.finished, wide: wide) {
             if model.phase == .signedIn {
                 model.homeViewer.markPromptAnswered(seriesID)
-                onFinished?()
+                onFinished()
             } else {
                 signInActions.ask()
             }
@@ -153,12 +137,8 @@ struct SeenBeforePrompt: View {
         Button {
             if model.phase == .signedIn {
                 model.homeViewer.markPromptAnswered(seriesID)
-                onNotNow?()
-            } else if let onNotNow {
-                onNotNow()
-            } else {
-                withAnimation(.snappy) { dismiss() }
             }
+            onNotNow()
         } label: {
             Text(prompt.notNow)
                 .kitFont(.bodySm, weight: .medium)
@@ -171,14 +151,5 @@ struct SeenBeforePrompt: View {
         }
         .buttonStyle(.plain)
         .fixedSize()
-    }
-
-    private var isDismissed: Bool {
-        PromptVisibility.isDismissed(seriesID, in: dismissed)
-    }
-
-    private func dismiss() {
-        guard !isDismissed else { return }
-        dismissed = PromptVisibility.dismissing(seriesID, in: dismissed)
     }
 }

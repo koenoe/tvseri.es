@@ -169,46 +169,37 @@ private struct HeroBlock: View {
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
 
-            if signedIn, meFailed || meRetrying, me == nil {
-                // In the line's own box (its ghost's), so the hero above it
-                // never moves as the answer fails or the retry lands.
-                ProgressLineGhost()
-                    .hidden()
-                    .overlay(alignment: .leading) {
-                        ProgressUnavailable(
-                            pending: meRetrying,
-                            tried: meRetried,
-                            retry: onRetryMe == nil ? nil : { Task { await retryMe() } }
-                        )
+            Group {
+                if signedIn, meFailed || meRetrying, me == nil {
+                    // In the line's own box (its ghost's), so the hero above it
+                    // never moves as the answer fails or the retry lands.
+                    ProgressLineGhost()
+                        .hidden()
+                        .overlay(alignment: .leading) {
+                            ProgressUnavailable(
+                                pending: meRetrying,
+                                tried: meRetried,
+                                retry: onRetryMe == nil ? nil : { Task { await retryMe() } }
+                            )
+                        }
+                } else if signedIn, let progress = me?.progress {
+                    MemberProgressLine(progress: progress) {
+                        onOpenSheet?(.history(season: nil))
                     }
-                    .recordsSnapshotFrame("hero-progress")
-                .padding(.top, progressTop)
-                .frame(maxWidth: promptWidth, alignment: .leading)
-            } else if signedIn, let progress = me?.progress {
-                ProgressLine(signedOut: series.progress, signedIn: progress) {
-                    onOpenSheet?(.history(season: nil))
+                } else if signedIn {
+                    // Never flash the visitor's line while a member's
+                    // `/series/:id/me` is in flight (`ProgressFallback.tsx`).
+                    ProgressLineGhost()
+                        .ghostPulse(!loading)
+                } else if !series.progress.facts.isEmpty {
+                    VisitorProgressLine(progress: series.progress)
                 }
-                .recordsSnapshotFrame("hero-progress")
-                .padding(.top, progressTop)
-                .frame(maxWidth: promptWidth, alignment: .leading)
-            } else if signedIn, me == nil {
-                // Never flash the signed-out progress line while a signed-in
-                // member's `/series/:id/me` is in flight (`ProgressFallback.tsx`).
-                ProgressLineGhost()
-                    .ghostPulse(!loading)
-                    .recordsSnapshotFrame("hero-progress")
-                .padding(.top, progressTop)
-                .frame(maxWidth: promptWidth, alignment: .leading)
-            } else if !series.progress.facts.isEmpty {
-                ProgressLine(signedOut: series.progress, signedIn: nil) {
-                    onOpenSheet?(.history(season: nil))
-                }
-                .recordsSnapshotFrame("hero-progress")
-                .padding(.top, progressTop)
-                .frame(maxWidth: promptWidth, alignment: .leading)
             }
+            .recordsSnapshotFrame("hero-progress")
+            .padding(.top, progressTop)
+            .frame(maxWidth: promptWidth, alignment: .leading)
 
-            // Standalone Circle row sits under ProgressLine whenever the
+            // Standalone Circle row sits under the progress line whenever the
             // Seen-before card (or its ghost) is not hosting it.
             CircleLineSlot(
                 seriesID: series.id,
@@ -234,7 +225,6 @@ private struct HeroBlock: View {
                         prompt: prompt,
                         me: me,
                         topPadding: blockTop,
-                        forceVisible: !promptShown,
                         onStarting: { collapsePrompt { presses?.answerFirstTracking() } },
                         onUpTo: opens(.upTo()),
                         onFinished: { collapsePrompt { presses?.finishWholeSeriesUnknown() } },

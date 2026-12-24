@@ -5,7 +5,7 @@ import SwiftUI
 /// `LevelMeter.tsx`):
 /// - `.card`: inside `SeenBeforePrompt` under a `white/10` hairline, with a
 ///   trailing `"+N in your circle ›"` link.
-/// - `.line`: standalone row under `ProgressLine` once the Seen-before card is
+/// - `.line`: standalone row under the progress line once the Seen-before card is
 ///   gone, with a subtle `"+N in your circle"` outline pill.
 struct CircleRow: View {
     enum Variant {

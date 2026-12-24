@@ -1,68 +1,70 @@
 import Core
 import SwiftUI
 
-/// The hero's progress line (`ProgressBar` + `ShowProgressTrack` + `ProgressCaption`
-/// in web):
-/// - Signed out: aired track (`white/30` on `white/12`) + series size facts,
-///   tapping asks to sign in.
-/// - Signed in: white watched fill, dashed `white/75` skipped (3 pt on, 2 pt
-///   off), `white/30` open aired, `white/12` unaired ground, `white/70` airing
-///   tick; bold `white/80` percentage + `white/60` facts with subtle 11 pt
-///   icons; tapping opens Watch History.
-struct ProgressLine: View {
-    let signedOut: Series.Progress?
-    let signedIn: SeriesMe.Progress?
+/// The hero's progress line for a member (`ProgressBar` + `ShowProgressTrack` +
+/// `ProgressCaption` in web): white watched fill, dashed `white/75` skipped
+/// (3 pt on, 2 pt off), `white/30` open aired, `white/12` unaired ground,
+/// `white/70` airing tick; bold `white/80` percentage + `white/60` facts with
+/// subtle 11 pt icons; tapping opens Watch History.
+struct MemberProgressLine: View {
+    let progress: SeriesMe.Progress
     let onOpenHistory: () -> Void
+
+    var body: some View {
+        Button(action: onOpenHistory) {
+            ProgressLineLayout {
+                MemberProgressTrack(progress: progress)
+                    .recordsSnapshotFrame("progress-track")
+                MemberProgressPercent(percent: progress.percent)
+                MemberProgressCaption(progress: progress, showChevron: true)
+            }
+            .progressLineTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(progress.label)
+    }
+}
+
+/// The progress line signed out: the aired track (`white/30` on `white/12`)
+/// and the series' size; tapping asks to sign in.
+struct VisitorProgressLine: View {
+    let progress: Series.Progress
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
 
     var body: some View {
-        if let signedIn {
-            Button(action: onOpenHistory) {
-                ProgressLineLayout {
-                    MemberProgressTrack(progress: signedIn)
-                        .recordsSnapshotFrame("progress-track")
-                    MemberProgressPercent(percent: signedIn.percent)
-                    MemberProgressCaption(progress: signedIn, showChevron: true)
+        Button {
+            signInActions.ask()
+        } label: {
+            ProgressLineLayout {
+                ProgressTrack(aired: progress.aired, airing: progress.airing)
+                    .recordsSnapshotFrame("progress-track")
+                HStack(spacing: Spacing.s4) {
+                    Text(progress.facts.joined(separator: " · "))
+                        .kitFont(.caption, weight: .medium)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                    GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                        .accessibilityHidden(true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 10)
-                .contentShape(.rect)
-                .padding(.vertical, -10)
+                .foregroundStyle(.white.opacity(0.6))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(signedIn.label)
-        } else if let progress = signedOut, !progress.facts.isEmpty {
-            Button {
-                if model.phase == .signedIn {
-                    onOpenHistory()
-                } else {
-                    signInActions.ask()
-                }
-            } label: {
-                ProgressLineLayout {
-                    ProgressTrack(aired: progress.aired, airing: progress.airing)
-                        .recordsSnapshotFrame("progress-track")
-                    HStack(spacing: Spacing.s4) {
-                        Text(progress.facts.joined(separator: " · "))
-                            .kitFont(.caption, weight: .medium)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                        GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.white.opacity(0.6))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 10)
-                .contentShape(.rect)
-                .padding(.vertical, -10)
-            }
-            .buttonStyle(.plain)
-            .disabled(model.isSigningIn)
-            .accessibilityLabel(progress.label)
+            .progressLineTarget()
         }
+        .buttonStyle(.plain)
+        .disabled(model.isSigningIn)
+        .accessibilityLabel(progress.label)
+    }
+}
+
+private extension View {
+    /// The line's full width, taking touches 10 above and below it.
+    func progressLineTarget() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 10)
+            .contentShape(.rect)
+            .padding(.vertical, -10)
     }
 }
 

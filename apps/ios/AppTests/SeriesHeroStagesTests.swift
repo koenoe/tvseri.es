@@ -181,7 +181,7 @@ extension WindowSuites {
             let ghost = Self.height(of: ProgressLineGhost(), width: width, pose: pose, model: model)
             for fixture in ["partway", "new", "airing", "stopped"] {
                 let progress = try Self.me(fixture).progress
-                let line = Self.height(of: ProgressLine(signedOut: nil, signedIn: progress) {}, width: width, pose: pose, model: model)
+                let line = Self.height(of: MemberProgressLine(progress: progress) {}, width: width, pose: pose, model: model)
                 #expect(abs(line - ghost) <= Self.tolerance, "\(pose) \(width) \(fixture): ghost \(ghost) vs line \(line)")
             }
         }

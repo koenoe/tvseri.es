@@ -14,7 +14,7 @@ struct SeriesBody: View {
     let onOpenSheet: (SeriesSheet) -> Void
     var presses: SeriesPresses? = nil
     var episodeMenuActions: EpisodeMenuActions? = nil
-    var meOverride: SeriesMe? = nil
+    var me: SeriesMe?
     /// The synopsis sheet's column, measured by the hero.
     @Binding var synopsisColumn: SynopsisColumn?
     /// Coordinated with `SeriesContent`'s `OverlayPresenter`.
@@ -37,7 +37,6 @@ struct SeriesBody: View {
 
     var body: some View {
         let ink = Color(ink: series.art.backdropColor)
-        let resolvedMe = page?.me ?? meOverride
         let tabBarAtFoot = pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
         let resolvedFirstScreen = firstScreen > 0
             ? firstScreen
@@ -46,7 +45,7 @@ struct SeriesBody: View {
             VStack(alignment: .leading, spacing: 0) {
                 SeriesHero(
                     series: series,
-                    me: resolvedMe,
+                    me: me,
                     meFailed: page?.meFailed ?? false,
                     wholeSeriesBusy: page?.busyScope == true,
                     firstScreen: resolvedFirstScreen,

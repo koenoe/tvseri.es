@@ -229,7 +229,7 @@ private struct SeriesContent: View {
                 },
                 presses: page.map { SeriesPresses(page: $0, toast: toast) },
                 episodeMenuActions: episodeActions,
-                meOverride: resolvedMe,
+                me: resolvedMe,
                 synopsisColumn: $synopsisColumn,
                 seasonPopoverOpen: $seasonPopoverOpen,
                 loading: loading,

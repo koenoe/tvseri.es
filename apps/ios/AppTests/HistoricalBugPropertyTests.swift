@@ -148,7 +148,7 @@ struct HistoricalBugPropertyTests {
             let prompt = try #require(series.prompt)
             try #require(prompt.question.contains(title))
             return UIHostingController(
-                rootView: SeenBeforePrompt(seriesID: series.id, title: title, prompt: prompt)
+                rootView: SeenBeforePrompt(seriesID: series.id, title: title, prompt: prompt, onStarting: {}, onUpTo: nil, onFinished: {}, onNotNow: {}, onOpenCircle: nil)
                     .environment(DemoServices.model(.signedOut))
                     .environment(\.kitWide, false)
                     .environment(\.dynamicTypeSize, .accessibility5)

@@ -40,7 +40,6 @@ public final class ProfileSession {
     public internal(set) var loadingSocialKind: ProfileSocialKind?
 
     // Per-tab load status
-    public internal(set) var loadingOverview = false
     /// The overview read in flight and how many callers wait on it, set
     /// before its first suspension: a caller asking a moment later joins it
     /// here, on the main actor. The loader's own join can't cover that
@@ -49,17 +48,12 @@ public final class ProfileSession {
     /// between sent a second request.
     @ObservationIgnored private var overviewRead: (task: Task<Void, Never>, readers: Int)?
     public internal(set) var overviewError: LoadError?
-    public internal(set) var loadingLibrary = false
     public internal(set) var loadingMoreLibrary = false
     public internal(set) var libraryError: LoadError?
-    public internal(set) var loadingCalendar = false
     public internal(set) var calendarError: LoadError?
-    public internal(set) var loadingHistory = false
     public internal(set) var loadingMoreHistory = false
     public internal(set) var historyError: LoadError?
-    public internal(set) var loadingCircle = false
     public internal(set) var circleError: LoadError?
-    public internal(set) var loadingStats = false
     var statsErrors: [Int: LoadError] = [:]
     /// The member isn't there (a 404 on their profile: an unknown handle, or
     /// an account deleted since it was last read): nothing kept for them
@@ -82,7 +76,6 @@ public final class ProfileSession {
     public var libraryQuery = ""
     public var libraryFromLetter: String?
     public var libraryWith: ProfileLibrary.WithFilter?
-    public var libraryBeforeCount = 0
 
     // Calendar UI selection state
     public var selectedCalendarMonth: String? {
@@ -126,7 +119,6 @@ public final class ProfileSession {
         boundModel?.profileStore.isFollowPending(username) ?? false
     }
     public internal(set) var isApplyingBulk = false
-    public internal(set) var isSavingProviders = false
     /// Per page, the write generation (`ProfileStore.mutationGeneration`)
     /// its last answer had seen: a page reloads on its next appearance after
     /// a write landed elsewhere. Stats keeps one per year.
@@ -139,7 +131,6 @@ public final class ProfileSession {
     @ObservationIgnored private var reads: [ProfileSection: (left: Int, shown: Int)] = [:]
     @ObservationIgnored var libraryRequestID = 0
     @ObservationIgnored var historyRequestID = 0
-    @ObservationIgnored var statsRequestID = 0
     /// Pages being tried again (`retry`): their failure stands until the
     /// answer lands, so the failed card stays with its busy Try again.
     @ObservationIgnored var retrying: Set<ProfileSection> = []
@@ -308,7 +299,6 @@ public final class ProfileSession {
         }
         // Read before the request: a write landing while it's out isn't seen.
         let generation = model.profileStore.mutationGeneration
-        loadingOverview = true
         clearFailure(.overview) { overviewError = nil }
         let number = leaves(.overview)
         let read = Task { await readOverview(model: model, joining: joining, generation: generation, read: number) }
@@ -316,7 +306,6 @@ public final class ProfileSession {
         await wait(for: read)
         if overviewRead?.task == read {
             overviewRead = nil
-            loadingOverview = false
         }
     }
 
@@ -339,7 +328,6 @@ public final class ProfileSession {
         // Forgotten before it dies: a page opened now reads for itself
         // instead of waiting on a read that brings nothing.
         overviewRead = nil
-        loadingOverview = false
         read.cancel()
     }
 
@@ -473,25 +461,6 @@ public final class ProfileSession {
         }
     }
 
-    // MARK: - Watch Providers (the owner's welcome and Settings)
-
-    @discardableResult
-    public func saveWatchProviders(_ providerIDs: [Int], model: AppModel) async -> Bool {
-        boundModel = model
-        guard !isSavingProviders else { return false }
-        isSavingProviders = true
-        defer { isSavingProviders = false }
-        do {
-            let updated = try await model.saveWatchProviders(providerIDs)
-            model.profileStore.recordWatchesOn(updated)
-            model.profileStore.notifyLibraryChanged()
-            await loadOverview(model: model, force: true)
-            return true
-        } catch {
-            return false
-        }
-    }
-
     // MARK: - A member who is gone
 
     /// A page's read said the member isn't there (404): everything kept for
@@ -502,10 +471,7 @@ public final class ProfileSession {
         // Your own handle isn't a member who's gone: `/me` settles a rename
         // or a deleted account (`AccountGone`); until then each part says
         // it didn't load, never a page that pulses for good.
-        if let me = boundModel?.me?.username,
-           me.handleKey == username {
-            return false
-        }
+        if let boundModel, isOwnProfile(model: boundModel) { return false }
         memberGone = true
         overview = nil
         library = nil

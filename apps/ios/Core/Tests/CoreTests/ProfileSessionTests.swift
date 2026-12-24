@@ -327,7 +327,6 @@ struct ProfileSessionTests {
         #expect(session.selectedStatsYear == 2024)
         #expect(session.statsError == nil, "the old failure shows until the new read starts")
         await gate.waitUntilEntered()
-        #expect(session.loadingStats)
         await gate.release()
         await read.value
     }

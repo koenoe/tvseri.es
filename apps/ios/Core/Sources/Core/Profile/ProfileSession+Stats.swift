@@ -17,15 +17,7 @@ extension ProfileSession {
             return
         }
         let generation = model.profileStore.mutationGeneration
-        statsRequestID += 1
-        let requestID = statsRequestID
-        loadingStats = true
         clearFailure(.stats) { statsErrors[targetYear] = nil }
-        defer {
-            if requestID == statsRequestID {
-                loadingStats = false
-            }
-        }
         do throws(LoadError) {
             // Kept under its own year even when another year was picked meanwhile.
             storeStats(try await model.load(screen, joining: joining))

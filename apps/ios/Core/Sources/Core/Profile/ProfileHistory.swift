@@ -162,8 +162,8 @@ public struct ProfileHistory: Sendable, Equatable {
 
 extension ProfileHistory: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case cameFrom, episodesCount, filterZero, isOwner, jump, months, newerMonth, nextCursor, timeZone,
-             undatedCount, undatedLine, username
+        case cameFrom, episodesCount, filterZero, isOwner, jump, months, newerMonth, nextCursor,
+             undatedLine, username
     }
 
     public init(from decoder: any Decoder) throws {

@@ -44,9 +44,8 @@ extension ProfileSession {
         } else if shelf != nil {
             libraryWith = nil
         }
-        libraryBeforeCount = 0
 
-        let screen = currentLibraryScreen(cursor: nil, before: nil)
+        let screen = currentLibraryScreen()
         if library == nil || library?.shelf != libraryShelf || library?.filter != libraryFilter,
            let cached = model.stored(screen) {
             library = cached
@@ -57,13 +56,7 @@ extension ProfileSession {
         // A page still loading for the old query lands nowhere (its id is
         // stale), so it mustn't hold back the new query's first page.
         loadingMoreLibrary = false
-        loadingLibrary = true
         clearFailure(.library) { libraryError = nil }
-        defer {
-            if requestID == libraryRequestID {
-                loadingLibrary = false
-            }
-        }
         do throws(LoadError) {
             let page = try await model.load(screen, joining: joining)
             guard requestID == libraryRequestID else { return }
@@ -106,36 +99,49 @@ extension ProfileSession {
         libraryQuery = ""
         librarySort = nil
         libraryWith = withFilter
-        libraryBeforeCount = 0
         await loadLibrary(model: model, shelf: shelf, filter: nil, fromLetter: nil, withFilter: withFilter)
     }
 
     public func loadMoreLibrary(model: AppModel) async {
+        guard let current = library, let cursor = current.nextCursor else { return }
+        await joinPage(libraryPage(of: current, cursor: cursor), model: model) { shown, page, new in
+            shown.items += new
+            shown.nextCursor = page.nextCursor
+        }
+    }
+
+    public func loadEarlierLibrary(model: AppModel) async {
+        guard let current = library, current.before > 0 else { return }
+        await joinPage(libraryPage(of: current, before: current.before), model: model) { shown, page, new in
+            shown.items = new + shown.items
+            shown.before = page.before
+            shown.earlierLabel = page.earlierLabel
+        }
+    }
+
+    /// Reads another page of the shelf shown and joins its tiles that aren't
+    /// there yet. The tiles stay when it fails, and when another shelf,
+    /// filter or query loaded meanwhile: the page is its predecessor's.
+    private func joinPage(
+        _ screen: Screen<ProfileLibrary>,
+        model: AppModel,
+        join: (inout ProfileLibrary, ProfileLibrary, [ProfileLibrary.Tile]) -> Void
+    ) async {
         boundModel = model
-        guard let current = library, let nextCursor = current.nextCursor, !loadingMoreLibrary else { return }
+        guard !loadingMoreLibrary else { return }
         let requestID = libraryRequestID
         loadingMoreLibrary = true
         defer {
             if requestID == libraryRequestID { loadingMoreLibrary = false }
         }
-        // The next page of the shelf shown, with its own query: never one
-        // asked for whose read is out or failed.
-        let screen = libraryPage(of: current, cursor: nextCursor)
-        do throws(LoadError) {
-            let page = try await model.load(screen)
-            // Another shelf, filter or query loaded meanwhile: this page is its predecessor's.
-            guard requestID == libraryRequestID, let current = library else { return }
-            var merged = current
-            let seen = Set(merged.items.map(\.id))
-            merged.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
-            merged.nextCursor = page.nextCursor
-            library = merged
-        } catch {
-            // Keep loaded items on transient pagination error.
-        }
+        guard let page = try? await model.load(screen), requestID == libraryRequestID, var shown = library else { return }
+        let seen = Set(shown.items.map(\.id))
+        join(&shown, page, page.items.filter { !seen.contains($0.id) })
+        library = shown
     }
 
-    /// Another page of the shelf shown, with its own query.
+    /// Another page of the shelf shown, with its own query: never one asked
+    /// for whose read is out or failed.
     private func libraryPage(of current: ProfileLibrary, cursor: String? = nil, before: Int? = nil) -> Screen<ProfileLibrary> {
         .profileLibrary(
             username: username,
@@ -148,30 +154,6 @@ extension ProfileSession {
             cursor: cursor,
             before: before
         )
-    }
-
-    public func loadEarlierLibrary(model: AppModel) async {
-        boundModel = model
-        guard let current = library, current.before > 0, !loadingMoreLibrary else { return }
-        let requestID = libraryRequestID
-        loadingMoreLibrary = true
-        defer {
-            if requestID == libraryRequestID { loadingMoreLibrary = false }
-        }
-        let screen = libraryPage(of: current, before: current.before)
-        do throws(LoadError) {
-            let page = try await model.load(screen)
-            guard requestID == libraryRequestID, let current = library else { return }
-            var merged = current
-            let existing = Set(merged.items.map(\.id))
-            let prepended = page.items.filter { !existing.contains($0.id) }
-            merged.items = prepended + merged.items
-            merged.before = page.before
-            merged.earlierLabel = page.earlierLabel
-            library = merged
-        } catch {
-            // Keep existing items on transient failure.
-        }
     }
 
     @discardableResult
@@ -195,7 +177,7 @@ extension ProfileSession {
         }
     }
 
-    private func currentLibraryScreen(cursor: String?, before: Int?) -> Screen<ProfileLibrary> {
+    private func currentLibraryScreen() -> Screen<ProfileLibrary> {
         .profileLibrary(
             username: username,
             shelf: libraryShelf,
@@ -203,9 +185,7 @@ extension ProfileSession {
             sort: librarySort,
             q: libraryQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : libraryQuery,
             fromLetter: libraryFromLetter,
-            withFilter: libraryWith,
-            cursor: cursor,
-            before: before
+            withFilter: libraryWith
         )
     }
 

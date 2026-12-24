@@ -39,14 +39,10 @@ extension ProfileSession {
         let generation = model.profileStore.mutationGeneration
         loadingMoreHistory = false
         historyMoreFailed = false
-        loadingHistory = true
         clearFailure(.history) { historyError = nil }
         historyPickPending = history != nil && historyShown != asked
         defer {
-            if requestID == historyRequestID {
-                loadingHistory = false
-                historyPickPending = false
-            }
+            if requestID == historyRequestID { historyPickPending = false }
         }
         do throws(LoadError) {
             let fresh = try await model.load(screen, joining: joining)

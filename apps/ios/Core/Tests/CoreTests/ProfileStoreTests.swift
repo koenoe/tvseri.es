@@ -119,7 +119,6 @@ struct ProfileStoreTests {
         let historyData = try Contract.data("app/profile-history/owner.json")
         let ledgerData = try Contract.data("app/profile-ledger/show.json")
         let statsData = try Contract.data("app/profile-stats/year.json")
-        let providersData = try Contract.data("app/profile-watch-providers/updated.json")
 
         await h.server.answerAPI { request in
             switch (request.httpMethod, request.url?.path()) {
@@ -127,7 +126,6 @@ struct ProfileStoreTests {
             case ("GET", "/api/app/u/alex/history"): return (200, [:], historyData)
             case ("GET", "/api/app/me/ledger/990009"): return (200, [:], ledgerData)
             case ("GET", "/api/app/u/lena/stats/2025"): return (200, [:], statsData)
-            case ("PUT", "/api/app/me/watch-providers"): return (200, [:], providersData)
             default: return (404, [:], Data())
             }
         }

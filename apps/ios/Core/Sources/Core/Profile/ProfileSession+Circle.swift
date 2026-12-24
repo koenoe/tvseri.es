@@ -14,9 +14,7 @@ extension ProfileSession {
         }
         let generation = model.profileStore.mutationGeneration
         let read = leaves(.circle)
-        loadingCircle = true
         clearFailure(.circle) { circleError = nil }
-        defer { loadingCircle = false }
         do throws(LoadError) {
             let fresh = try await model.load(.profileCircle(username: username), joining: joining)
             guard shows(.circle, read: read) else { return }

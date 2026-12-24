@@ -196,6 +196,7 @@ describe('GET /api/app/series/:id', () => {
   });
 
   it.each([
+    'binge',
     'content-rating',
     'watch-providers',
     'credits',

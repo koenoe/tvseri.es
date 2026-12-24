@@ -4,7 +4,7 @@ import NotFoundContent from '@/app/_not-found/NotFoundContent';
 import { isTmdbId } from '@/app/api/handlers';
 import DataDownView from '@/components/ui/error/DataDownView';
 import { resolveEntityRoute } from '@/lib/routing/entityRoute';
-import { loadAiringBinge } from '@/lib/series/loaders';
+import { loadAiringBingeOrNull } from '@/lib/series/loaders';
 import { SHOW_ROUTE } from '../_data/route';
 import CanonicalRedirect from './CanonicalRedirect';
 import ShowContent from './ShowContent';
@@ -46,7 +46,7 @@ export default async function ShowRoute({
   // Read beside the show (both cached): started before the route resolves, so
   // it adds no round trip
   const bingeRead = isTmdbId(resolved.id)
-    ? loadAiringBinge(Number(resolved.id)).catch(() => null)
+    ? loadAiringBingeOrNull(Number(resolved.id)).catch(() => null)
     : Promise.resolve(null);
   const route = await resolveEntityRoute(resolved, SHOW_ROUTE);
   if (route.kind === 'not-found') {

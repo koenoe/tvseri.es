@@ -61,7 +61,7 @@ export function providerOf(
 type Facts = Readonly<{
   binge: AiringBinge | null;
   runtimes: SeriesRuntimes;
-  /** The runtimes didn't load: a public answer built from them is kept briefly */
+  /** One didn't load: a public answer built from them is kept briefly */
   degraded: boolean;
 }>;
 
@@ -72,8 +72,8 @@ export async function seriesFactsOf(series: SeriesDetails): Promise<Facts> {
     loadRuntimes(series.id),
   ]);
   return {
-    binge,
-    degraded: isUnavailable(runtimes),
+    binge: isUnavailable(binge) ? null : binge,
+    degraded: isUnavailable(binge) || isUnavailable(runtimes),
     runtimes: isUnavailable(runtimes) ? NO_RUNTIMES : runtimes,
   };
 }

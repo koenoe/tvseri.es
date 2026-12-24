@@ -77,11 +77,11 @@ describe('loadAiringBinge', () => {
     expect(cacheTag).toHaveBeenCalledWith('series:7');
   });
 
-  it('is null without one, for an unknown show, and in an outage (kept briefly)', async () => {
+  it('is null without one or for an unknown show, and says when it couldn’t be read (kept briefly)', async () => {
     apiFetch.mockResolvedValueOnce(null);
     await expect(loadAiringBinge(7)).resolves.toBeNull();
     apiFetch.mockRejectedValueOnce(new ApiError(0, 'ApiTimeout'));
-    await expect(loadAiringBinge(7)).resolves.toBeNull();
+    await expect(loadAiringBinge(7)).resolves.toEqual({ unavailable: true });
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 });

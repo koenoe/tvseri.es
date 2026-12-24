@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  answerApiReads,
   appRequest,
+  failApiReads,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -51,6 +53,30 @@ describe('GET /api/app/series/:id/seasons/:season/episodes/:episode', () => {
       sub: null,
     });
     await expectContract('episode', 'signed-out', body);
+  });
+
+  it.each([
+    ['ratings', /\/ratings$/],
+    ['regulars', /^\/series\/\d+\/credits$/],
+  ])(
+    'keeps the answer only briefly while its %s can’t be read',
+    async (_, part) => {
+      failApiReads(part);
+      const res = await get('136315', '2', '5', null);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(
+        'public, s-maxage=30, stale-while-revalidate=86400',
+      );
+    },
+  );
+
+  // The API answers an outage of OMDb and an unrated season alike
+  it('keeps an unrated episode for the day, like any other', async () => {
+    answerApiReads([/\/ratings$/], () => Response.json({ ratings: {} }));
+    const res = await get('136315', '2', '5', null);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
   });
 
   it('answers a signed-in request the same: the record is /me’s', async () => {

@@ -14,7 +14,7 @@ import { nextEpisode, parseCode } from '@/lib/marking/progress';
 import { fetchSeriesStatusAndState } from '@/lib/marking/server/api';
 import { sameRecord } from '@/lib/marking/state';
 import type { SeriesBase } from '@/lib/marking/types';
-import { loadAiringBinge } from '@/lib/series/loaders';
+import { loadAiringBingeOrNull } from '@/lib/series/loaders';
 
 import { upNextFactsOf } from '../home/itemMappers';
 import { toastOf } from './markToast';
@@ -117,7 +117,7 @@ export async function answerMark({
   const [after, me, binge, seasons, { state }] = await Promise.all([
     view,
     answerSeriesMe(viewer, series, fallbackRegion, view),
-    loadAiringBinge(series.id),
+    loadAiringBingeOrNull(series.id),
     touched,
     status,
   ]);

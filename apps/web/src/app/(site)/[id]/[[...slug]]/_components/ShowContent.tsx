@@ -27,7 +27,7 @@ export default function ShowContent({
   query,
   series,
 }: Readonly<{
-  /** The airing season a member can wait out (`loadAiringBinge`), cached */
+  /** The airing season a member can wait out (`loadAiringBingeOrNull`), cached */
   binge: AiringBinge | null;
   /** The request's query: read only in the episodes' viewer hole */
   query: ShowQuery;

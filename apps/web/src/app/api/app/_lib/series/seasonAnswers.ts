@@ -4,12 +4,13 @@ import type { AppEpisode, AppSeason, SeriesDetails } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { ApiError } from '@/lib/api/client';
-import { isUnavailable } from '@/lib/cache/unavailable';
+import { isUnavailable, UNAVAILABLE } from '@/lib/cache/unavailable';
 import type { SeriesBase } from '@/lib/marking/types';
 import { toSeasonRatingsView } from '@/lib/series/episodeRatings';
 import { isKnownEpisode } from '@/lib/series/episodes/episodeSteps';
 import {
   loadAiringBinge,
+  loadAiringBingeOrNull,
   loadEpisodeWithCredits,
   loadSeasonRatings,
   loadSeriesCredits,
@@ -19,7 +20,7 @@ import { loadWallEpisodes } from '@/lib/series/pageLoaders';
 import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
 import { toShowSummary } from '@/lib/series/showSummary';
 
-import { AppNotFound } from '../appRoute';
+import { AppNotFound, degradedIf } from '../appRoute';
 import { toAppEpisode } from './episodeSheet';
 import { toAppSeason } from './seasonWall';
 import { seriesFor } from './seriesFor';
@@ -59,13 +60,16 @@ export async function answerSeason(
   if (!episodes) {
     throw new ApiError(503, 'Unavailable');
   }
-  return toAppSeason({
-    binge,
-    episodes,
-    personal: viewer !== null,
-    season,
-    view,
-  });
+  return degradedIf(
+    toAppSeason({
+      binge: isUnavailable(binge) ? null : binge,
+      episodes,
+      personal: viewer !== null,
+      season,
+      view,
+    }),
+    isUnavailable(binge),
+  );
 }
 
 /**
@@ -83,7 +87,7 @@ export async function viewerSeasons(
 > {
   const { seasons } = toShowSummary(series);
   const [binge, walls] = await Promise.all([
-    loadAiringBinge(series.id),
+    loadAiringBingeOrNull(series.id),
     Promise.all(numbers.map((n) => loadWallEpisodes(series.id, n))),
   ]);
   return numbers.flatMap((number, index) => {
@@ -112,7 +116,8 @@ type EpisodeParams = SeasonParams & Readonly<{ episode: string }>;
  * The episode sheet: the same cached reads as the web's modal (the
  * season's episodes, the episode's credits, the season's IMDb ratings, the
  * regulars). The ratings and the regulars are best effort, as in the
- * modal; an episode the series doesn't have is a 404.
+ * modal, and an answer that misses one is kept only briefly; an episode the
+ * series doesn't have is a 404.
  */
 export async function answerEpisode(
   { episode: episodeParam, id, season: seasonParam }: EpisodeParams,
@@ -133,8 +138,8 @@ export async function answerEpisode(
     marksOf(viewer, series),
     loadWallEpisodes(series.id, ref.seasonNumber),
     loadEpisodeWithCredits(series.id, ref.seasonNumber, ref.episodeNumber),
-    loadSeriesCredits(series.id).catch(() => null),
-    loadSeasonRatings(series.id, ref.seasonNumber).catch(() => null),
+    loadSeriesCredits(series.id).catch(() => UNAVAILABLE),
+    loadSeasonRatings(series.id, ref.seasonNumber).catch(() => UNAVAILABLE),
   ]);
   if (!episodes) {
     throw new ApiError(503, 'Unavailable');
@@ -142,16 +147,23 @@ export async function answerEpisode(
   if (!details) {
     throw new AppNotFound();
   }
-  return toAppEpisode({
-    details,
-    episode: episodes.episodes.find(
-      (item) => item.episodeNumber === ref.episodeNumber,
-    ),
-    ratings: ratings && toSeasonRatingsView(ratings),
-    ref,
-    regulars: regulars && !isUnavailable(regulars) ? regulars.cast : [],
-    seasons,
-    signedIn: viewer !== null,
-    view,
-  });
+  // Empty ratings are no failure: OMDb down and an unrated season read alike
+  return degradedIf(
+    toAppEpisode({
+      details,
+      episode: episodes.episodes.find(
+        (item) => item.episodeNumber === ref.episodeNumber,
+      ),
+      ratings:
+        ratings && !isUnavailable(ratings)
+          ? toSeasonRatingsView(ratings)
+          : null,
+      ref,
+      regulars: isUnavailable(regulars) ? [] : (regulars?.cast ?? []),
+      seasons,
+      signedIn: viewer !== null,
+      view,
+    }),
+    [ratings, regulars].some(isUnavailable),
+  );
 }

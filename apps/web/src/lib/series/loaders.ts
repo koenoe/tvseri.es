@@ -158,9 +158,11 @@ export async function loadSeasonEpisodes(
 /**
  * `GET /series/:id/binge`: the airing season a member can wait out and its
  * binge day (the API works it out from its stored facts); null when there
- * is none, the show is unknown, or during an outage (kept briefly then)
+ * is none or the show is unknown
  */
-export async function loadAiringBinge(id: number): Promise<AiringBinge | null> {
+export async function loadAiringBinge(
+  id: number,
+): Promise<AiringBinge | null | Unavailable> {
   'use cache';
   cacheTag(tags.series(id));
   const binge = await tryApi(() =>
@@ -170,6 +172,14 @@ export async function loadAiringBinge(id: number): Promise<AiringBinge | null> {
     }),
   );
   cacheLifeFor('short', binge);
+  return binge;
+}
+
+/** `loadAiringBinge` for a page that draws the same without one as in an outage */
+export async function loadAiringBingeOrNull(
+  id: number,
+): Promise<AiringBinge | null> {
+  const binge = await loadAiringBinge(id);
   return isUnavailable(binge) ? null : binge;
 }
 

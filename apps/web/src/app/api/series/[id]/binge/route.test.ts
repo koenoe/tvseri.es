@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { UNAVAILABLE } from '@/lib/cache/unavailable';
+
 const { loadAiringBinge } = vi.hoisted(() => ({ loadAiringBinge: vi.fn() }));
 vi.mock('@/lib/series/loaders', () => ({
   loadAiringBinge,
@@ -24,6 +26,16 @@ describe('GET /api/series/:id/binge', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('s-maxage');
     expect(await res.json()).toEqual(binge);
+  });
+
+  it('is null only briefly while the API is away', async () => {
+    loadAiringBinge.mockResolvedValue(UNAVAILABLE);
+    const res = await get('153312');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=30, stale-while-revalidate=86400',
+    );
+    expect(await res.json()).toBeNull();
   });
 
   it('404s an id that names nothing, 502s a read that threw', async () => {

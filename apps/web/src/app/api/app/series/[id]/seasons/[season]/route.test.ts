@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -41,6 +42,15 @@ type Tile = Readonly<{
 }>;
 
 describe('GET /api/app/series/:id/seasons/:season', () => {
+  it('keeps the answer only briefly while the binge day can’t be read', async () => {
+    failApiReads(/\/binge$/);
+    const res = await get('136315', '2', null);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=30, stale-while-revalidate=86400',
+    );
+  });
+
   it('answers for everyone as the page’s shell does: no marks, no records, the season’s own facts', async () => {
     const res = await get('136315', '2', null);
     expect(res.status).toBe(200);

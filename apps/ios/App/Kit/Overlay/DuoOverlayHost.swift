@@ -70,8 +70,8 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
             .onChange(of: reduceMotion) { _, reduce in presenter.reduceMotion = reduce }
             .onDisappear { presenter.settle() }
             // Sign-in asked from inside this host's overlay (a mark in the
-            // episode card, a key on the Remote, Settings' Sign in) starts
-            // once that overlay has gone (`SignInHandoff`).
+            // episode card, a key on the Remote) starts once that overlay
+            // has gone (`SignInHandoff`).
             .environment(\.signInActions, signIn.actions)
     }
 

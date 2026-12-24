@@ -85,8 +85,8 @@ extension View {
 private struct WindowLayoutReader: ViewModifier {
     /// Nil until the window is measured: the content mounts with the real
     /// pose, never a guessed closed one corrected a frame later (9 Dec: the
-    /// Library's split view mounted collapsed held tall, and its compact to
-    /// regular change could leave the menu open over the page).
+    /// Library mounted in its closed form held tall, and the change could
+    /// leave the menu open over the page).
     @State private var layout: WindowLayout?
 
     func body(content: Content) -> some View {

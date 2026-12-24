@@ -17,7 +17,7 @@ nonisolated enum DuoWideForm: Equatable, Sendable {
     /// Anchored to the button that opened it: the Remote, a calendar day.
     case popover
     /// The full-width bar-clearing card over the page: an episode, watch
-    /// history, Settings.
+    /// history.
     case modal
     /// The pane right of the fold: cast, synopsis, your circle, I'm up to…
     case inspector

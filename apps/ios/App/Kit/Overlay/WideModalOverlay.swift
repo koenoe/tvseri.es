@@ -9,7 +9,6 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     /// A short task's card (the no-scene Sign in): this wide, as tall as
     /// its content, centred on the window, instead of the full-width card.
     var fittedWidth: CGFloat?
-    var cornerRadius: CGFloat = 34
     let onClose: () -> Void
     @ViewBuilder let content: (Item) -> Content
     @ViewBuilder let background: (Item) -> Background
@@ -18,7 +17,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     @Environment(\.drawsSideBar) private var drawsSideBar
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let shape = RoundedRectangle(cornerRadius: 34)
         // With no bar beside it the card spans the window, less its margins.
         let bypassesBars = fittedWidth != nil || !drawsSideBar
 
@@ -32,9 +31,8 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
             // The card's room is laid out before the card comes: past the
             // bars' safe area on an always-mounted layer, not on the card.
             // On the card, inside its scale entrance, the safe area was
-            // ignored only after the card was first laid out, so Settings
-            // came in a bar's width narrow and then widened (owner, 11 Dec,
-            // open wide; `SettingsEntranceWidthTests`).
+            // ignored only after the card was first laid out, so it came in a
+            // bar's width narrow and then widened (owner, 11 Dec, open wide).
             ZStack {
                 if let item {
                     content(item)
@@ -59,7 +57,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
             // room spans the window, past the bars' insets (centred in what
             // they left, it sat 75 pt left of centre open wide).
             .frame(maxWidth: fittedWidth == nil ? nil : .infinity)
-            .modifier(HorizontalSafeAreaBypass(enabled: bypassesBars))
+            .ignoresSafeArea(.container, edges: bypassesBars ? .horizontal : [])
             .zIndex(1)
         }
         .ignoresSafeArea(.container, edges: .bottom)

@@ -1346,7 +1346,7 @@
       }
     },
     "settings": {
-      "comment": "You's gear and the settings sheet's title.",
+      "comment": "You's gear and the Settings page's title.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {

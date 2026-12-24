@@ -75,8 +75,8 @@ nonisolated enum ClosedCardDragMath {
 /// a floating rounded-34 card inset 8 pt from the display edges and clear of
 /// the right vertical tab bar, with tap-outside scrim, grabber, and swipe-down
 /// dismiss (plus optional medium ↔ large drag expansion). Shared by Synopsis,
-/// Cast & crew, Remote, Episode, and Settings so every Closed Duo bottom sheet
-/// behaves and looks consistent.
+/// Cast & crew, Remote and Episode so every Closed Duo bottom sheet behaves
+/// and looks consistent.
 ///
 /// Hosted continuously with an optional `item` so the dim scrim (`.opacity`)
 /// and sliding card (`.move(edge: .bottom)`) are direct conditional siblings
@@ -359,18 +359,6 @@ struct CappedHeightLayout: Layout {
             at: bounds.origin,
             proposal: ProposedViewSize(width: bounds.width, height: bounds.height)
         )
-    }
-}
-
-struct HorizontalSafeAreaBypass: ViewModifier {
-    let enabled: Bool
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.ignoresSafeArea(.container, edges: .horizontal)
-        } else {
-            content
-        }
     }
 }
 

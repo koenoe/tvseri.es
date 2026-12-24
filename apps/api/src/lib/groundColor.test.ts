@@ -1,6 +1,12 @@
+import { chroma } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
-import { groundColor, groundColorOr, quietTextContrast } from './groundColor';
+import {
+  groundColor,
+  groundColorOr,
+  quietTextContrast,
+  readableColor,
+} from './groundColor';
 
 const rgb = (hex: string) =>
   [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [
@@ -35,7 +41,7 @@ describe('groundColor', () => {
     ['the default ground', '#1c2223'],
     ['near-black', '#0b0c0e'],
     ['black', '#000000'],
-    ['a deep navy', '#182858'],
+    ['a deep navy', '#162551'],
   ])('keeps %s (%s) as it is', (_, colour) => {
     expect(groundColor(colour)).toBe(colour);
   });
@@ -55,6 +61,23 @@ describe('groundColor', () => {
     expect(quietTextContrast(rgb(ground))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // The four of 86 series the owner saw change, and one that was fine
+  it.each([
+    ['Only Murders', '#7a2013', '#49130b'],
+    ['One Piece', '#79251d', '#4d1813'],
+    ['Attack on Titan', '#080838', '#070731'],
+    ['The Hunting Wives', '#480808', '#3c0707'],
+    ['a calm brown', '#3a2a1c', '#3a2a1c'],
+  ])('deepens a ground that is too vivid: %s', (_, colour, ground) => {
+    expect(groundColor(colour)).toBe(ground);
+  });
+
+  it('leaves the vividness of a colour that is not a page ground', () => {
+    expect(readableColor('#7a2013')).toBe('#7a2013');
+    expect(readableColor('#d9a521')).not.toBe('#d9a521');
+    expect(readableColor('red')).toBeUndefined();
+  });
+
   it('takes the lightest 4% step that passes, not a darker one', () => {
     for (const colour of ['#a9c4d8', '#d9a521', '#f2efe8', '#808080']) {
       const ground = groundColor(colour)!;
@@ -64,7 +87,9 @@ describe('groundColor', () => {
       const lighter = rgb(colour).map((channel) =>
         Math.round(channel * (share + 0.04)),
       ) as [number, number, number];
-      expect(quietTextContrast(lighter)).toBeLessThan(4.5);
+      expect(quietTextContrast(lighter) < 4.5 || chroma(lighter) > 0.085).toBe(
+        true,
+      );
     }
   });
 
@@ -99,9 +124,10 @@ describe('groundColor', () => {
       for (let g = 0; g < 256; g += 15) {
         for (let b = 0; b < 256; b += 15) {
           const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-          expect(
-            quietTextContrast(rgb(groundColor(hex)!)),
-          ).toBeGreaterThanOrEqual(4.5);
+          const ground = groundColor(hex)!;
+          expect(quietTextContrast(rgb(ground))).toBeGreaterThanOrEqual(4.5);
+          expect(chroma(rgb(ground))).toBeLessThanOrEqual(0.085);
+          expect(groundColor(ground)).toBe(ground);
         }
       }
     }

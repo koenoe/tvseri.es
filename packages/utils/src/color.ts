@@ -53,6 +53,22 @@ const linear = (channel: number) => {
 export const relativeLuminance = ([r, g, b]: Rgb): number =>
   0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 
+/**
+ * How vivid a colour is to the eye, whatever its hue or lightness: its OKLCH
+ * chroma, 0 for a grey, about 0.32 for sRGB's most vivid
+ */
+export const chroma = (rgb: Rgb): number => {
+  const [r, g, b] = rgb.map(linear) as [number, number, number];
+  // Linear sRGB to OKLab (Björn Ottosson's matrices), without its lightness
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return Math.hypot(
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  );
+};
+
 /** WCAG contrast ratio of two colours, 1 to 21, in either order */
 export function contrastRatio(a: Rgb, b: Rgb): number {
   const [la, lb] = [relativeLuminance(a), relativeLuminance(b)];

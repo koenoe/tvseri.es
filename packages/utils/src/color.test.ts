@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   channelsToHex,
+  chroma,
   contrastRatio,
   hexChannels,
   hexWithAlpha,
@@ -38,6 +39,19 @@ describe('hexWithAlpha', () => {
   it('writes the colour as space-separated rgb with an alpha', () => {
     expect(hexWithAlpha('#121813', 0.5)).toBe('rgb(18 24 19 / 0.5)');
     expect(hexWithAlpha('#121813', 0)).toBe('rgb(18 24 19 / 0)');
+  });
+});
+
+describe('chroma', () => {
+  // The CSS Color 4 values of these colours in oklch()
+  it.each([
+    ['red', [255, 0, 0], 0.2577],
+    ['lime', [0, 255, 0], 0.2948],
+    ['blue', [0, 0, 255], 0.3132],
+    ['white', [255, 255, 255], 0],
+    ['a grey', [71, 71, 71], 0],
+  ] as const)('measures %s', (_, rgb, expected) => {
+    expect(chroma(rgb)).toBeCloseTo(expected, 3);
   });
 });
 

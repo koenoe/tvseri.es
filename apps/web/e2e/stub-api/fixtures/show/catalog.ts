@@ -505,8 +505,7 @@ export const toSeries = (
 
 /**
  * `GET /series/:id/images`: text-free backdrops and logos for the admin, in
- * TMDB's vote order, with measured page colours as the API serves them (its
- * `groundColor` rule darkens the light ones).
+ * TMDB's vote order, each with a page colour.
  */
 const BACKDROP_CHOICES: ReadonlyArray<readonly [name: string, colour: string]> =
   [

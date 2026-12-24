@@ -1,19 +1,17 @@
-import { PAGE_COLOR_VERSION } from '@tvseri.es/constants';
 import { isHexColor, TMDB_IMAGE_PATH_REGEX } from '@tvseri.es/schemas';
 import { createLimiter, generateTmdbImageUrl } from '@tvseri.es/utils';
 
 import { getCacheItems, setCacheItem } from './db/cache';
-import { groundColor } from './groundColor';
+import { groundColor, readableColor } from './groundColor';
 import { invokeImageLambda } from './imageLambda';
 
 /**
- * Colours stored under the current rule (`groundColor`, PAGE_COLOR_VERSION).
- * `v1` holds colours from before it (the Lambda's old rule: full white at
- * 4.5:1). They are read, never rewritten or deleted: a `v1` colour is put
- * through `groundColor` on its way out, which gives what a fresh detection
- * of the same image would within one 4% step, without a Lambda call.
+ * Detected colours, as the Lambda gives them (`readableColor`). `v1` holds
+ * colours from before that (its old rule: full white at 4.5:1). Both are
+ * read, never rewritten or deleted: the rule for what the colour is for runs
+ * on its way out, so a change to `groundColor` needs no new detection.
  */
-const CACHE_PREFIX = `detectDominantColorFromImage:v${PAGE_COLOR_VERSION}:`;
+const CACHE_PREFIX = 'detectDominantColorFromImage:v2:';
 const LEGACY_CACHE_PREFIX = 'detectDominantColorFromImage:v1:';
 
 // TMDB image size, e.g. `w780`, `original`, `w1920_and_h1080_multi_faces`
@@ -40,9 +38,8 @@ const cacheKey = (path: string) => `${CACHE_PREFIX}${path}`;
 const legacyCacheKey = (path: string) => `${LEGACY_CACHE_PREFIX}${path}`;
 
 /**
- * The stored colour of each path, as served: the current key's, else the
- * legacy key's through `groundColor` (both in one BatchGetItem). Paths with
- * neither are absent.
+ * The stored colour of each path: the current key's, else the legacy key's
+ * (both in one BatchGetItem). Paths with neither are absent.
  */
 const readStoredColors = async (paths: ReadonlyArray<string>) => {
   const colors = new Map<string, string>();
@@ -56,8 +53,8 @@ const readStoredColors = async (paths: ReadonlyArray<string>) => {
     ]);
     for (const path of paths) {
       const color =
-        groundColor(values.get(cacheKey(path))) ??
-        groundColor(values.get(legacyCacheKey(path)));
+        readableColor(values.get(cacheKey(path))) ??
+        readableColor(values.get(legacyCacheKey(path)));
       if (color) {
         colors.set(path, color);
       }
@@ -71,7 +68,6 @@ const readStoredColors = async (paths: ReadonlyArray<string>) => {
 
 const detectAndCache = async (path: string, size: string) => {
   try {
-    // The Lambda applies the rule (`groundColor`) itself
     const dominantColor = await invokeDominantColorLambda(
       generateTmdbImageUrl(path, size),
     );
@@ -107,8 +103,9 @@ const detectDominantColorFromImage = async ({
     return undefined;
   }
 
-  return (
-    (await readStoredColors([path])).get(path) ?? detectAndCache(path, size)
+  return groundColor(
+    (await readStoredColors([path])).get(path) ??
+      (await detectAndCache(path, size)),
   );
 };
 
@@ -117,14 +114,17 @@ const DETECT_CONCURRENCY = 8;
 /**
  * `detectDominantColorFromImage` for many images at once (e.g. every watch
  * provider in a region): one batched cache read, then bounded concurrency for
- * the detections that are still missing. Returns the colours by path; paths
- * that are invalid or failed detection are absent.
+ * the detections that are still missing. Returns the colours by path, as page
+ * grounds unless `rule` says otherwise; paths that are invalid or failed
+ * detection are absent.
  */
 export const detectDominantColorsFromImages = async ({
   paths,
+  rule = groundColor,
   size = 'w780',
 }: Readonly<{
   paths: ReadonlyArray<string>;
+  rule?: typeof groundColor;
   size?: string;
 }>): Promise<Map<string, string>> => {
   const validPaths = [...new Set(paths)].filter((path) =>
@@ -138,8 +138,9 @@ export const detectDominantColorsFromImages = async ({
 
   await Promise.all(
     validPaths.map(async (path) => {
-      const color =
-        stored.get(path) ?? (await limit(() => detectAndCache(path, size)));
+      const color = rule(
+        stored.get(path) ?? (await limit(() => detectAndCache(path, size))),
+      );
 
       if (color) {
         colors.set(path, color);

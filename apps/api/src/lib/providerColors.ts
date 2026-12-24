@@ -2,6 +2,7 @@ import { WATCH_PROVIDER_PREDEFINED_COLOR } from '@tvseri.es/constants';
 import { providerKeyOf, UNKNOWN_COLOR } from '@tvseri.es/utils';
 
 import { detectDominantColorsFromImages } from '@/lib/detectDominantColorFromImage';
+import { readableColor } from '@/lib/groundColor';
 
 /**
  * The services with their colours: a service's own, else its logo's
@@ -24,6 +25,7 @@ export const withProviderColors = async <
     paths: watchProviders.flatMap((provider) =>
       !ownColor(provider) && provider.logoPath ? [provider.logoPath] : [],
     ),
+    rule: readableColor,
     size: 'w92',
   });
 

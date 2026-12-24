@@ -10,6 +10,7 @@ export {
 export { chunk } from './chunk';
 export {
   channelsToHex,
+  chroma,
   contrastRatio,
   hexChannels,
   hexWithAlpha,

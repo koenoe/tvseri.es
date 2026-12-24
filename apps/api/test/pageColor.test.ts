@@ -1,7 +1,11 @@
 import { LambdaClient } from '@aws-sdk/client-lambda';
 import { hexChannels } from '@tvseri.es/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { groundColor, quietTextContrast } from '@/lib/groundColor';
+import {
+  groundColor,
+  quietTextContrast,
+  readableColor,
+} from '@/lib/groundColor';
 
 import { db } from './db';
 import { onTmdb } from './fakeHttp';
@@ -11,13 +15,12 @@ import { seedUser, USER_ID } from './seed';
 
 /**
  * Every page colour the API serves follows `groundColor` (white/60 text on
- * it at 4.5:1), whichever rule it was stored under, and nothing stored is
+ * it at 4.5:1, not too vivid), whichever rule it was stored under, and nothing stored is
  * rewritten or deleted to get there.
  */
 
 const MUSTARD = '#d9a521';
 const SERVED_MUSTARD = groundColor(MUSTARD)!;
-const PALE_SKY = '#a9c4d8';
 
 const v1 = (path: string) => `CACHE#detectDominantColorFromImage:v1:${path}`;
 const v2 = (path: string) => `CACHE#detectDominantColorFromImage:v2:${path}`;
@@ -77,17 +80,16 @@ describe('a series’ detected colour', () => {
     expect(await seriesColor(2)).toBe('#29251f');
   });
 
-  it('stores a new detection under v2', async () => {
-    // The Lambda applies the rule itself
-    lambdaReturns(groundColor(PALE_SKY)!);
+  it('stores a new detection under v2 as the Lambda gave it, and serves it as a ground', async () => {
+    const detected = readableColor('#e50a07')!;
+    lambdaReturns(detected);
     show(3, '/new.jpg');
 
-    expect(await seriesColor(3)).toBe(groundColor(PALE_SKY));
+    const served = await seriesColor(3);
+    expect(served).toBe(groundColor(detected));
+    expect(served).not.toBe(detected);
     expect(cacheBesidesDetails()).toEqual([
-      expect.objectContaining({
-        pk: v2('/new.jpg'),
-        value: groundColor(PALE_SKY),
-      }),
+      expect.objectContaining({ pk: v2('/new.jpg'), value: detected }),
     ]);
   });
 

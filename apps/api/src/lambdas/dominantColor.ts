@@ -2,13 +2,11 @@ import { channelsToHex } from '@tvseri.es/utils';
 import type { Handler } from 'aws-lambda';
 import sharp from 'sharp';
 
-import { groundColor } from '@/lib/groundColor';
+import { readableColor } from '@/lib/groundColor';
 import { survivesSilhouette } from '@/lib/logoSilhouette';
 
-const BLUR_SIGMA = 35;
-
 /**
- * `color` (the default): the image's dominant colour as a page ground.
+ * `color` (the default): the image's dominant colour, dark enough for text.
  * `logo`: whether a network's logo still reads as a white silhouette
  * (`survivesSilhouette`).
  */
@@ -77,13 +75,8 @@ export const handler: Handler<ProcessImageEvent, ProcessImageResult> = async (
       );
       return { silhouette };
     }
-    const { dominant } = await sharp(imageBuffer)
-      .blur(BLUR_SIGMA)
-      .raw()
-      .stats();
-    // The page colour rule (white/60 text at 4.5:1), applied where the
-    // colour is detected
-    const color = groundColor(
+    const { dominant } = await sharp(imageBuffer).stats();
+    const color = readableColor(
       channelsToHex([dominant.r, dominant.g, dominant.b]),
     );
     if (!color) {

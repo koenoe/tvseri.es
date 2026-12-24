@@ -41,20 +41,18 @@ struct PosterGrid: View {
                     spacing: Self.down(pose)
                 ) {
                     ForEach(items) { item in
-                        // The library tile's 10 between the poster and its words.
-                        VStack(alignment: .leading, spacing: 10) {
-                            PosterTile(
+                        CaptionedPoster(
+                            tile: PosterTile(
                                 id: item.id,
                                 poster: item.poster,
                                 title: item.title,
                                 source: source,
                                 isWatched: watched.contains(item.id),
                                 width: tileWidth
-                            )
-                            PosterCaption(title: item.title, fact: item.fact, glyph: .clock13)
-                                .frame(width: tileWidth, alignment: .leading)
-                                .accessibilityHidden(true)
-                        }
+                            ),
+                            fact: item.fact,
+                            glyph: .clock13
+                        )
                     }
                 }
             }

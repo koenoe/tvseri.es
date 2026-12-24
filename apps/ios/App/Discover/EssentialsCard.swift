@@ -102,8 +102,8 @@ struct EssentialsCard: View {
         return ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: gap) {
                 ForEach(shows) { show in
-                    VStack(alignment: .leading, spacing: 10) {
-                        PosterTile(
+                    CaptionedPoster(
+                        tile: PosterTile(
                             id: show.id,
                             poster: show.poster,
                             title: show.title,
@@ -111,10 +111,9 @@ struct EssentialsCard: View {
                             isWatched: watched.contains(show.id),
                             width: posterWidth,
                             radius: 10
-                        )
-                        PosterCaption(title: show.title, fact: show.year)
-                    }
-                    .frame(width: posterWidth)
+                        ),
+                        fact: show.year
+                    )
                 }
             }
             .scrollTargetLayout()

@@ -234,11 +234,17 @@ extension WindowSuites {
             }
             .profilePresenter(ProfilePresenter(session: session))
             .environment(model)
-            _ = try await FrameParity.frames(of: page, in: SnapshotWindow.tall)
-            let keys = SnapshotFrames.frames.keys
-            #expect(keys.contains("stats-glance") || keys.contains("placeholder-stats-glance"))
-            let pills = keys.contains("stats-years") || keys.contains("placeholder-stats-years")
-            #expect(!pills)
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { session.stats != nil }, limit: 400))
+            await SnapshotWindow.frames(20)
+            // The other years the member has: a tile may name one ("vs. … (2025)"), only a pill leads with it.
+            let others = try #require(session.stats).years.map(\.year).filter { $0 != Self.year }.map { String($0) }
+            #expect(!others.isEmpty)
+            #expect(AccessibilityTree.first(in: window) { $0.contains("vs. 2025") } != nil, "the page’s labels weren’t read")
+            let pills = AccessibilityTree.elements(in: window) { label in others.contains { label.hasPrefix($0) } }
+            #expect(pills.isEmpty, "\(pills.compactMap(\.accessibilityLabel))")
         }
 
         // MARK: - A year with nothing in it

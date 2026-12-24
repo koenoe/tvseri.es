@@ -191,7 +191,6 @@ struct EpisodeRecordRow: View {
         }
     }
 
-
     private var separatorDot: some View {
         Text(verbatim: "·")
             .kitFont(.meta)

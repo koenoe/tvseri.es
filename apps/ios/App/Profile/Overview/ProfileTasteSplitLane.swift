@@ -40,7 +40,7 @@ struct ProfileTasteSplitLane: View {
     @ViewBuilder
     private func link(_ item: ProfileOverview.TasteSplitItem) -> some View {
         if !item.genreSlug.isEmpty, !redaction.isGhost {
-            NavigationLink(value: DiscoverRoute.landing(.genre, slug: item.genreSlug)) {
+            NavigationLink(value: LandingTarget(kind: .genre, slug: item.genreSlug)) {
                 splitRow(item)
             }
             .buttonStyle(InlineLinkStyle(top: 0, bottom: 0, side: 0))

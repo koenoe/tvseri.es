@@ -31,32 +31,30 @@ private struct GenreTile: View {
     var body: some View {
         let wide = pose == .wide
         let radius: CGFloat = wide ? 14 : 12
-        if let route = DiscoverRoute(tile.target) {
-            NavigationLink(value: route) {
-                VStack(alignment: .leading, spacing: Spacing.iconGap) {
-                    Text(verbatim: tile.name)
-                        .kitFont(.body, weight: .semibold, size: wide ? 16 : 15, lineHeight: wide ? 24 : 20)
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    if !tile.line.isEmpty {
-                        IconLine(wide ? .season13 : nil, size: 12, font: .caption) {
-                            Text(verbatim: tile.line)
-                                .kitFont(.caption)
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(.white.opacity(0.6))
+        NavigationLink(value: tile.target) {
+            VStack(alignment: .leading, spacing: Spacing.iconGap) {
+                Text(verbatim: tile.name)
+                    .kitFont(.body, weight: .semibold, size: wide ? 16 : 15, lineHeight: wide ? 24 : 20)
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                if !tile.line.isEmpty {
+                    IconLine(wide ? .season13 : nil, size: 12, font: .caption) {
+                        Text(verbatim: tile.line)
+                            .kitFont(.caption)
+                            .lineLimit(1)
                     }
+                    .foregroundStyle(.white.opacity(0.6))
                 }
-                .padding(.horizontal, wide ? 16 : 12)
-                .padding(.vertical, wide ? 14 : 10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .background(.white.opacity(0.04), in: .rect(cornerRadius: radius))
-                .contentShape(.rect(cornerRadius: radius))
             }
-            .buttonStyle(TileButton())
-            .accessibilityLabel(Text(verbatim: tile.name))
-            .accessibilityValue(Text(verbatim: tile.line))
+            .padding(.horizontal, wide ? 16 : 12)
+            .padding(.vertical, wide ? 14 : 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .background(.white.opacity(0.04), in: .rect(cornerRadius: radius))
+            .contentShape(.rect(cornerRadius: radius))
         }
+        .buttonStyle(TileButton())
+        .accessibilityLabel(Text(verbatim: tile.name))
+        .accessibilityValue(Text(verbatim: tile.line))
     }
 }
 

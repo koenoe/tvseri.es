@@ -50,11 +50,11 @@ extension HubSectionHead where Action == EmptyView {
 /// own under a hairline (`ruled`, Where's).
 struct HubAllRow: View {
     let label: String
-    let route: DiscoverRoute
+    let target: LandingTarget
     var ruled = false
 
     var body: some View {
-        NavigationLink(value: route) {
+        NavigationLink(value: target) {
             HStack(spacing: Spacing.s8) {
                 GlyphIcon(glyph: .arrowRight16, size: 14, textStyle: .footnote)
                     .accessibilityHidden(true)
@@ -82,11 +82,9 @@ struct HubRowLink: View {
     let target: LandingTarget
 
     var body: some View {
-        if let route = DiscoverRoute(target) {
-            NavigationLink(value: route) {
-                CapsuleLabel(verbatim: label, glyph: .arrowRight16, size: .compact)
-            }
-            .buttonStyle(.borderedCapsule(.compact))
+        NavigationLink(value: target) {
+            CapsuleLabel(verbatim: label, glyph: .arrowRight16, size: .compact)
         }
+        .buttonStyle(.borderedCapsule(.compact))
     }
 }

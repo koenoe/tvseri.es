@@ -33,8 +33,8 @@ struct KeywordChips: View {
         if !chips.isEmpty {
             FlowLayout(spacing: Spacing.s8, lineSpacing: lineSpacing) {
                 ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                    if let route = chip.target.flatMap(DiscoverRoute.init) {
-                        NavigationLink(value: route) { face(chip.text, linked: true) }
+                    if let target = chip.target {
+                        NavigationLink(value: target) { face(chip.text, linked: true) }
                             .buttonStyle(Self.linkStyle)
                     } else {
                         face(chip.text, linked: false)

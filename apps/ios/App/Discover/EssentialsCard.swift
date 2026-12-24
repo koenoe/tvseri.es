@@ -20,8 +20,8 @@ struct EssentialsCard: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             head(wide: wide)
             posters(wide: wide, padding: padding)
-            if !wide, let route = DiscoverRoute(essentials.target), !essentials.all.isEmpty {
-                HubAllRow(label: essentials.all, route: route)
+            if !wide, !essentials.all.isEmpty {
+                HubAllRow(label: essentials.all, target: essentials.target)
             }
         }
         .padding(padding)
@@ -60,7 +60,7 @@ struct EssentialsCard: View {
 
     /// The wordmark (17 tall, 20 open wide) opening the network, or its
     /// name without one.
-    @ViewBuilder private func mark(wide: Bool) -> some View {
+    private func mark(wide: Bool) -> some View {
         let height: CGFloat = wide ? 20 : 17
         let label = Group {
             if let logo = essentials.logo, !logo.src.isEmpty {
@@ -82,14 +82,10 @@ struct EssentialsCard: View {
         }
         .foregroundStyle(.white)
         .lineLimit(1)
-        if let route = DiscoverRoute(essentials.target) {
-            NavigationLink(value: route) { label.frame(minHeight: 44).contentShape(.rect) }
-                .buttonStyle(.plain)
-                .padding(.vertical, -12)
-                .accessibilityLabel(Text(verbatim: "\(essentials.name), all series"))
-        } else {
-            label
-        }
+        return NavigationLink(value: essentials.target) { label.frame(minHeight: 44).contentShape(.rect) }
+            .buttonStyle(.plain)
+            .padding(.vertical, -12)
+            .accessibilityLabel(Text(verbatim: "\(essentials.name), all series"))
     }
 
     /// A phone's row runs out at the card's edge; open wide seven across.

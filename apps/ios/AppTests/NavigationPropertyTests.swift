@@ -17,7 +17,7 @@ struct NavigationPropertyTests {
             switch self {
             case let .series(id): path.append(SeriesRoute(id: id))
             case let .person(id): path.append(PersonRoute(id: id))
-            case let .landing(id): path.append(DiscoverRoute.landing(.decade, slug: "\(1950 + id)"))
+            case let .landing(id): path.append(LandingTarget(kind: .decade, slug: "\(1950 + id)"))
             }
         }
     }
@@ -58,7 +58,7 @@ struct NavigationPropertyTests {
                     switch page {
                     case let .series(id): navigator.open(SeriesRoute(id: id))
                     case let .person(id): navigator.open(PersonRoute(id: id))
-                    case let .landing(id): navigator.open(DiscoverRoute.landing(.decade, slug: "\(1950 + id)"))
+                    case let .landing(id): navigator.open(LandingTarget(kind: .decade, slug: "\(1950 + id)"))
                     }
                     pages.append(page)
                     #expect(writes == before + 1, "\(label): a push wrote \(writes - before) times")

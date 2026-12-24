@@ -16,10 +16,7 @@ struct WherePair: View {
     var body: some View {
         let wide = pose == .wide
         let pair = Array(halves.prefix(2))
-        // Open wide the "All" is the head's pill, so no row is given; a
-        // phone's rows only when each half has its index to open.
-        let alls = !wide && pair.allSatisfy { DiscoverRoute($0.all.target) != nil }
-        WhereLayout(wide: wide, counts: pair.map(\.tiles.count), alls: alls) {
+        WhereLayout(wide: wide, counts: pair.map(\.tiles.count), alls: !wide) {
             ForEach(pair) { half in
                 WhereHead(half: half, wide: wide)
             }
@@ -29,11 +26,10 @@ struct WherePair: View {
                         .recordsSnapshotFrame("where-door-\(side)-\(index)")
                 }
             }
-            if alls {
+            // Open wide the "All" is the head's pill.
+            if !wide {
                 ForEach(pair) { half in
-                    if let route = DiscoverRoute(half.all.target) {
-                        HubAllRow(label: half.all.label, route: route, ruled: true)
-                    }
+                    HubAllRow(label: half.all.label, target: half.all.target, ruled: true)
                 }
             }
             Rectangle()
@@ -81,8 +77,8 @@ private struct WhereDoor: View {
     var body: some View {
         if wide {
             HubTile(tile: tile, size: lead ? .big : .compact, calmGlyph: glyph)
-        } else if let route = DiscoverRoute(tile.target) {
-            NavigationLink(value: route) {
+        } else {
+            NavigationLink(value: tile.target) {
                 HStack(spacing: 10) {
                     thumbnail
                     VStack(alignment: .leading, spacing: 0) {

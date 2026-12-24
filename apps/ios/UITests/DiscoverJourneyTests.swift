@@ -2,8 +2,7 @@ import XCTest
 
 /// Discover's journey on the demo stack: the tab, down the page to its
 /// Network section, a network to its landing, and a poster there to its
-/// series; then Back to Discover from the landing's end. Closed and open
-/// wide.
+/// series; then Back, twice, to Discover. Closed and open wide.
 final class DiscoverJourneyTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false

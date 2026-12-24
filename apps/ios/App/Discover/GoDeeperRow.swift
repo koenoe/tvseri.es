@@ -66,8 +66,8 @@ private struct GoDeeperCard: View {
                 }
             }
             .frame(height: posterWidth * 3 / 2, alignment: .top)
-            if let route = card.target.flatMap(DiscoverRoute.init) {
-                NavigationLink(value: route) {
+            if let target = card.target {
+                NavigationLink(value: target) {
                     CapsuleLabel(verbatim: card.open, glyph: .arrowRight16)
                 }
                 .buttonStyle(.borderedCapsule())

@@ -1921,18 +1921,6 @@
         }
       }
     },
-    "backToDiscover": {
-      "comment": "A Discover landing's end card: back to Discover's first page (the web's button).",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to Discover"
-          }
-        }
-      }
-    },
     "landingShowMore": {
       "comment": "A landing's numbered list: folds in the next five (the web's Show more). The first, last and total places.",
       "extractionState": "manual",

@@ -93,9 +93,8 @@ private struct FactItem: View {
     }
 
     /// The landing the whole value opens (the network's wordmark).
-    private var route: DiscoverRoute? {
-        guard fact.parts.count == 1, let target = fact.parts.first?.target else { return nil }
-        return DiscoverRoute(target)
+    private var target: LandingTarget? {
+        fact.parts.count == 1 ? fact.parts.first?.target : nil
     }
 
     private var linked: Bool {
@@ -108,9 +107,9 @@ private struct FactItem: View {
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.6))
             if let network, showsLogo {
-                if let route {
+                if let target {
                     // The 96 × 32 box reaches 6 up and down to 44.
-                    NavigationLink(value: route) { InformationWordmark(network: network) }
+                    NavigationLink(value: target) { InformationWordmark(network: network) }
                         .buttonStyle(.inlineLink(top: 6, bottom: 6))
                         .accessibilityLabel(Text(verbatim: network.name))
                 } else {

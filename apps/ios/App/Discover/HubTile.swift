@@ -29,12 +29,10 @@ struct HubTile: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        if let route = DiscoverRoute(tile.target) {
-            NavigationLink(value: route) { face }
-                .buttonStyle(TileButton())
-                .accessibilityLabel(Text(verbatim: tile.name))
-                .accessibilityValue(Text(verbatim: tile.line))
-        }
+        NavigationLink(value: tile.target) { face }
+            .buttonStyle(TileButton())
+            .accessibilityLabel(Text(verbatim: tile.name))
+            .accessibilityValue(Text(verbatim: tile.line))
     }
 
     private var face: some View {

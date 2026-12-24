@@ -52,8 +52,8 @@ private struct NetworkDoor: View {
     var body: some View {
         if wide {
             HubTile(tile: tile, size: .compact, deck: .short, calmGlyph: LandingKind.network.calmGlyph)
-        } else if let route = DiscoverRoute(tile.target) {
-            NavigationLink(value: route) {
+        } else {
+            NavigationLink(value: tile.target) {
                 VStack(spacing: Spacing.s8) {
                     if let wordmark = tile.wordmark, !wordmark.src.isEmpty {
                         NetworkWordmark(

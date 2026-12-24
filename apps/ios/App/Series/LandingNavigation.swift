@@ -7,8 +7,8 @@ extension View {
     /// pushed here runs as in Discover, its chips pushing on this stack
     /// (`DiscoverNavigator` on `path`). Put it on the
     /// stack's root beside `seriesNavigation()`. Discover's own stack sets
-    /// `onDiscover`, so its crumbs and end cards go back to Discover rather
-    /// than to where the landing was opened from.
+    /// `onDiscover`, so its crumbs go back to Discover rather than to where
+    /// the landing was opened from.
     func landingNavigation(path: Binding<NavigationPath>, onDiscover: Bool = false) -> some View {
         modifier(LandingNavigation(path: path, onDiscover: onDiscover))
     }
@@ -29,13 +29,12 @@ private struct LandingNavigation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationDestination(for: DiscoverRoute.self) { route in
+            .navigationDestination(for: LandingTarget.self) { target in
                 Group {
-                    switch route {
-                    case let .landing(kind, slug):
-                        LandingScreen(kind: kind, slug: slug)
-                    case let .index(kind):
-                        LandingIndexScreen(kind: kind)
+                    if let slug = target.slug {
+                        LandingScreen(kind: target.kind, slug: slug)
+                    } else {
+                        LandingIndexScreen(kind: target.kind)
                     }
                 }
                 .environment(navigator)

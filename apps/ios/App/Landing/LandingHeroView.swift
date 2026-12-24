@@ -184,8 +184,8 @@ private struct LandingCrumb: View {
             if !crumb.isEmpty {
                 GlyphIcon(glyph: .chevronRight13, size: 13, textStyle: .footnote)
                     .accessibilityHidden(true)
-                if let route = target.flatMap(DiscoverRoute.init) {
-                    NavigationLink(value: route) {
+                if let target {
+                    NavigationLink(value: target) {
                         Text(verbatim: crumb).frame(minHeight: 44).contentShape(.rect)
                     }
                     .buttonStyle(.plain)

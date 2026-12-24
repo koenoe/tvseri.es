@@ -66,8 +66,8 @@ struct LinkedWords: View {
 
     @ViewBuilder
     private func word(_ part: LandingLink) -> some View {
-        if let target = part.target, let route = DiscoverRoute(target) {
-            NavigationLink(value: route) {
+        if let target = part.target {
+            NavigationLink(value: target) {
                 Text(verbatim: part.text)
                     .kitFont(token)
                     .lineLimit(1)

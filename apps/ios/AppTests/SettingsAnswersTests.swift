@@ -23,6 +23,23 @@ struct SettingsAnswersTests {
         await read.value
         #expect(!data.welcomeHistoryFailed)
     }
+
+    /// The saved username has its words on the phone already: only a name
+    /// that was typed is asked about
+    @Test func onlyATypedUsernameIsAskedAbout() async {
+        let path = "/api/app/me/username-check"
+        let log = RequestLog()
+        let model = AppModel(services: DemoServices.services(.signedIn, log: log))
+        await model.refresh()
+        let checker = UsernameChecker()
+        var draft = ProfileDraft(name: "Alex Example", username: "alex")
+        await checker.checkDraft(draft, model: model)
+        #expect(!log.all.contains(path), "an untouched form asked")
+        draft.username = "alexandra"
+        await checker.checkDraft(draft, model: model)
+        #expect(log.all.filter { $0 == path }.count == 1)
+        #expect(checker.hint(for: draft) == .checked(UsernameCheck(canSave: true, message: "tvseri.es/u/alexandra is available · your old link stops working", tone: .ok)))
+    }
 }
 
 extension WindowSuites {

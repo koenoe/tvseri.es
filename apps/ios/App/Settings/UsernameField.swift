@@ -39,12 +39,11 @@ final class UsernameChecker {
         draft.localHint(taken: taken) ?? check.flatMap { $0.draft == draft.username ? $0.hint : nil }
     }
 
-    /// Asks the server about what is typed; the saved username at once.
+    /// Asks the server about what is typed; the saved username has its
+    /// words already (`localHint`).
     func checkDraft(_ draft: ProfileDraft?, model: AppModel, oldLink: Bool = true) async {
-        guard let draft, check?.draft != draft.username else { return }
-        if draft.username != draft.savedUsername {
-            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-        }
+        guard let draft, draft.username != draft.savedUsername, check?.draft != draft.username else { return }
+        do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
         await recheck(draft.username, model: model, oldLink: oldLink)
     }
 

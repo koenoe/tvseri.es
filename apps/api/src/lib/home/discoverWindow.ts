@@ -23,22 +23,37 @@ const inWindow = (date: string, start: string, end: string) =>
 /**
  * Discover's two reads for a window of dates (`start` to `end`, both UTC
  * days, inclusive), most popular first: series that first aired in it, and
- * `airingPages` pages of shows with an episode in it. Throws when neither
- * the first list nor the first airing page answered; any other failed read
- * is counted in `failed` and leaves its list empty. `only` narrows every read
- * (`STORIES_ONLY`).
+ * `airingPages` pages of shows with an episode in it, then `votedPages` of
+ * those with the most votes. Throws when neither the first list nor the first
+ * airing page answered; any other failed read is counted in `failed` and
+ * leaves its list empty. `only` narrows every read (`STORIES_ONLY`).
  */
 export const discoverWindow = async ({
   airingPages,
   end,
   only,
   start,
+  votedPages = 0,
 }: Readonly<{
   airingPages: number;
   end: string;
   only?: Readonly<{ without_genres: string }>;
   start: string;
+  votedPages?: number;
 }>): Promise<DiscoveredWindow> => {
+  const airingPagesBy = (
+    sort_by: 'popularity.desc' | 'vote_count.desc',
+    pages: number,
+  ) =>
+    Array.from({ length: pages }, (_, index) =>
+      fetchDiscoverTvSeries({
+        ...only,
+        'air_date.gte': start,
+        'air_date.lte': end,
+        ...(index > 0 && { page: index + 1 }),
+        sort_by,
+      }),
+    );
   const discovered = await Promise.allSettled([
     fetchDiscoverTvSeries({
       ...only,
@@ -48,15 +63,8 @@ export const discoverWindow = async ({
       // Discover's floor is one vote, and a series nobody could watch yet has none
       'vote_count.gte': 0,
     }),
-    ...Array.from({ length: airingPages }, (_, index) =>
-      fetchDiscoverTvSeries({
-        ...only,
-        'air_date.gte': start,
-        'air_date.lte': end,
-        ...(index > 0 && { page: index + 1 }),
-        sort_by: 'popularity.desc',
-      }),
-    ),
+    ...airingPagesBy('popularity.desc', airingPages),
+    ...airingPagesBy('vote_count.desc', votedPages),
   ]);
   if (
     discovered[0].status === 'rejected' &&

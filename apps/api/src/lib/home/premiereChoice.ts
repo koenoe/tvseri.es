@@ -1,7 +1,5 @@
 import type { PremiereKind, TvSeries } from '@tvseri.es/schemas';
 
-import { mostPopularDrawable } from './weekRelease';
-
 const MAX_ITEMS = 20;
 
 /** Under this hardly anyone looks at it: a short row beats an obscure one */
@@ -12,6 +10,13 @@ const MIN_POPULARITY = 10;
  * week goes: Yamishibai (63 votes) took Ahsoka's place. A new one has none yet.
  */
 const MIN_RETURNING_VOTES = 100;
+
+type Premiere = Readonly<{ kind: PremiereKind; series: TvSeries }>;
+
+const canBeDrawn = ({ kind, series }: Premiere) =>
+  !!series.posterImage &&
+  series.popularity >= MIN_POPULARITY &&
+  (kind === 'new-series' || series.voteCount >= MIN_RETURNING_VOTES);
 
 /**
  * Well known: TMDB popularity is a rolling score (the top series sit in the
@@ -25,38 +30,44 @@ const WELL_KNOWN = Object.freeze({
   voteCount: 3000,
 });
 
-const isWellKnown = ({
-  kind,
-  series: { popularity, voteCount },
-}: Readonly<{ kind: PremiereKind; series: TvSeries }>) =>
-  popularity >=
-    (kind === 'new-series'
-      ? WELL_KNOWN.newPopularity
-      : WELL_KNOWN.popularity) || voteCount >= WELL_KNOWN.voteCount;
+/**
+ * How well known, 1 being well known: the stronger of its two shares.
+ * Popularity alone gave a quiz with a good week the place of 3 Body Problem;
+ * a sum would put two halves above a series everyone knows.
+ */
+const renown = ({ kind, series: { popularity, voteCount } }: Premiere) =>
+  Math.max(
+    popularity /
+      (kind === 'new-series'
+        ? WELL_KNOWN.newPopularity
+        : WELL_KNOWN.popularity),
+    voteCount / WELL_KNOWN.voteCount,
+  );
+
+/** The `limit` best known of those a ticket can be drawn for, best known first */
+export const bestKnown = <T extends Premiere>(
+  premieres: ReadonlyArray<T>,
+  limit: number,
+): ReadonlyArray<T> =>
+  premieres
+    .filter(canBeDrawn)
+    .sort((a, b) => renown(b) - renown(a))
+    .slice(0, limit);
 
 /**
- * The most popular of the window, by day (a day's own by popularity), and the
+ * The best known of the window, by day (a day's own best known first), and the
  * one that leads: the nearest well-known series with a backdrop to draw wide.
- * Popularity decides which are kept, or a busy first week fills the row.
  */
 export const choosePremieres = <
-  T extends Readonly<{ date: string; kind: PremiereKind; series: TvSeries }>,
+  T extends Premiere & Readonly<{ date: string }>,
 >(
   drafts: ReadonlyArray<T>,
 ): ReadonlyArray<T & Readonly<{ lead?: true }>> => {
-  const kept = [
-    ...mostPopularDrawable(
-      drafts.filter(
-        ({ kind, series }) =>
-          kind === 'new-series' || series.voteCount >= MIN_RETURNING_VOTES,
-      ),
-      MAX_ITEMS,
-      ({ popularity, posterImage }) =>
-        !!posterImage && popularity >= MIN_POPULARITY,
-    ),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  const kept = [...bestKnown(drafts, MAX_ITEMS)].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
   const lead = kept.find(
-    (draft) => !!draft.series.backdropImage && isWellKnown(draft),
+    (draft) => !!draft.series.backdropImage && renown(draft) >= 1,
   );
   return kept.map((draft) =>
     draft === lead ? { ...draft, lead: true } : draft,

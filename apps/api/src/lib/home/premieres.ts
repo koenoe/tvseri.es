@@ -17,16 +17,18 @@ import { STORIES_ONLY } from '@/lib/duration/buckets';
 import { getSeriesFactsReport } from '@/lib/seriesFacts';
 import { mapSettledPartial } from '@/utils/limit';
 import { discoverWindow } from './discoverWindow';
-import { choosePremieres } from './premiereChoice';
+import { bestKnown, choosePremieres } from './premiereChoice';
 
 const WINDOW_DAYS = 60;
 
 /**
  * Discover can't ask for season premieres, and the first pages of what airs in
  * the window are shows in mid-season. So it is read deep, without the shows
- * that aired in the last eight days (a weekly one always has).
+ * that aired in the last eight days (a weekly one always has): half of it by
+ * popularity and half by votes, the two shares `bestKnown` ranks by. A series
+ * months from its last season isn't popular, however many know it.
  */
-const AIRING_PAGES = 8;
+const PAGES = Object.freeze({ airingPages: 4, votedPages: 4 });
 const ON_AIR_DAYS = 8;
 const MAX_LOOKUPS = 100;
 
@@ -60,14 +62,14 @@ const compute = async (
 
   const [discovered, onAir] = await Promise.all([
     discoverWindow({
-      airingPages: AIRING_PAGES,
+      ...PAGES,
       end,
       only: STORIES_ONLY,
       start: today,
     }),
     // Best effort: without it the look-ups below go to shows in mid-season
     discoverWindow({
-      airingPages: AIRING_PAGES,
+      ...PAGES,
       end: addDaysUtc(today, -1),
       only: STORIES_ONLY,
       start: addDaysUtc(today, -ON_AIR_DAYS),
@@ -80,18 +82,24 @@ const compute = async (
       ({ id }) => id,
     ),
   );
-  const returning = discovered.airing
-    .filter(({ id }) => !midSeason.has(id))
-    .slice(0, MAX_LOOKUPS);
+  const returning = bestKnown(
+    discovered.airing
+      .filter(({ id }) => !midSeason.has(id))
+      .map((series) => ({ kind: 'season-premiere', series }) as const),
+    MAX_LOOKUPS,
+  );
   // Stored a day per show, so most of these look-ups cost TMDB nothing
-  const report = await getSeriesFactsReport(returning.map(({ id }) => id));
+  const report = await getSeriesFactsReport(
+    returning.map(({ series }) => series.id),
+  );
   failed += report.failed.size;
 
   const chosen = choosePremieres<Draft>([
     ...discovered.newSeries,
-    ...returning.flatMap((series): ReadonlyArray<Draft> => {
-      const opener = seasonOpener(report.facts.get(series.id), today, end);
-      return opener ? [{ ...opener, kind: 'season-premiere', series }] : [];
+    ...returning.flatMap((draft): ReadonlyArray<Draft> => {
+      const facts = report.facts.get(draft.series.id);
+      const opener = seasonOpener(facts, today, end);
+      return opener ? [{ ...draft, ...opener }] : [];
     }),
   ]);
 

@@ -63,6 +63,23 @@ describe('discoverWindow', () => {
     ]);
   });
 
+  it('reads the most voted airing pages after the popular ones', async () => {
+    answer({});
+    await discoverWindow({ ...WINDOW, airingPages: 1, votedPages: 2 });
+
+    const airing = {
+      'air_date.gte': WINDOW.start,
+      'air_date.lte': WINDOW.end,
+    };
+    expect(
+      mocks.fetchDiscoverTvSeries.mock.calls.slice(1).map(([q]) => q),
+    ).toEqual([
+      { ...airing, sort_by: 'popularity.desc' },
+      { ...airing, sort_by: 'vote_count.desc' },
+      { ...airing, page: 2, sort_by: 'vote_count.desc' },
+    ]);
+  });
+
   it('keeps new series that first aired in the window, as first seasons', async () => {
     answer({
       fresh: [

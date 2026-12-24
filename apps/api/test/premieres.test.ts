@@ -264,7 +264,58 @@ describe('GET /premieres', () => {
     ]);
   });
 
-  it('keeps the most popular of the window, not its first days', async () => {
+  it('looks up the best-known shows first, so one with a quiet week is found behind a hundred nobody knows', async () => {
+    const unknown = Array.from({ length: 120 }, (_, i) => 500 + i);
+    onTmdb(
+      '/discover/tv',
+      { results: unknown.map((id) => show(id, { popularity: 60 })) },
+      { query: { 'air_date.gte': '2026-11-12' } },
+    );
+    // Discover's popular pages leave it out; its most voted have it
+    onTmdb(
+      '/discover/tv',
+      { results: [show(2, { popularity: 20, vote_count: 1900 })] },
+      { query: { 'air_date.gte': '2026-11-12', sort_by: 'vote_count.desc' } },
+    );
+    for (const id of unknown) {
+      onTmdb(`/tv/${id}`, {
+        ...show(id),
+        next_episode_to_air: episode(1, 5, '2026-11-14'),
+        seasons: [season(1, 8)],
+      });
+    }
+
+    const { body } = await fetchPremieres();
+    expect(body.items.map((i) => i.series.id)).toEqual([1, 2, 9]);
+    const lookups = requestedUrls().filter((url) =>
+      /\/tv\/\d+$/.test(url.pathname),
+    );
+    // A hundred for the seasons, and the details of the three it draws
+    expect(lookups.length).toBeLessThanOrEqual(103);
+  });
+
+  it('spends no look-up on a show the row could never keep', async () => {
+    onTmdb(
+      '/discover/tv',
+      {
+        results: [
+          show(2, { vote_count: 9000 }),
+          show(3, { vote_count: 99 }),
+          show(4, { popularity: 9 }),
+          show(5, { poster_path: null }),
+        ],
+      },
+      { query: { 'air_date.gte': '2026-11-12' } },
+    );
+
+    const { body } = await fetchPremieres();
+    expect(body.items.map((i) => i.series.id)).toEqual([1, 2, 9]);
+    expect(
+      requestedUrls().some((url) => /\/tv\/[345]$/.test(url.pathname)),
+    ).toBe(false);
+  });
+
+  it('keeps the best known of the window, not its first days', async () => {
     const soon = Array.from({ length: 25 }, (_, i) =>
       show(200 + i, { first_air_date: '2026-11-13', popularity: 10 + i }),
     );

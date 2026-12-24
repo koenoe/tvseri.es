@@ -22,7 +22,8 @@ const draftsArb = fc
         fc.integer({ max: 110, min: 90 }),
       ),
     }),
-    { maxLength: 50, selector: ({ id }) => id },
+    // `max`: most windows hold more than the row does, so the cut is tested
+    { maxLength: 50, selector: ({ id }) => id, size: 'max' },
   )
   .chain((list) =>
     fc.tuple(
@@ -44,11 +45,15 @@ const draftsArb = fc
 const isLookedAt = (kind: PremiereKind, series: TvSeries) =>
   series.popularity >= 10 && (kind === 'new-series' || series.voteCount >= 100);
 
-const isWellKnown = (kind: PremiereKind, { popularity, voteCount }: TvSeries) =>
-  popularity >= (kind === 'new-series' ? 30 : 150) || voteCount >= 3_000;
+/** The stronger of its two shares of well known, which is 1 */
+const renown = (kind: PremiereKind, { popularity, voteCount }: TvSeries) =>
+  Math.max(popularity / (kind === 'new-series' ? 30 : 150), voteCount / 3_000);
+
+const isWellKnown = (kind: PremiereKind, series: TvSeries) =>
+  renown(kind, series) >= 1;
 
 describe('choosePremieres (properties)', () => {
-  it('Premieres is short only when the window is: a poster and enough attention count before the cut, no series left out is more popular, and the kept go by day (home-36)', () => {
+  it('Premieres is short only when the window is: a poster and enough attention count before the cut, no series left out is better known, and the kept go by day (home-36)', () => {
     fc.assert(
       fc.property(draftsArb, (drafts) => {
         const kept = choosePremieres(drafts);
@@ -63,10 +68,12 @@ describe('choosePremieres (properties)', () => {
               series.posterImage && isLookedAt(kind, series),
           ),
         ).toBe(true);
-        const least = Math.min(...kept.map(({ series }) => series.popularity));
-        for (const { series } of drawable) {
+        const least = Math.min(
+          ...kept.map(({ kind, series }) => renown(kind, series)),
+        );
+        for (const { kind, series } of drawable) {
           if (!ids.includes(series.id)) {
-            expect(series.popularity).toBeLessThanOrEqual(least);
+            expect(renown(kind, series)).toBeLessThanOrEqual(least);
           }
         }
         const days = kept.map(({ date }) => date);
@@ -89,11 +96,58 @@ describe('choosePremieres (properties)', () => {
           expect(fit).toContain(lead);
           expect(fit.every(({ date }) => date >= lead.date)).toBe(true);
           const sameDay = fit.filter(({ date }) => date === lead.date);
-          for (const { series } of sameDay) {
-            expect(series.popularity).toBeLessThanOrEqual(
-              lead.series.popularity,
+          for (const { kind, series } of sameDay) {
+            expect(renown(kind, series)).toBeLessThanOrEqual(
+              renown(lead.kind, lead.series),
             );
           }
+        }
+      }),
+    );
+  });
+
+  it('A premiere never loses its place to more votes or more popularity, and a well-known one never to one that is neither (home-39)', () => {
+    const more = fc.record({
+      popularity: fc.integer({ max: 200, min: 0 }),
+      voteCount: fc.integer({ max: 4_000, min: 0 }),
+      which: fc.nat({ max: 49 }),
+    });
+    fc.assert(
+      fc.property(draftsArb, more, (drafts, { which, ...gain }) => {
+        const keptIds = (list: typeof drafts) =>
+          new Set(choosePremieres(list).map(({ series }) => series.id));
+        const before = keptIds(drafts);
+        const risen = drafts[which];
+        if (risen && before.has(risen.series.id)) {
+          const after = keptIds(
+            drafts.map((draft) =>
+              draft === risen
+                ? {
+                    ...draft,
+                    series: {
+                      ...draft.series,
+                      popularity: draft.series.popularity + gain.popularity,
+                      voteCount: draft.series.voteCount + gain.voteCount,
+                    },
+                  }
+                : draft,
+            ),
+          );
+          expect(after.has(risen.series.id)).toBe(true);
+        }
+
+        const known = drafts.filter(
+          ({ kind, series }) =>
+            series.posterImage &&
+            isLookedAt(kind, series) &&
+            isWellKnown(kind, series),
+        );
+        if (known.some(({ series }) => !before.has(series.id))) {
+          expect(
+            drafts
+              .filter(({ series }) => before.has(series.id))
+              .every(({ kind, series }) => isWellKnown(kind, series)),
+          ).toBe(true);
         }
       }),
     );

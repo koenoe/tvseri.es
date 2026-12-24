@@ -2,8 +2,6 @@ import 'server-only';
 
 import type {
   AppSetup,
-  BecauseYouWatched,
-  BingeWalls,
   ComingUpItem,
   MoreGenre,
   Overview,
@@ -14,6 +12,7 @@ import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import type { ContinueWatchingData } from '@/lib/home/order';
+import { CONTINUE_LIMIT } from '@/lib/home/personalReads';
 import { thisWeekOf } from '@/lib/home/thisWeek';
 import {
   getShowSummaries,
@@ -28,8 +27,6 @@ import { type SetupFacts, viewerSetup } from '@/lib/welcome/viewerSetup';
  * every one of these is null and its hole renders nothing (no skeleton).
  * Token routes are private: never in a shared cache.
  */
-
-const CONTINUE_LIMIT = 8;
 
 /**
  * The session cookie holds a verified token but the profile (`GET /me`)
@@ -157,25 +154,6 @@ export const getSetup = (
     region,
     user: session.user,
   });
-
-/** Because you watched X: the API's picks, planned on the page in `rows.ts` */
-export const readBecauseYouWatched = (accessToken: string, day: string) =>
-  apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
-    accessToken,
-    query: { date: day },
-  });
-
-/** What to binge's own part: their seasons and watchlist, by the wall each fits */
-export const readBingeWalls = async (accessToken: string, day: string) =>
-  (
-    await apiFetch<BingeWalls>('/me/home/binge-wall', {
-      accessToken,
-      query: { date: day },
-    })
-  ).walls;
-
-export const readMoreGenre = (accessToken: string) =>
-  apiFetch<MoreGenre>('/me/home/more-genre', { accessToken });
 
 /** More {genre} and each show's numbers for its caption, by id */
 export type MoreGenreRead = MoreGenre &

@@ -6,16 +6,14 @@ import { cache } from 'react';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { resolveRegion } from '@/lib/geo';
 import { homeSources } from '@/lib/home/loaders';
-import { type HomeRows, planHome } from '@/lib/home/rows';
-import { fetchLibraryIds } from '@/lib/marking/server/api';
 import {
-  continueShowIds,
-  readAsViewer,
   readBecauseYouWatched,
   readBingeWalls,
   readMoreGenre,
-  readThisWeek,
-} from './personal';
+} from '@/lib/home/personalReads';
+import { type HomeRows, planHome } from '@/lib/home/rows';
+import { fetchLibraryIds } from '@/lib/marking/server/api';
+import { continueShowIds, readAsViewer, readThisWeek } from './personal';
 import { within } from './within';
 
 /**

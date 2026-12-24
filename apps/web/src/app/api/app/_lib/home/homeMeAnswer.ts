@@ -1,13 +1,6 @@
 import 'server-only';
 
-import type {
-  AppHomeMe,
-  BecauseYouWatched,
-  BingeWalls,
-  MoreGenre,
-  Overview,
-  SpotlightLines,
-} from '@tvseri.es/schemas';
+import type { AppHomeMe, Overview, SpotlightLines } from '@tvseri.es/schemas';
 import { formatRuntime, plural } from '@tvseri.es/utils';
 
 import type { ViewerContext } from '@/auth/viewerContext';
@@ -31,6 +24,12 @@ import {
   reasonLine,
   watchlistShareLine,
 } from '@/lib/home/personalFormat';
+import {
+  CONTINUE_LIMIT,
+  readBecauseYouWatched,
+  readBingeWalls,
+  readMoreGenre,
+} from '@/lib/home/personalReads';
 import { planHome } from '@/lib/home/rows';
 import { spotlightLineText } from '@/lib/home/spotlightLineText';
 import { planSyncNote } from '@/lib/home/syncNote';
@@ -52,8 +51,6 @@ import { loadAppSyncStrip } from './homeSyncStrip';
 import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
-const CONTINUE_LIMIT = 8;
-
 /**
  * Signed-in Home overlay (`GET /api/app/home/me`): runs the web's personal
  * Home reads in parallel and answers with words and IDs ready to weave into
@@ -69,9 +66,7 @@ export async function answerHomeMe(
   // only while it doesn't say the card is closed, as the web's Home does
   const connectionsRead = getHomeConnections(accessToken);
   const libraryRead = fetchLibraryIds(accessToken);
-  const moreGenreRead = optionalRead(
-    apiFetch<MoreGenre>('/me/home/more-genre', { accessToken }),
-  );
+  const moreGenreRead = optionalRead(readMoreGenre(accessToken));
   const spotlightRead = optionalRead(
     apiFetch<SpotlightLines>('/me/home/spotlight-lines', { accessToken }),
   );
@@ -110,7 +105,7 @@ export async function answerHomeMe(
     moreGenreRaw,
     library,
     spotlightRaw,
-    bingeWallRaw,
+    bingeWalls,
     connections,
     syncStrip,
   ] = await Promise.all([
@@ -127,22 +122,12 @@ export async function answerHomeMe(
         query: { region },
       }),
     ),
-    optionalRead(
-      apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
-        accessToken,
-        query: { date: day },
-      }),
-    ),
+    optionalRead(readBecauseYouWatched(accessToken, day)),
     moreGenreRead,
     libraryRead,
     spotlightRead,
     // null on failure: the wall is everyone's
-    optionalRead(
-      apiFetch<BingeWalls>('/me/home/binge-wall', {
-        accessToken,
-        query: { date: day },
-      }),
-    ),
+    optionalRead(readBingeWalls(accessToken, day)),
     // null on failure: the note is secondary, as on the web's Home
     connectionsRead,
     syncStripRead,
@@ -196,7 +181,7 @@ export async function answerHomeMe(
     becauseYouWatched: Promise.resolve(
       becauseRaw ?? { items: [], source: null },
     ),
-    bingeWall: Promise.resolve(bingeWallRaw?.walls ?? []),
+    bingeWall: Promise.resolve(bingeWalls ?? []),
     continueWatching: Promise.resolve(upNextItems.map((item) => item.seriesId)),
     library: Promise.resolve(library),
     moreGenre: Promise.resolve(

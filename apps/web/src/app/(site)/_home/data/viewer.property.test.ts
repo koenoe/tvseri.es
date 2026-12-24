@@ -42,13 +42,15 @@ vi.mock('@/lib/home/loaders', () => ({
     topPicks: Promise.resolve([]),
   }),
 }));
+vi.mock('@/lib/home/personalReads', () => ({
+  readBecauseYouWatched: () => never(),
+  readBingeWalls: () => when(answers.bingeWall, []),
+  readMoreGenre: () => never(),
+}));
 vi.mock('./personal', () => ({
   continueShowIds: () => when(answers.continueWatching, [9]),
   readAsViewer: <T>(_ctx: unknown, read: (token: string) => Promise<T>) =>
     read('token'),
-  readBecauseYouWatched: () => never(),
-  readBingeWalls: () => when(answers.bingeWall, []),
-  readMoreGenre: () => never(),
   readThisWeek: () => when(answers.thisWeek, []),
 }));
 const { getViewerRows } = await import('./viewer');

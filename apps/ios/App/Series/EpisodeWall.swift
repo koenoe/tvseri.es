@@ -141,7 +141,7 @@ private struct WallTile<Content: View>: View {
 ///   "Mark S04E01 watched".
 /// - `tile` (unwatched tile): white/20 edge, dark tint, 32 tall, "Mark watched".
 /// - `watched` (on any variant): `white/75` edge, dark tint, filled `eye.fill`,
-///   watched day / "Watched" (or 36 pt icon-only circle in `.compact`).
+///   watched day / "Watched" (or a 40 pt icon-only circle in `.compact`).
 /// - `skipped`: `white/20` edge, `white/60`, "Skipped".
 struct EyePill: View {
     enum Variant { case primary, tile, compact }

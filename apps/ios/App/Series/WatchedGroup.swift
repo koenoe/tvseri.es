@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The watched group under the wall (`FocusWall.tsx` + `WallCompact.tsx`):
 /// heading ("6 watched · 1 skipped"), compact rows with their 128 × 72 still,
-/// watched day, and live 36 pt eye pill (`EyePill variant="compact"`), and
+/// watched day, and live eye pill (`EyePill variant="compact"`), and
 /// runs of 3+ folded into a full-width `StackRow` that expands inline in the grid.
 struct WatchedGroup: View {
     let watched: Season.Watched
@@ -20,8 +20,9 @@ struct WatchedGroup: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text(watched.heading.uppercased())
+            Text(watched.heading)
                 .kitFont(.overline)
+                .textCase(.uppercase)
                 .foregroundStyle(.white.opacity(0.6))
                 .accessibilityAddTraits(.isHeader)
             RowGrid(
@@ -217,5 +218,7 @@ private struct StackRow: View {
                 .padding(.vertical, -(Spacing.s4 + 1))
         }
         .buttonStyle(.plain)
+        // Several runs may stand folded, each with this one word.
+        .accessibilityLabel(Text(verbatim: "\(String(localized: .stackShow)) \(stack.title)"))
     }
 }

@@ -113,7 +113,7 @@ extension WatchHistorySheet {
                     initialDate: inlineEpisode.watchedAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
                     onPickWhen: { when in
                         inlineDate = nil
-                        applyEpisodeDate(inlineEpisode, season: season.seasonNumber, pick: when)
+                        applyDate(to: [Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: inlineEpisode.episodeNumber)], pick: when)
                     },
                     onToggleSkip: {
                         inlineDate = nil
@@ -142,7 +142,7 @@ extension WatchHistorySheet {
                     isWatched: runHasWatched,
                     onPickWhen: { when in
                         inlineDate = nil
-                        applyRunDate(refs: inlineRun.refs, pick: when)
+                        applyDate(to: inlineRun.refs, pick: when)
                     },
                     onToggleSkip: {
                         inlineDate = nil

@@ -53,7 +53,7 @@ extension WatchHistorySheet {
         }
     }
 
-    func applyRunDate(refs: [Episode.Ref], pick: DatePick) {
+    func applyDate(to refs: [Episode.Ref], pick: DatePick) {
         pressChips(refs, plan: .date(refs, when: pick.when, choice: pick.choice))
     }
 
@@ -120,11 +120,6 @@ extension WatchHistorySheet {
         PressGate.shared.press(.episode(series: page.id, ref), TouchSpot.info) {
             pressChips([ref], plan: toggle)
         }
-    }
-
-    func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, pick: DatePick) {
-        let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
-        pressChips([ref], plan: .date([ref], when: pick.when, choice: pick.choice))
     }
 
     func toggleSkip(_ episode: SeriesHistory.EpisodeItem, season: Int) {

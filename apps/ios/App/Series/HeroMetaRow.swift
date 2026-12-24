@@ -111,8 +111,7 @@ struct HeroMetaRow: View {
         }
     }
 
-    /// The answer's first three facts, the genres with their links when it has
-    /// them (an answer from before the links keeps plain words).
+    /// The answer's first three facts, the genres with their links.
     static func facts(for series: Series) -> [HeroFact] {
         series.meta.prefix(3).map { fact in
             HeroFact(

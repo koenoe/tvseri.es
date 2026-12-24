@@ -7,7 +7,7 @@ import Foundation
 // the recording's own series (their posters have the title on them; the
 // server's have no words). Premieres are added below it: real series with
 // their production art, dated from today so the stubs read as drawn.
-// Debug builds only.
+// Debug and Profile builds only.
 nonisolated enum DemoHomeData {
     static var home: String {
         String(recorded.dropLast(2)) + "," + premieres(now: .now) + "]}"

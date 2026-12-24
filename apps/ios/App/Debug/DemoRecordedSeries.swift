@@ -4,7 +4,7 @@ import Foundation
 // Production's signed-out answers for three series pages, as recorded on
 // 7 Dec 2026 (`/api/app/series/:id`): the series snapshots' bright and dark
 // heroes for the Seen-before card, the progress line and the action row.
-// Debug builds only.
+// Debug and Profile builds only.
 nonisolated enum DemoRecordedSeries {
     /// The recorded answer for `id`, if it is one of these.
     static func answer(for id: Int) -> String? {

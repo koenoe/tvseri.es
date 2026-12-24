@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The episode sheet's two parts, the facts and the credits box, in one
-/// layout for every pose, so folding keeps the credits' scroll and roll:
+/// The episode sheet's two parts, the facts and the credits box:
 /// - open wide (`split` set) the facts sit at the foot of the left display,
 ///   `split` wide, as the web's `mt-auto` column, and the credits box runs
 ///   the right display's full height after the fold band;

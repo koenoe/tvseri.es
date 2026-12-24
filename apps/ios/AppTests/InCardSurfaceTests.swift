@@ -75,6 +75,10 @@ extension WindowSuites {
                 view = AnyView(EpisodeSheet(
                     series: .placeholder,
                     start: Episode.Ref(seasonNumber: 1, episodeNumber: 1),
+                    page: SeriesPage(id: 1, region: "US", model: model),
+                    toast: ToastCenter(),
+                    onStep: { _ in },
+                    onOpenHistory: { _ in },
                     onClose: asSheet ? nil : {}
                 ))
             case .watchHistory:

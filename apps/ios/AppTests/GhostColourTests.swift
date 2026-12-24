@@ -37,7 +37,15 @@ extension WindowSuites {
             case .person:
                 AnyView(PersonScreen(route: PersonRoute(id: 17_419, name: "Sylvester Stallone")).toolbarVisibility(.hidden, for: .navigationBar))
             case .episode:
-                AnyView(EpisodeSheet(series: .placeholder, start: Episode.Ref(seasonNumber: 1, episodeNumber: 1), onClose: {}))
+                AnyView(EpisodeSheet(
+                    series: .placeholder,
+                    start: Episode.Ref(seasonNumber: 1, episodeNumber: 1),
+                    page: SeriesPage(id: 1, region: "US", model: model),
+                    toast: ToastCenter(),
+                    onStep: { _ in },
+                    onOpenHistory: { _ in },
+                    onClose: {}
+                ))
             }
             return NavigationStack { screen }.environment(model)
         }

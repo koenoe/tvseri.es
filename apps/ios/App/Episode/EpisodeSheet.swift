@@ -13,10 +13,10 @@ struct EpisodeSheet: View {
     let series: Series
     let start: Episode.Ref
     var startWithDatePicker: Bool = false
-    var page: SeriesPage? = nil
-    var toast: ToastCenter? = nil
-    var onStep: ((Episode.Ref) -> Void)? = nil
-    var onOpenHistory: ((Int) -> Void)? = nil
+    let page: SeriesPage
+    let toast: ToastCenter
+    let onStep: (Episode.Ref) -> Void
+    let onOpenHistory: (_ season: Int) -> Void
     /// Provided when hosted inside our bar-clearing modal (`ClosedBottomCard` on
     /// Closed Duo, full-width bar-clearing card on Open Wide); `nil` when
     /// presented natively via `.sheet` on Held Tall.
@@ -73,11 +73,7 @@ struct EpisodeSheet: View {
                 .presentationBackground { backdrop }
             }
         }
-        .overlay {
-            if let toast {
-                ToastOverlay(center: toast)
-            }
-        }
+        .overlay { ToastOverlay(center: toast) }
         .task(id: current) { await load(current) }
         // An episode whose season the store doesn't hold is read again
         // once the series' writes are answered; one it holds follows its tile.
@@ -103,7 +99,7 @@ struct EpisodeSheet: View {
         stepDirection = forward ? 1 : -1
         stepped = true
         ref = target
-        onStep?(target)
+        onStep(target)
     }
 
     private func closedBar(onClose: @escaping () -> Void, previous: Episode.Ref?, next: Episode.Ref?) -> some View {
@@ -138,7 +134,7 @@ struct EpisodeSheet: View {
         if let cached = model.stored(screen) {
             return (marks.drawn(cached, since: .kept), false)
         }
-        if let seeded = page?.seededEpisode(for: current) {
+        if let seeded = page.seededEpisode(for: current) {
             return (seeded, true)
         }
         return (nil, true)
@@ -174,18 +170,12 @@ struct EpisodeSheet: View {
                     // The season's facts drawn, the episode's own read failed.
                     extrasFailed: failed,
                     busy: savingMark,
-                    onToggleWatch: { toggleWatch(shown) },
-                    onSetDate: { setDate(shown, pick: $0) },
-                    onToggleSkip: { toggleSkip(shown) },
-                    onSeeHistory: {
-                        if let onOpenHistory {
-                            onOpenHistory(shown.seasonNumber)
-                        } else if let onClose {
-                            onClose()
-                        } else {
-                            dismiss()
-                        }
-                    }
+                    record: EpisodeRecordActions(
+                        toggleWatch: { toggleWatch(shown) },
+                        setDate: { setDate(shown, pick: $0) },
+                        toggleSkip: { toggleSkip(shown) },
+                        seeHistory: { onOpenHistory(shown.seasonNumber) }
+                    )
                 )
                 // A step starts the new episode's credits from the top and
                 // runs the directional slide transition (web `PageSlide`).
@@ -249,11 +239,9 @@ struct EpisodeSheet: View {
         }
     }
 
-
     /// The record row's eye, through the press gate: a double-tap marks
     /// once, however fast the first write lands.
     private func toggleWatch(_ currentEpisode: Episode) {
-        guard let page else { return }
         PressGate.shared.press(.episode(series: series.id, currentEpisode.ref), TouchSpot.info) {
             pressEpisode(MarkPlan.toggle(
                 currentEpisode.state(),
@@ -275,7 +263,7 @@ struct EpisodeSheet: View {
     /// or failure the same way.
     @discardableResult
     private func pressEpisode(_ plan: MarkPlan) -> Task<Void, Never>? {
-        guard let page, !savingMark else { return nil }
+        guard !savingMark else { return nil }
         savingMark = true
         return Task {
             defer { savingMark = false }

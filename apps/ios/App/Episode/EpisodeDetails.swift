@@ -23,16 +23,11 @@ struct EpisodeDetails: View {
     /// The episode's own read failed: its credits say so in their place.
     var extrasFailed = false
     var busy = false
-    var onToggleWatch: (() -> Void)? = nil
-    var onSetDate: ((DatePick) -> Void)? = nil
-    var onToggleSkip: (() -> Void)? = nil
-    var onSeeHistory: (() -> Void)? = nil
+    /// The record row's keys; none on the placeholder.
+    var record: EpisodeRecordActions?
 
-    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
-    @State private var sheetWidth: CGFloat = 0
-    @State private var showingDatePanel = false
 
     /// Closed and tall, the room above the words where the still shows
     /// (the board's 150 pt under the bar; the web's 300 px band less its
@@ -45,14 +40,18 @@ struct EpisodeDetails: View {
 
     var body: some View {
         let wide = pose == .wide
-        let floatingRecord = !wide
         let displayCredits = loadingExtras ? Episode.placeholder.credits : episode.credits
         VStack(spacing: Spacing.s16) {
             if wide {
                 EpisodeLayout(split: split, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
                     ScrollView {
-                        facts(record: true)
-                            .padding(.bottom, Spacing.s24)
+                        VStack(alignment: .leading, spacing: Spacing.s16) {
+                            facts
+                            recordRow(fill: .white.opacity(0.08))
+                                // With the column's 16: the web's room for a face's caption.
+                                .padding(.top, Spacing.s24)
+                        }
+                        .padding(.bottom, Spacing.s24)
                     }
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize)
@@ -65,13 +64,13 @@ struct EpisodeDetails: View {
             } else {
                 ViewThatFits(in: .vertical) {
                     EpisodeLayout(split: nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
-                        facts(record: false)
+                        facts
                         CreditsRoll(credits: displayCredits, wide: false)
                             .placeholderState(loadingExtras)
                     }
                     ScrollView {
                         VStack(alignment: .leading, spacing: Spacing.s32) {
-                            facts(record: false)
+                            facts
                                 .padding(.top, Self.stillRoom)
                             CreditBlocks(credits: displayCredits, wide: false)
                                 .placeholderState(loadingExtras)
@@ -84,42 +83,22 @@ struct EpisodeDetails: View {
                 .frame(maxHeight: .infinity)
             }
 
-            if floatingRecord {
-                EpisodeRecordRow(
-                    episode: episode,
-                    fill: floatingFill,
-                    startWithDatePicker: startWithDatePicker,
-                    showingDatePanel: $showingDatePanel,
-                    onToggleWatch: onToggleWatch,
-                    onSetDate: onSetDate,
-                    onToggleSkip: onToggleSkip,
-                    onSeeHistory: onSeeHistory,
-                    busy: busy
-                )
-                .padding(.horizontal, Spacing.page)
-                // Clears the home indicator inside the bottom-bezel card.
-                .padding(.bottom, Spacing.s16)
+            if !wide {
+                recordRow(fill: floatingFill)
+                    .padding(.horizontal, Spacing.page)
+                    // Clears the home indicator inside the bottom-bezel card.
+                    .padding(.bottom, Spacing.s16)
             }
         }
-        .padding(.bottom, floatingRecord ? 0 : Spacing.s16)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sheetWidth = $0 }
+        .padding(.bottom, wide ? Spacing.s16 : 0)
     }
 
-    private func facts(record: Bool) -> some View {
-        EpisodeFacts(
-            series: series,
-            episode: episode,
-            record: record,
-            startWithDatePicker: startWithDatePicker,
-            showingDatePanel: $showingDatePanel,
-            loadingExtras: loadingExtras,
-            extrasFailed: extrasFailed,
-            busy: busy,
-            onToggleWatch: onToggleWatch,
-            onSetDate: onSetDate,
-            onToggleSkip: onToggleSkip,
-            onSeeHistory: onSeeHistory
-        )
+    private var facts: some View {
+        EpisodeFacts(series: series, episode: episode, loadingExtras: loadingExtras, extrasFailed: extrasFailed)
+    }
+
+    private func recordRow(fill: Color) -> some View {
+        EpisodeRecordRow(episode: episode, fill: fill, startWithDatePicker: startWithDatePicker, busy: busy, actions: record)
     }
 
     /// Open wide, the facts' width: from the bar-clearing card's leading inset
@@ -127,11 +106,7 @@ struct EpisodeDetails: View {
     /// Spacing.page`), so facts sit on the left display, the fold is the
     /// gutter, and rolling credits fill the right display clear of the bar.
     private var split: CGFloat {
-        if let leadingPane {
-            return max(0, leadingPane + Spacing.page - Spacing.s8 - Spacing.s24)
-        }
-        guard sheetWidth > 0 else { return 0 }
-        return max(0, sheetWidth / 2 - Spacing.foldGap / 2 - Spacing.s24)
+        max(0, (leadingPane ?? 0) + Spacing.page - Spacing.s8 - Spacing.s24)
     }
 
     /// The floating record row's solid fill: the closed ground (page colour

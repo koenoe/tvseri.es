@@ -2,6 +2,14 @@ import Artwork
 import Core
 import SwiftUI
 
+/// What the record row's keys do to the episode on show.
+struct EpisodeRecordActions {
+    let toggleWatch: () -> Void
+    let setDate: (DatePick) -> Void
+    let toggleSkip: () -> Void
+    let seeHistory: () -> Void
+}
+
 /// The record row (`RecordStub.tsx`, the board's pill): the eye in a 44 pt
 /// glass circle (pure white ring + filled eye when watched), watch status
 /// ("Not watched yet" or "Watched yesterday"), "Next up", "Add a date" /
@@ -11,13 +19,9 @@ struct EpisodeRecordRow: View {
     /// White/8 in the column open wide; a solid mix of the ground when it
     /// floats over the credits closed.
     let fill: Color
-    var startWithDatePicker = false
-    @Binding var showingDatePanel: Bool
-    var onToggleWatch: (() -> Void)? = nil
-    var onSetDate: ((DatePick) -> Void)? = nil
-    var onToggleSkip: (() -> Void)? = nil
-    var onSeeHistory: (() -> Void)? = nil
-    var busy = false
+    let startWithDatePicker: Bool
+    let busy: Bool
+    let actions: EpisodeRecordActions?
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
@@ -25,6 +29,7 @@ struct EpisodeRecordRow: View {
     /// The app's day (`DayClock`), so the words move on at UTC midnight.
     @Environment(\.today) private var today
     @State private var markTapTick = 0
+    @State private var showingDatePanel = false
 
     var body: some View {
         let signedIn = model.phase == .signedIn
@@ -50,7 +55,7 @@ struct EpisodeRecordRow: View {
                 Button {
                     if signedIn {
                         markTapTick += 1
-                        onToggleWatch?()
+                        actions?.toggleWatch()
                     } else {
                         signIn()
                     }
@@ -125,7 +130,7 @@ struct EpisodeRecordRow: View {
                         }
                         link(String(localized: .episodeSeeFullHistory), emphasised: false) {
                             if signedIn {
-                                onSeeHistory?()
+                                actions?.seeHistory()
                             } else {
                                 signIn()
                             }
@@ -158,18 +163,18 @@ struct EpisodeRecordRow: View {
                         initialDate: episode.record?.at.map { Date(timeIntervalSince1970: $0 / 1000) },
                         onPickWhen: { when in
                             withAnimation(.snappy(duration: 0.22)) { showingDatePanel = false }
-                            onSetDate?(when)
+                            actions?.setDate(when)
                         },
                         onToggleSkip: {
                             withAnimation(.snappy(duration: 0.22)) { showingDatePanel = false }
-                            onToggleSkip?()
+                            actions?.toggleSkip()
                         },
                         onUnmark: {
                             withAnimation(.snappy(duration: 0.22)) { showingDatePanel = false }
                             if skipped {
-                                onToggleSkip?()
+                                actions?.toggleSkip()
                             } else {
-                                onToggleWatch?()
+                                actions?.toggleWatch()
                             }
                         },
                         onCancel: {

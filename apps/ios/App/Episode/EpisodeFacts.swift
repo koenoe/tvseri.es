@@ -5,31 +5,20 @@ import SwiftUI
 /// The episode's words (`EpisodeFacts.tsx`, the board's left column): the
 /// series' logo in its 122 × 20 box (every pose: the bar names only the
 /// episode), "Season 4 · Episode 1 of 10", the title, date · length ·
-/// rating, the guest stars' faces and, open wide, the record row 40 below
-/// them. Groups sit 16 apart, lines within a group 8.
+/// rating and the guest stars' faces. Groups sit 16 apart, lines within a
+/// group 8.
 struct EpisodeFacts: View {
     let series: Series
     let episode: Episode
-    /// Open wide the record row ends the column; closed it floats at the
-    /// sheet's foot instead.
-    let record: Bool
-    var startWithDatePicker = false
-    @Binding var showingDatePanel: Bool
-    var loadingExtras = false
-    var extrasFailed = false
-    var busy = false
-    var onToggleWatch: (() -> Void)? = nil
-    var onSetDate: ((DatePick) -> Void)? = nil
-    var onToggleSkip: (() -> Void)? = nil
-    var onSeeHistory: (() -> Void)? = nil
+    let loadingExtras: Bool
+    let extrasFailed: Bool
 
     @Environment(\.windowSize) private var windowSize
 
-    private var titleType: EpisodeTitleType {
-        EpisodeTitleType(width: windowSize.width)
-    }
-
     var body: some View {
+        // The web's step at 896 (56rem): the Duo open wide. Its `lg` length
+        // ladder from 1024 is left out: the Duo's widest pose is 951.
+        let large = windowSize.width >= 896
         VStack(alignment: .leading, spacing: Spacing.s16) {
             // No logo (or a failed load), no line, as on the web (`TitleTreatmentLogo`).
             if !series.art.logo.isEmpty {
@@ -47,10 +36,10 @@ struct EpisodeFacts: View {
                 Text(episode.title)
                     .kitFont(
                         .title1,
-                        weight: titleType.weight,
-                        size: titleType.size,
-                        lineHeight: titleType.lineHeight,
-                        tracking: titleType.tracking
+                        weight: large ? .bold : .semibold,
+                        size: large ? 48 : 24,
+                        lineHeight: large ? 48 * 0.96 : 32,
+                        tracking: large ? -0.03 : 0
                     )
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
@@ -72,46 +61,6 @@ struct EpisodeFacts: View {
                 EpisodeFaces(credits: loadingExtras ? Episode.placeholder.credits : episode.credits)
                     .placeholderState(loadingExtras)
             }
-            if record {
-                EpisodeRecordRow(
-                    episode: episode,
-                    fill: .white.opacity(0.08),
-                    startWithDatePicker: startWithDatePicker,
-                    showingDatePanel: $showingDatePanel,
-                    onToggleWatch: onToggleWatch,
-                    onSetDate: onSetDate,
-                    onToggleSkip: onToggleSkip,
-                    onSeeHistory: onSeeHistory,
-                    busy: busy
-                )
-                // With the column's 16: the web's room for a face's caption.
-                .padding(.top, Spacing.s24)
-            }
-        }
-    }
-}
-
-/// The episode title's type as the web steps it by the window's width
-/// (`EpisodeFacts.tsx`): below 896 (56rem) 24 / 32 semibold; from 896 48
-/// bold on a 0.96 line at −0.03em (the Duo open wide). The web's `lg` length
-/// ladder from 1024 is left out: the Duo's widest pose is 951.
-struct EpisodeTitleType: Equatable {
-    let size: CGFloat
-    let lineHeight: CGFloat
-    let weight: Font.Weight
-    let tracking: CGFloat
-
-    init(width: CGFloat) {
-        if width < 896 {
-            size = 24
-            lineHeight = 32
-            weight = .semibold
-            tracking = 0
-        } else {
-            size = 48
-            lineHeight = 48 * 0.96
-            weight = .bold
-            tracking = -0.03
         }
     }
 }

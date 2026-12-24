@@ -13,7 +13,6 @@ struct SeriesBody: View {
     let episodes: Namespace.ID
     let onOpenSheet: (SeriesSheet) -> Void
     var presses: SeriesPresses? = nil
-    var episodeMenuActions: EpisodeMenuActions? = nil
     var me: SeriesMe?
     /// The synopsis sheet's column, measured by the hero.
     @Binding var synopsisColumn: SynopsisColumn?
@@ -85,7 +84,6 @@ struct SeriesBody: View {
                                 onPaintSeasonRun: { presses.paintSeasonRun($0, unmark: $1) },
                                 onOpenSeasonPanel: { onOpenSheet(.season) }
                             )
-                            .environment(\.episodeMenuActions, episodeMenuActions)
                             .recordsSnapshotFrame("season")
                         }
                     }

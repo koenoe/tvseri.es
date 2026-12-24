@@ -22,15 +22,24 @@ struct SeriesPresses {
     func toggleEpisodeTile(_ episode: EpisodeTile, touch: PressGate.Info?) {
         let followsNext = page.seasons[episode.seasonNumber]?.focus?.episode.ref == episode.ref
         let key: PressGate.Key = followsNext ? .next(series: page.id) : .episode(series: page.id, episode.ref)
-        PressGate.shared.press(key, touch) {
-            let openBefore = page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? []
-            let plan = MarkPlan.toggle(
-                episode.state(),
-                openBefore: openBefore,
-                neverAskBefore: page.me?.neverAskBefore == true
-            )
-            return Task { _ = await page.press(plan, toast: toast) }
-        }
+        PressGate.shared.press(key, touch) { toggle(episode) }
+    }
+
+    /// Mark, Unmark, and Mark from skipped; a menu's key calls it past the
+    /// gate, as the menu is gone after one press.
+    @discardableResult
+    func toggle(_ episode: EpisodeTile) -> Task<Void, Never> {
+        let plan = MarkPlan.toggle(
+            episode.state(),
+            openBefore: page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? [],
+            neverAskBefore: page.me?.neverAskBefore == true
+        )
+        return Task { _ = await page.press(plan, toast: toast) }
+    }
+
+    func toggleSkip(_ episode: EpisodeTile) {
+        let plan = MarkPlan.toggleSkip(episode.state())
+        Task { await page.press(plan, toast: toast) }
     }
 
     /// The hero's eye: marks everything open, or unmarks it all when done.

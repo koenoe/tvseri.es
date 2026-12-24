@@ -1,14 +1,12 @@
 import Core
 import SwiftUI
 
-/// Callbacks supplied by `SeriesBody` so `FocusTile`, `EpisodeTileView`, and
-/// `CompactRow` can attach role-based context menus without threading 5 parameters
-/// through every intermediate view.
-struct EpisodeMenuActions: @unchecked Sendable {
-    let page: SeriesPage
-    let toast: ToastCenter
+/// What an episode tile's menu does, set by `SeriesScreen`: past the views
+/// between, which have no menu.
+struct EpisodeMenuActions {
+    let presses: SeriesPresses
     let locked: Bool
-    let onOpenSheet: @MainActor (SeriesSheet) -> Void
+    let onOpenSheet: (SeriesSheet) -> Void
 }
 
 extension EnvironmentValues {
@@ -49,11 +47,11 @@ private struct EpisodeTileContextMenu: ViewModifier {
                             actions.onOpenSheet(.episode(episode.ref, picksDate: true))
                         }
                         Button("Skip episode", systemImage: "forward.end") {
-                            toggleSkip(actions: actions)
+                            actions.presses.toggleSkip(episode)
                         }
                     case .watched, .undated:
                         Button(role: .destructive) {
-                            toggle(actions: actions)
+                            actions.presses.toggle(episode)
                         } label: {
                             coded("Unmark", systemImage: "eye.slash")
                         }
@@ -61,7 +59,7 @@ private struct EpisodeTileContextMenu: ViewModifier {
                             actions.onOpenSheet(.episode(episode.ref, picksDate: true))
                         }
                         Button("Skip episode", systemImage: "forward.end") {
-                            toggleSkip(actions: actions)
+                            actions.presses.toggleSkip(episode)
                         }
                         Button("See full history", systemImage: "clock.arrow.circlepath") {
                             actions.onOpenSheet(.history(season: episode.seasonNumber))
@@ -69,7 +67,7 @@ private struct EpisodeTileContextMenu: ViewModifier {
                     case .skipped:
                         markKey(actions: actions)
                         Button("Unskip episode", systemImage: "arrow.uturn.backward") {
-                            toggleSkip(actions: actions)
+                            actions.presses.toggleSkip(episode)
                         }
                     case .unaired:
                         EmptyView()
@@ -90,26 +88,10 @@ private struct EpisodeTileContextMenu: ViewModifier {
 
     private func markKey(actions: EpisodeMenuActions) -> some View {
         Button {
-            toggle(actions: actions)
+            actions.presses.toggle(episode)
         } label: {
             coded("Mark watched", systemImage: "eye")
         }
-    }
-
-    /// Mark, Unmark and Mark from skipped: the one episode toggle every surface shares.
-    private func toggle(actions: EpisodeMenuActions) {
-        let page = actions.page
-        let plan = MarkPlan.toggle(
-            episode.state(),
-            openBefore: page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? [],
-            neverAskBefore: page.me?.neverAskBefore == true
-        )
-        Task { await page.press(plan, toast: actions.toast) }
-    }
-
-    private func toggleSkip(actions: EpisodeMenuActions) {
-        let plan = MarkPlan.toggleSkip(episode.state())
-        Task { await actions.page.press(plan, toast: actions.toast) }
     }
 }
 
@@ -134,7 +116,7 @@ private struct EpisodePressWarm: ViewModifier {
     }
 
     private func warm() {
-        guard let series = actions?.page.id else { return }
+        guard let series = actions?.presses.page.id else { return }
         let screen = Screen.episode(ref, of: series, signedIn: model.phase == .signedIn)
         let model = model
         Task { _ = await model.restore(screen) }

@@ -202,14 +202,7 @@ private struct SeriesContent: View {
             let series = liveSeries ?? .placeholder(ground: groundHint, backdrop: backdropHint, id: id)
             let resolvedMe = knownMe
             let locked = model.phase == .signedIn && (page?.meFailed ?? false) && resolvedMe == nil
-            let episodeActions = page.map { activePage in
-                EpisodeMenuActions(
-                    page: activePage,
-                    toast: toast,
-                    locked: locked,
-                    onOpenSheet: { open($0) }
-                )
-            }
+            let presses = page.map { SeriesPresses(page: $0, toast: toast) }
             SeriesBody(
                 page: page,
                 series: series,
@@ -218,8 +211,7 @@ private struct SeriesContent: View {
                     guard page?.series != nil else { return }
                     open(sheet)
                 },
-                presses: page.map { SeriesPresses(page: $0, toast: toast) },
-                episodeMenuActions: episodeActions,
+                presses: presses,
                 me: resolvedMe,
                 synopsisColumn: $synopsisColumn,
                 seasonPopoverOpen: $seasonPopoverOpen,
@@ -227,6 +219,9 @@ private struct SeriesContent: View {
                 promptHint: latchedPromptHint ?? computePromptHint(),
                 scrollDisabled: presentation.inPageTarget != nil
             )
+            .environment(\.episodeMenuActions, presses.map { presses in
+                EpisodeMenuActions(presses: presses, locked: locked, onOpenSheet: { open($0) })
+            })
         }
     }
 

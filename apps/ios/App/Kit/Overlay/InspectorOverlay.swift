@@ -53,6 +53,8 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
                 .simultaneousGesture(rightSwipe)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { onClose() }
         .transition(reduceMotion ? .opacity : .move(edge: .trailing))
     }
 

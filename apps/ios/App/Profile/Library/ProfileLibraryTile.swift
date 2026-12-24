@@ -13,7 +13,6 @@ struct ProfileLibraryTile: View {
     let isSelecting: Bool
     let isSelected: Bool
     let onToggleSelect: () -> Void
-    let onToggleWatchlist: () -> Void
     let onOpenRemote: (CGRect) -> Void
     /// The shelf the tile is on: the owner's Watching shelf long-presses as
     /// In progress (the Remote), the owner's Stopped shelf offers Watching
@@ -98,17 +97,7 @@ struct ProfileLibraryTile: View {
                     .padding(Spacing.s8)
                 } else if let relation = tile.visitorRelation {
                     if relation.canAddWatchlist {
-                        CircleActionButton(
-                            glyph: .bookmark20,
-                            activeGlyph: .bookmarkFilled24,
-                            isActive: relation.onWatchlist,
-                            size: 32,
-                            accessibilityLabel: relation.onWatchlist
-                                ? "Remove \(tile.title) from watchlist"
-                                : "Add \(tile.title) to watchlist"
-                        ) {
-                            onToggleWatchlist()
-                        }
+                        WatchlistCircle(seriesID: tile.id, title: tile.title, fallback: relation.onWatchlist, dimsWhileBusy: false)
                         .padding(Spacing.s8)
                     }
 

@@ -19,7 +19,6 @@ struct ProfileLibraryView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.signInActions) private var signInActions
 
     private var placeholder: ProfileLibrary {
         // The counts the last answer carried (any shelf's answer has them all).
@@ -97,9 +96,8 @@ struct ProfileLibraryView: View {
     private func tilesGrid(_ library: ProfileLibrary) -> some View {
         ShelfGrid {
             ForEach(library.items) { tile in
-                let adjusted = adjustedTile(tile)
                 ProfileLibraryTile(
-                    tile: adjusted,
+                    tile: tile,
                     isOwner: library.isOwner,
                     showHeart: library.shelf != .favourites,
                     isSelecting: controls.isSelecting,
@@ -109,15 +107,6 @@ struct ProfileLibraryView: View {
                             toast.show(LibrarySelection.cappedMessage, isError: true)
                         }
                     },
-                    onToggleWatchlist: {
-                        model.press(
-                            .watchlist,
-                            seriesID: tile.id,
-                            fallback: tile.visitorRelation?.onWatchlist,
-                            toast: toast,
-                            signIn: signInActions
-                        )
-                    },
                     onOpenRemote: { frame in
                         onOpenRemote(tile, frame)
                     },
@@ -126,16 +115,5 @@ struct ProfileLibraryView: View {
                 .recordsSnapshotFrame(tile.id == library.items.first?.id ? "library-tile" : "")
             }
         }
-    }
-
-    /// The tile with the viewer's live watchlist state (`AppModel.listState`).
-    private func adjustedTile(_ tile: ProfileLibrary.Tile) -> ProfileLibrary.Tile {
-        guard var relation = tile.visitorRelation else { return tile }
-        let live = model.listState(.watchlist, seriesID: tile.id, fallback: relation.onWatchlist).isOn
-        guard let live, live != relation.onWatchlist else { return tile }
-        relation.onWatchlist = live
-        var copy = tile
-        copy.visitorRelation = relation
-        return copy
     }
 }

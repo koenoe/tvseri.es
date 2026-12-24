@@ -9,9 +9,7 @@ struct ProfileVisitorWatchingNowSection: View {
     let watchingNow: ProfileOverview.WatchingNow?
     let toast: ToastCenter
 
-    @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.signInActions) private var signInActions
 
     private static let visitorGlassSpace = "tvseries.profile.visitorGlass"
 
@@ -39,8 +37,6 @@ struct ProfileVisitorWatchingNowSection: View {
 
     private func heroCard(_ item: ProfileOverview.WatchingNow, height: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
-        let watchlist = model.listState(.watchlist, seriesID: item.seriesId, fallback: item.onWatchlist)
-        let onWatchlist = watchlist.isOn ?? item.onWatchlist
         let route = SeriesRoute(
             id: item.seriesId,
             source: "profile-visitor-watching",
@@ -95,24 +91,7 @@ struct ProfileVisitorWatchingNowSection: View {
                         NewToYouTag(variant: .hero)
                     }
                     Spacer(minLength: 0)
-                    CircleActionButton(
-                        glyph: .bookmark20,
-                        activeGlyph: .bookmarkFilled24,
-                        isActive: onWatchlist,
-                        size: 32,
-                        isDisabled: watchlist.isBusy,
-                        accessibilityLabel: onWatchlist
-                            ? "Remove \(item.title) from watchlist"
-                            : "Add \(item.title) to watchlist"
-                    ) {
-                        model.press(
-                            .watchlist,
-                            seriesID: item.seriesId,
-                            fallback: item.onWatchlist,
-                            toast: toast,
-                            signIn: signInActions
-                        )
-                    }
+                    WatchlistCircle(seriesID: item.seriesId, title: item.title, fallback: item.onWatchlist)
                 }
                 .padding(kitWide ? Spacing.s16 : Spacing.s12)
             }
@@ -158,5 +137,4 @@ struct ProfileVisitorWatchingNowSection: View {
         if lower.contains("h") || lower.contains("m") { return .clock13 }
         return index == 0 ? .season13 : .tag13
     }
-
 }

@@ -12,7 +12,6 @@ struct ProfileStatsPopularUnwatchedSection: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.signInActions) private var signInActions
 
     var body: some View {
         let colCount = kitWide ? 5 : 3
@@ -24,8 +23,7 @@ struct ProfileStatsPopularUnwatchedSection: View {
 
             LazyVGrid(columns: columns, spacing: gap) {
                 ForEach(items) { item in
-                    let state = model.listState(.watchlist, seriesID: item.seriesId)
-                    let onWatchlist = state.isOn ?? false
+                    let isKnown = model.listState(.watchlist, seriesID: item.seriesId).isOn != nil
                     let route = SeriesRoute(id: item.seriesId, source: "profile-stats-unwatched", color: item.backdropColor)
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -38,19 +36,9 @@ struct ProfileStatsPopularUnwatchedSection: View {
                             .buttonStyle(TileButton())
                             .seriesZoomSource(route)
 
-                            CircleActionButton(
-                                glyph: .bookmark20,
-                                activeGlyph: .bookmarkFilled24,
-                                isActive: onWatchlist,
-                                size: 32,
-                                isDisabled: model.isSigningIn || state.isBusy,
-                                accessibilityLabel: onWatchlist
-                                    ? "Remove \(item.title) from watchlist"
-                                    : "Add \(item.title) to watchlist"
-                            ) {
-                                model.press(.watchlist, seriesID: item.seriesId, toast: toast, signIn: signInActions)
-                            }
-                            .placeholderState(state.isOn == nil)
+                            WatchlistCircle(seriesID: item.seriesId, title: item.title)
+                                .disabled(model.isSigningIn)
+                                .placeholderState(!isKnown)
                             .padding(Spacing.s8)
                         }
 

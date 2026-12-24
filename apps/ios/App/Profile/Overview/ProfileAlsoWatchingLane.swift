@@ -11,9 +11,7 @@ struct ProfileAlsoWatchingLane: View {
     let toast: ToastCenter
     var onAllInProgress: () -> Void = {}
 
-    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.signInActions) private var signInActions
 
     @State private var expanded = false
 
@@ -54,8 +52,6 @@ struct ProfileAlsoWatchingLane: View {
     }
 
     private func rowView(_ item: ProfileOverview.AlsoWatchingItem) -> some View {
-        let watchlist = model.listState(.watchlist, seriesID: item.seriesId, fallback: item.onWatchlist)
-        let onWatchlist = watchlist.isOn ?? item.onWatchlist
         let route = SeriesRoute(id: item.seriesId, source: "profile-also-watching", color: item.backdropColor)
         let whenText = RelativeDate.when(epochMs: item.lastWatchedAt)
         let compactNewTag = pose == .closed
@@ -127,27 +123,9 @@ struct ProfileAlsoWatchingLane: View {
                 .seriesZoomSource(route)
 
                 if item.canAddWatchlist {
-                    CircleActionButton(
-                        glyph: .bookmark20,
-                        activeGlyph: .bookmarkFilled24,
-                        isActive: onWatchlist,
-                        size: 32,
-                        isDisabled: watchlist.isBusy,
-                        accessibilityLabel: onWatchlist
-                            ? "Remove \(item.title) from watchlist"
-                            : "Add \(item.title) to watchlist"
-                    ) {
-                        model.press(
-                            .watchlist,
-                            seriesID: item.seriesId,
-                            fallback: item.onWatchlist,
-                            toast: toast,
-                            signIn: signInActions
-                        )
-                    }
+                    WatchlistCircle(seriesID: item.seriesId, title: item.title, fallback: item.onWatchlist)
                 }
             }
         }
     }
-
 }

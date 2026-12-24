@@ -17,11 +17,8 @@ import SwiftUI
 struct ProfileHistoryRowCard: View {
     let row: ProfileHistory.Row
     let isOwner: Bool
-    let onWatchlist: Bool
-    let isWatchlistBusy: Bool
     /// The web's md row (`ProfileHistoryView.desktopRows`).
     let desktop: Bool
-    var onToggleWatchlist: () -> Void
     var onOpenRemote: (CGRect) -> Void
 
     @State private var expandedRun = false
@@ -271,18 +268,7 @@ struct ProfileHistoryRowCard: View {
                 onOpenRemote(frame)
             }
         } else {
-            CircleActionButton(
-                glyph: .bookmark20,
-                activeGlyph: .bookmarkFilled24,
-                isActive: onWatchlist,
-                size: 32,
-                isDisabled: isWatchlistBusy,
-                accessibilityLabel: onWatchlist
-                    ? "Remove \(row.title) from watchlist"
-                    : "Add \(row.title) to watchlist"
-            ) {
-                onToggleWatchlist()
-            }
+            WatchlistCircle(seriesID: row.seriesId, title: row.title, fallback: row.onWatchlist)
         }
     }
 

@@ -206,8 +206,6 @@ struct ProfileVisitorMatchCard: View {
 
             LazyVGrid(columns: columns, spacing: Spacing.s12) {
                 ForEach(picks) { pick in
-                    let watchlist = model.listState(.watchlist, seriesID: pick.seriesId, fallback: pick.onWatchlist)
-                    let onWatchlist = watchlist.isOn ?? pick.onWatchlist
                     let route = SeriesRoute(
                         id: pick.seriesId,
                         source: "profile-match-pick",
@@ -225,29 +223,11 @@ struct ProfileVisitorMatchCard: View {
                         // The poster draws no words of its own.
                         .accessibilityLabel(pick.title)
 
-                        CircleActionButton(
-                            glyph: .bookmark20,
-                            activeGlyph: .bookmarkFilled24,
-                            isActive: onWatchlist,
-                            size: 32,
-                            isDisabled: watchlist.isBusy,
-                            accessibilityLabel: onWatchlist
-                                ? "Remove \(pick.title) from watchlist"
-                                : "Add \(pick.title) to watchlist"
-                        ) {
-                            model.press(
-                                .watchlist,
-                                seriesID: pick.seriesId,
-                                fallback: pick.onWatchlist,
-                                toast: toast,
-                                signIn: signInActions
-                            )
-                        }
-                        .padding(.bottom, Spacing.s8)
+                        WatchlistCircle(seriesID: pick.seriesId, title: pick.title, fallback: pick.onWatchlist)
+                            .padding(.bottom, Spacing.s8)
                     }
                 }
             }
         }
     }
-
 }

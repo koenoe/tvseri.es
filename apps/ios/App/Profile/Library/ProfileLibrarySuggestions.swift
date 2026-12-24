@@ -127,14 +127,7 @@ private struct SuggestionTile: View {
         let title = suggestion.title
         switch action {
         case .watchlist:
-            CircleActionButton(
-                glyph: .bookmark20,
-                activeGlyph: .bookmarkFilled24,
-                isActive: isOn,
-                accessibilityLabel: isOn ? "Remove \(title) from watchlist" : "Add \(title) to watchlist"
-            ) {
-                model.press(.watchlist, seriesID: suggestion.seriesId, fallback: suggestion.onWatchlist, toast: toast, signIn: signInActions)
-            }
+            WatchlistCircle(seriesID: suggestion.seriesId, title: title, fallback: suggestion.onWatchlist, dimsWhileBusy: false)
         case .favourite:
             CircleActionButton(
                 glyph: .heart16,

@@ -136,22 +136,10 @@ struct ProfileHistoryView: View {
 
             VStack(spacing: 10) {
                 ForEach(day.rows) { row in
-                    let watchlist = model.listState(.watchlist, seriesID: row.seriesId, fallback: row.onWatchlist)
                     ProfileHistoryRowCard(
                         row: row,
                         isOwner: isOwner,
-                        onWatchlist: watchlist.isOn ?? row.onWatchlist,
-                        isWatchlistBusy: watchlist.isBusy,
                         desktop: desktop,
-                        onToggleWatchlist: {
-                            model.press(
-                                .watchlist,
-                                seriesID: row.seriesId,
-                                fallback: row.onWatchlist,
-                                toast: toast,
-                                signIn: signInActions
-                            )
-                        },
                         onOpenRemote: { frame in
                             onOpenRemote(row, frame)
                         }

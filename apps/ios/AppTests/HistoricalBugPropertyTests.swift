@@ -853,7 +853,6 @@ extension WindowSuites {
                 isSelecting: false,
                 isSelected: false,
                 onToggleSelect: {},
-                onToggleWatchlist: {},
                 onOpenRemote: { _ in }
             )
             .frame(width: tileWidth, alignment: .topLeading)

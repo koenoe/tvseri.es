@@ -64,7 +64,6 @@ struct WatchHistorySheet: View {
     @Environment(\.closedCardDrag) var closedCardDrag
     @AppStorage("tvseries.historySheet.mode") var mode: HistoryEditMode = .mark
     @State var showLegend = false
-    @State private var detent: PresentationDetent = .medium
     @State var failed = false
     @State var busyCodes: Set<String> = []
     @State var selectedBySeason: [Int: String] = [:]
@@ -91,21 +90,8 @@ struct WatchHistorySheet: View {
 
         Group {
             if asSheet {
-                NavigationStack {
+                ExpandingSheet(title: Text("Watch history"), ground: ground, onClose: onClose) {
                     sheetBody(ground: ground)
-                        .background {
-                            ground
-                                .opacity(detent == .large ? 1 : 0)
-                                .ignoresSafeArea()
-                                .animation(.easeInOut(duration: 0.24), value: detent)
-                        }
-                        .containerBackground(.clear, for: .navigation)
-                        .navigationTitle("Watch history")
-                        .toolbarTitleDisplayMode(.inline)
-                        .sheetChrome()
-                        .toolbar {
-                            SheetClose(action: onClose)
-                        }
                         .navigationDestination(item: $upToTarget) { target in
                             upToBody(target, horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20)
                                 .containerBackground(AnyShapeStyle(ground), for: .navigation)
@@ -133,7 +119,6 @@ struct WatchHistorySheet: View {
             }
         }
         .preferredColorScheme(.dark)
-        .modifier(WatchHistorySheetPresentation(asSheet: asSheet, detent: $detent))
         .overlay {
             ToastOverlay(center: toast)
         }

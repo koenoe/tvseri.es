@@ -10,29 +10,10 @@ struct CreditsSheet: View {
     let series: Series
     let onClose: () -> Void
 
-    @State private var detent: PresentationDetent = .medium
-
     var body: some View {
-        let expanded = detent == .large
-        NavigationStack {
+        ExpandingSheet(title: Text(.allCastAndCrew), ground: Color(ink: series.art.backdropColor), onClose: onClose) {
             CreditsPanelBody(series: series, inInspector: false)
-                .background {
-                    Color(ink: series.art.backdropColor)
-                        .opacity(expanded ? 1 : 0)
-                        .ignoresSafeArea()
-                        .animation(.easeInOut(duration: 0.24), value: expanded)
-                }
-                .containerBackground(.clear, for: .navigation)
-                .navigationTitle(Text(.allCastAndCrew))
-                .toolbarTitleDisplayMode(.inline)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose(action: onClose)
-                }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
     }
 }
 

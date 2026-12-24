@@ -9,29 +9,10 @@ struct CircleSheet: View {
     let me: SeriesMe
     let onClose: () -> Void
 
-    @State private var detent: PresentationDetent = .medium
-
     var body: some View {
-        let expanded = detent == .large
-        NavigationStack {
+        ExpandingSheet(title: Text(verbatim: "Your circle"), ground: Color(ink: series.art.backdropColor), onClose: onClose) {
             CirclePanelBody(me: me, inInspector: false, onDismissSheet: onClose)
-                .background {
-                    Color(ink: series.art.backdropColor)
-                        .opacity(expanded ? 1 : 0)
-                        .ignoresSafeArea()
-                        .animation(.easeInOut(duration: 0.24), value: expanded)
-                }
-                .containerBackground(.clear, for: .navigation)
-                .navigationTitle(Text(verbatim: "Your circle"))
-                .toolbarTitleDisplayMode(.inline)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose(action: onClose)
-                }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
     }
 }
 

@@ -142,7 +142,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var id: String { "\(seriesId)-\(season)-\(episode)" }
         public var airDate: String
         public var backdropColor: String
-        public var cancelled: Bool
         public var code: String
         public var episode: Int
         public var footnote: String?

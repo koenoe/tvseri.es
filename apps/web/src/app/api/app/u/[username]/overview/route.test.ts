@@ -1,7 +1,9 @@
+import type { Overview } from '@tvseri.es/schemas';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  changeApiAnswer,
   failApiReads,
   paramsOf,
 } from '../../../_lib/testing/appCall';
@@ -42,6 +44,35 @@ describe('GET /api/app/u/[username]/overview', () => {
     expect(body.owner).not.toBeNull();
     expect(body.visitor).toBeNull();
     await expectContract('profile-overview', 'owner', body);
+  });
+
+  it('names Catching up’s next episode when Up next has its title', async () => {
+    const { owner } = await overviewOf('alex');
+    expect(owner.catchingUp.items[0]).toMatchObject({
+      nextCode: 'S05E05',
+      nextTitle: 'The Last Supper, Part 1',
+      title: 'The Chosen',
+    });
+  });
+
+  it('says a complete season of a cancelled series is cancelled once', async () => {
+    changeApiAnswer('/me/overview', (body) => {
+      const overview = body as Overview;
+      return {
+        ...overview,
+        outNow: overview.outNow.map((item) => ({
+          ...item,
+          cancelled: true,
+          episodes: 8,
+          kind: 'season-complete',
+        })),
+      };
+    });
+    const { owner } = await overviewOf('alex');
+    const [item] = owner.outNow.items;
+    expect(item.subtitle).toBe('Season 4 complete · cancelled');
+    // builds up to 1.0's first add the word again when this says true
+    expect(item.cancelled).toBe(false);
   });
 
   it('returns a visitor overview with compatibility match', async () => {

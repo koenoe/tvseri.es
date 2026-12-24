@@ -307,24 +307,12 @@
     },
     {
       "episodeCount": 1,
-      "runs": [
-        {
-          "from": 1,
-          "kind": "watched",
-          "to": 1
-        }
-      ],
+      "runs": [],
       "season": 25
     },
     {
       "episodeCount": 1,
-      "runs": [
-        {
-          "from": 1,
-          "kind": "watched",
-          "to": 1
-        }
-      ],
+      "runs": [],
       "season": 26
     }
   ],

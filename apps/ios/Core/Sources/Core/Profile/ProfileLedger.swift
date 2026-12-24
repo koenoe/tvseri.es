@@ -1,20 +1,11 @@
 import Foundation
 
-/// `GET /api/app/me/ledger/[id]`: Season ledger for a single series — per-season
-/// visual runs (`watched`, `skipped`, `gap`, `unaired`) and the individual open
-/// missing episodes in order.
+/// `GET /api/app/me/ledger/[id]`: Season ledger for a single series: each
+/// season's watched stretches (what lies between two is missing) and the
+/// individual open missing episodes in order.
 public struct ProfileLedger: Decodable, Sendable, Equatable, Identifiable {
-    public enum RunKind: String, OpenEnum {
-        case gap
-        case skipped
-        case unaired
-        case watched
-        case unknown
-    }
-
     public struct Run: Decodable, Sendable, Equatable {
         public var from: Int
-        public var kind: RunKind
         public var to: Int
     }
 
@@ -42,4 +33,21 @@ public struct ProfileLedger: Decodable, Sendable, Equatable, Identifiable {
     public var seasons: [Season]
     public var seriesId: Int
     public var title: String
+
+    /// How the chart draws a season.
+    public enum SeasonLook: Sendable, Equatable {
+        /// Something in it is missing and unanswered.
+        case open
+        case settled
+        /// It hasn't aired: nothing watched, nothing missing.
+        case unaired
+    }
+
+    /// `isOpen`: whether a hole is still unanswered (marked nor skipped here
+    /// or on any other page).
+    public func look(of season: Season, isOpen: (Hole) -> Bool) -> SeasonLook {
+        let missing = holes.filter { $0.season == season.season }
+        if missing.contains(where: isOpen) { return .open }
+        return missing.isEmpty && season.runs.isEmpty ? .unaired : .settled
+    }
 }

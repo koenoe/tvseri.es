@@ -15,7 +15,7 @@ export function outNowLane(
       return {
         airDate: item.airDate,
         backdropColor: '',
-        cancelled: false,
+        cancelled: false as const,
         code:
           item.code ??
           episodeCode({
@@ -38,7 +38,8 @@ export function outNowLane(
     return {
       airDate: '',
       backdropColor: '',
-      cancelled: item.cancelled === true,
+      // `subtitle` says it; builds up to 1.0's first add the word again on true
+      cancelled: false as const,
       code: seasonCode(item.season),
       episode: 1,
       footnote: rt ? `${countText} · ${rt}` : countText,

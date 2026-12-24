@@ -116,7 +116,8 @@ const AppProfilePausedItemSchema = v.strictObject({
 const AppProfileOutNowItemSchema = v.strictObject({
   airDate: v.string(),
   backdropColor: v.string(),
-  cancelled: v.boolean(),
+  /** Always false, for the builds that require it: `subtitle` says it */
+  cancelled: v.literal(false),
   code: v.string(),
   episode: v.number(),
   footnote: v.nullable(v.string()),
@@ -150,6 +151,7 @@ const AppProfileCatchingUpItemSchema = v.strictObject({
   chips: v.array(AppProfileCatchingUpChipSchema),
   nextCode: v.string(),
   nextSeasonChip: v.nullable(v.string()),
+  /** "The Last Supper, Part 1"; '' when Up next doesn't have it */
   nextTitle: v.string(),
   overflowCount: v.number(),
   poster: v.string(),

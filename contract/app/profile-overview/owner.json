@@ -171,7 +171,7 @@
           ],
           "nextCode": "S05E05",
           "nextSeasonChip": null,
-          "nextTitle": "",
+          "nextTitle": "The Last Supper, Part 1",
           "overflowCount": 0,
           "poster": "https://assets.test/img/ds_wire_p.jpg",
           "runtimeText": "3h 50m",
@@ -983,24 +983,12 @@
           },
           {
             "episodeCount": 1,
-            "runs": [
-              {
-                "from": 1,
-                "kind": "watched",
-                "to": 1
-              }
-            ],
+            "runs": [],
             "season": 25
           },
           {
             "episodeCount": 1,
-            "runs": [
-              {
-                "from": 1,
-                "kind": "watched",
-                "to": 1
-              }
-            ],
+            "runs": [],
             "season": 26
           }
         ],

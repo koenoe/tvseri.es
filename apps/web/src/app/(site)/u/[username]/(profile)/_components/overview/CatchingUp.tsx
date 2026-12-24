@@ -9,6 +9,7 @@ import {
 import { completeGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
+import { nextUpTitle } from '@/lib/profile/runway';
 import { loadOverview } from '../../_data/overview';
 import { upNextProofFor } from '../../_lib/upNextProof';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
@@ -54,10 +55,7 @@ function nextUpLabel(
   item: CatchingUpItem,
   upNext: ReadonlyArray<UpNextItem>,
 ): string {
-  const title = upNext.find(
-    (candidate) =>
-      candidate.seriesId === item.seriesId && candidate.code === item.nextUp,
-  )?.episodeTitle;
+  const title = nextUpTitle(item, upNext);
   return title ? `${item.nextUp} ${title}` : item.nextUp;
 }
 

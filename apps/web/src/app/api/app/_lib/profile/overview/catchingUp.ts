@@ -2,7 +2,12 @@ import 'server-only';
 
 import type { Overview } from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
-import { runChips, runPlan, runwayView } from '@/lib/profile/runway';
+import {
+  nextUpTitle,
+  runChips,
+  runPlan,
+  runwayView,
+} from '@/lib/profile/runway';
 import type { OwnerLane } from './lane';
 
 /** The series behind, each with its run and its runway */
@@ -22,7 +27,7 @@ export const catchingUpLane = (
       })),
       nextCode: item.nextUp,
       nextSeasonChip: plan.next?.chip ?? null,
-      nextTitle: '',
+      nextTitle: nextUpTitle(item, overview.upNext),
       overflowCount: plan.more.wide,
       poster: item.posterImage,
       runtimeText: formatRuntime(item.runtimeMinutes),

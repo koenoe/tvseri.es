@@ -3,6 +3,7 @@ import {
   parseEpisodeCode,
   seasonCode,
   shortCode,
+  type UpNextItem,
 } from '@tvseri.es/schemas';
 import { formatRuntime, plural } from '@tvseri.es/utils';
 
@@ -100,6 +101,16 @@ export function runChips(item: CatchingUpItem): RunChip[] {
     return { ...ref, hint, label };
   });
 }
+
+/** The next episode's title ("The Last Supper, Part 1") when Up next has it, else '' */
+export const nextUpTitle = (
+  item: CatchingUpItem,
+  upNext: ReadonlyArray<UpNextItem>,
+): string =>
+  upNext.find(
+    (candidate) =>
+      candidate.seriesId === item.seriesId && candidate.code === item.nextUp,
+  )?.episodeTitle ?? '';
 
 /** The next season's chip after the tick: cyan, it is out */
 export type RunNext = Readonly<{

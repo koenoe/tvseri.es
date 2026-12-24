@@ -27,7 +27,7 @@ function runsForSeason(
     const count = Math.max(1, Math.round((run.width / 100) * steps));
     return {
       from,
-      kind: run.tone,
+      kind: 'watched' as const,
       to: from + count - 1,
     };
   });
@@ -60,18 +60,20 @@ export async function buildLedgerAnswer(
   const regularSeasons = (series?.seasons ?? []).filter(
     (s) => s.seasonNumber > 0,
   );
-  const seasonCount = Math.max(show.seasonCount, regularSeasons.length, 1);
+  const unaired = new Set(
+    regularSeasons.filter((s) => !s.hasAired).map((s) => s.seasonNumber),
+  );
   const seasonEpisodeTotals = new Map<number, number>(
     regularSeasons.map((s) => [s.seasonNumber, s.numberOfEpisodes ?? 1]),
   );
 
   const seasons: AppProfileLedger['seasons'][number][] = [];
-  for (let s = 1; s <= seasonCount; s += 1) {
+  for (let s = 1; s <= show.seasonCount; s += 1) {
     const open = holesBySeason.get(s) ?? [];
     const total = Math.max(seasonEpisodeTotals.get(s) ?? 1, ...open, 1);
     seasons.push({
       episodeCount: total,
-      runs: runsForSeason(total, open),
+      runs: unaired.has(s) ? [] : runsForSeason(total, open),
       season: s,
     });
   }
@@ -86,7 +88,7 @@ export async function buildLedgerAnswer(
     })),
     openCount: show.missingCount,
     poster: show.posterImage,
-    seasonCount,
+    seasonCount: show.seasonCount,
     seasons,
     seriesId: show.seriesId,
     title: show.title,

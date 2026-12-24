@@ -85,7 +85,7 @@ struct ProfileOutNowLane: View {
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: Spacing.s8) {
                                     codeBadge(item)
-                                    Text(item.cancelled ? "\(item.subtitle) · cancelled" : item.subtitle)
+                                    Text(item.subtitle)
                                         .kitFont(.caption, weight: .medium)
                                         .foregroundStyle(.ghostless(.cyan))
                                         .fixedSize(horizontal: true, vertical: false)

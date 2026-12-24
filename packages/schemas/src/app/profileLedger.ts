@@ -1,14 +1,16 @@
 import * as v from 'valibot';
 
 /**
- * `GET /api/app/me/ledger/[id]`: Season ledger for a single series — per-season
- * visual runs (`watched`, `skipped`, `gap`, `unaired`) and the individual open
- * missing episodes in order.
+ * `GET /api/app/me/ledger/[id]`: Season ledger for a single series: each
+ * season's watched stretches, and the individual open missing episodes in
+ * order (what lies between two stretches). A season that hasn't aired has no
+ * stretch and no hole.
  */
 
 const AppLedgerRunSchema = v.strictObject({
   from: v.number(),
-  kind: v.picklist(['gap', 'skipped', 'unaired', 'watched']),
+  /** Always this one, for the builds that require it */
+  kind: v.literal('watched'),
   to: v.number(),
 });
 

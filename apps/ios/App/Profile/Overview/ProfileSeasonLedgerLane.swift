@@ -46,7 +46,9 @@ struct ProfileSeasonLedgerLane: View {
                 if let active {
                     VStack(alignment: .leading, spacing: Spacing.s8) {
                         showHeader(active, openCount: openCount)
-                        SeasonChartView(seasons: active.seasons)
+                        SeasonChartView(seasons: active.seasons.map { season in
+                            (season, active.look(of: season) { decision($0, seriesID: active.seriesId) == nil })
+                        })
 
                         let visibleHoles = Array(active.holes.prefix(3))
                         VStack(spacing: Spacing.s8) {
@@ -267,7 +269,9 @@ private extension ProfileLedger.Hole {
 }
 
 private struct SeasonChartView: View {
-    let seasons: [ProfileLedger.Season]
+    typealias Line = (season: ProfileLedger.Season, look: ProfileLedger.SeasonLook)
+
+    let seasons: [Line]
 
     var body: some View {
         let twoCols = seasons.count >= 5
@@ -288,11 +292,10 @@ private struct SeasonChartView: View {
         .padding(.bottom, Spacing.s8)
     }
 
-    private func seasonColumn(_ slice: [ProfileLedger.Season]) -> some View {
+    private func seasonColumn(_ slice: [Line]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(slice) { season in
-                let hasGap = season.runs.contains { $0.kind == .gap }
-                let unaired = season.runs.allSatisfy { $0.kind == .unaired }
+            ForEach(slice, id: \.season.season) { season, look in
+                let hasGap = look == .open
 
                 HStack(spacing: Spacing.s8) {
                     Text("\(season.season)")
@@ -307,21 +310,16 @@ private struct SeasonChartView: View {
 
                         ZStack(alignment: .leading) {
                             RoundedRectangle(cornerRadius: 2)
-                                .fill(.white.opacity(unaired ? 0.12 : 0.06))
+                                .fill(.white.opacity(look == .unaired ? 0.12 : 0.06))
                                 .frame(height: 4)
 
                             ForEach(Array(season.runs.enumerated()), id: \.offset) { _, run in
-                                if run.kind == .watched || run.kind == .skipped {
-                                    let start = CGFloat(max(0, run.from - 1)) / CGFloat(total)
-                                    let span = CGFloat(max(0, run.to - run.from + 1)) / CGFloat(total)
-                                    let fillOpacity: Double = run.kind == .skipped
-                                        ? 0.12
-                                        : (hasGap ? 0.90 : 0.38)
-                                    RoundedRectangle(cornerRadius: 2)
-                                        .fill(.white.opacity(fillOpacity))
-                                        .frame(width: max(2, width * span), height: 4)
-                                        .offset(x: width * start)
-                                }
+                                let start = CGFloat(max(0, run.from - 1)) / CGFloat(total)
+                                let span = CGFloat(max(0, run.to - run.from + 1)) / CGFloat(total)
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(.white.opacity(hasGap ? 0.90 : 0.38))
+                                    .frame(width: max(2, width * span), height: 4)
+                                    .offset(x: width * start)
                             }
                         }
                         .frame(maxHeight: .infinity)

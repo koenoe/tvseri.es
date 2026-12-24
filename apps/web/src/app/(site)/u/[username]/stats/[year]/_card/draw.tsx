@@ -67,6 +67,10 @@ export async function drawCard({
   const response = new ImageResponse(card, {
     fonts: [...fonts],
     height: Math.round(layout.height),
+    // 0.8 s for the story, where the default takes 6 s and holds up the
+    // server meanwhile. Next keeps sharp off by default for pictures a user
+    // can choose; `loadPoster` lets in only TMDB's JPEGs and PNGs.
+    renderer: 'sharp',
     width: Math.round(layout.width),
   });
   return {

@@ -1,4 +1,5 @@
 @testable import Core
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -54,6 +55,40 @@ struct SeasonLineGestureTests {
             }
         }
         #expect(SeasonLineGesture.axis(.undecided, dx: 9, dy: 0, touch: nil) == .undecided)
+    }
+
+    /// A drag the system cancelled has no end: whatever the next one does,
+    /// it holds nothing of the last one's run.
+    @Test func aCancelledPaintIsNeverTheNextDragsRun() {
+        for (dx, dy, touch) in [
+            (0.0, 40.0, nil),
+            (40.0, 0.0, SeasonLineGesture.ScrollTouch(beganOnMovingScroll: true, scrolled: 0)),
+            (40.0, 0.0, nil),
+            (2.0, 0.0, nil),
+        ] {
+            var paint = SeasonLineGesture.Paint()
+            let paints = paint.moved(from: CGPoint(x: 10, y: 18), dx: 30, dy: 0, touch: nil)
+            #expect(paints)
+            paint.reach(2)
+            paint.reach(5)
+            #expect(paint.span == 2...5)
+
+            _ = paint.moved(from: CGPoint(x: 80, y: 18), dx: dx, dy: dy, touch: touch)
+            #expect(paint.span == nil, "\(dx), \(dy)")
+            #expect(paint.last == nil, "\(dx), \(dy)")
+        }
+    }
+
+    /// Painting back over the start turns the run round it.
+    @Test func aRunReachesBothWaysFromItsStart() {
+        var paint = SeasonLineGesture.Paint()
+        _ = paint.moved(from: .zero, dx: 30, dy: 0, touch: nil)
+        paint.reach(4)
+        paint.reach(7)
+        #expect(paint.span == 4...7)
+        _ = paint.moved(from: .zero, dx: -30, dy: 0, touch: nil)
+        paint.reach(1)
+        #expect(paint.span == 1...4)
     }
 
     /// A tap that stopped a fling, or under which the page moved, never

@@ -22,22 +22,16 @@ struct SeasonLine: View {
     @State private var toggleTick = 0
     @State private var rowWidth: CGFloat = 0
     @State private var tooltipWidth: CGFloat = 0
-    @State private var dragStartIndex: Int?
-    @State private var dragCurrentIndex: Int?
+    @State private var paint = SeasonLineGesture.Paint()
     @State private var dragUnmark = false
-    @State private var paintAxis = SeasonLineGesture.Axis.undecided
-    /// Where the drag deciding `paintAxis` began: a new one starts undecided,
-    /// even after a drag the system cancelled without an end.
-    @State private var paintStart: CGPoint?
+    /// Off again when the system cancels the drag, which has no `onEnded`.
+    @GestureState private var isDragging = false
 
     private var episodeByNumber: [Int: EpisodeTile] {
         Dictionary(uniqueKeysWithValues: episodes.map { ($0.episodeNumber, $0) })
     }
 
-    private var dragSpan: ClosedRange<Int>? {
-        guard let start = dragStartIndex, let end = dragCurrentIndex else { return nil }
-        return min(start, end)...max(start, end)
-    }
+    private var dragSpan: ClosedRange<Int>? { paint.span }
 
     var body: some View {
         let lookup = episodeByNumber
@@ -111,9 +105,12 @@ struct SeasonLine: View {
         .disabled(locked || model.isSigningIn)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
         .simultaneousGesture(paintGesture(signedIn: signedIn, lookup: lookup))
+        .onChange(of: isDragging) { _, isDragging in
+            if !isDragging { paint = .init() }
+        }
         .sensoryFeedback(.success, trigger: toggleTick)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: previewEpisode?.episodeNumber) { _, next in next != nil }
-        .sensoryFeedback(.selection, trigger: dragCurrentIndex) { _, next in next != nil }
+        .sensoryFeedback(.selection, trigger: paint.last) { _, next in next != nil }
         .overlay(alignment: .topLeading) {
             if let text = dragPreviewText(lookup: lookup) ?? previewEpisode.map(previewText(for:)) {
                 let anchorX = activeAnchorX
@@ -138,34 +135,25 @@ struct SeasonLine: View {
 
     private func paintGesture(signedIn: Bool, lookup: [Int: EpisodeTile]) -> some Gesture {
         DragGesture(minimumDistance: SeasonLineGesture.lockDistance, coordinateSpace: .local)
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
                 guard signedIn, !locked, onPaintRun != nil, rowWidth > 0 else { return }
                 // The axis is fixed on the first points: a drag steeper than
                 // a paint, or begun on a moving page, is the page's scroll
                 // for good, however it turns later (owner, 12 Dec).
-                if paintStart != value.startLocation {
-                    paintStart = value.startLocation
-                    paintAxis = .undecided
-                }
-                paintAxis = SeasonLineGesture.axis(paintAxis, dx: value.translation.width, dy: value.translation.height, touch: TouchSpot.scroll)
-                guard paintAxis == .paint else { return }
-                if dragStartIndex == nil {
+                guard paint.moved(from: value.startLocation, dx: value.translation.width, dy: value.translation.height, touch: TouchSpot.scroll) else { return }
+                if paint.span == nil {
                     guard let startIdx = segmentIndex(at: value.startLocation.x),
                           line[startIdx].mark.isAired else { return }
-                    dragStartIndex = startIdx
+                    paint.reach(startIdx)
                     dragUnmark = line[startIdx].mark.isWatched
                 }
                 if let currentIdx = segmentIndex(at: value.location.x) {
-                    dragCurrentIndex = currentIdx
+                    paint.reach(currentIdx)
                 }
             }
             .onEnded { _ in
-                defer {
-                    dragStartIndex = nil
-                    dragCurrentIndex = nil
-                    paintAxis = .undecided
-                    paintStart = nil
-                }
+                defer { paint = .init() }
                 guard let span = dragSpan, let onPaintRun else { return }
                 let targets = line.enumerated().compactMap { index, entry -> EpisodeTile? in
                     guard span.contains(index), entry.mark.isAired else { return nil }
@@ -196,8 +184,8 @@ struct SeasonLine: View {
     }
 
     private var activeAnchorX: CGFloat {
-        let targetIndex: Int? = if let dragCurrentIndex {
-            dragCurrentIndex
+        let targetIndex: Int? = if let painted = paint.last {
+            painted
         } else if let previewEpisode {
             line.firstIndex { $0.episodeNumber == previewEpisode.episodeNumber }
         } else {

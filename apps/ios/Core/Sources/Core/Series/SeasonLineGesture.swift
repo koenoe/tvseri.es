@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Which touches on the season line mark (owner, 12 Dec: scrolling the
@@ -28,6 +29,43 @@ public enum SeasonLineGesture {
         case paint
         /// The page's: it never paints, however it turns later.
         case scroll
+    }
+
+    /// One drag along the line: its axis, and the run of segments it paints.
+    /// The system can take a touch away without an end (a call, a swipe up
+    /// to the app switcher), so a drag that begins somewhere new starts
+    /// over: the run left behind is never marked by the next touch, which
+    /// may be a page scroll.
+    public struct Paint: Equatable, Sendable {
+        private var start: CGPoint?
+        private var axis = Axis.undecided
+        private var first: Int?
+        /// The segment under the finger
+        public private(set) var last: Int?
+
+        public init() {}
+
+        /// The segments painted so far
+        public var span: ClosedRange<Int>? {
+            guard axis == .paint, let first, let last else { return nil }
+            return min(first, last)...max(first, last)
+        }
+
+        /// The finger moved (`dx`, `dy`) from `start`: whether the drag paints.
+        public mutating func moved(from start: CGPoint, dx: Double, dy: Double, touch: ScrollTouch?) -> Bool {
+            if self.start != start {
+                self = Paint()
+                self.start = start
+            }
+            axis = SeasonLineGesture.axis(axis, dx: dx, dy: dy, touch: touch)
+            return axis == .paint
+        }
+
+        /// The finger is over a segment, the run's first or its latest.
+        public mutating func reach(_ index: Int) {
+            first = first ?? index
+            last = index
+        }
     }
 
     /// The scroll a touch took part in, from the scroll views under it.

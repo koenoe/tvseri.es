@@ -176,7 +176,6 @@ struct ProfileOverviewView: View {
                 OverviewPart(title: "Pick one", value: owner.pickOne, session: session) {
                     ProfilePickOneSection(
                         pickOne: $0,
-                        region: session.region,
                         onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
                     )
                 }

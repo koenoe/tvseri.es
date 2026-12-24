@@ -8,7 +8,6 @@ import SwiftUI
 /// `44 pt` `Not now` / white `Pick again` or the watchlist capsule / `Open` controls.
 struct ProfilePickOneSection: View {
     let pickOne: ProfileOverview.PickOne
-    let region: String
     var onOpenWatchlist: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

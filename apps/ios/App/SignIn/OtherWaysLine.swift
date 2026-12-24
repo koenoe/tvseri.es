@@ -16,14 +16,12 @@ struct OtherWaysLine: View {
 
     var body: some View {
         let config = model.config.signIn
-        switch config.otherLine {
-        case .none:
-            EmptyView()
-        case let .one(way):
+        let ways = config.otherWays
+        if ways.count == 1, let way = ways.first {
             line(way.label, symbol: "chevron.right", hint: way.kind == .web ? Text(.opensOnTheWebsite) : nil) {
                 Task { await model.signIn(way) }
             }
-        case let .list(ways):
+        } else if !ways.isEmpty {
             line(config.others, symbol: "chevron.down", hint: Text(.opensAList)) {
                 if kitWide {
                     popover = true

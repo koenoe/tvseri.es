@@ -39,7 +39,7 @@ struct ProfileOwnerLanes: View {
                 .profileLane("owner-lane-paused", isEmpty: owner.paused?.items.isEmpty)
 
                 OverviewPart(title: "Out now", value: owner.outNow, session: session) {
-                    ProfileOutNowLane(session: session, outNow: $0)
+                    ProfileOutNowLane(region: session.region, outNow: $0)
                 }
                 .profileLane("owner-lane-outNow", isEmpty: owner.outNow?.items.isEmpty)
 

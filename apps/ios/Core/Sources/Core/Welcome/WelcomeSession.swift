@@ -326,10 +326,6 @@ public final class WelcomeSession {
 
     // MARK: Picks
 
-    public func tile(_ id: Int) -> WelcomeTile? {
-        tilesByID[id]
-    }
-
     public func state(_ id: Int) -> WelcomeState? {
         tilesByID[id]?.state
     }

@@ -480,12 +480,12 @@ struct LibrarySelectionTests {
             #expect(selection.toggle(id) == .added)
         }
         #expect(selection.toggle(LibrarySelection.max + 1) == .capped)
-        #expect(selection.count == LibrarySelection.max)
+        #expect(selection.ids.count == LibrarySelection.max)
         #expect(!selection.contains(LibrarySelection.max + 1))
 
         #expect(selection.toggle(1) == .removed)
         #expect(selection.toggle(LibrarySelection.max + 1) == .added)
-        #expect(selection.count == LibrarySelection.max)
+        #expect(selection.ids.count == LibrarySelection.max)
         #expect(LibrarySelection.cappedMessage == "Up to 50 at a time")
     }
 

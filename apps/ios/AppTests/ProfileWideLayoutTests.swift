@@ -266,7 +266,7 @@ extension WindowSuites {
             let session = ProfileSession(username: "alex")
             let column: CGFloat = 318
             let probes = VStack(alignment: .leading, spacing: Spacing.s20) {
-                ProfileOutNowLane(session: session, outNow: outNow)
+                ProfileOutNowLane(region: session.region, outNow: outNow)
                     .recordsSnapshotFrame("probe-outNow").frame(width: column)
                 ProfileCatchingUpLane(catchingUp: catchingUp, isDayZero: false)
                     .recordsSnapshotFrame("probe-catchingUp").frame(width: column)

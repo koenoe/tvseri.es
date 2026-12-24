@@ -41,7 +41,6 @@ struct SignInConfigTests {
         #expect(config.offersApple)
         #expect(config.otherWays.map(\.id) == ["passkey", "google", "code"])
         #expect(config.otherWays.map(\.kind) == [.passkey, .web, .web])
-        #expect(config.otherLine == .list(config.otherWays))
     }
 
     /// A later server's answer: unknown keys are ignored, a passkey is one of
@@ -60,20 +59,20 @@ struct SignInConfigTests {
     @Test func oneOtherWayIsOpenedByTheLineItself() throws {
         let config = try signIn(#"[{"id":"apple","label":"Continue with Apple"},{"id":"code","label":"Continue with email","detail":"We email you a code"}]"#)
 
-        #expect(config.otherLine == .one(SignInWay(id: "code", label: "Continue with email", detail: "We email you a code")))
+        #expect(config.otherWays == [SignInWay(id: "code", label: "Continue with email", detail: "We email you a code")])
     }
 
     /// A passkey alone beside Apple is the line's one way, as any other.
     @Test func aPasskeyAloneIsTheLinesOneWay() throws {
         let config = try signIn(#"[{"id":"apple","label":"Continue with Apple"},{"id":"passkey","label":"Use a passkey"}]"#)
 
-        #expect(config.otherLine == .one(SignInWay(id: "passkey", label: "Use a passkey")))
+        #expect(config.otherWays == [SignInWay(id: "passkey", label: "Use a passkey")])
     }
 
     @Test func noOtherWayDrawsNoLine() throws {
         let config = try signIn(#"[{"id":"apple","label":"Continue with Apple"}]"#)
 
-        #expect(config.otherLine == .none)
+        #expect(config.otherWays.isEmpty)
         #expect(config.offersApple)
     }
 

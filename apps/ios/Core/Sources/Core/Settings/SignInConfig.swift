@@ -19,19 +19,9 @@ public struct SignInConfig: Decodable, Sendable, Equatable {
     }
 
     /// Every way but Apple (its own button), in the server's order: the
-    /// sheet's rows.
+    /// sheet's rows, and what the line under Apple opens.
     public var otherWays: [SignInWay] {
         ways.filter { $0.kind != .apple }
-    }
-
-    /// What the line under Apple does.
-    public var otherLine: OtherWaysLine {
-        let others = otherWays
-        switch others.count {
-        case 0: return .none
-        case 1: return .one(others[0])
-        default: return .list(others)
-        }
     }
 
     /// The server's default (`APP_CONFIG_DEFAULTS.signIn`), word for word:

@@ -81,9 +81,11 @@ extension ProfileSession {
     /// kept on the same shelf.
     public func resetLibraryFilters(model: AppModel) async {
         libraryFilter = nil
+        libraryFromLetter = nil
         libraryQuery = ""
         librarySort = nil
-        await loadLibrary(model: model, q: "", clearFilter: true, clearLetter: true, clearWithFilter: true)
+        libraryWith = nil
+        await loadLibrary(model: model)
     }
 
     /// A shelf opened afresh: no filter, sort, find or letter carried over
@@ -99,7 +101,7 @@ extension ProfileSession {
         libraryQuery = ""
         librarySort = nil
         libraryWith = withFilter
-        await loadLibrary(model: model, shelf: shelf, filter: nil, fromLetter: nil, withFilter: withFilter)
+        await loadLibrary(model: model)
     }
 
     public func loadMoreLibrary(model: AppModel) async {

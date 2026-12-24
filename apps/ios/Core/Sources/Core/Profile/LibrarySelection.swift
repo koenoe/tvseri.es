@@ -15,7 +15,6 @@ public struct LibrarySelection: Sendable, Equatable {
     public init() {}
 
     public var isEmpty: Bool { ids.isEmpty }
-    public var count: Int { ids.count }
 
     public func contains(_ id: Int) -> Bool {
         ids.contains(id)

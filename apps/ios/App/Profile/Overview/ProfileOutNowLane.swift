@@ -5,7 +5,7 @@ import SwiftUI
 /// translucent panel with glowing cyan dot and borderless `34 × 51` rows
 /// (single episode vs full-season binge block) plus `ToggleEye` and Remote.
 struct ProfileOutNowLane: View {
-    let session: ProfileSession
+    let region: String
     let outNow: ProfileOverview.OutNow
 
     @Environment(\.toastCenter) private var toast
@@ -176,7 +176,6 @@ struct ProfileOutNowLane: View {
     /// Finds the row's episode and writes it; the gate holds the eye until
     /// this ends.
     private func markOutNow(_ item: ProfileOverview.OutNowItem, currentlyWatched: Bool) -> Task<Void, Never> {
-        let region = session.region
         return Task {
             defer { busyKeys.remove(item.id) }
             let target: EyeTarget = if currentlyWatched {

@@ -5,18 +5,13 @@ import SwiftUI
 /// `• In progress` with its count, then a row per series after the one the
 /// Up next card holds: poster, title and `N to go`, the segment bar, the
 /// episode code with the drip fact or time to finish, and `⋯` for the Remote.
-/// One lane for Home's Continue watching and the Library's Overview.
+/// Home's Continue watching.
 struct InProgressLane: View {
     let count: Int
     let rows: [HomeMe.ContinueItem]
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    /// TWEAKED (the Library's hub): its lane links to the whole Watching
-    /// shelf with the profile's own head link (`HeadLink`); Home's
-    /// passes nil and draws as before.
-    var onAll: (() -> Void)?
-    /// Home's rows name a synced watch of the last week in place of their
-    /// fact ("BBC iPlayer, Mon", the web's `InProgressRow`); the
-    /// profile's lane rows don't.
+    /// Name a synced watch of the last week in place of a row's fact ("BBC
+    /// iPlayer, Mon", the web's `InProgressRow`).
     var showsRecentSync = false
     /// When true (3 rows beside the Up next card open wide), fills the row's
     /// height and distributes the 3 rows evenly across it.
@@ -40,9 +35,6 @@ struct InProgressLane: View {
                 // The web's `Badge` `count` (`Lane`).
                 BadgePill(text: "\(count)", variant: .count)
                 Spacer(minLength: 0)
-                if let onAll {
-                    HeadLink(title: "All in progress", action: onAll)
-                }
             }
             .padding(.horizontal, 2)
             .padding(.top, 2)

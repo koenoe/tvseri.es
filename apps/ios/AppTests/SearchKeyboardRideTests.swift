@@ -23,8 +23,6 @@ extension WindowSuites {
             case empty, recent
         }
 
-        private static var keyboardWarmed = false
-
         @Test(arguments: Scenario.allCases)
         func theFieldRidesTheKeyboardUp(_ scenario: Scenario) async throws {
             let pose = SnapshotWindow.closed
@@ -56,7 +54,7 @@ extension WindowSuites {
             }
             try await Task.sleep(for: .seconds(1))
             probe.stop()
-            Self.write(probe.csv, name: "\(label).csv")
+            SnapshotPNG.save(probe.csv, as: "search-ride/\(label).csv")
 
             let drawn = probe.frames.filter { $0.field != nil }
             let rest = try #require(drawn.first?.field, "\(label): never saw the field:\n\(probe.seen)")
@@ -82,18 +80,13 @@ extension WindowSuites {
             try #require(try await SceneOrientation.settle(scene, in: .portrait), "the scene isn't upright")
             let model = DemoServices.model(.signedOut)
             await model.refresh()
-            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "ride-\(UUID().uuidString)")))
+            let search = try SearchState.fresh()
             if scenario == .recent {
                 search.session.recordRecent(id: 136_315, title: "The Bear", poster: "", year: "2022")
             }
             let root = ShellView(initialTab: .home, search: search)
                 .environment(model)
-                .windowLayout()
-                .tint(.white)
-            let window = SnapshotWindow.window(in: scene)
-            window.frame = CGRect(origin: .zero, size: pose.size)
-            window.rootViewController = UIHostingController(rootView: root)
-            window.makeKeyAndVisible()
+            let window = SnapshotWindow.showBare(root, size: pose.size, in: scene)
             let done = {
                 search.close()
                 window.endEditing(true)
@@ -101,16 +94,7 @@ extension WindowSuites {
             }
             try await Task.sleep(for: .seconds(1.5))
 
-            // The run's first keyboard stalls the main thread as it loads.
-            if !Self.keyboardWarmed {
-                try SimulatorKeyboard.allowFullHeight()
-                search.open(focus: true)
-                try await Task.sleep(for: .seconds(2))
-                search.close()
-                window.endEditing(true)
-                try await Task.sleep(for: .seconds(1))
-                Self.keyboardWarmed = true
-            }
+            try await SearchStage.warmKeyboard(search, in: window)
             return (search, window, done)
         }
 
@@ -127,7 +111,7 @@ extension WindowSuites {
             }
             try await Task.sleep(for: .seconds(1.2))
             probe.stop()
-            Self.write(probe.csv, name: "\(label).csv")
+            SnapshotPNG.save(probe.csv, as: "search-ride/\(label).csv")
 
             let drawn = probe.frames.filter { $0.field != nil && $0.keyboardTop != nil }
             let last = try #require(drawn.last, "\(label): never saw both the field and the keyboard:\n\(probe.seen)")
@@ -152,13 +136,6 @@ extension WindowSuites {
             #expect(highest >= restField.maxY - 0.5, "\(label): the field overshot its rest by \(restField.maxY - highest) pt")
             let drift = drawn.map { abs(($0.keyboardTop! - $0.field!.maxY) - restGap) }.max() ?? 0
             #expect(drift <= 3, "\(label): the field's gap to the keyboard strayed \(drift) pt from its \(restGap) pt rest")
-        }
-
-        private static func write(_ text: String, name: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            let url = URL(filePath: folder).appending(path: "search-ride")
-            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            try? Data(text.utf8).write(to: url.appending(path: name))
         }
     }
 }
@@ -218,14 +195,7 @@ private final class RideProbe: NSObject {
 
     /// Search's text field as drawn.
     private func fieldFrame() -> CGRect? {
-        func find(_ view: UIView) -> UITextField? {
-            if let field = view as? UITextField { return field }
-            for child in view.subviews {
-                if let found = find(child) { return found }
-            }
-            return nil
-        }
-        guard let field = find(window) else { return nil }
+        guard let field = window.firstTextField else { return nil }
         return Self.drawnFrame(of: field.layer, in: window)
     }
 

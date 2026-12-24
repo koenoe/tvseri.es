@@ -15,7 +15,6 @@ extension WindowSuites {
     /// veils (`HeroVeil`) are made then.
     @MainActor
     @Suite struct HeroShadeSeamTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         /// A hard line: the step across the foot this many 8-bit levels
         /// over the picture's own step just above it, across most of the
         /// width (the median column). The settled shade steps under one.
@@ -23,27 +22,25 @@ extension WindowSuites {
 
         /// The series hero and a Spotlight slide, the sharp art already in
         /// memory as the shade mounts and the ambient read from disk.
-        @Test(arguments: ["closed", "wide"], ["show", "spotlight"])
-        func theArtLandingBeforeItsVeilDrawsNoHardLine(_ poseName: String, _ kindName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide], ["show", "spotlight"])
+        func theArtLandingBeforeItsVeilDrawsNoHardLine(_ pose: SnapshotWindow.Pose, _ kindName: String) async throws {
             let kind: HeroShade.Kind = kindName == "show" ? .show : .spotlight
-            await SnapshotArtwork.series(bright: true)
+            await SnapshotArtwork.brightSeries()
             let series = try JSONDecoder().decode(Series.self, from: Data(DemoSeriesData.series(for: DemoSeriesData.brightArtID).utf8))
             ArtworkCache.clearMemory()
             try await Self.artInMemory(series.art.backdrop, pose: pose)
             let host = ShadeHost(kind: kind, pose: pose, live: ShadeHost.Live(backdrop: series.art.backdrop, color: series.art.backdropColor))
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
-            let frames = try await Self.frames(of: window, count: 60, shot: "\(poseName)-\(kindName)-art-first")
-            try Self.expectNoHardLine(frames, foot: host.foot, "\(poseName) \(kindName)")
+            let frames = try await Self.frames(of: window, count: 60, shot: "\(pose.name)-\(kindName)-art-first")
+            try Self.expectNoHardLine(frames, foot: host.foot, "\(pose.name) \(kindName)")
         }
 
         /// A swipe onto a slide whose veil was never made, as the lazy deck
         /// mounts it: a new shade for a picture whose art is in memory and
         /// whose ambient is read from disk.
-        @Test(arguments: ["closed", "wide"])
-        func aSlideSwipedToBeforeItsVeilDrawsNoHardLine(_ poseName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func aSlideSwipedToBeforeItsVeilDrawsNoHardLine(_ pose: SnapshotWindow.Pose) async throws {
             await SnapshotArtwork.home()
             let slides = try Self.slides()
             let (shown, next) = (slides[0], slides[3])
@@ -56,16 +53,15 @@ extension WindowSuites {
             try await Self.artInMemory(next.backdrop, pose: pose)
             live.backdrop = next.backdrop
             live.color = next.color
-            let frames = try await Self.frames(of: window, count: 60, shot: "\(poseName)-spotlight-swipe")
-            try Self.expectNoHardLine(frames, foot: host.foot, "\(poseName) swipe")
+            let frames = try await Self.frames(of: window, count: 60, shot: "\(pose.name)-spotlight-swipe")
+            try Self.expectNoHardLine(frames, foot: host.foot, "\(pose.name) swipe")
         }
 
         /// The series hero keeps its shade when the series lands with
         /// another picture than its tile's: the old picture's veil never
         /// stays over the new art.
-        @Test(arguments: ["closed", "wide"])
-        func aHeroWhosePictureChangesInPlaceDrawsNoHardLine(_ poseName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func aHeroWhosePictureChangesInPlaceDrawsNoHardLine(_ pose: SnapshotWindow.Pose) async throws {
             await SnapshotArtwork.home()
             let slides = try Self.slides()
             let (tile, series) = (slides[0], slides[3])
@@ -79,19 +75,18 @@ extension WindowSuites {
             try await Self.artInMemory(series.backdrop, pose: pose)
             live.backdrop = series.backdrop
             live.color = series.color
-            let frames = try await Self.frames(of: window, count: 60, shot: "\(poseName)-show-in-place")
-            try Self.expectNoHardLine(frames, foot: host.foot, "\(poseName) in place")
+            let frames = try await Self.frames(of: window, count: 60, shot: "\(pose.name)-show-in-place")
+            try Self.expectNoHardLine(frames, foot: host.foot, "\(pose.name) in place")
         }
 
         /// What the dissolve costs a frame: no mask and no group opacity
         /// (each an offscreen pass) while the cover fades or after, and at
         /// rest no more layers than the shade drew before its cover existed.
         /// `SNAPSHOT_DIR` gets the per-frame layer counts (`logs/hero-seam`).
-        @Test(arguments: ["closed", "wide"], ["show", "spotlight"])
-        func theDissolveAddsNoOffscreenPass(_ poseName: String, _ kindName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide], ["show", "spotlight"])
+        func theDissolveAddsNoOffscreenPass(_ pose: SnapshotWindow.Pose, _ kindName: String) async throws {
             let kind: HeroShade.Kind = kindName == "show" ? .show : .spotlight
-            await SnapshotArtwork.series(bright: true)
+            await SnapshotArtwork.brightSeries()
             let series = try JSONDecoder().decode(Series.self, from: Data(DemoSeriesData.series(for: DemoSeriesData.brightArtID).utf8))
             ArtworkCache.clearMemory()
             try await Self.artInMemory(series.art.backdrop, pose: pose)
@@ -105,9 +100,9 @@ extension WindowSuites {
             }
             try await Task.sleep(for: .seconds(1))
             let rest = LayerCost(window.layer)
-            PairShots.log("\(poseName) \(kindName): rest \(rest); fading \(counts.map(\.layers))", file: "hero-seam")
-            #expect(counts.allSatisfy { $0.offscreen == 0 } && rest.offscreen == 0, "\(poseName) \(kindName): \(counts.map(\.offscreen))")
-            #expect(counts.map(\.layers).max() ?? 0 <= rest.layers + 1, "\(poseName) \(kindName): the fade draws \(counts.map(\.layers).max() ?? 0) layers, \(rest.layers) at rest")
+            Measures.record("\(pose.name) \(kindName): rest \(rest); fading \(counts.map(\.layers))", file: "logs/hero-seam")
+            #expect(counts.allSatisfy { $0.offscreen == 0 } && rest.offscreen == 0, "\(pose.name) \(kindName): \(counts.map(\.offscreen))")
+            #expect(counts.map(\.layers).max() ?? 0 <= rest.layers + 1, "\(pose.name) \(kindName): the fade draws \(counts.map(\.layers).max() ?? 0) layers, \(rest.layers) at rest")
         }
 
         /// A window's layers, and those that draw offscreen: a mask, or a
@@ -134,10 +129,9 @@ extension WindowSuites {
 
         /// Once the deck has painted, every slide's veil is made at the
         /// slide's size: a swipe never meets a cold veil.
-        @Test(arguments: ["closed", "wide"])
-        func theDeckMakesEverySlidesVeilAfterItsFirstPaint(_ poseName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
-            let appPose: Pose = poseName == "closed" ? .closed : .wide
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func theDeckMakesEverySlidesVeilAfterItsFirstPaint(_ pose: SnapshotWindow.Pose) async throws {
+            let appPose: Pose = pose.name == "closed" ? .closed : .wide
             await SnapshotArtwork.home()
             ArtworkCache.clearMemory()
             let slides = try Self.slides()
@@ -153,10 +147,10 @@ extension WindowSuites {
             // The shown slide's own veil says the slide's width.
             let width = try #require(
                 [pose.size.width, pose.size.width - pose.bar].first { veil(slides[0], width: $0) != nil },
-                "\(poseName): the shown slide has no veil"
+                "\(pose.name): the shown slide has no veil"
             )
             let cold = slides.indices.filter { veil(slides[$0], width: width) == nil }
-            #expect(cold.isEmpty, "\(poseName): slides \(cold) of \(slides.count) have no veil after the first paint")
+            #expect(cold.isEmpty, "\(pose.name): slides \(cold) of \(slides.count) have no veil after the first paint")
         }
 
         // MARK: Measuring
@@ -181,17 +175,13 @@ extension WindowSuites {
 
         /// `count` frames, one per screen refresh, saved when there's a folder.
         private static func frames(of window: UIWindow, count: Int, shot: String) async throws -> [UIImage] {
-            let directory = folder.map { URL(filePath: $0) }
-            if let directory {
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            }
             var frames: [UIImage] = []
             for frame in 0..<count {
                 await SnapshotWindow.frames(1)
                 let image = SnapshotWindow.draw(window)
                 frames.append(image)
-                if let directory, frame < 20 || frame % 10 == 0 {
-                    SnapshotPNG.write(image, to: directory.appending(path: "\(shot)-frame\(String(format: "%02d", frame)).png"))
+                if frame < 20 || frame % 10 == 0 {
+                    SnapshotPNG.save(image, as: "\(shot)-frame\(String(format: "%02d", frame))")
                 }
             }
             return frames
@@ -201,46 +191,20 @@ extension WindowSuites {
         /// the picture steps across it than just above it, in 8-bit luma
         /// levels, at the median column.
         static func seam(_ image: UIImage, foot: CGFloat) throws -> Double {
-            let pixels = try Luma(image)
+            let pixels = try Pixels(image, sRGB: true)
             let centre = Int((foot * image.scale).rounded())
             let band = Int((12 * image.scale).rounded())
             var worst = 0.0
             for row in max(6, centre - band)...min(pixels.height - 3, centre + band) {
                 var steps: [Double] = []
                 for x in stride(from: 4, to: pixels.width - 4, by: 4) {
-                    let above = pixels[x, row - 2], below = pixels[x, row + 2], higher = pixels[x, row - 6]
+                    let above = pixels.luma(x, row - 2), below = pixels.luma(x, row + 2), higher = pixels.luma(x, row - 6)
                     steps.append(max(0, abs(below - above) - abs(above - higher)))
                 }
                 steps.sort()
                 worst = max(worst, steps.isEmpty ? 0 : steps[steps.count / 2])
             }
             return worst
-        }
-
-        /// An image's 8-bit luma by pixel.
-        private struct Luma {
-            let width: Int
-            let height: Int
-            private let bytes: [UInt8]
-
-            init(_ image: UIImage) throws {
-                let cg = try #require(image.cgImage)
-                width = cg.width
-                height = cg.height
-                var bytes = [UInt8](repeating: 0, count: width * height * 4)
-                let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-                let context = try #require(CGContext(
-                    data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                ))
-                context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
-                self.bytes = bytes
-            }
-
-            subscript(x: Int, y: Int) -> Double {
-                let i = (y * width + x) * 4
-                return 0.2126 * Double(bytes[i]) + 0.7152 * Double(bytes[i + 1]) + 0.0722 * Double(bytes[i + 2])
-            }
         }
 
         /// One hero shade at the window's top, the whole box laid out as the
@@ -317,5 +281,13 @@ struct HeroVeilHoldTests {
         #expect(HeroVeil.kept(held, for: series) == nil)
         #expect(HeroVeil.kept(held, for: nil) == nil)
         #expect(HeroVeil.kept(nil, for: tile) == nil)
+    }
+}
+
+private extension Pixels {
+    /// 8-bit luma.
+    func luma(_ x: Int, _ y: Int) -> Double {
+        let (r, g, b) = self[x, y]
+        return 0.2126 * Double(r) + 0.7152 * Double(g) + 0.0722 * Double(b)
     }
 }

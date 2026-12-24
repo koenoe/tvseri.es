@@ -51,30 +51,28 @@ extension WindowSuites {
 
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .seconds(1.5))
-            #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet in Held Tall")
+            func shows(_ up: Bool) async -> Bool {
+                await SnapshotWindow.frames(until: { (window.rootViewController?.presentedViewController != nil) == up }, limit: 600)
+            }
+            #expect(await shows(true), "expected WatchHistorySheet in Held Tall")
 
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
             window.layoutIfNeeded()
-            try await Task.sleep(for: .seconds(1))
-            #expect(window.rootViewController?.presentedViewController == nil, "expected UIKit sheet dismissed when rotated Open Wide")
+            #expect(await shows(false), "expected UIKit sheet dismissed when rotated Open Wide")
 
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.tall.size)
             window.layoutIfNeeded()
-            try await Task.sleep(for: .seconds(1))
-            #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet to reopen when rotated back to Held Tall")
+            #expect(await shows(true), "expected WatchHistorySheet to reopen when rotated back to Held Tall")
 
             // Folded, it is the page's card: UIKit's sheet goes first.
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
             window.layoutIfNeeded()
-            try await Task.sleep(for: .seconds(1))
-            #expect(window.rootViewController?.presentedViewController == nil, "expected the sheet gone when folded closed")
+            #expect(await shows(false), "expected the sheet gone when folded closed")
 
             // And unfolded again, the sheet once more.
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.tall.size)
             window.layoutIfNeeded()
-            try await Task.sleep(for: .seconds(1))
-            #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet back when unfolded to Held Tall")
+            #expect(await shows(true), "expected WatchHistorySheet back when unfolded to Held Tall")
         }
     }
 }

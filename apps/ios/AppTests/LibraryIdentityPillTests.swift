@@ -40,8 +40,6 @@ extension WindowSuites {
     /// identity's details. The landing has no header of its own.
     @MainActor
     struct LibraryIdentityPillTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
         /// Whether the bar shows a pill (its item, by the handle it reads).
         private static func pill(in window: UIWindow) -> String? {
             ToolbarItems.shown(in: window).first { $0.label.hasPrefix("@") }?.label
@@ -64,7 +62,6 @@ extension WindowSuites {
                     for member in [false, true] {
                         let model = DemoServices.model(.signedIn)
                         await model.refresh()
-                        SnapshotFrames.frames = [:]
                         SnapshotFrames.clearMounted()
                         let navigation = LibraryNavigation(selection: destination)
                         let root: AnyView = member
@@ -102,7 +99,6 @@ extension WindowSuites {
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let window = try SnapshotWindow.show(
                     MemberLibrary(session: ProfileSession(username: "mara", region: "GB"), navigation: LibraryNavigation(selection: .overview)).environment(model),
@@ -131,7 +127,6 @@ extension WindowSuites {
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: .watchlist)
                 if pose.name == SnapshotWindow.wide.name { navigation.toggleMenu() }
@@ -145,7 +140,7 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { navigation.shown == .overview }, limit: 180), "\(pose.name): the pill didn't open the landing")
                 #expect(!navigation.menuOverPage, "\(pose.name): the pill opened the menu")
                 await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
-                try save(window, name: "\(pose.name)-own-landing")
+                SnapshotPNG.save(window, as: "identity-pill-\(pose.name)-own-landing")
             }
         }
 
@@ -154,7 +149,6 @@ extension WindowSuites {
         @Test func theMenusFootHasTheIdentitysDetails() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .overview)
             let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.closed)
@@ -168,7 +162,7 @@ extension WindowSuites {
                 menu.setContentOffset(CGPoint(x: 0, y: menu.contentSize.height - menu.bounds.height + menu.adjustedContentInset.bottom), animated: false)
                 await SnapshotWindow.frames(20)
                 #expect(SnapshotFrames.isShown("library-identity-details", in: window.bounds), "the details never scrolled into the card")
-                try save(window, name: "closed-own-menu-scrolled")
+                SnapshotPNG.save(window, as: "identity-pill-closed-own-menu-scrolled")
             }
         }
 
@@ -184,7 +178,6 @@ extension WindowSuites {
                 let wide = pose.name == SnapshotWindow.wide.name
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: .watchlist)
                 let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
@@ -228,7 +221,6 @@ extension WindowSuites {
             AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .watchlist)
             let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
@@ -291,7 +283,6 @@ extension WindowSuites {
                 for destination in [LibraryDestination.overview, .watchlist, .calendar] {
                     let model = DemoServices.model(.signedIn)
                     await model.refresh()
-                    SnapshotFrames.frames = [:]
                     SnapshotFrames.clearMounted()
                     let window = try SnapshotWindow.show(
                         ShellView(initialTab: .library, library: LibraryNavigation(selection: destination)).environment(model),
@@ -330,7 +321,6 @@ extension WindowSuites {
             for destination in [LibraryDestination.overview, .watchlist, .calendar] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let window = try SnapshotWindow.show(
                     MemberLibrary(session: ProfileSession(username: "mara"), navigation: LibraryNavigation(selection: destination)).environment(model),
@@ -344,7 +334,7 @@ extension WindowSuites {
                     continue
                 }
                 await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
-                try save(window, name: "top-wide-member-\(destination)")
+                SnapshotPNG.save(window, as: "identity-pill-top-wide-member-\(destination)")
                 let line = try #require(SnapshotFrames.frames[key])
                 let button = try #require(AccessibilityTree.element(labelled: "Hide menu", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
                 guard let mine = yours[destination], let head = yours[.overview] else { continue }
@@ -371,7 +361,6 @@ extension WindowSuites {
             for (pose, destination, hideSidebar, member, sidebarBeside, name) in cases {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: destination)
                 if hideSidebar { navigation.toggleMenu() }
@@ -385,7 +374,7 @@ extension WindowSuites {
                 let scroll = try #require(SnapshotWindow.primaryScroll(in: window), "\(name): no scroll view")
                 scroll.contentOffset.y = scroll.adjustedContentInset.top + 220
                 await SnapshotWindow.frames(30)
-                try save(window, name: "scrolled-\(name)")
+                SnapshotPNG.save(window, as: "identity-pill-scrolled-\(name)")
                 if sidebarBeside {
                     #expect(scroll.topEdgeEffect.isHidden, "\(name): top scroll-edge effect should stay hidden beside the sidebar")
                 } else {
@@ -401,7 +390,6 @@ extension WindowSuites {
             AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .overview)
             let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.closed)
@@ -414,7 +402,7 @@ extension WindowSuites {
             let scroll = try #require(Self.menuScroll(in: window), "no menu scroll")
             scroll.contentOffset.y = scroll.adjustedContentInset.top + 120
             await SnapshotWindow.frames(30)
-            try save(window, name: "scrolled-closed-menu")
+            SnapshotPNG.save(window, as: "identity-pill-scrolled-closed-menu")
             Self.expectSoftEdge(scroll, "closed menu")
             Self.expectNoBarBackdrop(in: window, "closed menu")
         }
@@ -434,118 +422,13 @@ extension WindowSuites {
             }
         }
 
-        /// The owner's before-and-after pictures: a member's landing and
-        /// Watchlist, their Library pushed on yours closed (Back and the
-        /// pill), and a long handle's truncation.
-        @Test func pictures() async throws {
-            AccessibilityTree.enable()
-            for pose in [SnapshotWindow.closed, SnapshotWindow.tall] {
-                for (username, destination) in [("mara", LibraryDestination.overview), ("mara", .watchlist), ("honorable-hummingbird-000", .overview)] {
-                    let model = DemoServices.model(.signedIn)
-                    await model.refresh()
-                    let window = try SnapshotWindow.show(
-                        MemberLibrary(session: ProfileSession(username: username, region: "GB"), navigation: LibraryNavigation(selection: destination)).environment(model),
-                        in: pose
-                    )
-                    defer { window.isHidden = true }
-                    _ = await SnapshotWindow.frames(until: { Self.pillLine(username, in: window) != nil }, limit: 600)
-                    await SnapshotWindow.frames(60)
-                    try save(window, name: "\(pose.name)-\(username == "mara" ? "member" : "long-handle")-\(destination)")
-                }
-            }
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let navigation = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let path = Binding { navigation.path } set: { navigation.path = $0 }
-            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).memberLibraries(members, path: path).environment(model), in: SnapshotWindow.closed)
-            defer { window.isHidden = true }
-            await SnapshotWindow.frames(60)
-            members.open("mara", signedIn: true, on: path)
-            _ = await SnapshotWindow.frames(until: { Self.pillLine("mara", in: window) != nil }, limit: 600)
-            await SnapshotWindow.frames(60)
-            try save(window, name: "closed-member-pushed")
-        }
-
-        /// The page's top, measured in each form (owner, 11 Dec: open wide
-        /// beside the sidebar the page's first line is level with the
-        /// sidebar's bar): the menu button's and Settings' circles, the
-        /// landing's first head, a page's title. Pictures to SNAPSHOT_DIR.
-        @Test func theTopsPictures() async throws {
-            AccessibilityTree.enable()
-            var lines: [String] = []
-            let cases: [(SnapshotWindow.Pose, LibraryDestination, Bool, String)] = [
-                (SnapshotWindow.wide, .overview, false, "wide-beside-landing"),
-                (SnapshotWindow.wide, .watchlist, false, "wide-beside-watchlist"),
-                (SnapshotWindow.wide, .calendar, false, "wide-beside-calendar"),
-                (SnapshotWindow.wide, .overview, true, "wide-hidden-landing"),
-                (SnapshotWindow.wide, .watchlist, true, "wide-hidden-watchlist"),
-                (SnapshotWindow.tall, .overview, false, "tall-landing"),
-                (SnapshotWindow.tall, .calendar, false, "tall-calendar"),
-                (SnapshotWindow.closed, .overview, false, "closed-landing"),
-                (SnapshotWindow.closed, .watchlist, false, "closed-watchlist"),
-            ]
-            for (pose, destination, hidden, name) in cases {
-                let model = DemoServices.model(.signedIn)
-                await model.refresh()
-                SnapshotFrames.frames = [:]
-                SnapshotFrames.clearMounted()
-                let navigation = LibraryNavigation(selection: destination)
-                if hidden { navigation.toggleMenu() }
-                let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
-                defer { window.isHidden = true }
-                _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
-                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
-                await SnapshotWindow.frames(60)
-                let tops = Self.tops(in: window, destination: destination)
-                lines.append("\(name): \(tops.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " "))")
-                try save(window, name: "top-\(name)")
-            }
-            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                try lines.joined(separator: "\n").write(to: folder.appending(path: "top-measurements.txt"), atomically: true, encoding: .utf8)
-            }
-            print("TOPMEASURE\n\(lines.joined(separator: "\n"))")
-        }
-
-        /// The tops in the window: the menu button's and Settings' circles
-        /// (centre and frame), the landing's first head, the page's title.
-        private static func tops(in window: UIWindow, destination: LibraryDestination) -> [String: String] {
-            func describe(_ rect: CGRect) -> String {
-                String(format: "y%.1f-%.1f(mid %.1f)x%.1f", rect.minY, rect.maxY, rect.midY, rect.minX)
-            }
-            var found: [String: String] = [:]
-            for label in ["Hide menu", "Show menu", "Settings"] {
-                if let element = AccessibilityTree.element(labelled: label, in: window) { found[label] = describe(AccessibilityTree.frame(of: element, in: window)) }
-            }
-            if let head = AccessibilityTree.first(in: window, where: { $0.hasPrefix("Up next") }) {
-                found["head"] = describe(AccessibilityTree.frame(of: head, in: window))
-            }
-            for key in ["library-page-top", "library-page-title", "overview-first-head", "overview-up-next"] {
-                if let frame = SnapshotFrames.frames[key] { found[key] = describe(frame) }
-            }
-            return found
-        }
-
         /// The menu's own scroll: the one holding its details.
         private static func menuScroll(in window: UIWindow) -> UIScrollView? {
             guard let details = SnapshotFrames.frames["library-identity-details"] else { return nil }
-            var views: [UIView] = [window]
-            while let view = views.popLast() {
-                if let scroll = view as? UIScrollView {
-                    let frame = scroll.convert(scroll.bounds, to: window)
-                    if frame.minX <= details.minX, frame.maxX >= details.maxX, frame.width < window.bounds.width / 2 + 200 {
-                        return scroll
-                    }
-                }
-                views.append(contentsOf: view.subviews)
+            return window.descendants(UIScrollView.self).last { scroll in
+                let frame = scroll.convert(scroll.bounds, to: window)
+                return frame.minX <= details.minX && frame.maxX >= details.maxX && frame.width < window.bounds.width / 2 + 200
             }
-            return nil
-        }
-
-        private func save(_ window: UIWindow, name: String) throws {
-            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "identity-pill-\(name).png"))
         }
     }
 }

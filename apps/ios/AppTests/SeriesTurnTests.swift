@@ -26,12 +26,11 @@ extension WindowSuites.SceneTurnTests {
         try #require(try await SceneOrientation.turn(scene, to: .portrait), "the scene isn't upright to start")
         let model = DemoServices.model(.signedIn)
         await model.refresh()
-        SnapshotFrames.frames = [:]
         SnapshotFrames.clearMounted()
         let root = ShellView(initialTab: .home)
             .environment(model)
             .environment(\.launchOptions, LaunchOptions(openSeries: Self.theBear))
-        let window = Self.sceneWindow(root, in: scene)
+        let window = SnapshotWindow.showBare(root, in: scene)
         if way == .tallToWide {
             window.frame = CGRect(x: 0, y: 0, width: 669, height: 951)
         }
@@ -71,7 +70,7 @@ extension WindowSuites.SceneTurnTests {
         let before = try #require(SnapshotFrames.frames["watched-group"])
         #expect(abs(before.minY - rowTop) < 2, "\(label): the episodes didn't scroll to \(rowTop) (\(before))")
         let read = try #require(Self.topmostRow(on: page), "\(label): no episode row on screen")
-        let stack = Self.deepestStack(in: window)
+        let stack = NavigationBars.deepestStack(in: window)
         let depth = Self.stackDepth(in: window)
         let offset = page.contentOffset.y
 
@@ -96,8 +95,8 @@ extension WindowSuites.SceneTurnTests {
         let bounds = window.bounds
         let turned = try #require(Self.pageScrollView(in: window), "\(label): no page after the turn")
         let after = try #require(SnapshotFrames.frames[read.key].map { Self.onPage(turned, $0) }, "\(label): \(read.key) went away")
-        let turnedStack = Self.deepestStack(in: window)
-        try save(window, name: "\(way.rawValue)-\(Int(rowTop))")
+        let turnedStack = NavigationBars.deepestStack(in: window)
+        SnapshotPNG.save(window, as: "series-turn-\(way.rawValue)-\(Int(rowTop))")
         print("TURN \(label) \(bounds.size): scroll \(turned === page ? "same" : "NEW"), stack \(turnedStack === stack ? "same" : "NEW"), depth \(depth) → \(Self.stackDepth(in: window)), offset \(offset) → \(turned.contentOffset.y), \(read.key) \(read.frame.minY) → \(after.minY)")
         #expect(Self.stackDepth(in: window) == depth, "\(label): the turn changed the stack")
         #expect(turned === page, "\(label): the turn built a new page")
@@ -132,65 +131,38 @@ extension WindowSuites.SceneTurnTests {
         }
     }
 
-    private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
-    private func save(_ window: UIWindow, name: String) throws {
-        guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "series-turn-\(name).png"))
-    }
-
-
-    /// The Library's stack through every pose change (11 Dec, the owner:
-    /// a turn rebuilt the page and lost the place): closed to its side,
-    /// held tall to open wide and closed unfolded held tall. Two series
-    /// pushed stay pushed, the top one's page is the same page at the same
-    /// place: `OwnerLibrary` is one container in every pose.
-    @Test(arguments: TurnWay.allCases)
-    func aTurnKeepsTheLibrarysStack(_ way: TurnWay) async throws {
-        try await libraryKeepsItsStack(way)
-    }
-
-    private func libraryKeepsItsStack(_ way: TurnWay) async throws {
+    /// The Library's stack through the scene's own rotation (11 Dec, the
+    /// owner: a turn rebuilt the page and lost the place): two series pushed
+    /// stay pushed, the top one's page the same page at the same place. The
+    /// folds between the poses are `ShellPlaceTests`'.
+    @Test func aTurnKeepsTheLibrarysStack() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         try #require(try await SceneOrientation.turn(scene, to: .portrait), "the scene isn't upright to start")
         let model = DemoServices.model(.signedIn)
         await model.refresh()
         let navigation = LibraryNavigation(selection: .watching)
-        let root = ShellView(initialTab: .library, library: navigation).environment(model)
-        let window = Self.sceneWindow(root, in: scene)
-        switch way {
-        case .scene: break
-        case .tallToWide: window.frame = CGRect(x: 0, y: 0, width: 669, height: 951)
-        case .closedToTall: window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
-        }
+        let window = SnapshotWindow.showBare(ShellView(initialTab: .library, library: navigation).environment(model), in: scene)
         defer { window.isHidden = true }
-        let label = "library \(way.rawValue)"
         try await Task.sleep(for: .seconds(2))
         navigation.path.append(SeriesRoute(id: Self.theBear, zoom: false))
-        try await Task.sleep(for: .seconds(1))
+        await SnapshotWindow.frames(until: { Self.stackDepth(in: window) == 2 }, limit: 300)
         navigation.path.append(SeriesRoute(id: 34_307, zoom: false))
-        try await Task.sleep(for: .seconds(3))
-        let page = try #require(Self.pageScrollView(in: window), "\(label): no series page")
+        let landed = await SnapshotWindow.frames(until: {
+            Self.stackDepth(in: window) == 3 && Self.pageScrollView(in: window).map { $0.contentSize.height > $0.bounds.height + 1100 } == true
+        }, limit: 900)
+        try #require(landed, "the second series never landed")
+        await SnapshotWindow.settle()
+        let page = try #require(Self.pageScrollView(in: window))
         page.setContentOffset(CGPoint(x: 0, y: 900), animated: false)
-        try await Task.sleep(for: .seconds(1))
-        let stack = Self.deepestStack(in: window)
-        let depth = Self.stackDepth(in: window)
+        await SnapshotWindow.settle()
 
-        switch way {
-        case .scene:
-            let landed = try await SceneOrientation.turn(scene, to: .landscapeRight)
-            #expect(landed, "\(label): the scene never turned")
-        case .tallToWide: window.frame = CGRect(x: 0, y: 0, width: 951, height: 669)
-        case .closedToTall: window.frame = CGRect(x: 0, y: 0, width: 669, height: 951)
-        }
-        try await Task.sleep(for: .seconds(1.5))
+        #expect(try await SceneOrientation.turn(scene, to: .landscapeRight), "the scene never turned")
+        await SnapshotWindow.settle()
         let turned = Self.pageScrollView(in: window)
-        print("TURN \(label) \(window.bounds.size): scroll \(turned === page ? "same" : "NEW"), stack \(Self.deepestStack(in: window) === stack ? "same" : "NEW"), depth \(depth) → \(Self.stackDepth(in: window)), path 2 → \(navigation.path.count), offset 900 → \(turned?.contentOffset.y ?? -1)")
-        #expect(navigation.path.count == 2, "\(label): the turn changed the path (2 → \(navigation.path.count))")
-        #expect(Self.stackDepth(in: window) == depth, "\(label): the turn changed the stack")
-        #expect(turned === page, "\(label): the turn built a new page")
-        #expect((turned?.contentOffset.y ?? 0) > 100, "\(label): the page went back to its top")
+        #expect(navigation.path.count == 2, "the turn changed the path (2 → \(navigation.path.count))")
+        #expect(Self.stackDepth(in: window) == 3, "the turn changed the stack")
+        #expect(turned === page, "the turn built a new page")
+        #expect((turned?.contentOffset.y ?? 0) > 100, "the page went back to its top")
         try await SceneOrientation.turn(scene, to: .portrait)
     }
 
@@ -211,19 +183,15 @@ extension WindowSuites.SceneTurnTests {
     /// you are: the second series stays on top and Back goes to the first.
     @Test(arguments: StackTab.allCases)
     func aTurnKeepsTheStackSearchPushed(_ start: StackTab) async throws {
-        try await searchStackHolds(start)
-    }
-
-    private func searchStackHolds(_ start: StackTab) async throws {
         AccessibilityTree.enable()
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         try #require(try await SceneOrientation.turn(scene, to: .portrait), "the scene isn't upright to start")
         let model = DemoServices.model(.signedIn)
         await model.refresh()
-        let search = SearchState(defaults: try #require(UserDefaults(suiteName: "turn-\(UUID().uuidString)")))
+        let search = try SearchState.fresh()
         let root = ShellView(initialTab: start.tab, initialLibrary: start == .library ? .watching : nil, search: search)
             .environment(model)
-        let window = Self.sceneWindow(root, in: scene)
+        let window = SnapshotWindow.showBare(root, in: scene)
         defer {
             search.close()
             window.endEditing(true)
@@ -259,7 +227,7 @@ extension WindowSuites.SceneTurnTests {
         try await Task.sleep(for: .seconds(1))
         #expect(!search.isOpen, "\(label): turning back brought Search back")
         #expect(Self.stackDepth(in: window) == second, "\(label): turning back changed the stack")
-        Self.deepestStack(in: window)?.popViewController(animated: false)
+        NavigationBars.deepestStack(in: window)?.popViewController(animated: false)
         try await Task.sleep(for: .seconds(1))
         #expect(Self.stackDepth(in: window) == first, "\(label): Back didn't go to the first series")
         #expect(!search.isOpen, "\(label): Back to the first series brought Search back")
@@ -269,17 +237,6 @@ extension WindowSuites.SceneTurnTests {
 
     /// The pushed pages on the deepest stack on show.
     static func stackDepth(in window: UIWindow) -> Int {
-        deepestStack(in: window)?.viewControllers.count ?? 0
-    }
-
-    static func deepestStack(in window: UIWindow) -> UINavigationController? {
-        func walk(_ controller: UIViewController) -> UINavigationController? {
-            for child in controller.children {
-                if let found = walk(child) { return found }
-            }
-            if let stack = controller as? UINavigationController, stack.viewControllers.count > 1, stack.view.window != nil { return stack }
-            return nil
-        }
-        return window.rootViewController.flatMap(walk)
+        NavigationBars.deepestStack(in: window)?.viewControllers.count ?? 0
     }
 }

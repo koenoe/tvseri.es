@@ -23,10 +23,10 @@ extension WindowSuites {
                 defer { window.isHidden = true }
 
                 // Loaded: the viewer's state, not the loading one.
-                let followItem = { BarItems.shown(in: window).first { Self.follow.contains($0.label) && $0.enabled } }
-                #expect(await SnapshotWindow.frames(until: { followItem() != nil }, limit: 300), "\(pose.name): no Follow on the toolbar: \(BarItems.shown(in: window).map(\.label))")
+                let followItem = { ToolbarItems.shown(in: window, spoken: true).first { Self.follow.contains($0.label) && $0.enabled } }
+                #expect(await SnapshotWindow.frames(until: { followItem() != nil }, limit: 300), "\(pose.name): no Follow on the toolbar: \(ToolbarItems.shown(in: window, spoken: true).map(\.label))")
                 // No profile is shared (owner, 10 Dec): only a year in Stats.
-                #expect(!BarItems.shown(in: window).contains { $0.label.hasPrefix("Share") }, "\(pose.name): a Share on their profile")
+                #expect(!ToolbarItems.shown(in: window, spoken: true).contains { $0.label.hasPrefix("Share") }, "\(pose.name): a Share on their profile")
             }
         }
 

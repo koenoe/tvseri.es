@@ -18,7 +18,6 @@ extension WindowSuites {
     /// sits one section gap under the head, and "… more" ends the last line.
     @MainActor
     @Suite struct PersonBioLayoutTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let tolerance: CGFloat = 0.5
 
         private static let paragraphs = """
@@ -30,9 +29,8 @@ extension WindowSuites {
         """
         private static let short = "An American actor."
 
-        @Test(arguments: ["closed", "tall", "wide"], ["signed-out", "nothing-watched", "short"])
-        func theBiographyHugsItsText(_ poseName: String, _ variant: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, ["signed-out", "nothing-watched", "short"])
+        func theBiographyHugsItsText(_ pose: SnapshotWindow.Pose, _ variant: String) async throws {
             let signedIn = variant == "nothing-watched"
             let model = DemoServices.model(signedIn ? .signedIn : .signedOut)
             var page = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))
@@ -41,17 +39,12 @@ extension WindowSuites {
             page.name = "Sydney Sweeney"
             page.nameFit = PersonPage.nameFit(for: page.name)
             let me: PersonMe? = signedIn ? PersonMe(credits: [], watched: nil) : nil
-            SnapshotFrames.frames = [:]
             let host = Host(page: page, me: me).environment(model)
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
             let frames = try await Self.settled()
-            if let folder = Self.folder {
-                let directory = URL(filePath: folder)
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: "person-bio-\(variant)-\(poseName).png"))
-            }
-            let label = "\(poseName) \(variant)"
+            SnapshotPNG.save(window, as: "person-bio-\(variant)-\(pose.name)")
+            let label = "\(pose.name) \(variant)"
             let bio = try #require(frames["person-biography"], "\(label): no biography")
             let text = try #require(frames["person-bio-text"], "\(label): no biography text")
             let head = try #require(frames["person-header"])
@@ -64,7 +57,7 @@ extension WindowSuites {
             #expect(below - text.maxY <= 40, "\(label): \(below - text.maxY) under the bio")
             // Open wide the bio runs the column's width, under the portrait's
             // edge, the name keeps to one line, the portrait is 1.2 times its size.
-            if poseName == "wide" {
+            if pose.name == "wide" {
                 let portrait = try #require(frames["person-portrait"])
                 let name = try #require(frames["person-name"])
                 #expect(abs(bio.minX - portrait.minX) <= Self.tolerance, "\(label): bio starts at \(bio.minX), portrait at \(portrait.minX)")
@@ -92,17 +85,11 @@ extension WindowSuites {
             }
         }
 
-        /// The frames once two reads 100 ms apart agree.
+        /// The frames once drawn and still.
         private static func settled() async throws -> [String: CGRect] {
-            try await Task.sleep(for: .milliseconds(800))
-            var last = SnapshotFrames.frames
-            for _ in 0..<15 {
-                try await Task.sleep(for: .milliseconds(100))
-                let now = SnapshotFrames.frames
-                if now == last, !now.isEmpty { break }
-                last = now
-            }
-            return last
+            await SnapshotWindow.frames(until: { !SnapshotFrames.frames.isEmpty }, limit: 300)
+            await SnapshotWindow.settle()
+            return SnapshotFrames.frames
         }
 
         private struct Host: View {

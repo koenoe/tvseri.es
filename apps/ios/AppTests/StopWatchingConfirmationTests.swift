@@ -22,7 +22,7 @@ extension WindowSuites {
         }
 
         /// The dialog itself: the question as its title, a destructive
-        /// Stop watching and Cancel; only the destructive answer performs.
+        /// Stop watching and Cancel; asking performs nothing.
         @Test func theDialogAsksWithADestructiveAnswerAndCancel() async throws {
             let performed = Performed()
             let host = StopDialogHost(request: .series(1, title: "The Bear")) { performed.count += 1 }
@@ -31,7 +31,7 @@ extension WindowSuites {
                 window.rootViewController?.dismiss(animated: false)
                 window.isHidden = true
             }
-            let alert = { Self.presented(in: window) }
+            let alert = { SnapshotWindow.presented(in: window) as? UIAlertController }
             #expect(await SnapshotWindow.frames(until: { alert() != nil }, limit: 120), "no dialog presented")
             let dialog = try #require(alert())
             #expect(dialog.title == "Stop watching The Bear?")
@@ -39,15 +39,6 @@ extension WindowSuites {
             #expect(stop?.style == .destructive)
             #expect(dialog.actions.contains { $0.style == .cancel })
             #expect(performed.count == 0, "performed before an answer")
-        }
-
-        private static func presented(in window: UIWindow) -> UIAlertController? {
-            var controller = window.rootViewController
-            while let next = controller?.presentedViewController {
-                if let alert = next as? UIAlertController { return alert }
-                controller = next
-            }
-            return nil
         }
     }
 }

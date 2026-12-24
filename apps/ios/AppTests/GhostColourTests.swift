@@ -16,21 +16,17 @@ extension WindowSuites {
             case series, person, episode
         }
 
-        @Test(arguments: Page.allCases, ["closed", "tall", "wide"])
-        func aLoadingPageHasNoColour(_ page: Page, _ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            SnapshotFrames.frames = [:]
+        @Test(arguments: Page.allCases, SnapshotWindow.all)
+        func aLoadingPageHasNoColour(_ page: Page, _ pose: SnapshotWindow.Pose) async throws {
             let window = try SnapshotWindow.show(Self.view(page), in: pose)
             defer { window.isHidden = true }
             // The episode sheet records no frames: a settled window then.
             await SnapshotWindow.frames(until: { !SnapshotFrames.frames.isEmpty }, limit: page == .episode ? 30 : 300)
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
             let image = SnapshotWindow.draw(window)
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "ghost-colour-\(page)-\(poseName).png"))
-            }
+            SnapshotPNG.save(image, as: "ghost-colour-\(page)-\(pose.name)")
             let hued = try RenderedPixels.hued(in: image)
-            #expect(hued.count == 0, "\(page) \(poseName): \(hued.count) hued pixels in \(hued.box)")
+            #expect(hued.count == 0, "\(page) \(pose.name): \(hued.count) hued pixels in \(hued.box)")
         }
 
         private static func view(_ page: Page) -> some View {

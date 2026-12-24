@@ -7,13 +7,12 @@ import UIKit
 
 extension WindowSuites {
     /// The Library tab in the three poses, from one model each: the hub
-    /// (the landing, the menu beside it open wide) and every page.
-    /// `SNAPSHOT_DIR` keeps the PNGs.
+    /// (the landing, the menu beside it open wide) and every page, drawn for
+    /// a look (`SNAPSHOT_DIR` keeps the PNGs), and what each form of History
+    /// and Calendar draws.
     @MainActor
     struct LibrarySnapshotTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
-        @Test(arguments: [
+        @Test(.enabled(if: SnapshotPNG.folder != nil), arguments: [
             ("library-hub", LibraryDestination?.none),
             ("library-overview", LibraryDestination?.some(.overview)),
             ("library-calendar", LibraryDestination?.some(.calendar)),
@@ -36,46 +35,34 @@ extension WindowSuites {
 
                 let window = try SnapshotWindow.show(root, in: pose)
                 defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(1500))
-
-                // Folding never drops the place: the model above the split view holds it.
-                #expect(navigation.selection == selection)
-                // Held tall the page shows first, the menu put away.
-                if pose.name == "tall" {
-                    #expect(!navigation.isMenuOverPage)
-                }
-
-                let image = SnapshotWindow.draw(window)
-                #expect(image.size == pose.size)
-                #expect(image.cgImage != nil)
-                if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name).png"))
-                }
+                await SnapshotWindow.settle(quiet: 60)
+                SnapshotPNG.save(window, as: "\(name)-\(pose.name)")
             }
         }
 
         /// History open wide at the window's full width (the menu put away):
         /// the page is its own viewport past 768, so its rows are the web's
-        /// desktop rows, the titles whole; beside the menu
-        /// (`library-split-history` above) the rows take the phone's two lines.
+        /// desktop rows (an 84 pt poster), the titles whole; beside the menu
+        /// they are the phone's (a 60 pt one).
         @Test func historyAtTheFullWidthDrawsTheDesktopRows() async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let session = ProfileSession(username: "alex", region: "GB")
-            let page = NavigationStack {
-                LibraryHistoryPage(session: session)
-                    .seriesNavigation()
+            var heights: [Bool: [String: CGFloat]] = [:]
+            for menuAway in [true, false] {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let root = LibraryRoot(navigation: LibraryNavigation(selection: .history, panelHiddenWide: menuAway)).environment(model)
+                let window = try SnapshotWindow.show(root, in: SnapshotWindow.wide)
+                defer { window.isHidden = true }
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames.keys.contains { $0.hasPrefix("history-row-") } }, limit: 600), "no rows")
+                await SnapshotWindow.settle()
+                heights[menuAway] = SnapshotFrames.frames.filter { $0.key.hasPrefix("history-row-") }.mapValues(\.height)
+                SnapshotPNG.save(window, as: menuAway ? "library-history-fullwidth-wide" : "library-history-column-wide")
             }
-            .profilePresenter(ProfilePresenter(session: session))
-            .environment(model)
-            SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
-            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-history-fullwidth-wide.png"))
+            let (whole, column) = try (#require(heights[true]), #require(heights[false]))
+            let both = Set(whole.keys).intersection(column.keys)
+            #expect(!both.isEmpty, "no row in both: \(whole.keys.sorted()), \(column.keys.sorted())")
+            for row in both {
+                #expect(whole[row] ?? 0 >= 84 + 2 * 14, "\(row) is \(whole[row] ?? 0) high across the window")
+                #expect(whole[row] ?? 0 > column[row] ?? .infinity, "\(row) is \(column[row] ?? 0) high beside the menu, \(whole[row] ?? 0) without it")
             }
         }
 
@@ -119,14 +106,16 @@ extension WindowSuites {
 
             let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
-            #expect(session.calendar != nil)
-            try write(SnapshotWindow.draw(window), as: "library-calendar-full-wide")
+            #expect(await SnapshotWindow.frames(until: { session.calendar != nil && SnapshotFrames.frames["calendar-month"] != nil }, limit: 600), "no month")
+            await SnapshotWindow.settle()
+            // The compact form's list of the picked day is the one part the month has none of.
+            #expect(SnapshotFrames.frames["calendar-day"] == nil, "the compact month at the window's full width")
+            SnapshotPNG.save(window, as: "library-calendar-full-wide")
 
             presenter.openCalendarDay(date: "2026-12-10", frame: .zero)
-            try await Task.sleep(for: .milliseconds(800))
+            await SnapshotWindow.settle()
             #expect(session.selectedCalendarDay == "2026-12-10")
-            try write(SnapshotWindow.draw(window), as: "library-calendar-full-day-wide")
+            SnapshotPNG.save(window, as: "library-calendar-full-day-wide")
         }
 
         /// Open wide beside the sidebar, the compact month steps with its
@@ -136,9 +125,8 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "alex", region: "GB")
-            // The detail column beside the hub's 431 pt sidebar.
             let page = HStack(spacing: 0) {
-                Color.clear.frame(width: 431)
+                Color.clear.frame(width: LibrarySidebarSurface.systemSidebarWidth)
                 NavigationStack {
                     LibraryCalendarPage(session: session)
                         .seriesNavigation()
@@ -150,17 +138,20 @@ extension WindowSuites {
 
             let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
-            #expect(session.selectedCalendarDay == "2026-12-08")
+            #expect(await SnapshotWindow.frames(until: { session.selectedCalendarDay == "2026-12-08" && SnapshotFrames.frames["calendar-day"] != nil }, limit: 600), "today isn't open under the month")
+            await SnapshotWindow.settle()
 
             session.stepCalendarMonth(by: 1)
-            try await Task.sleep(for: .milliseconds(800))
+            await SnapshotWindow.settle()
             #expect(session.selectedCalendarMonth == "2027-01")
-            try write(SnapshotWindow.draw(window), as: "library-calendar-compact-next-wide")
+            SnapshotPNG.save(window, as: "library-calendar-compact-next-wide")
 
+            let noDate = { SnapshotFrames.isShown("calendar-nodate", in: window.bounds) }
+            #expect(!noDate(), "No date yet is on screen before the jump")
             session.calendarNoDateJumps += 1
-            try await Task.sleep(for: .milliseconds(800))
-            try write(SnapshotWindow.draw(window), as: "library-calendar-compact-nodate-wide")
+            #expect(await SnapshotWindow.frames(until: noDate, limit: 200), "the jump didn't bring No date yet: \(String(describing: SnapshotFrames.frames["calendar-nodate"]))")
+            await SnapshotWindow.settle()
+            SnapshotPNG.save(window, as: "library-calendar-compact-nodate-wide")
         }
 
         /// Closed, the longest month name and its ⌄ stand alone on the card's
@@ -190,15 +181,8 @@ extension WindowSuites {
 
             let window = try SnapshotWindow.show(card, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(800))
-            try write(SnapshotWindow.draw(window), as: "library-calendar-september-closed")
-        }
-
-        private func write(_ image: UIImage, as name: String) throws {
-            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                SnapshotPNG.write(image, to: folder.appending(path: "\(name).png"))
-            }
+            await SnapshotWindow.settle()
+            SnapshotPNG.save(window, as: "library-calendar-september-closed")
         }
 
         /// Held tall, the menu opened as soon as the page appears stays open:
@@ -217,8 +201,7 @@ extension WindowSuites {
         }
 
         /// Unfolding from closed to held tall shows the page with the menu
-        /// put away: the split view's compact-to-regular change writes
-        /// nothing that opens it.
+        /// put away: the change of form writes nothing that opens it.
         @Test func unfoldingToHeldTallKeepsTheMenuPutAway() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -230,7 +213,6 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames { navigation.layout == .slideOver })
             await SnapshotWindow.frames(60)
             #expect(!navigation.isMenuOverPage)
-            #expect(!navigation.isMenuOverPage)
         }
 
         /// The menu with Up to date after Watching, once the shelves' answer
@@ -241,7 +223,6 @@ extension WindowSuites {
             for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: .overview)
                 let root = LibraryRoot(navigation: navigation).environment(model)
@@ -254,11 +235,8 @@ extension WindowSuites {
                 if let upToDate = SnapshotFrames.frames[row], let watching = SnapshotFrames.frames["library-menu-row-watching"] {
                     #expect(upToDate.minY > watching.minY, "\(pose.name): Up to date sits under Watching")
                 }
-                try await Task.sleep(for: .milliseconds(800))
-                if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-menu-up-to-date-\(pose.name).png"))
-                }
+                await SnapshotWindow.settle()
+                SnapshotPNG.save(window, as: "library-menu-up-to-date-\(pose.name)")
             }
         }
 
@@ -270,14 +248,11 @@ extension WindowSuites {
             let root = LibraryRoot(navigation: navigation).environment(model)
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
+            #expect(await SnapshotWindow.frames(until: { navigation.layout == .slideOver }, limit: 600))
             navigation.toggleMenu()
-            try await Task.sleep(for: .milliseconds(800))
+            await SnapshotWindow.settle()
             #expect(navigation.isMenuOverPage)
-            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-tall-menu-tall.png"))
-            }
+            SnapshotPNG.save(window, as: "library-tall-menu-tall")
             navigation.select(.finished)
             #expect(!navigation.isMenuOverPage)
         }

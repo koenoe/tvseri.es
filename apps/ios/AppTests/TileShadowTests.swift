@@ -56,23 +56,6 @@ struct TileShadowTests {
         .frame(width: canvas.width, height: canvas.height)
         .environment(\.displayScale, scale))
         renderer.scale = scale
-        let image = try #require(renderer.cgImage)
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress,
-                width: image.width,
-                height: image.height,
-                bitsPerComponent: 8,
-                bytesPerRow: image.width * 4,
-                space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-            return true
-        }
-        try #require(drawn)
-        return bytes
+        return try Pixels(#require(renderer.cgImage), sRGB: true).bytes
     }
 }

@@ -97,46 +97,31 @@ struct OverlayPresenterTests {
 
     // MARK: - Present → dismiss → present, no timer
 
-    @Test func aCardLeavesBeforeTheNextOneComes() {
+    /// Asked for over the first, or in the middle of its dismissal: queued,
+    /// never dropped, and nothing up until the first has gone.
+    @Test(arguments: [(Pose.tall, false), (.closed, false), (.wide, true)], [true, false])
+    func theFirstLeavesBeforeTheNextOneComes(form: (pose: Pose, wide: Bool), closedFirst: Bool) {
         let animations = Animations()
-        let closed = presenter(.closed, animations)
-        closed.open(.remote)
-        closed.open(.history)
-        #expect(closed.cardTarget == nil, "the Remote leaves first")
-        #expect(closed.queued == .history)
+        let presenter = presenter(form.pose, wide: form.wide, animations)
+        presenter.open(.remote)
+        let isSheet = presenter.sheetTarget == .remote
+        if isSheet { presenter.sheetDidAppear() }
+        if closedFirst {
+            presenter.close()
+            #expect(presenter.isDismissing)
+        }
+        presenter.open(.history)
+        #expect(presenter.queued == .history)
+        #expect(presenter.sheetTarget == nil && presenter.inPageTarget == nil, "the Remote leaves first")
 
         animations.finish()
-        #expect(closed.cardTarget == .history)
-        #expect(closed.queued == nil && !closed.isDismissing)
-    }
-
-    @Test func aPanelLeavesBeforeTheNextOneComes() {
-        let animations = Animations()
-        let wide = presenter(.wide, wide: true, animations)
-        wide.open(.remote)
-        wide.open(.history)
-        #expect(wide.panelTarget == nil)
-
-        animations.finish()
-        #expect(wide.panelTarget == .history)
-    }
-
-    @Test func aSheetLeavesBeforeTheNextOneComes() {
-        let animations = Animations()
-        let tall = presenter(.tall, animations)
-        tall.open(.remote)
-        tall.sheetDidAppear()
-        tall.open(.history)
-        #expect(tall.sheetTarget == nil)
-        #expect(tall.queued == .history)
-
-        // Only UIKit's dismissal ends it, never an animation of ours.
-        animations.finish()
-        #expect(tall.sheetTarget == nil)
-
-        tall.sheetDidDismiss()
-        #expect(tall.sheetTarget == .history)
-        #expect(!tall.isDismissing)
+        if isSheet {
+            // Only UIKit's dismissal ends it, never an animation of ours.
+            #expect(presenter.sheetTarget == nil)
+            presenter.sheetDidDismiss()
+        }
+        #expect((isSheet ? presenter.sheetTarget : presenter.inPageTarget) == .history)
+        #expect(presenter.queued == nil && !presenter.isDismissing)
     }
 
     @Test func aSheetSwipedAwayHoldsTheNextUntilItHasGone() {
@@ -182,34 +167,6 @@ struct OverlayPresenterTests {
     }
 
     // MARK: - Mid-dismiss requests queue
-
-    @Test func aRequestMidDismissQueues() {
-        let animations = Animations()
-        let tall = presenter(.tall, animations)
-        tall.open(.remote)
-        tall.sheetDidAppear()
-        tall.close()
-        #expect(tall.isDismissing)
-
-        tall.open(.history)
-        #expect(tall.queued == .history, "queued, not dropped")
-        #expect(tall.sheetTarget == nil)
-
-        tall.sheetDidDismiss()
-        #expect(tall.sheetTarget == .history)
-    }
-
-    @Test func aRequestMidCardDismissQueues() {
-        let animations = Animations()
-        let closed = presenter(.closed, animations)
-        closed.open(.remote)
-        closed.close()
-        closed.open(.history)
-        #expect(closed.cardTarget == nil)
-
-        animations.finish()
-        #expect(closed.cardTarget == .history)
-    }
 
     /// Closed under a system sheet that's leaving too, SwiftUI drops the
     /// card's completion and the sheet's `onDismiss` (the web sign-in, owner,

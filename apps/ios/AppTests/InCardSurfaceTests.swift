@@ -15,7 +15,7 @@ extension WindowSuites {
     @MainActor
     struct InCardSurfaceTests {
         enum Card: String, CaseIterable, CustomTestStringConvertible {
-            case episode, libraryFilter, historyFilter, years
+            case episode, watchHistory, libraryFilter, historyFilter, years
 
             var testDescription: String { rawValue }
         }
@@ -24,7 +24,8 @@ extension WindowSuites {
         func aCardMountsNoNavigationController(_ card: Card) async throws {
             let window = try SnapshotWindow.show(try await Self.view(card, asSheet: false), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
+            // Nothing to wait for: a sheet's controller mounts within these.
+            await SnapshotWindow.frames(20)
             #expect(!Self.hasNavigationController(try #require(window.rootViewController)))
         }
 
@@ -32,8 +33,8 @@ extension WindowSuites {
         @Test func aSheetMountsANavigationController() async throws {
             let window = try SnapshotWindow.show(try await Self.view(.libraryFilter, asSheet: true), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
-            #expect(Self.hasNavigationController(try #require(window.rootViewController)))
+            let root = try #require(window.rootViewController)
+            #expect(await SnapshotWindow.frames(until: { Self.hasNavigationController(root) }))
         }
 
         @Test(arguments: [Card.libraryFilter, .historyFilter, .years])
@@ -75,6 +76,14 @@ extension WindowSuites {
                     series: .placeholder,
                     start: Episode.Ref(seasonNumber: 1, episodeNumber: 1),
                     onClose: asSheet ? nil : {}
+                ))
+            case .watchHistory:
+                view = AnyView(WatchHistorySheet(
+                    page: SeriesPage(id: DemoRecordedSeries.stickID, region: "US", model: model),
+                    series: .placeholder,
+                    toast: ToastCenter(),
+                    asSheet: asSheet,
+                    onClose: {}
                 ))
             case .libraryFilter:
                 let session = ProfileSession(username: "alex", region: "GB")
@@ -135,7 +144,6 @@ extension WindowSuites {
         /// The share of the view's own frame still pure red with the view
         /// drawn over red.
         private static func redShare(_ view: some View) async throws -> Double {
-            SnapshotFrames.frames = [:]
             let root = view
                 .recordsSnapshotFrame("card")
                 .frame(width: 380)
@@ -145,27 +153,16 @@ extension WindowSuites {
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(400))
             let frame = try #require(SnapshotFrames.frames["card"]).intersection(window.bounds)
-            let image = try #require(SnapshotWindow.draw(window).cgImage)
-            let scale = CGFloat(image.width) / window.bounds.width
-            var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
-            let context = try #require(CGContext(
-                data: &pixels,
-                width: image.width,
-                height: image.height,
-                bitsPerComponent: 8,
-                bytesPerRow: image.width * 4,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let pixels = try Pixels(SnapshotWindow.draw(window))
+            let scale = pixels.scale
             var red = 0
             var all = 0
             // Every fourth pixel is plenty for a share.
             for y in stride(from: Int(frame.minY * scale), to: Int(frame.maxY * scale), by: 4) {
                 for x in stride(from: Int(frame.minX * scale), to: Int(frame.maxX * scale), by: 4) {
-                    let offset = (y * image.width + x) * 4
+                    let (r, g, b) = pixels[x, y]
                     all += 1
-                    if pixels[offset] > 230, pixels[offset + 1] < 30, pixels[offset + 2] < 30 { red += 1 }
+                    if r > 230, g < 30, b < 30 { red += 1 }
                 }
             }
             return Double(red) / Double(max(1, all))

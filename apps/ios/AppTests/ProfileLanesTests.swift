@@ -8,8 +8,6 @@ import UIKit
 extension WindowSuites {
     @MainActor
     struct ProfileLanesTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
         /// Open wide the two lanes end near each other, whatever there is to
         /// show; closed and held tall the blocks stack in the page's order.
         @Test(arguments: LanesCase.all)
@@ -89,7 +87,6 @@ extension WindowSuites {
                 .profilePresenter(presenter)
                 .environment(LibraryNavigation(selection: .overview))
                 .environment(model)
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(root, in: pose)
             #expect(await SnapshotWindow.frames(until: { presenter.session.overview != nil && Lanes(page).isDrawn }), "the lanes never drew")
             await SnapshotWindow.frames(60)
@@ -97,21 +94,15 @@ extension WindowSuites {
         }
 
         private func saveSlices(_ shown: Shown, from lanes: Lanes, name: String) async throws {
-            guard Self.snapshotDir != nil else { return }
+            guard SnapshotPNG.folder != nil else { return }
             let scroll = try #require(SnapshotWindow.primaryScroll(in: shown.window))
             let height = shown.window.bounds.height
             let slices = Int((lanes.frames.values.map(\.maxY).max() ?? 0) - lanes.top + 80) / Int(height) + 1
             for slice in 0..<slices {
                 scroll.setContentOffset(CGPoint(x: 0, y: lanes.top - 40 + CGFloat(slice) * height), animated: false)
                 await SnapshotWindow.frames(20)
-                try save(shown.window, name: "\(name)-s\(slice)")
+                SnapshotPNG.save(shown.window, as: "\(name)-s\(slice)")
             }
-        }
-
-        private func save(_ window: UIWindow, name: String) throws {
-            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }

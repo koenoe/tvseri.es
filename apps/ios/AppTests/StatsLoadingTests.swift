@@ -19,7 +19,7 @@ extension WindowSuites {
             /// Your Library's Your year: the years in the sidebar's panel open
             /// wide and held tall (slid in), the toolbar's Years closed.
             case library
-            /// A member's Library's Stats, the same split view pushed over a
+            /// A member's Library's Stats, the same page pushed over a
             /// stack: the same panel and Years.
             case member
 
@@ -36,8 +36,6 @@ extension WindowSuites {
             func path(_ year: Int) -> String { "/api/app/u/\(username)/stats/\(year)" }
         }
 
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
         private static let year = 2026
         /// The web's blocks, as the page names them (`placeholders-stats`).
         private static let blocks = [
@@ -56,7 +54,7 @@ extension WindowSuites {
         func everyBlockLandsWhereItsGhostWas(_ host: Host) async throws {
             let fixture = DemoContract.answer("profile-stats/current")
             var misses: [String] = []
-            for pose in Self.poses {
+            for pose in SnapshotWindow.all {
                 let loading = try await Self.pageFrames(host, in: pose, prefix: "placeholder-") {
                     DemoServices.model(.signedIn, hanging: [host.path(2026)])
                 }
@@ -115,7 +113,7 @@ extension WindowSuites {
             let fixture = DemoContract.answer("profile-stats/current")
             let labels = try Self.tileLabels()
             var misses: [String] = []
-            for pose in Self.poses {
+            for pose in SnapshotWindow.all {
                 var drawn: [Path: [String: CGRect]] = [:]
 
                 let gate = DemoGate([host.path(2026)])
@@ -184,11 +182,11 @@ extension WindowSuites {
         /// In one window: the page's head (the page's top or the profile
         /// header) and the year's glance stay where they are, within 1 pt, as
         /// the answer lands, as another year is picked (its ghosts under the
-        /// kept head) and as that year lands.
+        /// kept head) and as that year lands. Each still is kept for the eye.
         @Test(arguments: Host.allCases)
         func theHeaderNeverMoves(_ host: Host) async throws {
             var misses: [String] = []
-            for pose in Self.poses {
+            for pose in SnapshotWindow.all {
                 // The years are the toolbar's Years sheet in every pose (no
                 // pills, no sidebar panel; owner, 10 Dec).
                 let head = [host.anchor, "stats-glance"]
@@ -197,17 +195,21 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
                 await model.refresh()
                 let session = ProfileSession(username: host.username, currentYear: Self.year)
-                SnapshotFrames.frames = [:]
                 let window = try SnapshotWindow.show(Self.page(host, session: session, model: model), in: pose)
                 defer { window.isHidden = true }
 
+                let still = "stats-\(host.rawValue)-\(pose.name)"
                 let ghosts = try await Self.settled(prefix: "placeholder-")
+                SnapshotPNG.save(window, as: "\(still)-1-loading")
                 await gate26.open()
                 let landed = try await Self.settled(prefix: nil, until: { session.stats != nil })
+                SnapshotPNG.save(window, as: "\(still)-2-loaded")
                 Self.switchYear(session, to: 2025, model: model)
                 let switching = try await Self.settled(prefix: "placeholder-")
+                SnapshotPNG.save(window, as: "\(still)-3-switching")
                 await gate25.open()
                 let switched = try await Self.settled(prefix: nil, until: { session.stats?.year == 2025 })
+                SnapshotPNG.save(window, as: "\(still)-4-switched")
 
                 for (name, frames) in [("landed", landed), ("switching", switching), ("switched", switched)] {
                     misses += FrameParity.misses(
@@ -262,7 +264,6 @@ extension WindowSuites {
             let page = NavigationStack { LibraryYearPage(session: session) }
                 .profilePresenter(ProfilePresenter(session: session))
                 .environment(model)
-            SnapshotFrames.frames = [:]
             AccessibilityTree.enable()
             let window = try SnapshotWindow.show(page, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
@@ -285,61 +286,21 @@ extension WindowSuites {
                 let session = ProfileSession(username: "alex")
                 let page = OwnerLibrary(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
                     .environment(model)
-                SnapshotFrames.frames = [:]
                 AccessibilityTree.enable()
                 let window = try SnapshotWindow.show(page, in: pose)
                 defer { window.isHidden = true }
 
-                let share = { BarItems.shown(in: window).first { $0.label.hasPrefix("Share your 2") } }
+                let share = { ToolbarItems.shown(in: window, spoken: true).first { $0.label.hasPrefix("Share your 2") } }
                 // Share is on the bar from the first frame (disabled on the
                 // placeholder year), so wait for the year itself too.
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-glance"] != nil }, limit: 300), "\(pose.name): the year never drew")
-                #expect(share() != nil, "\(pose.name): no Share on the toolbar: \(BarItems.shown(in: window).map(\.label))")
+                #expect(share() != nil, "\(pose.name): no Share on the toolbar: \(ToolbarItems.shown(in: window, spoken: true).map(\.label))")
                 // First after Back, then Filter, as on Series and Person (owner, 11 Dec).
-                let labels = BarItems.shown(in: window).map(\.label)
+                let labels = ToolbarItems.shown(in: window, spoken: true).map(\.label)
                 let shareAt = try #require(labels.firstIndex { $0.hasPrefix("Share your 2") }, "\(pose.name): \(labels)")
                 let filterAt = try #require(labels.firstIndex(of: "Filter"), "\(pose.name): \(labels)")
                 #expect(shareAt < filterAt, "\(pose.name): Share after Filter: \(labels)")
                 #expect(AccessibilityTree.element(labelled: "Share", in: window) == nil, "\(pose.name): a Share inline on the page")
-            }
-        }
-
-        // MARK: - Snapshots
-
-        /// Each pose loading, loaded, switching year and switched, and a
-        /// strip of the landing (every third frame), for the eye.
-        @Test(arguments: Host.allCases)
-        func theYearPageInEveryPose(_ host: Host) async throws {
-            for pose in Self.poses {
-                let gate26 = DemoGate([host.path(2026)])
-                let gate25 = DemoGate([host.path(2025)])
-                let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
-                await model.refresh()
-                let session = ProfileSession(username: host.username, currentYear: Self.year)
-                let name = "stats-\(host.rawValue)-\(pose.name)"
-                let window = try SnapshotWindow.show(Self.page(host, session: session, model: model), in: pose)
-                defer { window.isHidden = true }
-                _ = try await Self.settled(prefix: "placeholder-")
-                try Self.save(SnapshotWindow.draw(window), "\(name)-1-loading")
-
-                await gate26.open()
-                var strip: [UIImage] = [SnapshotWindow.draw(window)]
-                for _ in 0..<12 {
-                    await SnapshotWindow.frames(3)
-                    strip.append(SnapshotWindow.draw(window))
-                }
-                try Self.save(Self.strip(strip), "\(name)-strip")
-                _ = try await Self.settled(prefix: nil, until: { session.stats != nil })
-                #expect(session.stats != nil)
-                try Self.save(SnapshotWindow.draw(window), "\(name)-2-loaded")
-
-                Self.switchYear(session, to: 2025, model: model)
-                _ = try await Self.settled(prefix: "placeholder-")
-                try Self.save(SnapshotWindow.draw(window), "\(name)-3-switching")
-                await gate25.open()
-                _ = try await Self.settled(prefix: nil, until: { session.stats?.year == 2025 })
-                #expect(session.stats?.year == 2025)
-                try Self.save(SnapshotWindow.draw(window), "\(name)-4-switched")
             }
         }
 
@@ -389,7 +350,7 @@ extension WindowSuites {
         /// The frames once they stop changing (and `until` holds), `prefix`
         /// taken off the keys that carry it.
         private static func settled(prefix: String?, until done: () -> Bool = { true }) async throws -> [String: CGRect] {
-            await SnapshotWindow.frames(until: done, limit: 600)
+            try #require(await SnapshotWindow.frames(until: done, limit: 600), "the year never landed")
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames })
             let last = SnapshotFrames.frames
             var frames: [String: CGRect] = [:]
@@ -406,7 +367,6 @@ extension WindowSuites {
         /// `host`'s page hung from the window's top in a viewport taller than
         /// the page, so every lazy block lays out.
         private static func showTall(_ host: Host, session: ProfileSession, model: AppModel, in pose: SnapshotWindow.Pose) throws -> UIWindow {
-            SnapshotFrames.frames = [:]
             let view = page(host, session: session, model: model)
             return try SnapshotWindow.show(Color.clear.overlay(alignment: .top) { view.frame(height: 12000, alignment: .top) }, in: pose)
         }
@@ -438,29 +398,6 @@ extension WindowSuites {
                 .map { "\($0.key)=\(Int($0.value.minY))+\(Int($0.value.height))" }
                 .joined(separator: ",")
         }
-
-        /// The captures side by side at a third of their size.
-        private static func strip(_ images: [UIImage]) -> UIImage {
-            let scale: CGFloat = 1.0 / 3
-            guard let first = images.first else { return UIImage() }
-            let size = CGSize(width: first.size.width * scale, height: first.size.height * scale)
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = first.scale
-            let bounds = CGSize(width: size.width * CGFloat(images.count) + CGFloat(images.count - 1) * 4, height: size.height)
-            return UIGraphicsImageRenderer(size: bounds, format: format).image { context in
-                UIColor.black.setFill()
-                context.fill(CGRect(origin: .zero, size: bounds))
-                for (index, image) in images.enumerated() {
-                    image.draw(in: CGRect(origin: CGPoint(x: CGFloat(index) * (size.width + 4), y: 0), size: size))
-                }
-            }
-        }
-
-        private static func save(_ image: UIImage, _ name: String) throws {
-            guard let folder = snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(image, to: folder.appending(path: "\(name).png"))
-        }
     }
 }
 
@@ -489,7 +426,7 @@ struct StatsColumnFormTests {
     @Test func theWideFormNeedsAWideWindowAndAColumnWithItsRoom() {
         #expect(ProfileStatsView.wideForm(windowWide: true, sidebarBeside: false, column: 885), "open wide, the sidebar put away")
         #expect(!ProfileStatsView.wideForm(windowWide: true, sidebarBeside: true, column: 480), "beside the Library's sidebar")
-        // The split view's pass at the window's width, the sidebar beside.
+        // A pass at the window's width with the sidebar beside.
         #expect(!ProfileStatsView.wideForm(windowWide: true, sidebarBeside: true, column: 885))
         #expect(!ProfileStatsView.wideForm(windowWide: false, sidebarBeside: false, column: 885))
     }

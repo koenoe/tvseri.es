@@ -16,27 +16,16 @@ extension WindowSuites {
 
         /// In the welcome, closed and open wide, the card spans
         /// the window less its margins.
-        @Test(arguments: ["closed", "wide"])
-        func theWelcomeCardSpansTheWindow(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let run = WelcomeRun(at: .watching, model: model)
-            let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
-            defer {
-                window.rootViewController?.dismiss(animated: false)
-                window.isHidden = true
-            }
-            #expect(await SnapshotWindow.frames(until: { run.session.welcome != nil }, limit: 600), "\(poseName): the welcome never loaded")
-            await SnapshotWindow.settle()
-            SnapshotFrames.clearMounted()
-            SnapshotFrames.frames["overlay-surface"] = nil
-            run.cardPresenter.open(WelcomeCardOverlay(part: .watching, tile: WelcomeCardSwapWindowTests.tile))
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("overlay-surface", in: window.bounds) }, limit: 300), "\(poseName): the card never showed")
-            try await Task.sleep(for: .milliseconds(700))
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func theWelcomeCardSpansTheWindow(_ pose: SnapshotWindow.Pose) async throws {
+            let stage = try await WelcomeWindow(at: .watching, in: pose)
+            defer { stage.hide() }
+            stage.openCard(.watching, tile: .tulsaKing())
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("overlay-surface", in: stage.window.bounds) }, limit: 300), "\(pose.name): the card never showed")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["overlay-surface"] })
 
             let card = try #require(SnapshotFrames.frames["overlay-surface"])
-            Self.expectSpans(card, window: pose.size.width, label: "\(poseName) welcome")
+            Self.expectSpans(card, window: pose.size.width, label: "\(pose.name) welcome")
         }
 
         /// A page that draws the bar keeps its room: the card ends 8 before

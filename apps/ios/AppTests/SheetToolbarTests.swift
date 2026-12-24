@@ -33,16 +33,15 @@ extension WindowSuites {
 
         /// A tile's "Add a date…" opens its episode on the date picker, in
         /// every form the sheet takes; a press on the tile doesn't.
-        @Test(arguments: ["closed", "tall", "wide"], [true, false])
-        func addADateOpensTheEpisodeOnItsPicker(_ poseName: String, _ picksDate: Bool) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, [true, false])
+        func addADateOpensTheEpisodeOnItsPicker(_ pose: SnapshotWindow.Pose, _ picksDate: Bool) async throws {
             AccessibilityTree.enable()
             let sheet = SeriesSheet.episode(Episode.Ref(seasonNumber: 1, episodeNumber: 2), picksDate: picksDate)
             let window = try SnapshotWindow.show(Self.page(sheet: sheet, mode: .signedIn), in: pose)
             defer { window.isHidden = true }
-            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Next episode", in: window) != nil }, limit: 600), "\(poseName): the episode never opened")
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Next episode", in: window) != nil }, limit: 600), "\(pose.name): the episode never opened")
             let picking = await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "OR PICK A DAY", in: window) != nil }, limit: 90)
-            #expect(picking == picksDate, "\(poseName): \(picksDate ? "not on" : "on") the date picker")
+            #expect(picking == picksDate, "\(pose.name): \(picksDate ? "not on" : "on") the date picker")
         }
 
         private static func page(sheet: SeriesSheet, mode: DemoServices.Mode) -> some View {

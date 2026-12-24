@@ -41,7 +41,7 @@ extension WindowSuites {
             let presenter = OverlayPresenter<Target>()
             let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
+            await SnapshotWindow.settle()
             presenter.reduceMotion = reduceMotion
 
             presenter.open(.first)
@@ -62,7 +62,6 @@ extension WindowSuites {
         func aModalCardNeverSitsOverTheHostsToast(fittedWidth: CGFloat?) async throws {
             let presenter = OverlayPresenter<Target>()
             let toast = ToastCenter()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let window = try SnapshotWindow.show(host(presenter, toast: toast, fittedWidth: fittedWidth), in: SnapshotWindow.wide)
             defer { window.isHidden = true }
@@ -82,7 +81,7 @@ extension WindowSuites {
             let presenter = OverlayPresenter<Target>()
             let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.wide)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
+            await SnapshotWindow.settle()
             presenter.reduceMotion = reduceMotion
 
             presenter.open(.first)
@@ -95,7 +94,7 @@ extension WindowSuites {
             let presenter = OverlayPresenter<Target>()
             let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.tall)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
+            await SnapshotWindow.settle()
 
             presenter.open(.first)
             await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController != nil }, limit: 360)
@@ -114,7 +113,7 @@ extension WindowSuites {
             let presenter = OverlayPresenter<Target>()
             let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.tall)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
+            await SnapshotWindow.settle()
 
             presenter.open(.first)
             presenter.open(.second)
@@ -132,7 +131,7 @@ extension WindowSuites {
             let presenter = OverlayPresenter<Target>()
             let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.tall)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
+            await SnapshotWindow.settle()
 
             presenter.open(.first)
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)

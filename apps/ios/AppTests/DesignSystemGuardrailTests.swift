@@ -39,7 +39,6 @@ struct DesignSystemGuardrailTests {
             "Home/Personal/ContinueSyncNote.swift": 1,
             "Discover/EssentialsCard.swift": 1,
             "Discover/WherePair.swift": 1,
-            "Kit/CapsuleLabel.swift": 1,
             "Kit/TryAgainButton.swift": 1,
             "Search/SearchOverlay.swift": 1,
             "Profile/Calendar/ProfileCalendarDayContent.swift": 1,
@@ -49,7 +48,6 @@ struct DesignSystemGuardrailTests {
             "Profile/Overview/ProfilePickOneSection.swift": 2,
             "Profile/Library/ProfileLibraryFindField.swift": 1, // the find field's search glyph
             "SignIn/OtherWaysLine.swift": 1,
-            "Welcome/Cover/WelcomeBottomBar.swift": 1, // finish without connecting
             "Welcome/FinishSettingUpRow.swift": 1, // its capsule's arrow
             "Welcome/WelcomeCardPickerPage.swift": 1, // Back
             // Pills, chips and badges.
@@ -80,9 +78,6 @@ struct DesignSystemGuardrailTests {
             // How it works' row: its lock and words, then the trailing
             // chevron of a row that pushes a page
             "Passes/ConnectionRows.swift": 1,
-            // How far back's row on a pass page: its words, then the
-            // chevron that folds the month open
-            "Passes/PassScopeRow.swift": 1,
         ]
         let app = URL(filePath: #filePath)
             .deletingLastPathComponent() // AppTests
@@ -108,8 +103,9 @@ struct DesignSystemGuardrailTests {
                 }
             }
         }
-        for (name, count) in found.sorted(by: { $0.key < $1.key }) {
-            #expect(count <= allowed[name] ?? 0, "\(name): \(count) icon + words rows outside IconLine")
+        for name in Set(found.keys).union(allowed.keys).sorted() {
+            // Equal, not at most: an exception whose row has gone would let a new one in.
+            #expect(found[name] ?? 0 == allowed[name] ?? 0, "\(name): icon + words rows outside IconLine, and those allowed here")
         }
     }
 }

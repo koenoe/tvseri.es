@@ -51,33 +51,6 @@ struct FontTests {
         #expect(custom != regular)
     }
 
-    /// The evidence sheet beside the web's render (`SHOTS` folder).
-    @Test func writesTheSpecimen() throws {
-        guard let folder = ProcessInfo.processInfo.environment["SHOTS"], !folder.isEmpty else { return }
-        let rows: [(String, Font)] = [
-            ("13 · Font.custom", .custom("Inter", size: 13)),
-            ("32 · Font.custom", .custom("Inter", size: 32)),
-            ("32 · opsz 14 forced", explicit(size: 32, opsz: 14, wght: 400)),
-            ("16 · 500", .custom("Inter", size: 16).weight(.medium)),
-            ("16 · 600", .custom("Inter", size: 16).weight(.semibold)),
-            ("16 · 700", .custom("Inter", size: 16).weight(.bold)),
-        ]
-        let sheet = VStack(alignment: .leading, spacing: 12) {
-            ForEach(rows, id: \.0) { row in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: row.0).font(.system(size: 11)).foregroundStyle(.gray)
-                    Text(verbatim: Self.sample).font(row.1).foregroundStyle(.white)
-                }
-            }
-        }
-        .padding(24)
-        .background(Color(red: 0.11, green: 0.133, blue: 0.137))
-        let renderer = ImageRenderer(content: sheet)
-        renderer.scale = 2
-        let image = try #require(renderer.uiImage?.pngData())
-        try image.write(to: URL(filePath: folder).appending(path: "font-specimen-ios.png"))
-    }
-
     // MARK: Helpers
 
     private func explicit(size: CGFloat, opsz: CGFloat, wght: CGFloat) -> Font {

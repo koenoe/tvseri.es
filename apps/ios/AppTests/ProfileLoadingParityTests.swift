@@ -7,7 +7,7 @@ import Testing
 extension WindowSuites {
     /// Each Library page loading (its real components on the placeholder
     /// answer) against the same page loaded, per Duo pose, for both
-    /// Libraries: yours (alex, the tab's split view) and a member's (mara,
+    /// Libraries: yours (alex, the tab's) and a member's (mara,
     /// `MemberLibrary` pushed over a stack): every anchored block within
     /// 2 pt in x and width, in height unless only the answer can size it,
     /// and in y down to the first such block, measured from the page's top
@@ -28,7 +28,6 @@ extension WindowSuites {
     /// - `circle-body` height: one row per person followed.
     @MainActor
     @Suite struct ProfileLoadingParityTests {
-        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
         private struct Tab: Sendable {
             let destination: LibraryDestination
@@ -95,10 +94,10 @@ extension WindowSuites {
             let tab = try #require(Self.tabs[name])
             var misses: [String] = []
             let height = tab.tallViewport ? Self.pageHeight : nil
-            for pose in Self.poses {
+            for pose in SnapshotWindow.all {
                 let loadedModel = DemoServices.model(.signedIn)
                 await loadedModel.refresh()
-                let loadingModel = AppModel(services: Self.pendingServices())
+                let loadingModel = Self.pendingModel()
                 await loadingModel.refresh()
                 let loaded = try await Self.frames(of: Self.library(tab.destination, whose, model: loadedModel), in: pose, height: height, loading: false)
                 let loading = try await Self.frames(of: Self.library(tab.destination, whose, model: loadingModel), in: pose, height: height, loading: true)
@@ -130,10 +129,10 @@ extension WindowSuites {
         @Test func theClosedCalendarHasNoMonthSummaryLineNorItsGhost() async throws {
             let key = "calendar-month-summary"
             var misses: [String] = []
-            for pose in Self.poses {
+            for pose in SnapshotWindow.all {
                 let loadedModel = DemoServices.model(.signedIn)
                 await loadedModel.refresh()
-                let loadingModel = AppModel(services: Self.pendingServices())
+                let loadingModel = Self.pendingModel()
                 await loadingModel.refresh()
                 let loaded = try await Self.frames(of: Self.library(.calendar, .yours, model: loadedModel), in: pose, height: Self.pageHeight, loading: false)
                 let loading = try await Self.frames(of: Self.library(.calendar, .yours, model: loadingModel), in: pose, height: Self.pageHeight, loading: true)
@@ -182,7 +181,7 @@ extension WindowSuites {
             return frames.mapValues { $0.offsetBy(dx: 0, dy: -top.minY) }
         }
 
-        /// Yours: the tab's split view at the page. A member's: their
+        /// Yours: the tab at the page. A member's: their
         /// Library pushed on a stack, as from Circle or Search.
         private static func library(_ destination: LibraryDestination, _ whose: Whose, model: AppModel) -> AnyView {
             switch whose {
@@ -203,39 +202,10 @@ extension WindowSuites {
             }
         }
 
-        /// Signed in as alex, whose profile never answers: the member is
-        /// known (`/api/app/me`), every other read waits.
-        private static func pendingServices() -> AppServices {
-            let configuration = AppConfiguration([
-                "TVSAPIHost": "www.tvseri.es",
-                "TVSAuthHost": "auth.tvseri.es",
-                "TVSKeychainGroup": "DEMO.es.tvseri.app",
-                "CFBundleVersion": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1",
-            ])!
-            return AppServices(
-                configuration: configuration,
-                tokens: InMemoryTokenStore(Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)),
-                snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "pending-\(UUID().uuidString)")),
-                traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-                transport: PendingTransport()
-            )
+        /// Signed in as alex, no answer for any page of either profile.
+        private static func pendingModel() -> AppModel {
+            let pages = ["overview", "library", "calendar", "history", "circle", "stats/\(ProfileSession.utcYear())"]
+            return DemoServices.model(.signedIn, hanging: Set(["alex", "mara"].flatMap { name in pages.map { "/api/app/u/\(name)/\($0)" } }))
         }
-    }
-}
-
-private struct NoNotifications: NotificationClearing {
-    func removeAll() async {}
-}
-
-/// Answers who the member is; every other request waits an hour.
-private struct PendingTransport: HTTPTransport {
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        guard let url = request.url else { throw URLError(.badURL) }
-        if url.path() == "/api/app/me" {
-            let body = #"{"createdAt":"2024-11-03T10:00:00.000Z","email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex","welcomeSeen":true}"#
-            return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!)
-        }
-        try await Task.sleep(for: .seconds(3600))
-        throw URLError(.timedOut)
     }
 }

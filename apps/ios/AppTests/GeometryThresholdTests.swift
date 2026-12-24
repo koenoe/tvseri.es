@@ -1,48 +1,56 @@
+import Core
 import Observation
 import SwiftUI
 import Testing
 @testable import tvseries
 
 extension WindowSuites {
-    /// A measurement that keeps only its threshold's answer, as
-    /// `PersonShowRows` keeps whether its width fits two columns beside the
-    /// fold, is asked again when the value it compares with changes, not
-    /// only when the width does: a fold that moves the pane at one width
-    /// still flips it.
+    /// The person's series list keeps only whether its width fits two columns
+    /// beside the fold (`PersonShowRows`), and is asked again when the pane
+    /// changes, not only when the width does: a fold that moves the pane at
+    /// one width still flips it.
     @MainActor
     struct GeometryThresholdTests {
         @Observable final class Pane {
-            var leading: CGFloat? = 200
-            var answers: [Bool] = []
+            var leading: CGFloat? = 360
         }
 
-        private struct Probe: View {
+        private struct Host: View {
+            let list: PersonPage.SeriesList
             let pane: Pane
+            @State private var unfolded = false
 
             var body: some View {
-                Color.clear
-                    .frame(width: 600, height: 10)
-                    .onGeometryChange(for: Bool.self) { [leading = pane.leading] geometry in
-                        guard let leading else { return true }
-                        return geometry.size.width - leading >= 300
-                    } action: { pane.answers.append($0) }
+                NavigationStack {
+                    ScrollView {
+                        PersonSeriesList(personID: 17_419, list: list, me: nil, filter: .all, unfolded: $unfolded, retry: {})
+                            .environment(\.leadingPane, pane.leading)
+                    }
+                }
             }
         }
 
-        @Test func theAnswerFollowsTheCapturedValueAtOneWidth() async throws {
+        @Test func theColumnsFollowThePaneAtOneWidth() async throws {
+            AccessibilityTree.enable()
+            let list = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8)).series
+            let names = list.rows(for: .all).prefix(2).map(\.name)
+            try #require(names.count == 2)
             let pane = Pane()
-            let window = try SnapshotWindow.show(Probe(pane: pane), in: SnapshotWindow.closed)
+            let host = Host(list: list, pane: pane).environment(DemoServices.model(.signedOut))
+            let window = try SnapshotWindow.show(host, in: SnapshotWindow.wide)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(200))
-            #expect(pane.answers.last == true)
 
-            pane.leading = 400
-            try await Task.sleep(for: .milliseconds(200))
-            #expect(pane.answers.last == false)
-
-            pane.leading = nil
-            try await Task.sleep(for: .milliseconds(200))
-            #expect(pane.answers.last == true)
+            func columns() -> Int {
+                let rows = names.compactMap { name in
+                    AccessibilityTree.first(in: window) { $0.hasPrefix(name) }.map { AccessibilityTree.frame(of: $0, in: window) }
+                }
+                return rows.count < 2 ? 0 : abs(rows[0].minX - rows[1].minX) < 1 ? 1 : 2
+            }
+            #expect(await SnapshotWindow.frames(until: { columns() == 2 }), "\(columns()) columns with a second one a phone wide")
+            pane.leading = 600
+            #expect(await SnapshotWindow.frames(until: { columns() == 1 }), "\(columns()) columns with about 245 pt left for the second")
+            pane.leading = 360
+            #expect(await SnapshotWindow.frames(until: { columns() == 2 }), "\(columns()) columns with the pane back")
         }
     }
 }

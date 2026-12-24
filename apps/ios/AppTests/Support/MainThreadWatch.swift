@@ -2,10 +2,13 @@ import Foundation
 
 /// Pings the main queue from a thread of its own every 5 ms and keeps the
 /// longest a ping waited: how long the main thread went without handing
-/// back. Silent for 8 s, it stops the run with its label, as the device's
+/// back. Silent for `limit` seconds, it stops the run with its label: a
+/// layout loop never hands a frame back, so no wait on frames can time out
+/// and the suite would hang without a word. 8 by default, as the device's
 /// watchdog kills the app at 10.
 final class MainThreadWatch: @unchecked Sendable {
     private let label: String
+    private let limit: Int
     private let lock = NSLock()
     private var longest: UInt64 = 0
     private var longestSent: UInt64 = 0
@@ -13,14 +16,16 @@ final class MainThreadWatch: @unchecked Sendable {
     private var lastAnswer = DispatchTime.now().uptimeNanoseconds
     private var running = true
 
-    init(_ label: String) {
+    init(_ label: String, limit: Int = 8) {
         self.label = label
+        self.limit = limit
         let thread = Thread { [self] in run() }
         thread.qualityOfService = .userInteractive
         thread.start()
     }
 
     /// Stops pinging; the longest wait.
+    @discardableResult
     func stop() -> Duration {
         lock.withLock {
             running = false
@@ -50,8 +55,8 @@ final class MainThreadWatch: @unchecked Sendable {
             // The main thread may have answered after `now` was read.
             let now = DispatchTime.now().uptimeNanoseconds
             let last = lock.withLock { lastAnswer }
-            if now > last, now - last > 8_000_000_000 {
-                fatalError("the main thread hung for 8 s: \(label)")
+            if now > last, now - last > UInt64(limit) * 1_000_000_000 {
+                fatalError("the main thread hung for \(limit) s: \(label)")
             }
         }
     }

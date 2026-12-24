@@ -13,6 +13,7 @@ struct HeroShadeRecipeTests {
         #expect(small.mask == large.mask)
     }
 
+    /// None in an upright or square window (d45aebaf4).
     @Test(arguments: [
         (CGSize(width: 466, height: 678), 0.0),
         (CGSize(width: 669, height: 951), 0.0),

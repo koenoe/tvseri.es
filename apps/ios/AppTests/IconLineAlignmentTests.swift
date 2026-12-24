@@ -16,47 +16,42 @@ extension WindowSuites {
     /// With `SNAPSHOT_DIR` it leaves the head and the meta line as PNGs.
     @MainActor
     @Suite struct IconLineAlignmentTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let tolerance: CGFloat = 0.5
         private static let longAwards = "7 Emmys, 2 Tonys, 1 Golden Globe, 4 Screen Actors Guild Awards, 2 Critics' Choice Awards, a Saturn Award and 33 other wins across television, film and the stage"
 
-        @Test(arguments: ["closed", "tall", "wide"])
-        func thePersonHeadsRowsLineUp(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func thePersonHeadsRowsLineUp(_ pose: SnapshotWindow.Pose) async throws {
             var page = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))
             page.family = PersonPage.Family(awards: Self.longAwards, children: page.family.children, spouse: page.family.spouse)
             let me = try JSONDecoder().decode(PersonMe.self, from: Data(DemoPersonData.cranstonMe.utf8))
-            SnapshotFrames.frames = [:]
             let host = PersonHost(page: page, me: me).environment(DemoServices.model(.signedIn))
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
-            let frames = try await Self.settled()
+            let frames = await Self.settled()
             if let head = frames["person-header"] {
-                Self.write(window, crop: head, name: "iconlines-person-\(poseName).png")
+                Self.write(window, crop: head, name: "iconlines-person-\(pose.name)")
             }
 
-            let facts = try Self.rows(page.facts.indices.map { "person-fact-\($0)" }, in: frames, poseName)
-            let family = try Self.rows(["person-family-spouse", "person-family-children", "person-family-awards", "person-watched-line"], in: frames, poseName)
-            #expect(facts.count == 3 && family.count == 4, "\(poseName): \(facts.count) facts, \(family.count) family rows")
-            Self.expectOneColumn(facts, poseName)
-            Self.expectOneColumn(family, poseName)
+            let facts = try Self.rows(page.facts.indices.map { "person-fact-\($0)" }, in: frames, pose.name)
+            let family = try Self.rows(["person-family-spouse", "person-family-children", "person-family-awards", "person-watched-line"], in: frames, pose.name)
+            #expect(facts.count == 3 && family.count == 4, "\(pose.name): \(facts.count) facts, \(family.count) family rows")
+            Self.expectOneColumn(facts, pose.name)
+            Self.expectOneColumn(family, pose.name)
 
             // One line of `bodySm`, as the rows that don't wrap measure it.
             let line = try #require((facts + family).map(\.text.height).min())
-            #expect(abs(line - KitFont.bodySm.spec(wide: false).lineHeight) <= Self.tolerance, "\(poseName): one line is \(line)")
+            #expect(abs(line - KitFont.bodySm.spec(wide: false).lineHeight) <= Self.tolerance, "\(pose.name): one line is \(line)")
             let awards = try #require(family.first { $0.name == "person-family-awards" })
-            #expect(awards.text.height > line * 1.5, "\(poseName): the awards line doesn't wrap (\(awards.text.height))")
+            #expect(awards.text.height > line * 1.5, "\(pose.name): the awards line doesn't wrap (\(awards.text.height))")
             for row in facts + family {
                 let firstLine = row.text.minY + line / 2
-                #expect(abs(row.icon.midY - firstLine) <= Self.tolerance, "\(poseName) \(row.name): icon centre \(row.icon.midY), first line's \(firstLine)")
+                #expect(abs(row.icon.midY - firstLine) <= Self.tolerance, "\(pose.name) \(row.name): icon centre \(row.icon.midY), first line's \(firstLine)")
             }
         }
 
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theHeroMetaLineCentresItsIcons(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theHeroMetaLineCentresItsIcons(_ pose: SnapshotWindow.Pose) async throws {
             let series = try JSONDecoder().decode(Series.self, from: Data(DemoSeriesData.series.utf8))
-            SnapshotFrames.frames = [:]
             let host = NavigationStack {
                 HeroMetaRow(series: series)
                     .padding(Spacing.s32)
@@ -65,34 +60,32 @@ extension WindowSuites {
             }
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
-            let frames = try await Self.settled()
+            let frames = await Self.settled()
             if let row = frames["iconlines-hero"] {
-                Self.write(window, crop: row, name: "iconlines-hero-\(poseName).png")
+                Self.write(window, crop: row, name: "iconlines-hero-\(pose.name)")
             }
-            let facts = try Self.rows((0..<3).map { "hero-fact-\($0)" }.filter { frames[$0 + "-icon"] != nil }, in: frames, poseName)
-            #expect(facts.count == 3, "\(poseName): \(facts.count) facts drawn")
+            let facts = try Self.rows((0..<3).map { "hero-fact-\($0)" }.filter { frames[$0 + "-icon"] != nil }, in: frames, pose.name)
+            #expect(facts.count == 3, "\(pose.name): \(facts.count) facts drawn")
             for row in facts {
-                #expect(abs(row.icon.midY - row.text.midY) <= Self.tolerance, "\(poseName) \(row.name): icon centre \(row.icon.midY), words' \(row.text.midY)")
+                #expect(abs(row.icon.midY - row.text.midY) <= Self.tolerance, "\(pose.name) \(row.name): icon centre \(row.icon.midY), words' \(row.text.midY)")
             }
             // Each icon in the same slot before its words.
             let leads = facts.map { $0.text.minX - $0.icon.midX }
-            #expect((leads.max() ?? 0) - (leads.min() ?? 0) <= Self.tolerance, "\(poseName): icon centre to words \(leads)")
+            #expect((leads.max() ?? 0) - (leads.min() ?? 0) <= Self.tolerance, "\(pose.name): icon centre to words \(leads)")
         }
 
         /// `IconLine` itself, for every glyph and the tokens its places use,
         /// at three text sizes: one x for the words whatever the glyph (an SF
         /// Symbol draws narrower than a line glyph), each icon centred on its
         /// words' one line, and on the first line of words that wrap.
-        @Test(arguments: ["closed", "tall", "wide"], [DynamicTypeSize.large, .xxxLarge, .accessibility2])
-        func anyIconLineLinesUp(_ poseName: String, _ typeSize: DynamicTypeSize) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let label = "\(poseName) \(typeSize)"
+        @Test(arguments: SnapshotWindow.all, [DynamicTypeSize.large, .xxxLarge, .accessibility2])
+        func anyIconLineLinesUp(_ pose: SnapshotWindow.Pose, _ typeSize: DynamicTypeSize) async throws {
+            let label = "\(pose.name) \(typeSize)"
             let glyphs = Glyph.allCases
             let tokens: [(font: KitFont, size: CGFloat, glyph: Glyph)] = [
                 (.meta, 13, .calendar13), (.meta, 13, .pin13), (.caption, 12, .binge13), (.caption, 13, .show13),
                 (.bodySm, 13, .user13), (.bodySm, 15, .award13), (.overline, 14, .tv16), (.title3, 18, .library18),
             ]
-            SnapshotFrames.frames = [:]
             let host = ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(glyphs.enumerated()), id: \.offset) { index, glyph in
@@ -116,7 +109,7 @@ extension WindowSuites {
             .environment(\.dynamicTypeSize, typeSize)
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
-            let frames = try await Self.settled()
+            let frames = await Self.settled()
 
             let rows = try Self.rows(glyphs.indices.map { "glyph-\($0)" }, in: frames, label)
             Self.expectOneColumn(rows, label)
@@ -160,28 +153,20 @@ extension WindowSuites {
         }
 
         private static func write(_ window: UIWindow, crop rect: CGRect, name: String) {
-            guard let folder else { return }
-            let directory = URL(filePath: folder)
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            guard SnapshotPNG.folder != nil else { return }
             let image = SnapshotWindow.draw(window)
             let scale = image.scale
             let pixels = rect.insetBy(dx: -Spacing.s8, dy: -Spacing.s8).intersection(window.bounds)
                 .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
             guard let cropped = image.cgImage?.cropping(to: pixels) else { return }
-            SnapshotPNG.write(UIImage(cgImage: cropped, scale: scale, orientation: .up), to: directory.appending(path: name))
+            SnapshotPNG.save(UIImage(cgImage: cropped, scale: scale, orientation: .up), as: name)
         }
 
-        /// The frames once two reads 100 ms apart agree.
-        private static func settled() async throws -> [String: CGRect] {
-            try await Task.sleep(for: .milliseconds(800))
-            var last = SnapshotFrames.frames
-            for _ in 0..<15 {
-                try await Task.sleep(for: .milliseconds(100))
-                let now = SnapshotFrames.frames
-                if now == last, !now.isEmpty { break }
-                last = now
-            }
-            return last
+        /// The frames once drawn and still.
+        private static func settled() async -> [String: CGRect] {
+            await SnapshotWindow.frames(until: { !SnapshotFrames.frames.isEmpty }, limit: 300)
+            await SnapshotWindow.settle()
+            return SnapshotFrames.frames
         }
 
         private struct PersonHost: View {

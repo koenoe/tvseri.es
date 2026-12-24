@@ -65,60 +65,50 @@ extension WindowSuites {
     /// (held tall the sheet, closed the fitted card, open wide the modal).
     @MainActor
     struct WelcomeCardSwapWindowTests {
-        static let tile = WelcomeTile(
-            backdropColor: "#1c2223",
-            poster: nil,
-            premiere: nil,
-            seriesId: 153312,
-            state: nil,
-            subline: "Paramount+",
-            title: "Tulsa King"
-        )
-
         static let pages = ["welcome-card-series", "welcome-card-picker"]
 
         /// Pressing "I'm up to…" and Back: at no frame are the series page
         /// and the picker both mounted (the crossfade mounted both for its
         /// 0.28 s), and each press lands on the other page.
-        @Test(arguments: ["closed", "tall", "wide", "promax"])
-        func thePagesTakeTurns(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
-            let (window, run) = try await Self.show(in: pose, still: nil)
-            defer { Self.hide(window) }
-            let welcome = try #require(run.session.welcome)
+        @Test(arguments: SnapshotWindow.welcomePoses)
+        func thePagesTakeTurns(_ pose: SnapshotWindow.Pose) async throws {
+            let stage = try await Self.show(in: pose)
+            defer { stage.hide() }
+            let window = stage.window
+            let welcome = try #require(stage.run.session.welcome)
 
-            #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-series") }, limit: 600), "\(poseName): the series page never showed")
-            try await Task.sleep(for: .milliseconds(700))
+            #expect(await SnapshotWindow.frames(until: { WelcomeWindow.mounted("welcome-card-series") }, limit: 600), "\(pose.name): the series page never showed")
+            await SnapshotWindow.frames(untilStill: { Self.surface(in: window) })
 
             let upTo = welcome.watching.answers.upTo
-            let open = try #require(await Self.control(in: window, on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) }, "\(poseName): no \(upTo)")
-            #expect(open.accessibilityActivate(), "\(poseName): \(upTo) didn't take the press")
-            try await Self.watchTurns(to: "welcome-card-picker", label: "\(poseName) open")
+            let open = try #require(await stage.control(on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) }, "\(pose.name): no \(upTo)")
+            #expect(open.accessibilityActivate(), "\(pose.name): \(upTo) didn't take the press")
+            try await Self.watchTurns(to: "welcome-card-picker", label: "\(pose.name) open")
 
             let back = welcome.actions.back
-            let close = try #require(await Self.control(in: window, on: "welcome-card-picker") { $0 == back }, "\(poseName): no \(back) on the picker")
-            #expect(close.accessibilityActivate(), "\(poseName): \(back) didn't take the press")
-            try await Self.watchTurns(to: "welcome-card-series", label: "\(poseName) back")
+            let close = try #require(await stage.control(on: "welcome-card-picker") { $0 == back }, "\(pose.name): no \(back) on the picker")
+            #expect(close.accessibilityActivate(), "\(pose.name): \(back) didn't take the press")
+            try await Self.watchTurns(to: "welcome-card-series", label: "\(pose.name) back")
         }
 
         /// The swap held at 0, 25, 50, 75 and 100%: one page drawn, its top
         /// (and the logo's) under the card's header, never cut by it, and
         /// its foot inside the card, so nothing runs under the welcome's
         /// floating foot (the card covers it closed) or off the sheet.
-        @Test(arguments: ["closed", "tall", "wide", "promax"])
-        func everyStillHasOnePageClearOfTheEdges(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.welcomePoses)
+        func everyStillHasOnePageClearOfTheEdges(_ pose: SnapshotWindow.Pose) async throws {
             for progress in PageSwapTests.checkpoints {
                 let percent = Int(progress * 100)
-                let label = "\(poseName) \(percent)%"
+                let label = "\(pose.name) \(percent)%"
                 let expected = PageSwap.frame(at: progress, reduceMotion: false).showsTarget ? Self.pages[1] : Self.pages[0]
-                let (window, _) = try await Self.show(in: pose, still: progress)
-                defer { Self.hide(window) }
+                let stage = try await Self.show(in: pose, still: progress)
+                defer { stage.hide() }
+                let window = stage.window
 
                 let isSeries = expected == Self.pages[0]
                 #expect(
                     await SnapshotWindow.frames(until: {
-                        Self.mounted(expected) && SnapshotFrames.frames[expected] != nil
+                        WelcomeWindow.mounted(expected) && SnapshotFrames.frames[expected] != nil
                             && (!isSeries || SnapshotFrames.frames["welcome-card-logo"] != nil)
                     }, limit: 600),
                     "\(label): \(expected) (and its logo) never showed"
@@ -127,14 +117,9 @@ extension WindowSuites {
                 try await Task.sleep(for: .milliseconds(400))
 
                 // Written first, so a still that fails is still there to see.
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(
-                        SnapshotWindow.draw(window),
-                        to: URL(filePath: folder).appending(path: "welcome-card-swap-\(poseName)-\(percent).png")
-                    )
-                }
+                SnapshotPNG.save(window, as: "welcome-card-swap-\(pose.name)-\(percent)")
 
-                let drawn = Self.pages.filter { Self.mounted($0) }
+                let drawn = Self.pages.filter(WelcomeWindow.mounted)
                 #expect(drawn == [expected], "\(label): drew \(drawn)")
 
                 let page = try #require(SnapshotFrames.frames[expected])
@@ -151,32 +136,30 @@ extension WindowSuites {
 
         /// The card never gets smaller while it's open (owner, 16 and 21
         /// Dec): not on "I'm up to…", nor to another season, nor on Back.
-        @Test(arguments: ["closed", "tall", "promax"])
-        func theCardNeverShrinks(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
-            let (window, run) = try await Self.show(in: pose, still: nil, answers: ["/api/app/series/\(Self.tile.seriesId)/history": Self.longSecondSeason()])
-            defer { Self.hide(window) }
-            let welcome = try #require(run.session.welcome)
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 600), "\(poseName): the series never landed")
-            try await Task.sleep(for: .milliseconds(1500))
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.proMax])
+        func theCardNeverShrinks(_ pose: SnapshotWindow.Pose) async throws {
+            let stage = try await Self.show(in: pose, answers: ["/api/app/series/\(WelcomeTile.tulsaKing().seriesId)/history": Self.longSecondSeason()])
+            defer { stage.hide() }
+            let window = stage.window
+            let welcome = try #require(stage.run.session.welcome)
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 600), "\(pose.name): the series never landed")
+            await stage.historyLanded()
             var tallest = try #require(Self.surface(in: window)).height
 
             func press(_ page: String, _ what: String, _ matches: @escaping (String) -> Bool) async throws {
-                let control = try #require(await Self.control(in: window, on: page, where: matches), "\(poseName): no \(what)")
+                let control = try #require(await stage.control(on: page, where: matches), "\(pose.name): no \(what)")
                 #expect(control.accessibilityActivate())
                 for _ in 0..<60 {
                     await SnapshotWindow.frames(1)
                     let height = try #require(Self.surface(in: window)).height
-                    #expect(height >= tallest - 0.5, "\(poseName), \(what): the card shrank from \(tallest) to \(height)")
+                    #expect(height >= tallest - 0.5, "\(pose.name), \(what): the card shrank from \(tallest) to \(height)")
                     tallest = max(tallest, height)
                 }
-                Measures.record("welcome card \(poseName) \(what): \(tallest)")
+                Measures.record("welcome card \(pose.name) \(what): \(tallest)")
             }
             let upTo = welcome.watching.answers.upTo
             try await press("welcome-card-series", "up to") { $0.hasPrefix(upTo) }
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "welcome-card-held-\(poseName).png"))
-            }
+            SnapshotPNG.save(window, as: "welcome-card-held-\(pose.name)")
             // The long season grows the card; the short one after it keeps that height
             for number in ["2", "1"] {
                 let season = Welcome.fill(welcome.watched.season, ["n": number])
@@ -204,9 +187,10 @@ extension WindowSuites {
         @Test(arguments: [0.0, 0.045])
         func theHeldTallSheetNeverSteps(stall: Double) async throws {
             let pose = SnapshotWindow.tall
-            let (window, run) = try await Self.show(in: pose, still: nil)
-            defer { Self.hide(window) }
-            let welcome = try #require(run.session.welcome)
+            let stage = try await Self.show(in: pose)
+            defer { stage.hide() }
+            let window = stage.window
+            let welcome = try #require(stage.run.session.welcome)
 
             let shown = await SnapshotWindow.frames(until: { Self.sheetSample(in: window) != nil }, limit: 600)
             try #require(shown, "the sheet never showed")
@@ -218,63 +202,35 @@ extension WindowSuites {
                 return sample?.height ?? 0
             }, quiet: 60)
             Self.expectNoSteps(rising, label: "opening")
-            #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-series") }, limit: 600), "the series page never showed")
+            #expect(await SnapshotWindow.frames(until: { WelcomeWindow.mounted("welcome-card-series") }, limit: 600), "the series page never showed")
             // The history the picker draws, so its height doesn't change mid-swap.
-            try await Task.sleep(for: .milliseconds(1500))
+            await stage.historyLanded()
 
             let upTo = welcome.watching.answers.upTo
-            let open = try #require(await Self.control(in: window, on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) })
+            let open = try #require(await stage.control(on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) })
             let opening = try await Self.sheetSamples(in: window, label: "open", stall: stall) { _ = open.accessibilityActivate() }
             Self.expectKeepsHeight(opening, label: "open")
 
             try await Task.sleep(for: .milliseconds(500))
             let back = welcome.actions.back
-            let close = try #require(await Self.control(in: window, on: "welcome-card-picker") { $0 == back })
+            let close = try #require(await stage.control(on: "welcome-card-picker") { $0 == back })
             let closing = try await Self.sheetSamples(in: window, label: "back", stall: stall) { _ = close.accessibilityActivate() }
             Self.expectKeepsHeight(closing, label: "back")
         }
 
-        /// The series landing late in the sheet's rise, when the slide no
-        /// longer hides a change of height, still never steps it: the card's
-        /// facts are 10 pt shorter than their ghosts, and SwiftUI applied
-        /// that detent unanimated (16 Dec, in 2 runs of 8 under load).
-        /// Held until the rise is 70% in.
-        @Test func theSeriesLandingLateInTheRiseNeverSteps() async throws {
-            let gate = DemoGate(["/api/app/series/\(Self.tile.seriesId)"])
-            let (window, _) = try await Self.show(in: SnapshotWindow.tall, still: nil, gates: [gate])
-            defer { Self.hide(window) }
-
-            var samples: [SheetSample] = []
-            let shown = await SnapshotWindow.frames(until: { Self.sheetSample(in: window) != nil }, limit: 600)
-            try #require(shown, "the sheet never showed")
-            let presented = try #require(window.rootViewController?.presentedViewController)
-            let rise = try #require(presented.transitionCoordinator, "the sheet showed after its rise").transitionDuration
-            let release = CACurrentMediaTime() + rise * 0.7
-            await SnapshotWindow.frames(until: {
-                if let sample = Self.sheetSample(in: window) { samples.append(sample) }
-                return CACurrentMediaTime() >= release
-            }, limit: 600)
-            Self.note("late rise: \(rise) s, released with the rise \(presented.transitionCoordinator == nil ? "over" : "running")")
-            await gate.open()
-            await SnapshotWindow.frames(untilStill: {
-                let sample = Self.sheetSample(in: window)
-                if let sample { samples.append(sample) }
-                return sample?.height ?? 0
-            }, quiet: 60)
-            #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-logo") || SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 300), "the series never landed")
-            Self.note("late rise: \(samples.map { "\($0.height)/\($0.target)" }.joined(separator: " "))")
-            Self.expectNoSteps(samples, label: "late rise")
-        }
-
-        /// The series landing early in the rise, a frame or a few after the
-        /// sheet shows (a busy process: the full suite's order, 17 Dec,
-        /// 500 to 531 in one frame then a glide to 480), never steps it
-        /// either: released at `at` of the rise
-        @Test(arguments: [0.0, 0.1, 0.25])
-        func theSeriesLandingEarlyInTheRiseNeverSteps(at fraction: Double) async throws {
-            let gate = DemoGate(["/api/app/series/\(Self.tile.seriesId)"])
-            let (window, _) = try await Self.show(in: SnapshotWindow.tall, still: nil, gates: [gate])
-            defer { Self.hide(window) }
+        /// The series landing while the sheet rises never steps its height:
+        /// released at `fraction` of the rise. A frame or a few in (a busy
+        /// process: the full suite's order, 17 Dec, 500 to 531 in one frame
+        /// then a glide to 480), or late, when the slide no longer hides a
+        /// change of height: the card's facts are 10 pt shorter than their
+        /// ghosts, and SwiftUI applied that detent unanimated (16 Dec, in 2
+        /// runs of 8 under load).
+        @Test(arguments: [0.0, 0.1, 0.25, 0.7])
+        func theSeriesLandingInTheRiseNeverSteps(at fraction: Double) async throws {
+            let gate = DemoGate(["/api/app/series/\(WelcomeTile.tulsaKing().seriesId)"])
+            let stage = try await Self.show(in: SnapshotWindow.tall, gates: [gate])
+            defer { stage.hide() }
+            let window = stage.window
 
             var samples: [SheetSample] = []
             let shown = await SnapshotWindow.frames(until: { Self.sheetSample(in: window) != nil }, limit: 600)
@@ -286,21 +242,21 @@ extension WindowSuites {
                 if let sample = Self.sheetSample(in: window) { samples.append(sample) }
                 return CACurrentMediaTime() >= release
             }, limit: 600)
+            Self.note("rise \(fraction): \(rise) s, released with the rise \(presented.transitionCoordinator == nil ? "over" : "running")")
             await gate.open()
             await SnapshotWindow.frames(untilStill: {
                 let sample = Self.sheetSample(in: window)
                 if let sample { samples.append(sample) }
                 return sample?.height ?? 0
             }, quiet: 60)
-            #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-logo") || SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 300), "the series never landed")
-            Self.note("early rise \(fraction): \(samples.map { "\($0.height)/\($0.target)" }.joined(separator: " "))")
-            Self.expectNoSteps(samples, label: "early rise \(fraction)")
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 300), "the series never landed")
+            Self.note("rise \(fraction): \(samples.map { "\($0.height)/\($0.target)" }.joined(separator: " "))")
+            Self.expectNoSteps(samples, label: "rise \(fraction)")
         }
 
         /// The sheet each display frame for 1.5 s from `press`, the main
         /// thread blocked `stall` seconds after each.
         private static func sheetSamples(in window: UIWindow, label: String, stall: Double, press: () -> Void) async throws -> [SheetSample] {
-            let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
             var samples: [SheetSample] = []
             press()
             for frame in 0..<90 {
@@ -308,29 +264,17 @@ extension WindowSuites {
                 if stall > 0 { usleep(useconds_t(stall * 1_000_000)) }
                 let sample = try #require(sheetSample(in: window), "\(label): no sheet")
                 samples.append(sample)
-                note("\(label) \(frame): \(sample) \(scrollNote(in: window)) series \(SnapshotFrames.frames["welcome-card-series"].map { "\($0.height)" } ?? "-")/\(mounted("welcome-card-series")) picker \(SnapshotFrames.frames["welcome-card-picker"].map { "\($0.height)" } ?? "-")/\(mounted("welcome-card-picker"))")
-                if let folder, frame % 3 == 0 {
-                    SnapshotPNG.write(
-                        SnapshotWindow.draw(window),
-                        to: URL(filePath: folder).appending(path: "welcome-sheet-\(label)-\(String(format: "%02d", frame)).png")
-                    )
+                note("\(label) \(frame): \(sample) \(scrollNote(in: window)) series \(SnapshotFrames.frames["welcome-card-series"].map { "\($0.height)" } ?? "-")/\(WelcomeWindow.mounted("welcome-card-series")) picker \(SnapshotFrames.frames["welcome-card-picker"].map { "\($0.height)" } ?? "-")/\(WelcomeWindow.mounted("welcome-card-picker"))")
+                if frame % 3 == 0 {
+                    SnapshotPNG.save(window, as: "welcome-sheet-\(label)-\(String(format: "%02d", frame))")
                 }
             }
             return samples
         }
 
-        /// A line in `SNAPSHOT_DIR/welcome-sheet.txt`: a failing run's frames.
+        /// A failing run's frames, in `welcome-sheet.txt`.
         private static func note(_ line: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            let url = URL(filePath: folder).appending(path: "welcome-sheet.txt")
-            let data = Data((line + "\n").utf8)
-            if let handle = try? FileHandle(forWritingTo: url) {
-                handle.seekToEndOfFile()
-                handle.write(data)
-                try? handle.close()
-            } else {
-                try? data.write(to: url)
-            }
+            Measures.record(line, file: "welcome-sheet")
         }
 
         /// The sheet's vertical scroll view as laid out: what the measure reads.
@@ -364,7 +308,7 @@ extension WindowSuites {
         }
 
         private static func sheetSample(in window: UIWindow) -> SheetSample? {
-            guard let view = window.rootViewController?.presentedViewController?.viewIfLoaded, view.window != nil else { return nil }
+            guard let view = SnapshotWindow.presentedView(in: window) else { return nil }
             let layer = view.layer
             return SheetSample(time: CACurrentMediaTime(), height: (layer.presentation() ?? layer).bounds.height, target: layer.bounds.height)
         }
@@ -430,48 +374,11 @@ extension WindowSuites {
             return try String(decoding: JSONSerialization.data(withJSONObject: history), as: UTF8.self)
         }
 
-        private static func show(in pose: SnapshotWindow.Pose, still: Double?, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws -> (UIWindow, WelcomeRun) {
-            AccessibilityTree.enable()
-            let model = DemoServices.model(.signedIn, gates: gates, answers: answers)
-            await model.refresh()
-            let run = WelcomeRun(at: .watching, model: model)
-            let window = try SnapshotWindow.show(
-                WelcomeCover(run: run, onClose: {})
-                    .environment(\.welcomeCardSwapStill, still)
-                    .environment(model),
-                in: pose
-            )
-            #expect(await SnapshotWindow.frames(until: { run.session.welcome != nil }, limit: 600), "\(pose.name): the welcome never loaded")
-            await SnapshotWindow.settle()
-            SnapshotFrames.clearMounted()
-            for name in pages + ["welcome-card-logo", "welcome-card-header", "overlay-surface"] {
-                SnapshotFrames.frames[name] = nil
-            }
-            run.cardPresenter.open(WelcomeCardOverlay(part: .watching, tile: tile))
-            return (window, run)
-        }
-
-        private static func hide(_ window: UIWindow) {
-            window.rootViewController?.dismiss(animated: false)
-            window.isHidden = true
-        }
-
-        private static func mounted(_ name: String) -> Bool {
-            (SnapshotFrames.mounted[name] ?? 0) > 0
-        }
-
-        /// The control labelled so inside the page `page`: the cover's own
-        /// Back, under the card, has the same label.
-        private static func control(in window: UIWindow, on page: String, where matches: @escaping (String) -> Bool) async -> NSObject? {
-            var found: NSObject?
-            await SnapshotWindow.frames(until: {
-                guard let area = SnapshotFrames.frames[page] else { return false }
-                found = AccessibilityTree.elements(in: window, where: matches).first {
-                    AccessibilityTree.frame(of: $0, in: window).intersects(area)
-                }
-                return found != nil
-            }, limit: 300)
-            return found
+        /// The welcome on Watching with the series card just asked for.
+        private static func show(in pose: SnapshotWindow.Pose, still: Double? = nil, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws -> WelcomeWindow {
+            let stage = try await WelcomeWindow(at: .watching, in: pose, still: still, gates: gates, answers: answers)
+            stage.openCard(.watching, tile: .tulsaKing())
+            return stage
         }
 
         /// Frame by frame through the swap: never both pages, and it ends on `target` alone.
@@ -479,20 +386,20 @@ extension WindowSuites {
             var landed = false
             for _ in 0..<120 {
                 await SnapshotWindow.frames(1)
-                let drawn = pages.filter { mounted($0) }
+                let drawn = pages.filter(WelcomeWindow.mounted)
                 #expect(drawn.count <= 1, "\(label): \(drawn) drawn at once")
                 if drawn == [target] {
                     landed = true
                 }
             }
             #expect(landed, "\(label): never reached \(target)")
-            #expect(pages.filter { mounted($0) } == [target], "\(label): didn't settle on \(target)")
+            #expect(pages.filter(WelcomeWindow.mounted) == [target], "\(label): didn't settle on \(target)")
         }
 
         /// The foot of the card's header: closed and open wide its Close row,
         /// held tall the sheet's bar.
         private static func headerBottom(in window: UIWindow) -> CGFloat? {
-            if mounted("welcome-card-header"), let row = SnapshotFrames.frames["welcome-card-header"] {
+            if WelcomeWindow.mounted("welcome-card-header"), let row = SnapshotFrames.frames["welcome-card-header"] {
                 return row.maxY
             }
             guard let sheet = sheetFrame(in: window) else { return nil }
@@ -505,7 +412,7 @@ extension WindowSuites {
 
         /// The card's surface: the closed card or the wide modal, or held tall the sheet.
         private static func surface(in window: UIWindow) -> CGRect? {
-            if mounted("overlay-surface"), let card = SnapshotFrames.frames["overlay-surface"] {
+            if WelcomeWindow.mounted("overlay-surface"), let card = SnapshotFrames.frames["overlay-surface"] {
                 return card
             }
             return sheetFrame(in: window)

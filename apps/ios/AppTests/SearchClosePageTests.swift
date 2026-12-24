@@ -52,7 +52,7 @@ extension WindowSuites {
         private func check(_ page: Page, pose: SnapshotWindow.Pose) async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "close-\(UUID().uuidString)")))
+            let search = try SearchState.fresh()
             let library = LibraryNavigation(selection: page == .library ? .history : .watching)
             switch page {
             case .series: library.path.append(SeriesRoute(id: 153312, source: "test", zoom: false))
@@ -132,19 +132,7 @@ extension WindowSuites {
         /// Pixels well above the dark ground (text, art, controls): a window
         /// whose page is gone draws almost none.
         private static func brightPixels(in image: UIImage) throws -> Int {
-            let cg = try #require(image.cgImage)
-            let width = cg.width, height = cg.height
-            var bytes = [UInt8](repeating: 0, count: width * height * 4)
-            let context = try #require(CGContext(
-                data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
-            var count = 0
-            for index in stride(from: 0, to: bytes.count, by: 4) where max(bytes[index], bytes[index + 1], bytes[index + 2]) > 90 {
-                count += 1
-            }
-            return count
+            try Pixels(image).matching { max($0, $1, $2) > 90 }.count
         }
     }
 }

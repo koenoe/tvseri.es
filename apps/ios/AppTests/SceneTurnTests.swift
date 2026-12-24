@@ -8,7 +8,7 @@ import UIKit
 extension WindowSuites {
     /// The scene's own geometry update, as the device's fold is: the
     /// simulator's screen turned on its side and back, which takes the
-    /// window through UIKit's rotation (the trait change, the split view's
+    /// window through UIKit's rotation (the trait change, the page's
     /// layout transition) rather than a frame set by hand. Only the
     /// watchdog's hang counts (`MainThreadWatch`).
     @MainActor
@@ -39,15 +39,6 @@ extension WindowSuites {
             try await Self.turn(PushedPerson().environment(DemoServices.model(.signedIn)), label: "person")
         }
 
-        static func sceneWindow(_ root: some View, in scene: UIWindowScene) -> UIWindow {
-            let controller = UIHostingController(rootView: root.windowLayout().tint(.white))
-            let window = SnapshotWindow.window(in: scene)
-            window.frame = scene.effectiveGeometry.coordinateSpace.bounds
-            window.rootViewController = controller
-            window.makeKeyAndVisible()
-            return window
-        }
-
         /// Shows `root` in a window the scene's size and turns the scene on
         /// its side and back. A turn's own cost on the simulator is seconds
         /// (a plain colour stalls 1.3–2.7 s, as the test host's own window
@@ -60,7 +51,7 @@ extension WindowSuites {
         static func turn(_ root: some View, label: String, scrolledDown: Bool = false, flick: Bool = false) async throws {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             try #require(try await SceneOrientation.turn(scene, to: .portrait), "\(label): the scene isn't upright to start")
-            let window = sceneWindow(root, in: scene)
+            let window = SnapshotWindow.showBare(root, in: scene)
             do {
                 try await turn(window, in: scene, label: label, scrolledDown: scrolledDown, flick: flick)
             } catch {
@@ -108,15 +99,9 @@ extension WindowSuites {
 
         /// The tallest scroll view that scrolls vertically: the page's own.
         static func pageScrollView(in view: UIView) -> UIScrollView? {
-            var found: [UIScrollView] = []
-            func walk(_ view: UIView) {
-                if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 {
-                    found.append(scroll)
-                }
-                view.subviews.forEach(walk)
-            }
-            walk(view)
-            return found.max { $0.bounds.height < $1.bounds.height }
+            view.descendants(UIScrollView.self)
+                .filter { $0.contentSize.height > $0.bounds.height + 1 }
+                .max { $0.bounds.height < $1.bounds.height }
         }
     }
 }

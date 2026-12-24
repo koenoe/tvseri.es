@@ -8,9 +8,7 @@ extension WindowSuites {
     /// Premieres' upright tickets at every width and text size, and (with
     /// `SNAPSHOT_DIR`) their pictures in the three poses.
     @MainActor
-    @Suite(.serialized)
     struct PremieresRowTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private nonisolated static let poses: [Pose] = [.closed, .tall, .wide]
 
         private static func tiles() throws -> [Home.Tile] {
@@ -113,9 +111,8 @@ extension WindowSuites {
             }
         }
 
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func theRowInEveryPose() async throws {
-            let folder = URL(filePath: try #require(Self.folder))
             await SnapshotArtwork.home()
             let tiles = try Self.tiles()
             var written = tiles
@@ -150,7 +147,7 @@ extension WindowSuites {
                     let window = try SnapshotWindow.show(page, in: pose)
                     defer { window.isHidden = true }
                     try await Task.sleep(for: .milliseconds(1200))
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "premieres-\(variant.name)-\(pose.name)-sim.png"))
+                    SnapshotPNG.save(window, as: "premieres-\(variant.name)-\(pose.name)-sim")
                 }
             }
         }

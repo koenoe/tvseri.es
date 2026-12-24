@@ -32,66 +32,43 @@ extension WindowSuites {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "return-\(UUID().uuidString)")))
+            let search = try SearchState.fresh()
             let root = ShellView(initialTab: tab, initialLibrary: tab == .library ? .watching : nil, search: search)
                 .environment(model)
-                .windowLayout()
-                .tint(.white)
-            let window = SnapshotWindow.window(in: scene)
-            window.frame = CGRect(origin: .zero, size: pose.size)
-            window.rootViewController = UIHostingController(rootView: root)
-            window.makeKeyAndVisible()
+            let window = SnapshotWindow.showBare(root, size: pose.size, in: scene)
             defer {
                 search.close()
                 window.endEditing(true)
                 window.isHidden = true
             }
-            try await Task.sleep(for: .seconds(2))
+            await SnapshotWindow.settle()
             try SimulatorKeyboard.allowFullHeight()
 
             search.open(focus: true)
             search.query = "bear"
-            try await Task.sleep(for: .seconds(2))
-            let result = try #require(
-                AccessibilityTree.first(in: window) { $0.hasPrefix("The Bear") },
-                "\(label): no result for bear"
-            )
+            let found = await AccessibilityTree.element(in: window, limit: 600) { $0.hasPrefix("The Bear") }
+            let result = try #require(found, "\(label): no result for bear")
             #expect(result.accessibilityActivate(), "\(label): the result didn't take the press")
-            try await Task.sleep(for: .seconds(2))
-            #expect(!search.isOpen, "\(label): Search stayed up over the series page")
-
-            let stack = try #require(Self.deepestPushedStack(in: window), "\(label): no stack with the series on it")
-            stack.popViewController(animated: true)
-            try await Task.sleep(for: .seconds(2))
+            #expect(await SnapshotWindow.frames(until: { !search.isOpen }, limit: 600), "\(label): Search stayed up over the series page")
+            let pushed = await SnapshotWindow.frames(until: {
+                NavigationBars.deepestStack(in: window).map { $0.viewControllers.count > 1 && $0.transitionCoordinator == nil } == true
+            }, limit: 600)
+            try #require(pushed, "\(label): no series on the stack")
+            await SnapshotWindow.settle()
+            NavigationBars.deepestStack(in: window)?.popViewController(animated: true)
+            await SnapshotWindow.frames(until: { window.firstTextField?.isFirstResponder == true }, limit: 600)
+            // The keyboard still rising takes its guide with it.
+            await SnapshotWindow.frames(untilStill: { Self.keyboardTop(in: window) })
 
             #expect(search.isOpen, "\(label): Back didn't bring Search back")
             #expect(search.query == "bear", "\(label): Back brought Search back without its query")
-            let field = try #require(Self.textField(in: window), "\(label): Search came back without its field")
+            let field = try #require(window.firstTextField, "\(label): Search came back without its field")
             #expect(field.isFirstResponder, "\(label): the field isn't focused")
             let fieldFrame = field.convert(field.bounds, to: window)
             let keyboardTop = Self.keyboardTop(in: window)
             #expect(keyboardTop < pose.size.height - 120, "\(label): the keyboard isn't up (top \(keyboardTop))")
             #expect(fieldFrame.maxY <= keyboardTop, "\(label): the field \(fieldFrame) sits under the keyboard at \(keyboardTop)")
             #expect(fieldFrame.minY >= 0, "\(label): the field \(fieldFrame) is off the window's top")
-        }
-
-        private static func deepestPushedStack(in window: UIWindow) -> UINavigationController? {
-            func walk(_ controller: UIViewController) -> UINavigationController? {
-                for child in controller.children {
-                    if let found = walk(child) { return found }
-                }
-                if let stack = controller as? UINavigationController, stack.viewControllers.count > 1 { return stack }
-                return nil
-            }
-            return window.rootViewController.flatMap(walk)
-        }
-
-        private static func textField(in view: UIView) -> UITextField? {
-            if let field = view as? UITextField { return field }
-            for child in view.subviews {
-                if let found = textField(in: child) { return found }
-            }
-            return nil
         }
 
         /// The keyboard's top as UIKit places it in the window.

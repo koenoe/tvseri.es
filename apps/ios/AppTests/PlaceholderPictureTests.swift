@@ -36,27 +36,15 @@ struct PlaceholderPictureTests {
     }
 
     /// The distinct colours inside the poster, 4 pt in from its 1 pt rim.
-    private static func interiorColours(_ view: some View) throws -> Set<UInt32> {
+    private static func interiorColours(_ view: some View) throws -> Set<[Int]> {
         let renderer = ImageRenderer(content: view.frame(width: 120, height: 180).background(Color.black))
         renderer.scale = 1
-        let image = try #require(renderer.cgImage)
-        let width = image.width
-        let height = image.height
-        var pixels = [UInt32](repeating: 0, count: width * height)
-        let context = try #require(CGContext(
-            data: &pixels,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        var colours = Set<UInt32>()
-        for y in 4..<(height - 4) {
-            for x in 4..<(width - 4) {
-                colours.insert(pixels[y * width + x])
+        let pixels = try Pixels(#require(renderer.cgImage))
+        var colours = Set<[Int]>()
+        for y in 4..<(pixels.height - 4) {
+            for x in 4..<(pixels.width - 4) {
+                let (r, g, b) = pixels[x, y]
+                colours.insert([r, g, b])
             }
         }
         return colours

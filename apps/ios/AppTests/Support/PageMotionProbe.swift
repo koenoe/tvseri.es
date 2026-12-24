@@ -97,7 +97,7 @@ final class PageMotionProbe: NSObject {
             let inset = scroll.adjustedContentInset
             detail += " scroll y \(scroll.contentOffset.y) inset \(inset.top) \(inset.bottom) frame \(scroll.convert(scroll.bounds, to: window))"
         }
-        let overlap = keyboardFrame.isEmpty ? 0 : max(0, window.bounds.maxY - keyboardFrame.minY)
+        let overlap = Self.overlap(keyboardFrame, in: window.bounds)
         frames.append(Frame(time: CACurrentMediaTime() - startTime, keyboard: overlap, shift: shift, culprit: culprit, dx: dx, dy: dy, detail: detail))
     }
 
@@ -105,13 +105,15 @@ final class PageMotionProbe: NSObject {
 
     /// The page's main scroll view: the tallest.
     static func largestScroll(in view: UIView) -> UIScrollView? {
-        var found: [UIScrollView] = []
-        func walk(_ view: UIView) {
-            if let scroll = view as? UIScrollView, scroll.bounds.height > 300 { found.append(scroll) }
-            view.subviews.forEach(walk)
-        }
-        walk(view)
-        return found.max { $0.bounds.height < $1.bounds.height }
+        view.descendants(UIScrollView.self)
+            .filter { $0.bounds.height > 300 }
+            .max { $0.bounds.height < $1.bounds.height }
+    }
+
+    /// How much of `container` a keyboard at `keyboard` covers; one with no
+    /// size isn't up.
+    static func overlap(_ keyboard: CGRect, in container: CGRect) -> CGFloat {
+        keyboard.isEmpty ? 0 : max(0, container.maxY - keyboard.minY)
     }
 
     /// Every layer under the page, by where its top-left corner is drawn in

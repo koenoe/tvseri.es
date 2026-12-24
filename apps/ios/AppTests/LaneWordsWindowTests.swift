@@ -27,7 +27,6 @@ extension WindowSuites {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .background(Color(.ground))
                     .environment(model)
-                SnapshotFrames.frames = [:]
                 let window = try SnapshotWindow.show(lane, in: SnapshotWindow.closed)
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Skipped", in: window) != nil })

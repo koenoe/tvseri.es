@@ -23,7 +23,6 @@ enum FrameParity {
         height: CGFloat? = nil,
         prefix: String? = nil
     ) async throws -> [String: CGRect] {
-        SnapshotFrames.frames = [:]
         let window = if let height {
             try SnapshotWindow.show(Color.clear.overlay(alignment: .top) { view.frame(height: height, alignment: .top) }, in: pose)
         } else {

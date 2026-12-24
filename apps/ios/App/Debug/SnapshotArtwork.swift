@@ -5,7 +5,7 @@ import Foundation
 import UIKit
 
 /// The pictures each snapshot screen draws from the demo stack, fetched into
-/// the image cache before the snapshot (AppTests' PoseSnapshotTests).
+/// the image cache before the snapshot.
 enum SnapshotArtwork {
     static func home() async {
         guard let data = DemoHomeData.home.data(using: .utf8),
@@ -25,10 +25,9 @@ enum SnapshotArtwork {
         section.walls.flatMap(\.picks).flatMap { [($0.show.backdrop, DecodeSlot.card), ($0.show.poster, .card), ($0.show.logo, .logo)] }
     }
 
-    static func series(bright: Bool = false) async {
-        guard let data = (bright ? DemoSeriesData.series(for: DemoSeriesData.brightArtID) : DemoSeriesData.series).data(using: .utf8),
-              let series = try? JSONDecoder().decode(Series.self, from: data)
-        else { return }
+    /// The demo's series with the brightest art: the hero's veil over it.
+    static func brightSeries() async {
+        guard let series = try? JSONDecoder().decode(Series.self, from: Data(DemoSeriesData.series(for: DemoSeriesData.brightArtID).utf8)) else { return }
         await load([(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)])
     }
 
@@ -84,24 +83,6 @@ enum SnapshotArtwork {
                 pictures.append((network.essentials?.logo?.src ?? "", .logo))
             default: break
             }
-        }
-        await load(pictures.filter { !$0.0.isEmpty })
-    }
-
-    /// A landing's first screen: the Spotlight, its title art, the
-    /// network's logo and the first sections' posters.
-    static func landing(_ kind: LandingKind) async {
-        guard let json = DemoDiscoverData.landing(kind.rawValue),
-              let landing = try? JSONDecoder().decode(Landing.self, from: Data(json.utf8))
-        else { return }
-        var pictures: [(String, DecodeSlot)] = []
-        if let spotlight = landing.hero.spotlight {
-            pictures += [(spotlight.backdrop, .card), (spotlight.logo, .logo)]
-        }
-        if let logo = landing.hero.logo { pictures.append((logo.src, .logo)) }
-        pictures += landing.sections.flatMap { section in
-            let posters = section.shows.map(\.poster) + section.picks.map(\.show.poster) + (section.tabs.first?.shows.map(\.poster) ?? [])
-            return posters.prefix(8).map { ($0, DecodeSlot.poster) } + section.landscape.map { ($0.backdrop, DecodeSlot.still) }
         }
         await load(pictures.filter { !$0.0.isEmpty })
     }

@@ -12,30 +12,27 @@ extension WindowSuites {
     /// answer knows, so nothing moves when the answer lands.
     @MainActor
     @Suite struct LoadingParityTests {
-        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
         /// Home's sections, on a first launch: later ones open on the kept
         /// answer, never on a placeholder.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func homesSectionsLandWhereTheirGhostsWere(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func homesSectionsLandWhereTheirGhostsWere(_ pose: SnapshotWindow.Pose) async throws {
             await SnapshotArtwork.home()
             let loaded = try await FrameParity.frames(of: Self.home(.signedOut, pose: pose), in: pose)
             let loading = try await FrameParity.frames(of: Self.home(.loading, pose: pose), in: pose, prefix: "placeholder-")
             let order = loaded.sorted { $0.value.minY < $1.value.minY }.map(\.key)
             let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: order, y: Set(order))
             #expect(order.last == "premieres")
-            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// The same page to a member, their own rows still loading as a
         /// relaunch draws them (the saved hint): every row lands where
         /// its ghost was.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func aMembersRowsLandWhereTheirGhostsWere(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func aMembersRowsLandWhereTheirGhostsWere(_ pose: SnapshotWindow.Pose) async throws {
             await SnapshotArtwork.home()
-            let suite = "home-member-parity-\(poseName)"
+            let suite = "home-member-parity-\(pose.name)"
             let defaults = try #require(UserDefaults(suiteName: suite))
             defaults.removePersistentDomain(forName: suite)
             func frames(hanging: Set<String>) async throws -> [String: CGRect] {
@@ -52,7 +49,7 @@ extension WindowSuites {
             #expect(keys.allSatisfy { loaded[$0] != nil }, "drawn: \(loaded.keys.sorted())")
             #expect(keys.compactMap { loaded[$0]?.minY } == keys.compactMap { loaded[$0]?.minY }.sorted(), "out of the page's order")
             let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
-            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// The series page's blocks, and the wall's Focus and first tile. The
@@ -60,9 +57,8 @@ extension WindowSuites {
         /// only its answer says: the season block's height, and the y of the
         /// blocks under it, come with the answer; the lower band's height
         /// comes with the series' keywords and facts.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theSeriesBlocksLandWhereTheirGhostsWere(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theSeriesBlocksLandWhereTheirGhostsWere(_ pose: SnapshotWindow.Pose) async throws {
             await SnapshotArtwork.tulsaKing()
             let loaded = try await FrameParity.frames(of: Self.series(.signedOut), in: pose)
             let loading = try await FrameParity.frames(of: Self.series(.loading), in: pose)
@@ -76,17 +72,16 @@ extension WindowSuites {
                 // real tile below (`aWallTileIsItsGhostsHeight`).
                 unsizedHeight: ["season", "lower", "wall-focus", "wall-tile"]
             )
-            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// A profile's overview on a device that has seen it before, its kept
         /// answer gone: the placeholder has the blocks it had last (the saved
         /// hint), so each lands in the lane and at the height its ghost had
         /// (overview-2).
-        @Test(arguments: [LanesCase.littleWithMore] + LanesCase.all, ["closed", "tall", "wide"])
-        func anOverviewsLanesLandWhereTheirGhostsWere(_ page: LanesCase, _ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
-            let suite = "overview-parity-\(page.name)-\(poseName)"
+        @Test(arguments: [LanesCase.littleWithMore] + LanesCase.all, SnapshotWindow.all)
+        func anOverviewsLanesLandWhereTheirGhostsWere(_ page: LanesCase, _ pose: SnapshotWindow.Pose) async throws {
+            let suite = "overview-parity-\(page.name)-\(pose.name)"
             let defaults = try #require(UserDefaults(suiteName: suite))
             defaults.removePersistentDomain(forName: suite)
             defer { defaults.removePersistentDomain(forName: suite) }
@@ -111,14 +106,14 @@ extension WindowSuites {
                 return frames.mapValues { $0.offsetBy(dx: 0, dy: -top) }
             }
             let misses = FrameParity.misses(loading: fromTheTop(loading), loaded: fromTheTop(loaded), keys: lanes, y: Set(lanes))
-            #expect(misses.isEmpty, "\(page.name) \(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(page.name) \(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// The wall's tile and Focus against their ghosts at each pose's
         /// column width, with an overview long enough for its two lines.
-        @Test(arguments: [("closed", 318.0), ("tall", 252.0), ("wide", 339.0)])
-        func aWallTileIsItsGhostsHeight(_ poseName: String, _ width: Double) throws {
-            let pose: Pose = poseName == "closed" ? .closed : poseName == "tall" ? .tall : .wide
+        @Test(arguments: [(SnapshotWindow.closed, 318.0), (SnapshotWindow.tall, 252.0), (SnapshotWindow.wide, 339.0)])
+        func aWallTileIsItsGhostsHeight(_ window: SnapshotWindow.Pose, _ width: Double) throws {
+            let pose = Pose(window.size)
             let tile = try JSONDecoder().decode(EpisodeTile.self, from: Data(Self.tileJSON.utf8))
             let focus = try JSONDecoder().decode(Season.Focus.self, from: Data(#"{"description":"","left":"9 left in Season 1 · 6h","episode":\#(Self.tileJSON)}"#.utf8))
             let model = DemoServices.model(.signedOut)
@@ -133,20 +128,20 @@ extension WindowSuites {
             for (name, real, ghost) in pairs {
                 let realHeight = Self.height(of: real, width: width, pose: pose, model: model)
                 let ghostHeight = Self.height(of: ghost, width: width, pose: pose, model: model)
-                #expect(abs(realHeight - ghostHeight) <= FrameParity.tolerance, "\(poseName) \(name): ghost \(ghostHeight) vs real \(realHeight)")
+                #expect(abs(realHeight - ghostHeight) <= FrameParity.tolerance, "\(window.name) \(name): ghost \(ghostHeight) vs real \(realHeight)")
             }
         }
 
         /// This week's ticket against its ghost, at the closed column and a
         /// row's 400 pt card.
-        @Test(arguments: [("closed", 382.0), ("tall", 400.0)])
-        func aThisWeekTicketIsItsGhostsHeight(_ poseName: String, _ width: Double) throws {
-            let pose: Pose = poseName == "closed" ? .closed : .tall
+        @Test(arguments: [(SnapshotWindow.closed, 382.0), (SnapshotWindow.tall, 400.0)])
+        func aThisWeekTicketIsItsGhostsHeight(_ window: SnapshotWindow.Pose, _ width: Double) throws {
+            let pose = Pose(window.size)
             let item = try #require(HomeMe.placeholderFull.thisWeek.first)
             let model = DemoServices.model(.signedIn)
             let real = Self.height(of: AnyView(ScheduleTicketView(item: item)), width: width, pose: pose, model: model)
             let ghost = Self.height(of: AnyView(ScheduleTicketGhost()), width: width, pose: pose, model: model)
-            #expect(abs(real - ghost) <= FrameParity.tolerance, "\(poseName): ghost \(ghost) vs real \(real)")
+            #expect(abs(real - ghost) <= FrameParity.tolerance, "\(window.name): ghost \(ghost) vs real \(real)")
         }
 
         /// Continue watching against its ghost for one series (the card
@@ -154,9 +149,8 @@ extension WindowSuites {
         /// ghost drawn as a cold launch draws it (the saved hint's
         /// placeholder): neither the card nor the lane moves when the
         /// answer lands.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func continueWatchingLandsWhereItsGhostWas(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func continueWatchingLandsWhereItsGhostWas(_ pose: SnapshotWindow.Pose) async throws {
             let full = try #require(HomeMe.placeholderFull.continueWatching)
             for count in [1, 2, full.items.count] {
                 // With the title row's sync note too: its ghost holds the
@@ -178,7 +172,7 @@ extension WindowSuites {
                     )
                     let keys = Set(loaded.keys).union(loading.keys).subtracting(["continue-sync"]).sorted()
                     let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
-                    let label = "\(poseName), \(count) series\(withNote ? ", sync note" : "")"
+                    let label = "\(pose.name), \(count) series\(withNote ? ", sync note" : "")"
                     #expect(keys.contains("section"), "\(label): no frames recorded")
                     #expect(misses.isEmpty, "\(label): \(misses.joined(separator: "; "))")
                 }
@@ -188,9 +182,8 @@ extension WindowSuites {
         /// A failed card (Pick one, What to binge) keeps the box
         /// its skeleton takes on the loading page, per kind and pose, so a
         /// retry that lands moves the page below no more than a first load does.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func aFailedCardKeepsItsSkeletonsHeight(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func aFailedCardKeepsItsSkeletonsHeight(_ pose: SnapshotWindow.Pose) async throws {
             for kind: Home.Kind in [.pickOne, .bingeWall] {
                 let skeleton = try #require(Home.placeholder.sections.first { $0.kind == kind })
                 var failed = skeleton
@@ -199,10 +192,10 @@ extension WindowSuites {
                 failed.bingeWalls = nil
                 let drawn = try await FrameParity.frames(of: Self.section(HomeSectionView(section: skeleton, retry: {})), in: pose)
                 let failing = try await FrameParity.frames(of: Self.section(HomeSectionView(section: failed, retry: {})), in: pose)
-                let card = try #require(drawn["section"], "\(poseName) \(kind): no card")
-                let box = try #require(failing["section"], "\(poseName) \(kind): no failed box")
-                #expect(card.height > 100, "\(poseName) \(kind): the card is \(card.height) tall")
-                #expect(abs(card.height - box.height) <= FrameParity.tolerance, "\(poseName) \(kind): failed \(box.height) vs card \(card.height)")
+                let card = try #require(drawn["section"], "\(pose.name) \(kind): no card")
+                let box = try #require(failing["section"], "\(pose.name) \(kind): no failed box")
+                #expect(card.height > 100, "\(pose.name) \(kind): the card is \(card.height) tall")
+                #expect(abs(card.height - box.height) <= FrameParity.tolerance, "\(pose.name) \(kind): failed \(box.height) vs card \(card.height)")
             }
         }
 
@@ -268,20 +261,18 @@ extension WindowSuites {
         /// 10 Dec: no jumps): the route carries the name the cast row or cell
         /// drew, so the ghost sets it at the answer's size and nothing under
         /// it moves.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func thePersonsHeadLandsWhereItsGhostWas(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func thePersonsHeadLandsWhereItsGhostWas(_ pose: SnapshotWindow.Pose) async throws {
             let loaded = try await FrameParity.frames(of: Self.person(.signedOut, name: "Bryan Cranston"), in: pose)
             let loading = try await FrameParity.frames(of: Self.person(.loading, name: "Bryan Cranston"), in: pose, prefix: "placeholder-")
             let misses = Self.headMisses(loading: loading, loaded: loaded)
-            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// Without a name (a shared link) the ghost holds two lines at the
         /// display size, where a name that wraps once lands.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func aNamelessGhostHoldsTwoLines(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func aNamelessGhostHoldsTwoLines(_ pose: SnapshotWindow.Pose) async throws {
             var twoLines = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))
             twoLines.name = "Bryan\nCranston"
             twoLines.nameFit = nil
@@ -295,7 +286,7 @@ extension WindowSuites {
             )
             let loading = try await FrameParity.frames(of: Self.person(.loading, name: ""), in: pose, prefix: "placeholder-")
             let misses = Self.headMisses(loading: loading, loaded: loaded)
-            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// The family's lines, and so the head's height, come with the

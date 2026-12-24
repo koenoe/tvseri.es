@@ -31,7 +31,7 @@ extension WindowSuites {
         }
 
         private func polling(_ probe: Probe) async throws -> UIWindow {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let window = try SnapshotWindow.show(Host(probe: probe), in: pose)
             try await Task.sleep(for: .milliseconds(300))
             #expect(probe.reads >= 3, "the poll never ran: \(probe.reads) reads")
@@ -72,6 +72,13 @@ extension WindowSuites {
             defer { window.isHidden = true }
             probe.shown = false
             #expect(try await readsAfter(probe) == 0)
+        }
+
+        /// The web's `pollDelay`: 5 s in a run's first minute, then 30 s
+        @Test func thePollIsQuickWhileARunStartsThenEasy() {
+            #expect(ConnectionSyncPollDelay.after(0) == .seconds(5))
+            #expect(ConnectionSyncPollDelay.after(59) == .seconds(5))
+            #expect(ConnectionSyncPollDelay.after(60) == .seconds(30))
         }
     }
 }

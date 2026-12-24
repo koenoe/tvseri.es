@@ -21,7 +21,7 @@ extension WindowSuites {
 
             let row = try #require(await Self.row(in: window), "no Connected apps row")
             #expect(Self.line(row).isEmpty, "a line before the read landed")
-            Self.shoot(window, "settings-connected-apps-line-ghost-closed")
+            SnapshotPNG.save(window, as: "settings-connected-apps-line-ghost-closed")
             await gate.open()
             #expect(await Self.line(in: window) == "Netflix connected")
         }
@@ -60,8 +60,7 @@ extension WindowSuites {
         // MARK: Helpers
 
         private func show(_ model: AppModel) throws -> UIWindow {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            SnapshotFrames.frames = [:]
+            let pose = SnapshotWindow.closed
             let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
@@ -92,11 +91,6 @@ extension WindowSuites {
                 return found != nil
             }, limit: 300)
             return found
-        }
-
-        private static func shoot(_ window: UIWindow, _ name: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
         }
     }
 }

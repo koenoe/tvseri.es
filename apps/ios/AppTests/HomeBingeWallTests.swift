@@ -10,20 +10,7 @@ extension WindowSuites {
     /// answer do to an open picture and a wall on its way, and (with
     /// `SNAPSHOT_DIR`) its pictures.
     @MainActor
-    @Suite(.serialized)
     struct HomeBingeWallTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        /// The Duo's three and an iPhone's 440. A navigation stack keeps the
-        /// simulator's 84 pt trailing inset, which is the Duo's bar closed
-        /// and open wide; the other two haven't got one, so they're that much
-        /// wider here.
-        private static let poses = [
-            SnapshotWindow.closed,
-            SnapshotWindow.Pose(name: "tall", size: CGSize(width: 669 + 84, height: 951), bar: 0),
-            SnapshotWindow.wide,
-            SnapshotWindow.Pose(name: "promax", size: CGSize(width: 440 + 84, height: 956), bar: 0),
-        ]
-
         private static func walls(own: String? = nil) throws -> [Home.BingeWall] {
             var json = DemoHomeData.home
             if let own { json = json.replacing(#""own":null"#, with: "\"own\":\"\(own)\"") }
@@ -31,7 +18,7 @@ extension WindowSuites {
             return try #require(home.sections.first { $0.kind == .bingeWall }).walls
         }
 
-        private func show(_ walls: [Home.BingeWall], _ motion: BingeWallMotion, in pose: SnapshotWindow.Pose, model: AppModel, type: DynamicTypeSize = .large) throws -> UIWindow {
+        private func show(_ walls: [Home.BingeWall], _ motion: BingeWallMotion, in pose: SnapshotWindow.Pose, model: AppModel) throws -> UIWindow {
             let page = NavigationStack {
                 ScrollView {
                     BingeWallSection(walls: walls, motion: motion)
@@ -40,7 +27,6 @@ extension WindowSuites {
                 .background(Color(.ground).ignoresSafeArea())
             }
             .environment(model)
-            .dynamicTypeSize(type)
             return try SnapshotWindow.show(page, in: pose)
         }
 
@@ -81,7 +67,6 @@ extension WindowSuites {
             let model = DemoServices.model(mode)
             if mode == .signedIn { await model.refresh() }
             BingeWallMotion.latest = nil
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(HomeRoot().environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["binge-wall"] != nil }, limit: 600), "no wall on Home")
@@ -216,71 +201,6 @@ extension WindowSuites {
             #expect(motion.level == 0 && motion.zoom == 0)
             motion.shows([.tonight, .season])
             #expect(motion.level == 0)
-        }
-
-        @Test(.enabled(if: folder != nil))
-        func everyWallAndCard() async throws {
-            let folder = URL(filePath: try #require(Self.folder))
-            await SnapshotArtwork.home()
-            let walls = try Self.walls()
-            let own = try Self.walls(own: "watchlist")
-            let watching = try Self.walls(own: "watching")
-            let member = DemoServices.model(.signedIn)
-            await member.refresh()
-            for pose in Self.poses {
-                let motion = BingeWallMotion(walls.map(\.key))
-                let window = try show(walls, motion, in: pose, model: DemoServices.model(.signedOut))
-                func draw(_ name: String) async throws {
-                    try await Task.sleep(for: .milliseconds(700))
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "wall-\(name)-\(pose.name)-sim.png"))
-                }
-                try await draw("weekend")
-                motion.open(walls[1].picks[0], of: .weekend)
-                try await draw("opened-logo")
-                motion.open(walls[1].picks[3], of: .weekend)
-                try await draw("opened-title")
-                motion.close()
-                try await draw("closed-again")
-                let from = motion.take()
-                motion.hold(at: from + 0.5)
-                try await draw("between")
-                motion.release(speed: 0)
-                motion.go(to: 0)
-                try await draw("tonight")
-                motion.go(to: 2)
-                try await draw("month")
-                motion.go(to: 3)
-                try await draw("season")
-                window.isHidden = true
-
-                let theirs = BingeWallMotion(watching.map(\.key))
-                let watchingWindow = try show(watching, theirs, in: pose, model: member)
-                try await Task.sleep(for: .milliseconds(300))
-                theirs.open(watching[1].picks[1], of: .weekend)
-                try await Task.sleep(for: .milliseconds(700))
-                SnapshotPNG.write(SnapshotWindow.draw(watchingWindow), to: folder.appending(path: "wall-watching-opened-\(pose.name)-sim.png"))
-                watchingWindow.isHidden = true
-
-                let mine = BingeWallMotion(own.map(\.key))
-                let memberWindow = try show(own, mine, in: pose, model: member)
-                try await Task.sleep(for: .milliseconds(700))
-                SnapshotPNG.write(SnapshotWindow.draw(memberWindow), to: folder.appending(path: "wall-member-\(pose.name)-sim.png"))
-                mine.open(own[1].picks[1], of: .weekend)
-                try await Task.sleep(for: .milliseconds(700))
-                SnapshotPNG.write(SnapshotWindow.draw(memberWindow), to: folder.appending(path: "wall-member-opened-\(pose.name)-sim.png"))
-                memberWindow.isHidden = true
-
-                for (name, type) in [("xxxl", DynamicTypeSize.xxxLarge), ("ax3", .accessibility3)] {
-                    let large = BingeWallMotion(walls.map(\.key))
-                    let largeWindow = try show(walls, large, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: 1200), bar: pose.bar), model: DemoServices.model(.signedOut), type: type)
-                    try await Task.sleep(for: .milliseconds(700))
-                    SnapshotPNG.write(SnapshotWindow.draw(largeWindow), to: folder.appending(path: "wall-\(name)-\(pose.name)-sim.png"))
-                    large.open(walls[1].picks[0], of: .weekend)
-                    try await Task.sleep(for: .milliseconds(700))
-                    SnapshotPNG.write(SnapshotWindow.draw(largeWindow), to: folder.appending(path: "wall-\(name)-opened-\(pose.name)-sim.png"))
-                    largeWindow.isHidden = true
-                }
-            }
         }
     }
 }

@@ -7,53 +7,6 @@ import UIKit
 extension WindowSuites {
     @MainActor
     struct SignedOutScreenTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
-        @Test func signedOutScreenRendersAcrossAllPoses() async throws {
-            let signIn = AppScenes.bundledFallback.signIn
-            let severanceScene = try #require(signIn.scenes.first { $0.id == "severance" } ?? signIn.scenes.first)
-            let remoteScene = signIn.scenes.first { $0.id != "severance" } ?? severanceScene
-
-            for scene in [severanceScene, remoteScene] {
-                for pose in SnapshotWindow.all {
-                    let model = DemoServices.model(.signedOut)
-                    let root = SignedOutScreen(signIn: signIn, scene: scene)
-                        .environment(model)
-                    let window = try SnapshotWindow.show(root, in: pose, systemInsets: Self.deviceInsets(pose))
-                    defer { window.isHidden = true }
-                    try await Task.sleep(for: .milliseconds(300))
-
-                    let image = SnapshotWindow.draw(window)
-                    #expect(image.size == pose.size)
-                    #expect(image.cgImage != nil)
-
-                    if let folderPath = Self.snapshotDir, scene.id == severanceScene.id {
-                        let folder = URL(filePath: folderPath)
-                        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                        SnapshotPNG.write(image, to: folder.appending(path: "signin-severance-\(pose.name).png"))
-                    }
-                }
-            }
-        }
-
-        /// An iPhone other than the Duo: phone width, its status bar across
-        /// the top with the clock on the left.
-        private static let iPhone = SnapshotWindow.Pose(name: "iphone", size: CGSize(width: 402, height: 874), bar: 0)
-
-        /// The top inset the device gives each pose, on top of the
-        /// simulator's own (closed: none on top, 84 for its bar, 34 for the
-        /// home indicator, in every pose): closed and open wide the Duo's
-        /// status bar sits in the vertical bar, so the window's top inset
-        /// stays 0; held tall, and on another iPhone, it runs across the top.
-        private static func deviceInsets(_ pose: SnapshotWindow.Pose) -> UIEdgeInsets {
-            let top: CGFloat = switch pose.name {
-            case "tall": 84
-            case "iphone": 62
-            default: 0
-            }
-            return UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
-        }
-
         /// The wordmark in the same spot on Home and You, centred on the
         /// line DESIGN.md gives each pose (owner, 12 Dec), written out here as
         /// measured numbers, never the view's own constants: closed on the
@@ -71,7 +24,7 @@ extension WindowSuites {
             // The window's top inset, so a miss says whether the line or the
             // inset moved.
             let insets: [String: CGFloat] = ["closed": 0, "wide": 0, "tall": 84, "iphone": 62]
-            for pose in SnapshotWindow.all + [Self.iPhone] {
+            for pose in SnapshotWindow.all + [SnapshotWindow.iPhone] {
                 let home = try await draw(HomeRoot(), in: pose, name: "home")
                 let homeMark = try #require(home.frames["wordmark"], "Home drew no wordmark \(pose.name)")
                 let you = try await draw(LibraryRoot(navigation: LibraryNavigation(), signInSceneIndex: 0), in: pose, name: "you")
@@ -109,9 +62,8 @@ extension WindowSuites {
             AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
-            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: LibraryNavigation(selection: .overview)).environment(model), in: pose, systemInsets: Self.deviceInsets(pose))
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: LibraryNavigation(selection: .overview)).environment(model), in: pose, systemInsets: pose.systemInsets)
             defer { window.isHidden = true }
             _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
@@ -134,21 +86,18 @@ extension WindowSuites {
         }
 
         private func draw(_ root: some View, in pose: SnapshotWindow.Pose, name: String) async throws -> Drawn {
-            SnapshotFrames.frames = [:]
             let hosted = root.environment(DemoServices.model(.signedOut))
-            let window = try SnapshotWindow.show(hosted, in: pose, systemInsets: Self.deviceInsets(pose))
+            let window = try SnapshotWindow.show(hosted, in: pose, systemInsets: pose.systemInsets)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(until: { SnapshotFrames.frames["wordmark"] != nil }, limit: 300)
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
             let frames = SnapshotFrames.frames
             let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
             let line = try #require(Self.lines[pose.name], "no line for \(pose.name)")
-            if let folderPath = Self.snapshotDir {
-                let folder = URL(filePath: folderPath)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if SnapshotPNG.folder != nil {
                 let image = SnapshotWindow.draw(window)
-                SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name).png"))
-                SnapshotPNG.write(Self.guide(image, at: line), to: folder.appending(path: "\(name)-\(pose.name)-guide.png"))
+                SnapshotPNG.save(image, as: "\(name)-\(pose.name)")
+                SnapshotPNG.save(Self.guide(image, at: line), as: "\(name)-\(pose.name)-guide")
             }
             let bottomInset = window.rootViewController?.view.safeAreaInsets.bottom ?? 0
             return Drawn(frames: frames, bottom: pose.size.height - bottomInset, controlLine: line, top: topInset)
@@ -173,6 +122,7 @@ extension WindowSuites {
 
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
+            // Fixed windows, here and per pose: a request not sent is nothing to wait for.
             try await Task.sleep(for: .milliseconds(300))
             let initialCount = log.all.count
 
@@ -182,7 +132,6 @@ extension WindowSuites {
                 try await Task.sleep(for: .milliseconds(250))
             }
 
-            #expect(SnapshotWindow.draw(window).cgImage != nil)
             #expect(log.all.count == initialCount, "folding LibraryRoot signed out issued unexpected requests: \(log.all.dropFirst(initialCount))")
         }
     }

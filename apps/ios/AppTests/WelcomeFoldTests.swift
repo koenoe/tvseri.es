@@ -23,16 +23,6 @@ extension WindowSuites {
         /// (a measured height fed back as a minimum) blows through it.
         static let budget = Duration.seconds(1)
 
-        static let tile = WelcomeTile(
-            backdropColor: "#1c2223",
-            poster: nil,
-            premiere: nil,
-            seriesId: 153312,
-            state: nil,
-            subline: "Paramount+",
-            title: "Tulsa King"
-        )
-
         enum Step: String, CaseIterable, CustomTestStringConvertible {
             case opening, services, watching, watched, username, history
 
@@ -54,15 +44,10 @@ extension WindowSuites {
         @Test(arguments: Step.allCases)
         func aStepFoldsAndTurns(_ step: Step) async throws {
             for path in Self.paths {
-                let model = DemoServices.model(.signedIn)
-                await model.refresh()
-                let run = WelcomeRun(at: step.part, model: model)
-                let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: path[0])
-                defer { window.isHidden = true }
-                #expect(await SnapshotWindow.frames(until: { run.session.welcome != nil }, limit: 600), "\(step): the welcome never loaded")
-                await SnapshotWindow.settle()
-                try await Self.fold(window, along: path, label: "\(step)")
-                #expect(run.session.flow.part == step.part, "\(step): a fold moved the step")
+                let stage = try await WelcomeWindow(at: step.part, in: path[0])
+                defer { stage.hide() }
+                try await Self.fold(stage.window, along: path, label: "\(step)")
+                #expect(stage.run.session.flow.part == step.part, "\(step): a fold moved the step")
             }
         }
 
@@ -74,17 +59,10 @@ extension WindowSuites {
         /// our own, and the zoom stays off until a turn proves it on the Duo.
         @Test func theSeriesCardFoldsAndTurnsInEveryForm() async throws {
             for path in Self.paths {
-                let model = DemoServices.model(.signedIn)
-                await model.refresh()
-                let run = WelcomeRun(at: .watching, model: model)
-                let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: path[0])
-                defer {
-                    window.rootViewController?.dismiss(animated: false)
-                    window.isHidden = true
-                }
-                #expect(await SnapshotWindow.frames(until: { run.session.welcome != nil }, limit: 600))
-                await SnapshotWindow.settle()
-                run.cardPresenter.open(WelcomeCardOverlay(part: .watching, tile: Self.tile))
+                let stage = try await WelcomeWindow(at: .watching, in: path[0])
+                defer { stage.hide() }
+                let (window, run) = (stage.window, stage.run)
+                stage.openCard(.watching, tile: .tulsaKing())
                 #expect(await SnapshotWindow.frames(until: { run.cardPresenter.activeTarget != nil }, limit: 300))
                 if path[0].name == "tall" {
                     #expect(
@@ -92,9 +70,9 @@ extension WindowSuites {
                         "held tall: the card's sheet never presented"
                     )
                 }
-                try await Task.sleep(for: .milliseconds(600))
+                await SnapshotWindow.settle()
                 try await Self.fold(window, along: path, label: "card from \(path[0].name)")
-                #expect(run.cardPresenter.activeTarget?.tile.seriesId == Self.tile.seriesId, "card from \(path[0].name): a fold lost the card")
+                #expect(run.cardPresenter.activeTarget?.tile.seriesId == WelcomeTile.tulsaKing().seriesId, "card from \(path[0].name): a fold lost the card")
             }
         }
 
@@ -114,18 +92,12 @@ extension WindowSuites {
         /// floated over a gap), whatever the step under it.
         @Test func theClosedCardFitsAndSitsOnTheFoot() async throws {
             for part in [SetupPart.watching, .watched] {
-                let model = DemoServices.model(.signedIn)
-                await model.refresh()
-                let run = WelcomeRun(at: part, model: model)
                 let pose = SnapshotWindow.closed
-                let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
-                defer { window.isHidden = true }
-                #expect(await SnapshotWindow.frames(until: { run.session.welcome != nil }, limit: 600))
-                await SnapshotWindow.settle()
-                SnapshotFrames.frames["welcome-card"] = nil
-                run.cardPresenter.open(WelcomeCardOverlay(part: part, tile: Self.tile))
+                let stage = try await WelcomeWindow(at: part, in: pose)
+                defer { stage.hide() }
+                stage.openCard(part, tile: .tulsaKing())
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card"] != nil }, limit: 300), "\(part): the closed card never showed")
-                try await Task.sleep(for: .milliseconds(700))
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["welcome-card"] })
                 let card = try #require(SnapshotFrames.frames["welcome-card"])
                 // The card's cap is the window less 12 above and 8 below
                 // (`ClosedBottomCard`); a fitted card stops at its content.
@@ -144,9 +116,10 @@ extension WindowSuites {
                 window.frame = CGRect(origin: .zero, size: to.size)
                 window.layoutIfNeeded()
                 let sync = start.duration(to: clock.now)
+                // The watched window
                 try await Task.sleep(for: .seconds(1))
                 let stall = watch.stop()
-                print("WELCOME FOLD \(name): layout \(sync.ms) ms, longest stall \(stall.ms) ms")
+                Measures.record("welcome fold \(name): layout \(sync.ms) ms, longest stall \(stall.ms) ms")
                 #expect(sync < budget, "\(name): the fold's layout held the main thread \(sync.ms) ms")
                 #expect(stall < budget, "\(name): the main thread stalled \(stall.ms) ms")
             }

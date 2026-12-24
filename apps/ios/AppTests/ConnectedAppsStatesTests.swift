@@ -49,29 +49,13 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         var ids: [String] { (page["cards"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String } }
     }
 
-    private func open(_ model: AppModel, _ poseName: String) async throws -> UIWindow {
-        let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+    private func open(_ model: AppModel, _ pose: SnapshotWindow.Pose) async throws -> UIWindow {
         await model.refresh()
         var navigation = SettingsNavigation()
         navigation.open(.connectedApps)
-        SnapshotFrames.frames = [:]
         let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: pose)
         AccessibilityTree.enable()
         return window
-    }
-
-    private func words(_ window: UIWindow, _ matches: @escaping (String) -> Bool) async -> NSObject? {
-        var found: NSObject?
-        await SnapshotWindow.frames(until: {
-            found = AccessibilityTree.first(in: window, where: matches)
-            return found != nil
-        }, limit: 300)
-        return found
-    }
-
-    private func shot(_ window: UIWindow, _ name: String) {
-        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-        SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "state-\(name).png"))
     }
 
     private static func near(_ one: CGRect?, _ other: CGRect?) -> Bool {
@@ -82,22 +66,22 @@ extension WindowSuites.ConnectedAppsSettingsTests {
     /// Cold, the new stack stands already: heads 72 apart, the last pass
     /// whole, its line and How it works in words, one "Loading…" aloud; the
     /// answer lands where its ghosts stood
-    @Test(arguments: ["closed", "tall", "wide"])
-    func theStackStandsBeforeItsAnswer(_ poseName: String) async throws {
+    @Test(arguments: SnapshotWindow.all)
+    func theStackStandsBeforeItsAnswer(_ pose: SnapshotWindow.Pose) async throws {
         let live = try Live()
         let gate = DemoGate([Self.list])
-        let window = try await open(DemoServices.model(.signedIn, hanging: ["/api/app/me/watch-providers/sync"], gates: [gate], answers: [Self.list: try live.body]), poseName)
+        let window = try await open(DemoServices.model(.signedIn, hanging: ["/api/app/me/watch-providers/sync"], gates: [gate], answers: [Self.list: try live.body]), pose)
         defer { window.isHidden = true }
-        _ = try #require(await words(window) { $0 == String(localized: .loading) }, "nothing says it loads")
+        _ = try #require(await AccessibilityTree.element(in: window) { $0 == String(localized: .loading) }, "nothing says it loads")
         _ = await SnapshotWindow.settle()
         let ghosts = SnapshotFrames.frames
         let said = Set(AccessibilityTree.elements(in: window) { $0 == String(localized: .loading) }.map(ObjectIdentifier.init))
-        #expect(said.count == 1, "\(poseName): \(said.count) say they load")
-        #expect(AccessibilityTree.first(in: window) { $0.contains("Service name") } == nil, "\(poseName): a ghost is read out")
+        #expect(said.count == 1, "\(pose.name): \(said.count) say they load")
+        #expect(AccessibilityTree.first(in: window) { $0.contains("Service name") } == nil, "\(pose.name): a ghost is read out")
         let lede = ConnectedApps.placeholder(passes: 3).lede
-        #expect(AccessibilityTree.first(in: window) { $0 == lede } != nil, "\(poseName): the lede waits")
+        #expect(AccessibilityTree.first(in: window) { $0 == lede } != nil, "\(pose.name): the lede waits")
         #expect(abs((ghosts["pass-ghost-1"]?.minY ?? 0) - (ghosts["pass-ghost-0"]?.minY ?? 0) - PassHead.height) < 0.01)
-        shot(window, "cold-\(poseName)")
+        SnapshotPNG.save(window, as: "state-cold-\(pose.name)")
         await gate.open()
         _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(live.ids[2])"] != nil }, limit: 300)
         _ = await SnapshotWindow.settle()
@@ -108,11 +92,11 @@ extension WindowSuites.ConnectedAppsSettingsTests {
                 ghost?.size.height = PassHead.height
                 real?.size.height = PassHead.height
             }
-            #expect(Self.near(ghost, real), "\(poseName) \(id): \(String(describing: ghost)) became \(String(describing: real))")
+            #expect(Self.near(ghost, real), "\(pose.name) \(id): \(String(describing: ghost)) became \(String(describing: real))")
         }
         // The answer has no service left to connect
-        #expect(AccessibilityTree.first(in: window) { $0 == "More you can connect" } == nil, "\(poseName): a heading over nothing")
-        shot(window, "landed-\(poseName)")
+        #expect(AccessibilityTree.first(in: window) { $0 == "More you can connect" } == nil, "\(pose.name): a heading over nothing")
+        SnapshotPNG.save(window, as: "state-landed-\(pose.name)")
     }
 
     /// From the first frame to the answer, as the faces are made one by one:
@@ -131,7 +115,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         let model = DemoServices.model(.signedIn, gates: [gate], answers: [Self.list: try PassFramesTests.text(page), "/api/app/me/watch-providers/sync": sync])
         // Kept from the opening before: as many ghosts as passes
         _ = try await model.load(.servicesSync())
-        let window = try await open(model, "tall")
+        let window = try await open(model, SnapshotWindow.tall)
         defer { window.isHidden = true }
         var places: [Set<CGFloat>] = [[], [], []]
         func look(_ name: (Int) -> String) {
@@ -148,7 +132,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
             look { "pass-ghost-\($0)" }
         }
         #expect(places.allSatisfy { $0.count == 1 }, "\(count) ghosts: \(places)")
-        shot(window, "ghosts-\(count)")
+        SnapshotPNG.save(window, as: "state-ghosts-\(count)")
         // Only the answer's own from here
         for index in 0..<count { SnapshotFrames.frames["pass-ghost-\(index)"] = nil }
         await gate.open()
@@ -161,8 +145,8 @@ extension WindowSuites.ConnectedAppsSettingsTests {
 
     /// Disconnected from its page, a pass far down the pile leaves the list
     /// where it was scrolled to
-    @Test(arguments: ["closed", "tall", "wide"])
-    func theListStaysWhereItWasAfterDisconnect(_ poseName: String) async throws {
+    @Test(arguments: SnapshotWindow.all)
+    func theListStaysWhereItWasAfterDisconnect(_ pose: SnapshotWindow.Pose) async throws {
         var page = try #require(JSONSerialization.jsonObject(with: Data(WindowSuites.PassOpenTests.ten().utf8)) as? [String: Any])
         let cards = page["cards"] as? [[String: Any]] ?? []
         let ids = cards.compactMap { $0["id"] as? String }
@@ -170,11 +154,11 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         let book = DemoBook()
         book[Self.list] = try PassFramesTests.text(page)
         book["DELETE \(Self.list)/\(id)"] = #"{"removedAt":null,"toast":{"title":"Disconnected","undo":null}}"#
-        let window = try await open(DemoServices.model(.signedIn, answers: ["\(Self.list)/\(id)": TestPictures.answer("connection-detail/live")], book: book), poseName)
+        let window = try await open(DemoServices.model(.signedIn, answers: ["\(Self.list)/\(id)": TestPictures.answer("connection-detail/live")], book: book), pose)
         defer { window.isHidden = true }
         // The covered passes are heads alone until the screen is at rest
         let made = await SnapshotWindow.frames(until: { ids.allSatisfy { (SnapshotFrames.frames["pass-\($0)"]?.height ?? 0) > 100 } }, limit: 400)
-        #expect(made, "\(poseName): a pass without its face")
+        #expect(made, "\(pose.name): a pass without its face")
         _ = await SnapshotWindow.settle()
         let list = try #require(SnapshotWindow.primaryScroll(in: window))
         // Room to scroll left with one fewer
@@ -190,19 +174,19 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         page["wallet"] = ["order": ids.filter { $0 != id }] as [String: Any]
         book[Self.list] = try PassFramesTests.text(page)
         let words = try #require(JSONDecoder().decode(ConnectionCard.self, from: Data(PassFramesTests.text(cards[5]).utf8)).disconnect)
-        _ = try #require(await self.words(window) { $0 == words.label }, "no Disconnect").accessibilityActivate()
-        _ = try #require(await self.words(window) { $0 == words.confirm }, "it doesn't ask").accessibilityActivate()
+        _ = try #require(await AccessibilityTree.element(in: window) { $0 == words.label }, "no Disconnect").accessibilityActivate()
+        _ = try #require(await AccessibilityTree.element(in: window) { $0 == words.confirm }, "it doesn't ask").accessibilityActivate()
         _ = await SnapshotWindow.frames(until: { flight.settled == nil && !flight.isBusy && !flight.isOpenOrMoving }, limit: 300)
         _ = await SnapshotWindow.settle()
         await SnapshotWindow.frames(40)
         #expect(flight.settled == nil)
         #expect(AccessibilityTree.first(in: window) { $0 == words.label } == nil, "its page is still there")
-        #expect(abs(list.contentOffset.y - y) < 0.5, "\(poseName): \(y) became \(list.contentOffset.y)")
+        #expect(abs(list.contentOffset.y - y) < 0.5, "\(pose.name): \(y) became \(list.contentOffset.y)")
         let after = try #require(SnapshotFrames.frames["pass-\(ids[2])"])
-        #expect(Self.near(first, after), "\(poseName): \(first) became \(after)")
+        #expect(Self.near(first, after), "\(pose.name): \(first) became \(after)")
         let next = try #require(SnapshotFrames.frames["pass-\(ids[6])"])
-        #expect(abs(next.minY - after.minY - 3 * PassHead.height) < 0.5, "\(poseName): the pile didn't close up")
-        shot(window, "disconnected-\(poseName)")
+        #expect(abs(next.minY - after.minY - 3 * PassHead.height) < 0.5, "\(pose.name): the pile didn't close up")
+        SnapshotPNG.save(window, as: "state-disconnected-\(pose.name)")
     }
 
     /// The face is as tall with a picture and a logo as without either, and
@@ -225,7 +209,6 @@ extension WindowSuites.ConnectedAppsSettingsTests {
             }
             card["lastWatched"] = last
             let made = try JSONDecoder().decode(ConnectionCard.self, from: Data(PassFramesTests.text(card).utf8))
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(
                 PassLiveZone(lastWatched: made.lastWatched, week: kind == "no week" ? nil : made.week, now: .now)
                     .placeholderPage(kind == "ghost")
@@ -233,13 +216,13 @@ extension WindowSuites.ConnectedAppsSettingsTests {
                     .padding(Spacing.s16)
                     .frame(width: width)
                     .dynamicTypeSize(typeSize),
-                in: #require(SnapshotWindow.all.first { $0.name == "wide" })
+                in: SnapshotWindow.wide
             )
             defer { window.isHidden = true }
             _ = await SnapshotWindow.settle()
             // A picture fades in over 0.6 s
             await SnapshotWindow.frames(45)
-            shot(window, "face-\(Int(width))-\(typeSize)-\(kind)")
+            SnapshotPNG.save(window, as: "state-face-\(Int(width))-\(typeSize)-\(kind)")
             let frames = SnapshotFrames.frames
             let face = try #require(frames["pass-face"])
             let words = try #require(frames["pass-face-when"])
@@ -332,59 +315,59 @@ extension WindowSuites.ConnectedAppsSettingsTests {
     /// Pressed, a pass opens whole with its detail still out: its blocks
     /// ghosts at their place, To review with its count; the detail lands on
     /// them
-    @Test(arguments: ["closed", "tall", "wide"])
-    func aPassOpensBeforeItsDetail(_ poseName: String) async throws {
+    @Test(arguments: SnapshotWindow.all)
+    func aPassOpensBeforeItsDetail(_ pose: SnapshotWindow.Pose) async throws {
         let live = try Live(review: 60)
         let id = live.ids[1]
         let gate = DemoGate(["\(Self.list)/\(id)"])
-        let window = try await open(DemoServices.model(.signedIn, gates: [gate], answers: [Self.list: try live.body, "\(Self.list)/\(id)": live.detail]), poseName)
+        let window = try await open(DemoServices.model(.signedIn, gates: [gate], answers: [Self.list: try live.body, "\(Self.list)/\(id)": live.detail]), pose)
         defer { window.isHidden = true }
         _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(id)"] != nil }, limit: 300)
         _ = await SnapshotWindow.settle()
         let flight = try #require(PassFlightDriver.latest)
         flight.turn(to: id)
         let opened = await SnapshotWindow.frames(until: { flight.settled == id }, limit: 180)
-        #expect(opened, "\(poseName): it waited for its detail")
+        #expect(opened, "\(pose.name): it waited for its detail")
         _ = await SnapshotWindow.settle()
         let ghosts = SnapshotFrames.frames
-        #expect(AccessibilityTree.first(in: window) { $0.contains("To review") && $0.contains("60") } != nil, "\(poseName): To review has no count")
-        shot(window, "opened-cold-\(poseName)")
+        #expect(AccessibilityTree.first(in: window) { $0.contains("To review") && $0.contains("60") } != nil, "\(pose.name): To review has no count")
+        SnapshotPNG.save(window, as: "state-opened-cold-\(pose.name)")
         await gate.open()
-        _ = await words(window) { $0.contains("Episode 3") }
+        _ = await AccessibilityTree.element(in: window) { $0.contains("Episode 3") }
         _ = await SnapshotWindow.settle()
-        #expect(ghosts["block-1"] != nil, "\(poseName): no list to come")
+        #expect(ghosts["block-1"] != nil, "\(pose.name): no list to come")
         for block in 0...3 where ghosts["block-\(block)"] != nil || SnapshotFrames.frames["block-\(block)"] != nil {
-            #expect(Self.near(ghosts["block-\(block)"], SnapshotFrames.frames["block-\(block)"]), "\(poseName) block \(block): \(String(describing: ghosts["block-\(block)"])) became \(String(describing: SnapshotFrames.frames["block-\(block)"]))")
+            #expect(Self.near(ghosts["block-\(block)"], SnapshotFrames.frames["block-\(block)"]), "\(pose.name) block \(block): \(String(describing: ghosts["block-\(block)"])) became \(String(describing: SnapshotFrames.frames["block-\(block)"]))")
         }
-        shot(window, "opened-landed-\(poseName)")
+        SnapshotPNG.save(window, as: "state-opened-landed-\(pose.name)")
     }
 
     /// A detail that doesn't load says so in the list's place with Try
     /// again; the pass and its account stand
-    @Test(arguments: ["closed", "tall", "wide"])
-    func aDetailThatFailsSaysSoAtItsPlace(_ poseName: String) async throws {
+    @Test(arguments: SnapshotWindow.all)
+    func aDetailThatFailsSaysSoAtItsPlace(_ pose: SnapshotWindow.Pose) async throws {
         let live = try Live()
         let id = live.ids[1]
-        let window = try await open(DemoServices.model(.signedIn, answers: [Self.list: try live.body], failures: ["GET \(Self.list)/\(id)": 500]), poseName)
+        let window = try await open(DemoServices.model(.signedIn, answers: [Self.list: try live.body], failures: ["GET \(Self.list)/\(id)": 500]), pose)
         defer { window.isHidden = true }
         _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(id)"] != nil }, limit: 300)
         _ = await SnapshotWindow.settle()
         try #require(PassFlightDriver.latest).turn(to: id)
-        #expect(await words(window) { $0.contains("Earlier episodes didn\u{2019}t load.") } != nil, "\(poseName): nothing says so")
+        #expect(await AccessibilityTree.element(in: window) { $0.contains("Earlier episodes didn\u{2019}t load.") } != nil, "\(pose.name): nothing says so")
         #expect(AccessibilityTree.first(in: window) { $0 == "Try again" } != nil)
-        #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Disconnect") } != nil, "\(poseName): its account went too")
+        #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Disconnect") } != nil, "\(pose.name): its account went too")
         _ = await SnapshotWindow.settle()
-        shot(window, "opened-failed-\(poseName)")
+        SnapshotPNG.save(window, as: "state-opened-failed-\(pose.name)")
     }
 
     /// The list that doesn't load: its words and Try again, never a ghost
     @Test func aListThatFailsSaysSo() async throws {
-        let window = try await open(DemoServices.model(.signedIn, failures: ["GET \(Self.list)": 500]), "closed")
+        let window = try await open(DemoServices.model(.signedIn, failures: ["GET \(Self.list)": 500]), SnapshotWindow.closed)
         defer { window.isHidden = true }
-        #expect(await words(window) { $0.contains("didn\u{2019}t load.") } != nil)
+        #expect(await AccessibilityTree.element(in: window) { $0.contains("didn\u{2019}t load.") } != nil)
         #expect(AccessibilityTree.first(in: window) { $0 == String(localized: .loading) } == nil)
         _ = await SnapshotWindow.settle()
-        shot(window, "failed-closed")
+        SnapshotPNG.save(window, as: "state-failed-closed")
     }
 
     /// Read again without an answer, the old ones stay, unfailed
@@ -476,24 +459,24 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         detail["review"] = review
         let book = DemoBook()
         book["POST \(Self.list)/\(id)/review/dismiss"] = try PassFramesTests.text(["closed": keys, "failed": NSNull(), "toast": NSNull()])
-        let window = try await open(DemoServices.model(.signedIn, answers: [Self.list: try live.body, "\(Self.list)/\(id)": PassFramesTests.text(detail)], book: book, failures: refused ? ["POST \(Self.list)/\(id)/review/dismiss": 500] : [:]), "closed")
+        let window = try await open(DemoServices.model(.signedIn, answers: [Self.list: try live.body, "\(Self.list)/\(id)": PassFramesTests.text(detail)], book: book, failures: refused ? ["POST \(Self.list)/\(id)/review/dismiss": 500] : [:]), SnapshotWindow.closed)
         defer { window.isHidden = true }
         _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(id)"] != nil }, limit: 300)
         _ = await SnapshotWindow.settle()
         let flight = try #require(PassFlightDriver.latest)
         flight.openReview(id)
         flight.turn(to: id)
-        let skip = try #require(await words(window) { $0.hasPrefix("Skip: ") }, "To review isn't open")
+        let skip = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix("Skip: ") }, "To review isn't open")
         _ = await SnapshotWindow.settle()
         _ = skip.accessibilityActivate()
         if refused {
             _ = await SnapshotWindow.settle()
-            #expect(await words(window) { $0.hasPrefix("Skip: ") } != nil, "a refused Skip lost its row")
+            #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix("Skip: ") } != nil, "a refused Skip lost its row")
             #expect(AccessibilityTree.first(in: window) { $0 == String(localized: .reviewDone) } == nil)
         } else {
-            #expect(await words(window) { $0 == String(localized: .reviewDone) } != nil, "no end")
+            #expect(await AccessibilityTree.element(in: window) { $0 == String(localized: .reviewDone) } != nil, "no end")
             _ = await SnapshotWindow.settle()
-            shot(window, "review-done-closed")
+            SnapshotPNG.save(window, as: "state-review-done-closed")
         }
     }
 
@@ -505,7 +488,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         let id = live.ids[0]
         let path = "\(Self.list)/\(id)/sync"
         let gate = DemoGate([path])
-        let window = try await open(DemoServices.model(.signedIn, gates: [gate], answers: [Self.list: try live.body, "\(Self.list)/\(id)": live.detail], failures: refused ? ["POST \(path)": 500] : [:]), "closed")
+        let window = try await open(DemoServices.model(.signedIn, gates: [gate], answers: [Self.list: try live.body, "\(Self.list)/\(id)": live.detail], failures: refused ? ["POST \(path)": 500] : [:]), SnapshotWindow.closed)
         defer { window.isHidden = true }
         _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(id)"] != nil }, limit: 300)
         _ = await SnapshotWindow.settle()
@@ -516,9 +499,9 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         let sync = try #require(flight.bar.sync)
         sync.run()
         if !refused {
-            #expect(await words(window) { $0.contains("Syncing now") } != nil, "the head waits for the answer")
+            #expect(await AccessibilityTree.element(in: window) { $0.contains("Syncing now") } != nil, "the head waits for the answer")
             #expect(flight.bar.sync?.isRunning == true)
-            shot(window, "sync-pressed-closed")
+            SnapshotPNG.save(window, as: "state-sync-pressed-closed")
         }
         await gate.open()
         _ = await SnapshotWindow.frames(until: { flight.bar.sync?.isRunning == false }, limit: 300)

@@ -24,7 +24,6 @@ extension WindowSuites {
                     presenter: ProfilePresenter(session: session)
                 )
                 .environment(model)
-                SnapshotFrames.frames = [:]
                 let window = try SnapshotWindow.show(view, in: pose)
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 600), "\(pose.name): no calendar")

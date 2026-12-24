@@ -4,21 +4,8 @@ extension SnapshotWindow {
     /// Where Search's white card is drawn in a window's image: the box of
     /// the rows with a run of near-white pixels.
     static func whiteCardBounds(in image: UIImage) -> CGRect? {
-        guard let cg = image.cgImage else { return nil }
-        let width = cg.width
-        let height = cg.height
-        let bytesPerRow = width * 4
-        var rgba = [UInt8](repeating: 0, count: height * bytesPerRow)
-        guard let context = CGContext(
-            data: &rgba,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: bytesPerRow,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let pixels = try? Pixels(image) else { return nil }
+        let (width, height, rgba) = (pixels.width, pixels.height, pixels.bytes)
 
         var minX = Int.max
         var maxX = Int.min
@@ -30,7 +17,7 @@ extension SnapshotWindow {
             var rowMinX = Int.max
             var rowMaxX = Int.min
             for x in stride(from: 0, to: width, by: 2) {
-                let offset = y * bytesPerRow + x * 4
+                let offset = (y * width + x) * 4
                 if rgba[offset] >= 245 && rgba[offset + 1] >= 245 && rgba[offset + 2] >= 245 {
                     rowCount += 1
                     rowMinX = min(rowMinX, x)

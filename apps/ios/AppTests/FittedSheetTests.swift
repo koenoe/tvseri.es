@@ -15,30 +15,25 @@ extension WindowSuites {
     struct FittedSheetTests {
         struct Case: CustomTestStringConvertible, Sendable {
             let sheet: String
-            let pose: String
-            var testDescription: String { "\(sheet) \(pose)" }
+            let pose: SnapshotWindow.Pose
+            var testDescription: String { "\(sheet) \(pose.name)" }
         }
 
-        private static let iPhone = SnapshotWindow.Pose(name: "iphone", size: CGSize(width: 402, height: 874), bar: 0)
-        private static let tops: [String: CGFloat] = ["tall": 84, "iphone": 62]
         private static let tulsaKing = 153_312
 
         @Test(arguments: [
-            Case(sheet: "storyline", pose: "tall"),
-            Case(sheet: "season", pose: "tall"),
-            Case(sheet: "upTo", pose: "tall"),
-            Case(sheet: "decade", pose: "tall"),
-            Case(sheet: "decade", pose: "iphone"),
+            Case(sheet: "storyline", pose: SnapshotWindow.tall),
+            Case(sheet: "season", pose: SnapshotWindow.tall),
+            Case(sheet: "upTo", pose: SnapshotWindow.tall),
+            Case(sheet: "decade", pose: SnapshotWindow.tall),
+            Case(sheet: "decade", pose: SnapshotWindow.iPhone),
         ])
         func aFittedSheetIsItsContentPlusItsBar(_ fitted: Case) async throws {
-            let pose = fitted.pose == "iphone" ? Self.iPhone : SnapshotWindow.tall
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
-            let insets = UIEdgeInsets(top: Self.tops[pose.name] ?? 0, left: 0, bottom: 0, right: 0)
-            let window = try SnapshotWindow.show(try Self.root(fitted.sheet), in: pose, systemInsets: insets)
+            let window = try SnapshotWindow.show(try Self.root(fitted.sheet), in: fitted.pose, systemInsets: fitted.pose.systemInsets)
             defer { window.isHidden = true }
 
-            let shown = await SnapshotWindow.frames(until: { Self.sheetView(in: window) != nil && SnapshotFrames.frames["fitted-sheet-content"] != nil }, limit: 900)
+            let shown = await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil && SnapshotFrames.frames["fitted-sheet-content"] != nil }, limit: 900)
             try #require(shown, "\(fitted.testDescription): the sheet never showed its content")
             await SnapshotWindow.frames(untilStill: { Self.geometry(in: window) })
             let measured = try #require(Self.geometry(in: window), "\(fitted.testDescription): no sheet, bar or content")
@@ -85,9 +80,9 @@ extension WindowSuites {
         }
 
         private static func geometry(in window: UIWindow) -> Geometry? {
-            guard let view = sheetView(in: window),
+            guard let view = SnapshotWindow.presentedView(in: window),
                   let content = SnapshotFrames.frames["fitted-sheet-content"],
-                  let bar = navigationBar(in: view) else { return nil }
+                  let bar = view.descendants(UINavigationBar.self).first(where: { !$0.isHidden }) else { return nil }
             // In the sheet's own space: a presented sheet can carry a scale
             // (an iPhone 18 Pro's does), which the window's space includes.
             let inSheet = view.convert(content, from: window)
@@ -100,23 +95,7 @@ extension WindowSuites {
             )
         }
 
-        private static func sheetView(in window: UIWindow) -> UIView? {
-            var top = window.rootViewController?.presentedViewController
-            while let next = top?.presentedViewController { top = next }
-            guard let view = top?.viewIfLoaded, view.window != nil else { return nil }
-            return view
-        }
-
-        private static func navigationBar(in view: UIView) -> UINavigationBar? {
-            var stack = [view]
-            while let next = stack.popLast() {
-                if let bar = next as? UINavigationBar, !bar.isHidden { return bar }
-                stack.append(contentsOf: next.subviews)
-            }
-            return nil
-        }
-
-        private static let decade = """
+        static let decade = """
         {"backdrop":"","bar":100,"cell":{"height":50,"left":0,"top":0,"votesLine":true,"width":50},"id":1399,"kicker":"2011 · Drama","meta":[],"reason":"The most-rated series of the decade, by a wide margin.","seasons":"8 seasons","title":"Game of Thrones","votes":"24,000"}
         """
     }

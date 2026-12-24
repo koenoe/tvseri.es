@@ -10,20 +10,18 @@ extension WindowSuites {
     /// when the answer lands.
     @MainActor
     @Suite struct DiscoverLoadingParityTests {
-        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
         /// Discover's bar: half a point (the app's 2 elsewhere).
         private static let tolerance: CGFloat = 0.5
 
         /// The hub: its name and its eight sections, each where its ghost
         /// was (the placeholder line wraps as the answer's does in every pose).
-        @Test(arguments: ["closed", "tall", "wide"])
-        func discoversBlocksLandWhereTheirGhostsWere(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func discoversBlocksLandWhereTheirGhostsWere(_ pose: SnapshotWindow.Pose) async throws {
             let loaded = try await FrameParity.frames(of: Self.discover(.signedOut), in: pose)
             let loading = try await FrameParity.frames(of: Self.discover(.loading), in: pose, prefix: "placeholder-")
             let keys = ["discover-title", "duration", "favourites", "go-deeper", "decade", "where", "network", "essentials", "theme", "genre"]
             let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys), tolerance: Self.tolerance)
-            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(pose.name): \(misses.joined(separator: "; "))")
         }
 
         /// A landing's sections, in order: each the width and height of its
@@ -37,7 +35,7 @@ extension WindowSuites {
         @Test(arguments: LandingKind.allCases.filter { $0 != .unknown })
         func everyLandingsBlocksLandWhereTheirGhostsWere(_ kind: LandingKind) async throws {
             let fixedHero = [LandingKind.country, .decade, .language].contains(kind)
-            for pose in Self.poses {
+            for pose in SnapshotWindow.all {
                 let loaded = try await FrameParity.frames(of: Self.landing(kind, .signedOut), in: pose, height: 2400)
                 let loading = try await FrameParity.frames(of: Self.landing(kind, .loading), in: pose, height: 2400, prefix: "placeholder-")
                 let keys = loaded.keys.sorted()

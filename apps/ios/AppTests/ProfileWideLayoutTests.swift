@@ -12,7 +12,6 @@ extension WindowSuites {
     /// beside Pick one got about 40 pt and broke a word per line).
     @MainActor
     struct ProfileWideLayoutTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let pose = SnapshotWindow.wide
         /// The page's right edge: the vertical bar's room, then the margin.
         private static let contentMaxX = pose.size.width - pose.bar - Spacing.page
@@ -112,14 +111,15 @@ extension WindowSuites {
             #expect(abs(second.minX - first.maxX - Spacing.s16) < 1, "the gutter is \(second.minX - first.maxX)")
         }
 
-        /// The same row in the Library's column beside its sidebar (390),
-        /// narrower than the fold's leading pane: still the column's width,
-        /// the width of the blocks above it.
+        /// The same row in the Library's column beside its sidebar, wider
+        /// than the fold's leading pane but no whole page: the column's
+        /// width, the width of the blocks above it.
         @Test func circlePicksTakeTheLibrarysColumn() async throws {
-            let shown = try await circlePicks(in: Self.pose, column: 390)
+            let column = Self.contentMaxX - LibrarySidebarSurface.systemSidebarWidth - Spacing.page
+            let shown = try await circlePicks(in: Self.pose, column: column)
             let first = try #require(shown.cards.first)
-            #expect(abs(shown.row.width - 390) < 1, "the row is \(shown.row.width) pt wide")
-            #expect(abs(first.width - 390) < 1, "the first card is \(first.width) pt wide")
+            #expect(abs(shown.row.width - column) < 1, "the row is \(shown.row.width) pt wide")
+            #expect(abs(first.width - column) < 1, "the first card is \(first.width) pt wide")
         }
 
         /// Closed and held tall the same: the page's width, the next card
@@ -148,11 +148,10 @@ extension WindowSuites {
             // The page's margin outside the column, as a page gives it
             let page = ScrollView { section.frame(width: column).padding(.horizontal, Spacing.page) }
                 .background(Color(.ground))
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(NavigationStack { page }, in: pose)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(30)
-            try save(window, name: "circle-picks-\(pose.name)\(column == nil ? "" : "-column")")
+            SnapshotPNG.save(window, as: "circle-picks-\(pose.name)\(column == nil ? "" : "-column")")
             let row = try #require(SnapshotFrames.frames["overview-circle"], "the row never drew")
             let cards = [9101, 9102, 9103].compactMap { SnapshotFrames.frames["overview-circle-pick-\($0)"] }
             return (row, cards)
@@ -162,14 +161,14 @@ extension WindowSuites {
         /// screen), and checks every lane that drew: at least its minimum
         /// wide and inside the page's right edge. Returns the lanes' frames.
         private func render(_ root: some View, name: String, expecting names: [String]) async throws -> [String: CGRect] {
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(root, in: Self.pose)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
+            await SnapshotWindow.frames(until: { names.contains { SnapshotFrames.frames[$0] != nil } }, limit: 600)
+            await SnapshotWindow.settle()
 
             var lanes: [String: CGRect] = [:]
             var slice = 0
-            try save(window, name: "\(name)-s\(slice)")
+            SnapshotPNG.save(window, as: "\(name)-s\(slice)")
             if let scroll = SnapshotWindow.primaryScroll(in: window) {
                 let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
                 var y: CGFloat = 0
@@ -178,7 +177,7 @@ extension WindowSuites {
                     scroll.setContentOffset(CGPoint(x: 0, y: y), animated: false)
                     await SnapshotWindow.frames(20)
                     slice += 1
-                    try save(window, name: "\(name)-s\(slice)")
+                    SnapshotPNG.save(window, as: "\(name)-s\(slice)")
                     for key in names {
                         if let frame = SnapshotFrames.frames[key] { lanes[key] = frame }
                     }
@@ -195,18 +194,12 @@ extension WindowSuites {
             }
             return lanes
         }
-
-        private func save(_ window: UIWindow, name: String) throws {
-            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
-        }
     }
 }
 
 /// The fold split with a minimum pane width, as numbers: the whole window
 /// open wide (821 pt of page, the fold's 423 + 40 + 358) splits; the
-/// Library's detail column (390) stacks; without a minimum nothing changes.
+/// Library's column beside its sidebar (501) stacks; without a minimum nothing changes.
 @MainActor
 struct FoldPanesMinimumTests {
     private let profile = FoldPanesLayout(split: 423, stackSpacing: 0, minimumPaneWidth: ProfileLane.minimumWidth)
@@ -216,7 +209,7 @@ struct FoldPanesMinimumTests {
     }
 
     @Test func theLibraryDetailColumnStacks() {
-        #expect(profile.resolvedSplit(in: 390) == nil)
+        #expect(profile.resolvedSplit(in: 501) == nil)
         // The trailing pane one point short of its minimum stacks too.
         #expect(profile.resolvedSplit(in: 423 + Spacing.foldGap + ProfileLane.minimumWidth - 1) == nil)
         #expect(profile.resolvedSplit(in: 423 + Spacing.foldGap + ProfileLane.minimumWidth) == 423)
@@ -228,7 +221,7 @@ struct FoldPanesMinimumTests {
 
     @Test func withoutAMinimumTheSplitIsTheWindows() {
         let plain = FoldPanesLayout(split: 423, stackSpacing: 0)
-        #expect(plain.resolvedSplit(in: 390) == 423)
+        #expect(plain.resolvedSplit(in: 501) == 423)
         #expect(FoldPanesLayout(split: nil, stackSpacing: 0, minimumPaneWidth: 336).resolvedSplit(in: 821) == nil)
     }
 }
@@ -241,7 +234,6 @@ extension WindowSuites {
     /// on the placeholder answer has no Out now glow.
     @MainActor
     struct ProfileOwnerLanesTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
 
         @Test func everyLaneTheAnswerCarriesIsDrawn() async throws {
@@ -286,7 +278,6 @@ extension WindowSuites {
             .ghostPulse(loading)
             .placeholderPage(loading)
             let root = NavigationStack { ScrollView { probes }.background(Color(.ground)) }.environment(model)
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(60)
@@ -345,7 +336,6 @@ extension WindowSuites {
                 }
                 let root = NavigationStack { page.background(Color(.ground)) }
                     .environment(model)
-                SnapshotFrames.frames = [:]
                 let window = try SnapshotWindow.show(root, in: pose)
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(60)
@@ -357,7 +347,7 @@ extension WindowSuites {
                     }
                 }
                 collect()
-                try save(window, name: "\(name)-\(pose.name)-s0")
+                SnapshotPNG.save(window, as: "\(name)-\(pose.name)-s0")
                 var edge = pose.size.width - pose.bar - Spacing.page
                 if let scroll = SnapshotWindow.primaryScroll(in: window) {
                     edge = scroll.convert(scroll.bounds, to: window).maxX - Spacing.page
@@ -370,7 +360,7 @@ extension WindowSuites {
                         await SnapshotWindow.frames(20)
                         slice += 1
                         collect()
-                        try save(window, name: "\(name)-\(pose.name)-s\(slice)")
+                        SnapshotPNG.save(window, as: "\(name)-\(pose.name)-s\(slice)")
                     }
                 }
                 // Open wide each lane keeps the minimum; stacked, every block
@@ -387,12 +377,6 @@ extension WindowSuites {
                     }
                 }
             }
-        }
-
-        private func save(_ window: UIWindow, name: String) throws {
-            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }

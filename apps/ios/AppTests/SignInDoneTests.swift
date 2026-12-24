@@ -18,6 +18,7 @@ struct SignInDoneTests {
         // Another cookie of the service's: still not signed in
         let other = try #require(HTTPCookie(properties: [.name: "unrelated", .value: "1", .domain: "." + signIn.cookieDomain, .path: "/"]))
         await web.store.httpCookieStore.setCookie(other)
+        // A fixed window: Done staying dimmed is nothing to wait for.
         try await Task.sleep(for: .milliseconds(200))
         #expect(!web.signedIn, "Done lit on a cookie that isn't the session's")
 

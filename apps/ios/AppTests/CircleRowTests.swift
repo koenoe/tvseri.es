@@ -62,7 +62,6 @@ struct CircleRowTests {
     @Test(arguments: [(280, false), (390, true)])
     func aNarrowCardKeepsTheWholeNameAndDropsTheCount(_ width: CGFloat, _ countShows: Bool) async throws {
         let me = try sampleMe(circleCount: 3, firstName: "dmbhaggis")
-        SnapshotFrames.frames = [:]
         SnapshotFrames.clearMounted()
         let view = CircleRow(me: me, variant: .card, onOpenCircle: {})
             .frame(width: width)

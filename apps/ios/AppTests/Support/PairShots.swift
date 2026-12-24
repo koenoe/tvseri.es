@@ -5,12 +5,10 @@ import UIKit
 @testable import tvseries
 
 /// What the old-against-new snapshot pairs share (`GlassBakeSnapshotTests`,
-/// `HeroShadeSnapshotTests`, `TileGlassSnapshotTests`): a fixed picture in
-/// the image cache, the pixel diff, and the shots and logs they write when
-/// `SNAPSHOT_DIR` is set.
+/// `HeroShadeSnapshotTests`): a fixed picture in the image cache, the pixel
+/// diff, and the shot.
 @MainActor
 enum PairShots {
-    nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
     static let artURL = "https://snapshot.invalid/glass-art.png"
     static let color = "#2a4d6e"
     /// A second slide's colour, far from `color`, for the Spotlight's mix.
@@ -22,9 +20,9 @@ enum PairShots {
 
     /// A picture no blur can hide: hue bands, hard white and black stripes
     /// and rings, 1920 × 1080, seeded as `artURL`'s decode for each slot.
-    static func seed(_ slots: [DecodeSlot] = [.card, .hero, .ambient]) {
+    static func seed() {
         guard let data = picturePNG, let url = URL(string: artURL) else { return }
-        for slot in slots {
+        for slot in [DecodeSlot.card, .hero, .ambient] {
             ArtworkCache.seed(data, as: url, slot: slot, displayScale: displayScale)
         }
     }
@@ -70,27 +68,6 @@ enum PairShots {
         try await Task.sleep(for: settle)
         return try #require(SnapshotWindow.draw(window).cgImage)
     }
-
-    static func write(_ image: CGImage, _ name: String) throws {
-        guard let folder else { return }
-        let url = URL(filePath: folder).appending(path: "\(name).png")
-        SnapshotPNG.write(UIImage(cgImage: image), to: url)
-    }
-
-    static func log(_ line: String, file: String) {
-        print("\(file) \(line)")
-        guard let folder else { return }
-        let url = URL(filePath: folder).appending(path: "logs/\(file).txt")
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let text = Data("\(line)\n".utf8)
-        if let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(text)
-            try? handle.close()
-        } else {
-            try? text.write(to: url)
-        }
-    }
 }
 
 /// How far two window shots differ inside some rects, in 8-bit levels.
@@ -108,8 +85,8 @@ struct PixelDiff: CustomStringConvertible {
 
     init(_ a: CGImage, _ b: CGImage, in rects: [CGRect]) throws {
         let scale = UITraitCollection.current.displayScale
-        let left = try Self.pixels(a)
-        let right = try Self.pixels(b)
+        let left = try Pixels(a, sRGB: true).bytes
+        let right = try Pixels(b, sRGB: true).bytes
         var total = 0
         var count = 0
         var histogram = [Int](repeating: 0, count: 256)
@@ -149,20 +126,5 @@ struct PixelDiff: CustomStringConvertible {
 
     var description: String {
         "mean \(String(format: "%.2f", mean)) p99.9 \(p999) max \(max)"
-    }
-
-    static func pixels(_ image: CGImage) throws -> [UInt8] {
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let context = try #require(CGContext(
-            data: &bytes,
-            width: image.width,
-            height: image.height,
-            bitsPerComponent: 8,
-            bytesPerRow: image.width * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return bytes
     }
 }

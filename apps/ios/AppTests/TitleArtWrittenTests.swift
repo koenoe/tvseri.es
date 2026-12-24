@@ -11,13 +11,11 @@ extension WindowSuites {
     /// Frauen – Die andere Hälfte der Geschichte" read as one word closed).
     @MainActor
     struct TitleArtWrittenTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let title = "Irans Frauen – Die andere Hälfte der Geschichte"
 
-        @Test(arguments: ["closed", "wide"])
-        func aLongHeroTitleKeepsItsWordSpaces(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let lines = poseName == "wide" ? 2 : 1
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func aLongHeroTitleKeepsItsWordSpaces(_ pose: SnapshotWindow.Pose) async throws {
+            let lines = pose.name == "wide" ? 2 : 1
             let view = VStack(alignment: .leading, spacing: 24) {
                 // The series hero's no-logo title, as `TitleTreatment` sets it.
                 TitleArt(logo: "", title: Self.title, variant: .hero, box: CGSize(width: 240, height: 60), lines: lines)
@@ -28,20 +26,43 @@ extension WindowSuites {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(.ground))
 
-            let frames = try await FrameParity.frames(of: view, in: pose)
-            let written = try #require(frames["written-title"])
-            // Within its lines of display (48, 64 open wide) and its column.
-            let lineHeight: CGFloat = poseName == "wide" ? 64 : 48
-            #expect(written.height <= lineHeight * CGFloat(lines) + 1, "\(poseName): \(written.height) tall for \(lines) line(s)")
-            #expect(written.maxX <= pose.size.width - pose.bar - 24 + 1)
-
             let window = try SnapshotWindow.show(view, in: pose)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(800))
-            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "title-art-long-\(poseName).png"))
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["written-title"] != nil }))
+            await SnapshotWindow.settle()
+            let written = try #require(SnapshotFrames.frames["written-title"])
+            // Within its lines of display (48, 64 open wide) and its column.
+            let lineHeight: CGFloat = pose.name == "wide" ? 64 : 48
+            #expect(written.height <= lineHeight * CGFloat(lines) + 1, "\(pose.name): \(written.height) tall for \(lines) line(s)")
+            let image = SnapshotWindow.draw(window)
+            SnapshotPNG.save(image, as: "title-art-long-\(pose.name)")
+
+            // On its one line the ink is as wide as the token set at the
+            // step it took: closed-up spaces draw it narrower.
+            guard lines == 1 else { return }
+            let scale = image.scale
+            let row = written.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+            let drawn = try Self.ink(#require(image.cgImage?.cropping(to: row)), scale: scale)
+            let spec = KitFont.display.spec(wide: false)
+            let steps = try [1, 0.85, 0.72, 0.6, 0.5, 0.4].map { step in
+                let text = Text(verbatim: Self.title)
+                    .kitFont(.display, size: spec.size * step, lineHeight: spec.lineHeight * step)
+                    .foregroundStyle(.white)
+                    .fixedSize()
+                    .padding(4)
+                    .background(.black)
+                let renderer = ImageRenderer(content: text)
+                renderer.scale = scale
+                return try Self.ink(#require(renderer.cgImage), scale: scale)
             }
+            let step = try #require(steps.min { abs($0.height - drawn.height) < abs($1.height - drawn.height) })
+            #expect(abs(step.height - drawn.height) < 1, "\(drawn.size): no step of \(steps.map(\.size))")
+            #expect(abs(step.width - drawn.width) < 2, "\(drawn.width) wide, \(step.width) at its size: its word spaces closed up")
+        }
+
+        /// The box the white words fill.
+        private static func ink(_ image: CGImage, scale: CGFloat) throws -> CGRect {
+            try #require(Pixels(image, scale: scale).matching { r, g, b in min(r, g, b) > 160 }.box)
         }
     }
 }

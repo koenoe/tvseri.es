@@ -72,7 +72,6 @@ extension WindowSuites {
     /// your identity drawn once in each state of the doc's table.
     @MainActor
     struct LibraryOverviewTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
         /// Overview's blocks, top to bottom, in the web's order.
         /// The web's overview, Home's series and all (owner, 11 Dec).
@@ -114,30 +113,29 @@ extension WindowSuites {
             await model.refresh()
             let navigation = LibraryNavigation(selection: state.selection)
             if state == .widePanelHidden { navigation.toggleMenu() }
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let members = MemberLibraries()
             let path = Binding { navigation.path } set: { navigation.path = $0 }
             let root = LibraryRoot(navigation: navigation).memberLibraries(members, path: path).environment(model)
             let window = try SnapshotWindow.show(root, in: state.pose)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
+            await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
+            await SnapshotWindow.settle()
             switch state {
             case .wideMember:
                 // A member's Library over yours is the one Library: their
                 // identity in their menu, none on their Overview.
                 members.open("mara", signedIn: true, on: path)
-                try await Task.sleep(for: .milliseconds(1500))
+                await SnapshotWindow.frames(until: { members.entries.last?.presenter.session.overview != nil }, limit: 600)
             case .tallMenu, .tallOtherPage:
                 navigation.isMenuOverPage = true
-                try await Task.sleep(for: .milliseconds(1000))
             case .closedMenu:
                 navigation.setClosedMenu(true)
-                try await Task.sleep(for: .milliseconds(1000))
             default:
                 break
             }
-            try save(window, name: "library-identity-\(state.rawValue)")
+            await SnapshotWindow.settle()
+            SnapshotPNG.save(window, as: "library-identity-\(state.rawValue)")
 
             let bounds = window.bounds
             #expect(SnapshotFrames.isShown("library-identity", in: bounds) == state.menuIdentity, "menu")
@@ -167,28 +165,15 @@ extension WindowSuites {
             }
         }
 
-        /// The calendar's ghost held tall: every day's posters, the lead and
-        /// the ones fanned behind it, are flat ghosts (11 Dec: shaded and
-        /// dimmed behind the lead, darker than the rest).
-        @Test func theCalendarsGhostDrawsFlatPosters() async throws {
-            let model = DemoServices.model(.signedIn, hanging: ["/api/app/u/alex/calendar"])
-            await model.refresh()
-            let navigation = LibraryNavigation(selection: .calendar)
-            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.tall)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
-            try save(window, name: "library-calendar-ghost-tall")
-        }
-
         /// Shows Overview in `pose`, scrolls through it saving a PNG per
         /// screen, and checks its blocks' order and that every lane drew.
         private func walk(model: AppModel, pose: SnapshotWindow.Pose, prefix: String, name: String) async throws {
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .overview)
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
+            await SnapshotWindow.frames(until: { SnapshotFrames.frames[prefix + Self.blocks[0]] != nil }, limit: 600)
+            await SnapshotWindow.settle()
 
             // Where each block first shows while scrolling down: the screen
             // (slice) and its top on it. A lazy stack re-lays blocks out of
@@ -205,7 +190,7 @@ extension WindowSuites {
                 }
             }
             collect()
-            try save(window, name: "\(name)-s0")
+            SnapshotPNG.save(window, as: "\(name)-s0")
             if let scroll = SnapshotWindow.primaryScroll(in: window) {
                 // Read the end on every step: the lazy stack's first size is
                 // an estimate, and an offset past the real end draws blank.
@@ -216,7 +201,7 @@ extension WindowSuites {
                     await SnapshotWindow.frames(20)
                     slice += 1
                     collect()
-                    try save(window, name: "\(name)-s\(slice)")
+                    SnapshotPNG.save(window, as: "\(name)-s\(slice)")
                 }
             }
 
@@ -242,12 +227,6 @@ extension WindowSuites {
             } else {
                 Issue.record("\(pose.name): Up next, a lane or Favourites isn't drawn: \(tops.keys.sorted())")
             }
-        }
-
-        private func save(_ window: UIWindow, name: String) throws {
-            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }

@@ -52,22 +52,25 @@ extension WindowSuites {
 
         // MARK: - The stack, the page and its scroll
 
-        /// A series open and scrolled in each of the three tabs: every tab
+        /// A series open and scrolled in each of the three tabs (the Library's
+        /// on top of another, far down its page): every tab
         /// gives it back as it was, after a switch and after the window
         /// changed under the tabs that were away.
         @Test(arguments: Way.allCases)
         func everyTabKeepsItsPageAndItsPlace(_ way: Way) async throws {
             let library = LibraryNavigation(selection: .watching)
-            library.path.append(SeriesRoute(id: Self.theBear, source: "library", zoom: false))
+            for series in [34_307, Self.theBear] {
+                library.path.append(SeriesRoute(id: series, source: "library", zoom: false))
+            }
             let shell = try await ShellWindow(held: way.path[0], library: library, launch: LaunchOptions(openSeries: Self.theBear))
             defer { shell.hide() }
 
             var places: [String: Place] = [:]
-            for (tab, offset) in [("Home", 520), ("Discover", 380), ("Library", 260)] as [(String, CGFloat)] {
+            for (tab, offset) in [("Home", 520), ("Discover", 380), ("Library", 900)] as [(String, CGFloat)] {
                 // The tab on show tapped again would go to its root.
                 if tab != "Home" { ShellTabs.select(tab, in: shell.window) }
                 if tab == "Discover" { try await shell.openFromSearch("bear", result: "The Bear") }
-                places[tab] = try await scrolled(shell, tab, to: offset)
+                places[tab] = try await scrolled(shell, tab, depth: tab == "Library" ? 3 : 2, to: offset)
             }
             for tab in ["Home", "Discover", "Library"] {
                 ShellTabs.select(tab, in: shell.window)
@@ -84,9 +87,9 @@ extension WindowSuites {
             }
         }
 
-        private func scrolled(_ shell: ShellWindow, _ tab: String, to offset: CGFloat) async throws -> Place {
+        private func scrolled(_ shell: ShellWindow, _ tab: String, depth: Int = 2, to offset: CGFloat) async throws -> Place {
             let landed = await SnapshotWindow.frames(until: {
-                shell.page.map { $0.contentSize.height > $0.bounds.height + offset + 200 } == true && shell.depth == 2
+                shell.page.map { $0.contentSize.height > $0.bounds.height + offset + 200 } == true && shell.depth == depth
             }, limit: 900)
             try #require(landed, "\(tab): its series never landed (\(shell.depth) deep, \(shell.page?.contentSize.height ?? 0) high)")
             await SnapshotWindow.settle()
@@ -276,11 +279,10 @@ final class ShellWindow {
         answers: [String: String] = [:]
     ) async throws {
         AccessibilityTree.enable()
-        SnapshotFrames.frames = [:]
         SnapshotFrames.clearMounted()
         model = DemoServices.model(mode, answers: answers)
         await model.refresh()
-        search = SearchState(defaults: try #require(UserDefaults(suiteName: "place-\(UUID().uuidString)")))
+        search = try SearchState.fresh()
         window = try SnapshotWindow.show(
             ShellView(library: library, search: search, overlays: overlays)
                 .environment(model)

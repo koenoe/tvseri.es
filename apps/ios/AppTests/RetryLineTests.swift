@@ -25,11 +25,9 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(20)
                 let image = SnapshotWindow.draw(window)
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "failed-view-\(pose.name).png"))
-                }
+                SnapshotPNG.save(image, as: "failed-view-\(pose.name)")
                 // The card: #232a2b under both, two cards of the web's height.
-                let card = try Self.pixels(in: image) { abs($0 - 0x23) <= 2 && abs($1 - 0x2a) <= 2 && abs($2 - 0x2b) <= 2 }
+                let card = try Pixels(image).matching { abs($0 - 0x23) <= 2 && abs($1 - 0x2a) <= 2 && abs($2 - 0x2b) <= 2 }.count
                 let scale = image.scale * image.scale
                 #expect(CGFloat(card) / scale > (pose.size.width - 2 * Spacing.page - 40) * 200, "\(pose.name): no failed card drawn (\(card) px)")
             }
@@ -49,11 +47,10 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(20)
                 let image = SnapshotWindow.draw(window)
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "failed-row-\(pose.name).png"))
-                }
-                let card = try #require(try Self.bounds(in: image) { abs($0 - 0x23) <= 2 && abs($1 - 0x2a) <= 2 && abs($2 - 0x2b) <= 2 }, "\(pose.name): no failed card drawn")
-                let title = try #require(try Self.bounds(in: image) { $0 > 245 && $1 > 245 && $2 > 245 }, "\(pose.name): no title drawn")
+                SnapshotPNG.save(image, as: "failed-row-\(pose.name)")
+                let pixels = try Pixels(image)
+                let card = try #require(pixels.matching { abs($0 - 0x23) <= 2 && abs($1 - 0x2a) <= 2 && abs($2 - 0x2b) <= 2 }.box, "\(pose.name): no failed card drawn")
+                let title = try #require(pixels.matching { $0 > 245 && $1 > 245 && $2 > 245 }.box, "\(pose.name): no title drawn")
                 // the window less its trailing bar and the page margins
                 let room = pose.size.width - pose.bar - 2 * Spacing.page
                 let titleInset = title.minX - card.minX
@@ -103,45 +100,6 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Try again", in: window) != nil }, limit: 60), "\(look): never came back to Try again")
                 #expect(AccessibilityTree.element(labelled: "Loading…", in: window) == nil)
             }
-        }
-
-        /// The box (in points) holding every pixel that matches.
-        private static func bounds(in image: UIImage, where match: (Int, Int, Int) -> Bool) throws -> CGRect? {
-            let cg = try #require(image.cgImage)
-            let width = cg.width, height = cg.height
-            var bytes = [UInt8](repeating: 0, count: width * height * 4)
-            let context = try #require(CGContext(
-                data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
-            var minX = width, minY = height, maxX = -1, maxY = -1
-            for y in 0..<height {
-                for x in 0..<width {
-                    let index = (y * width + x) * 4
-                    guard match(Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2])) else { continue }
-                    minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
-                }
-            }
-            guard maxX >= 0 else { return nil }
-            let scale = image.scale
-            return CGRect(x: CGFloat(minX) / scale, y: CGFloat(minY) / scale, width: CGFloat(maxX - minX + 1) / scale, height: CGFloat(maxY - minY + 1) / scale)
-        }
-
-        private static func pixels(in image: UIImage, where match: (Int, Int, Int) -> Bool) throws -> Int {
-            let cg = try #require(image.cgImage)
-            let width = cg.width, height = cg.height
-            var bytes = [UInt8](repeating: 0, count: width * height * 4)
-            let context = try #require(CGContext(
-                data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
-            var count = 0
-            for index in stride(from: 0, to: bytes.count, by: 4) where match(Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2])) {
-                count += 1
-            }
-            return count
         }
     }
 }

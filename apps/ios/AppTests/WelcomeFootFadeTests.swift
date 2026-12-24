@@ -69,9 +69,7 @@ extension WindowSuites {
                     .max() ?? 0
                 #expect(lowest > foot - 160 || pose.name == "promax" || pose.name == "tall", "\(pose.name): not at its end")
                 #expect(lowest <= foot - WelcomeLayout.footFade, "\(pose.name): the last button ends \(foot - lowest) above the bar, under the fade")
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "welcome-history-end-\(pose.name).png"))
-                }
+                SnapshotPNG.save(window, as: "welcome-history-end-\(pose.name)")
             }
         }
 
@@ -79,6 +77,5 @@ extension WindowSuites {
         private static func foot(of scroll: UIScrollView, in window: UIWindow) -> CGFloat {
             scroll.convert(scroll.bounds, to: window).maxY - scroll.adjustedContentInset.bottom
         }
-
     }
 }

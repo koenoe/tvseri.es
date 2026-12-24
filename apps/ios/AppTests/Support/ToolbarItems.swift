@@ -28,12 +28,13 @@ enum ToolbarItems {
         return true
     }
 
-    static func shown(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-        window.rootViewController.map { shown(under: $0) } ?? []
+    /// Each item by its title; `spoken`, as VoiceOver names it.
+    static func shown(in window: UIWindow, spoken: Bool = false) -> [(label: String, enabled: Bool)] {
+        window.rootViewController.map { shown(under: $0, spoken: spoken) } ?? []
     }
 
     /// The shown items of `root` and every controller under it (one tab's).
-    static func shown(under root: UIViewController) -> [(label: String, enabled: Bool)] {
+    static func shown(under root: UIViewController, spoken: Bool = false) -> [(label: String, enabled: Bool)] {
         var controllers = [root]
         var found: [(label: String, enabled: Bool)] = []
         while let controller = controllers.popLast() {
@@ -44,7 +45,8 @@ enum ToolbarItems {
             let items = (navigation.leftBarButtonItems ?? []) + (navigation.rightBarButtonItems ?? [])
                 + groups.flatMap(\.barButtonItems)
             for item in items where !item.isHidden {
-                let labels = [item.title, item.accessibilityLabel].compactMap { $0 } + viewLabels(item.customView)
+                let names = spoken ? [item.accessibilityLabel, item.title] : [item.title, item.accessibilityLabel]
+                let labels = names.compactMap(\.self) + viewLabels(item.customView)
                 if let label = labels.first(where: { !$0.isEmpty }) {
                     found.append((label, item.isEnabled))
                 }
@@ -73,16 +75,7 @@ extension ToolbarItems {
     /// push keeps its own navigation item, off screen, so the whole tree's
     /// would list the root's items under a pushed series.
     static func pageBar(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-        var best: UINavigationController?
-        var controllers = window.rootViewController.map { [$0] } ?? []
-        while let next = controllers.popLast() {
-            if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
-               nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
-                best = nav
-            }
-            controllers.append(contentsOf: next.children)
-        }
-        guard let top = best?.topViewController else { return shown(in: window) }
+        guard let top = NavigationBars.deepestStack(in: window)?.topViewController else { return shown(in: window) }
         return shown(under: top)
     }
 }

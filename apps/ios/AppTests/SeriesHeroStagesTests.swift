@@ -20,15 +20,12 @@ extension WindowSuites {
     /// `PromptGhost`, `CircleRowHint`).
     @MainActor
     @Suite struct SeriesHeroStagesTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
         private static let blocks = ["hero-title", "hero-meta", "hero-progress", "progress-track", "hero-description", "hero-actions"]
         /// Nothing moves: half a point, under a pixel on the Duo.
         private static let tolerance: CGFloat = 0.5
 
-        @Test(arguments: ["closed", "tall", "wide"], ["signed-in-tile", "signed-in-cold", "signed-out-tile", "signed-out-cold"])
-        func nothingMovesAsTheAnswersLand(_ poseName: String, _ path: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, ["signed-in-tile", "signed-in-cold", "signed-out-tile", "signed-out-cold"])
+        func nothingMovesAsTheAnswersLand(_ pose: SnapshotWindow.Pose, _ path: String) async throws {
             let signedIn = path.hasPrefix("signed-in")
             let fromTile = path.hasSuffix("tile")
             await SnapshotArtwork.tulsaKing()
@@ -71,9 +68,8 @@ extension WindowSuites {
         /// A synopsis that fits its clamp, one of a single line and one
         /// that runs over it hold the placeholder's room: the clamp's lines
         /// which the placeholder can't know about.
-        @Test(arguments: ["closed", "tall", "wide"], ["fits", "one-line", "runs-over"])
-        func theSynopsisHoldsItsRoomWhateverItsLength(_ poseName: String, _ synopsis: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, ["fits", "one-line", "runs-over"])
+        func theSynopsisHoldsItsRoomWhateverItsLength(_ pose: SnapshotWindow.Pose, _ synopsis: String) async throws {
             await SnapshotArtwork.tulsaKing()
             let model = DemoServices.model(.signedOut)
             var series = try Self.series()
@@ -101,9 +97,8 @@ extension WindowSuites {
         /// box, in every pose; the circle row's box is its text line (its
         /// "+N" pill reaches into the gaps). A synopsis that runs over ends
         /// in "… more" on its last line, with no row under it.
-        @Test(arguments: ["closed", "tall", "wide"], ["fits", "runs-over"])
-        func theHeroKeepsOneStep(_ poseName: String, _ synopsis: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, ["fits", "runs-over"])
+        func theHeroKeepsOneStep(_ pose: SnapshotWindow.Pose, _ synopsis: String) async throws {
             await SnapshotArtwork.tulsaKing()
             let model = DemoServices.model(.signedIn)
             var series = try Self.series()
@@ -114,20 +109,15 @@ extension WindowSuites {
             var me = try Self.me("partway")
             me.circle = try Self.circle("partway")
             let live = Live(Stage(name: "gaps", series: series, me: me, loading: false))
-            SnapshotFrames.frames = [:]
             let host = Host(live: live, firstScreen: pose.size.height, showsCircle: true).environment(model)
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
             live.pass += 1
             let frames = await Self.settled(prefix: live.prefix)
-            if let folder = Self.folder {
-                let directory = URL(filePath: folder)
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: "hero-gaps-\(pose.name)-\(synopsis).png"))
-            }
+            SnapshotPNG.save(window, as: "hero-gaps-\(pose.name)-\(synopsis)")
             let meta = try #require(frames["hero-meta"])
             let progress = try #require(frames["hero-progress"])
-            let circle = try #require(frames["hero-circle"], "\(poseName): no circle row")
+            let circle = try #require(frames["hero-circle"], "\(pose.name): no circle row")
             let description = try #require(frames["hero-description"])
             let text = try #require(frames["hero-synopsis"])
             let actions = try #require(frames["hero-actions"])
@@ -135,7 +125,7 @@ extension WindowSuites {
             // closed the web phone's 20 after the progress line (16 above it).
             let step = Spacing.s20
             if pose.name != "closed" {
-                #expect(abs(progress.minY - meta.maxY - step) <= Self.tolerance, "\(poseName): meta → progress \(progress.minY - meta.maxY)")
+                #expect(abs(progress.minY - meta.maxY - step) <= Self.tolerance, "\(pose.name): meta → progress \(progress.minY - meta.maxY)")
             }
             let gaps = [
                 ("progress → circle", circle.minY - progress.maxY),
@@ -143,24 +133,23 @@ extension WindowSuites {
                 ("synopsis → rating", actions.minY - description.maxY),
             ]
             for (name, gap) in gaps {
-                #expect(abs(gap - step) <= Self.tolerance, "\(poseName) \(synopsis): \(name) \(gap) vs step \(step)")
+                #expect(abs(gap - step) <= Self.tolerance, "\(pose.name) \(synopsis): \(name) \(gap) vs step \(step)")
             }
             // No row under the clamp: a synopsis that runs over fills the
             // block and "… more" sits on its last line, at the column's end.
             if synopsis == "runs-over" {
-                #expect(abs(description.maxY - text.maxY) <= Self.tolerance, "\(poseName): room under the clamp \(description.maxY - text.maxY)")
-                let more = try #require(frames["hero-more"], "\(poseName): no more")
-                #expect(abs(more.maxY - text.maxY) <= Self.tolerance, "\(poseName): more's foot \(more.maxY) vs the text's \(text.maxY)")
-                #expect(abs(more.maxX - description.maxX) <= Self.tolerance, "\(poseName): more's end \(more.maxX) vs the column's \(description.maxX)")
+                #expect(abs(description.maxY - text.maxY) <= Self.tolerance, "\(pose.name): room under the clamp \(description.maxY - text.maxY)")
+                let more = try #require(frames["hero-more"], "\(pose.name): no more")
+                #expect(abs(more.maxY - text.maxY) <= Self.tolerance, "\(pose.name): more's foot \(more.maxY) vs the text's \(text.maxY)")
+                #expect(abs(more.maxX - description.maxX) <= Self.tolerance, "\(pose.name): more's end \(more.maxX) vs the column's \(description.maxX)")
             }
         }
 
         /// A member whose `/me` failed sees "Your progress didn’t load" in
         /// the progress line's own box, before and after the series lands,
         /// and the line takes it back when the retry answers.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func aFailedProgressHoldsTheLinesRoom(_ poseName: String) async throws {
-            let pose = try #require(Self.poses.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func aFailedProgressHoldsTheLinesRoom(_ pose: SnapshotWindow.Pose) async throws {
             await SnapshotArtwork.tulsaKing()
             let model = DemoServices.model(.signedIn)
             let series = try Self.series()
@@ -231,24 +220,18 @@ extension WindowSuites {
         /// prefix, so a block that didn't move records again).
         private static func expectStill(_ stages: [Stage], path: String, pose: SnapshotWindow.Pose, model: AppModel, filmed: Bool = true) async throws {
             let live = Live(stages[0])
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(Host(live: live, firstScreen: pose.size.height).environment(model), in: pose)
             defer { window.isHidden = true }
             var drawn: [(String, [String: CGRect])] = []
-            let directory = folder.map { URL(filePath: $0) }
-            if let directory {
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            }
             let shot = "\(pose.name)-\(path.replacing(" ", with: "-"))"
             for (index, stage) in stages.enumerated() {
                 live.stage = stage
                 // With a folder: the screen frame by frame as the stage lands
                 // (the first frames, where an implicit animation would show).
-                if let directory, filmed, index > 0 {
+                if SnapshotPNG.folder != nil, filmed, index > 0 {
                     for frame in 1...4 {
                         await SnapshotWindow.frames(1)
-                        let name = "\(shot)-\(index)-\(stage.name)-frame\(frame).png"
-                        SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: name))
+                        SnapshotPNG.save(window, as: "\(shot)-\(index)-\(stage.name)-frame\(frame)")
                     }
                 }
                 // A view the stage removed fades out for 300 ms and records
@@ -257,10 +240,7 @@ extension WindowSuites {
                 live.pass += 1
                 let frames = await settled(prefix: live.prefix)
                 drawn.append((stage.name, frames))
-                if let directory {
-                    let name = "\(shot)-\(index)-\(stage.name).png"
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: name))
-                }
+                SnapshotPNG.save(window, as: "\(shot)-\(index)-\(stage.name)")
             }
             let (firstName, first) = drawn[0]
             #expect(first["progress-track"] != nil, "\(pose.name) \(path): \(firstName) has no progress bar")

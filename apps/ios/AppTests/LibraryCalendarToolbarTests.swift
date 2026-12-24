@@ -57,7 +57,6 @@ extension WindowSuites {
             AccessibilityTree.enable()
             var barCount: [String: Int] = [:]
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
-                SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let (view, session) = Self.library(whose, model: model)
@@ -92,10 +91,7 @@ extension WindowSuites {
                     #expect(counts == barCount, "\(whose) \(pose.name): \(counts) against the bar's \(barCount): the card draws its own")
                 }
 
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) {
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-calendar-toolbar-\(whose.rawValue)-\(pose.name).png"))
-                }
+                SnapshotPNG.save(window, as: "library-calendar-toolbar-\(whose.rawValue)-\(pose.name)")
             }
         }
 
@@ -106,6 +102,7 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn, latency: .seconds(3))
             await model.refresh()
             let (view, session) = Self.library(.yours, model: model)
+            AccessibilityTree.enable()
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(6)
@@ -120,10 +117,15 @@ extension WindowSuites {
             #expect(ToolbarItems.enabled("Today", in: window) == nil, "Today is the sheet's, not the bar's: \(ToolbarItems.describe(window))")
             #expect(ToolbarItems.enabled("Next month", in: window) == true)
 
-            session.stepCalendarMonth(by: 1)
-            await SnapshotWindow.frames(10)
-            #expect(session.selectedCalendarMonth != start)
-            #expect(ToolbarItems.enabled("Previous month", in: window) == true)
+            let months = try #require(session.calendar).months.map(\.key)
+            let after = months[try #require(months.firstIndex(of: start)) + 1]
+            let next = try #require(AccessibilityTree.element(labelled: "Next month", in: window))
+            #expect(ToolbarItems.press(next, in: window))
+            #expect(await SnapshotWindow.frames(until: { session.selectedCalendarMonth == after }, limit: 60), "› went to \(session.selectedCalendarMonth ?? "no month")")
+            #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Previous month", in: window) == true }, limit: 60))
+            let previous = try #require(AccessibilityTree.element(labelled: "Previous month", in: window))
+            #expect(ToolbarItems.press(previous, in: window))
+            #expect(await SnapshotWindow.frames(until: { session.selectedCalendarMonth == start }, limit: 60), "‹ went to \(session.selectedCalendarMonth ?? "no month")")
 
             while session.canStepCalendarMonth(by: 1) { session.stepCalendarMonth(by: 1) }
             #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Next month", in: window) == false }, limit: 60), "› past the last month")
@@ -131,7 +133,7 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Previous month", in: window) == false }, limit: 60), "‹ past the first month")
         }
 
-        /// Yours: the tab's split view at Calendar. A member's: their Library
+        /// Yours: the tab at Calendar. A member's: their Library
         /// over the tab (`MemberLibrary`), the same page.
         private static func library(_ whose: Whose, model: AppModel) -> (AnyView, ProfileSession) {
             switch whose {

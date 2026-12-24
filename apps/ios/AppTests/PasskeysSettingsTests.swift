@@ -11,50 +11,46 @@ extension WindowSuites {
     /// unpressable, at the account's limit with the line that says why.
     @MainActor
     struct PasskeysSettingsTests {
-        @Test(arguments: ["closed", "tall", "wide"])
-        func thePageListsEachPasskeyWithItsDatesAndAdd(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func thePageListsEachPasskeyWithItsDatesAndAdd(_ pose: SnapshotWindow.Pose) async throws {
             let window = try await show(.signedIn, pose: pose)
             defer { window.isHidden = true }
 
-            let mac = await element(in: window) { $0.hasPrefix("Mac, Added Nov 3") }
-            #expect(mac != nil, "\(poseName): no Mac passkey with its dates")
-            #expect(mac.map { label($0).contains("Not used yet") } == true, "\(poseName): the Mac never signed in")
-            let iPhone = await element(in: window) { $0.hasPrefix("iPhone, Added Oct 3") }
-            #expect(iPhone.map { label($0).contains("Last used Nov 11") } == true, "\(poseName): the iPhone's last use")
-            #expect(AccessibilityTree.element(labelled: String(localized: .moreActions("Mac")), in: window) != nil, "\(poseName): no ⋯ for the Mac")
+            let mac = await AccessibilityTree.element(in: window) { $0.hasPrefix("Mac, Added Nov 3") }
+            #expect(mac != nil, "\(pose.name): no Mac passkey with its dates")
+            #expect(mac.map { label($0).contains("Not used yet") } == true, "\(pose.name): the Mac never signed in")
+            let iPhone = await AccessibilityTree.element(in: window) { $0.hasPrefix("iPhone, Added Oct 3") }
+            #expect(iPhone.map { label($0).contains("Last used Nov 11") } == true, "\(pose.name): the iPhone's last use")
+            #expect(AccessibilityTree.element(labelled: String(localized: .moreActions("Mac")), in: window) != nil, "\(pose.name): no ⋯ for the Mac")
 
-            let add = try #require(AccessibilityTree.element(labelled: String(localized: .addPasskey), in: window), "\(poseName): no Add a passkey")
-            #expect(!add.accessibilityTraits.contains(.notEnabled), "\(poseName): Add is off below the limit")
+            let add = try #require(AccessibilityTree.element(labelled: String(localized: .addPasskey), in: window), "\(pose.name): no Add a passkey")
+            #expect(!add.accessibilityTraits.contains(.notEnabled), "\(pose.name): Add is off below the limit")
             let shown = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("passkeys-add", in: window.bounds) }, limit: 300)
-            #expect(shown, "\(poseName): Add is out of sight")
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-passkeys-\(poseName).png"))
-            }
+            #expect(shown, "\(pose.name): Add is out of sight")
+            SnapshotPNG.save(window, as: "settings-passkeys-\(pose.name)")
         }
 
-        @Test(arguments: ["closed", "tall", "wide"])
-        func atTheLimitAddStaysButCantBePressed(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func atTheLimitAddStaysButCantBePressed(_ pose: SnapshotWindow.Pose) async throws {
             let window = try await show(.signedIn, pose: pose, answers: ["/api/app/me/passkeys": DemoPasskeysData.full])
             defer { window.isHidden = true }
 
-            let line = await element(in: window) { $0.contains(String(localized: .passkeyLimitLine)) }
-            #expect(line != nil, "\(poseName): no line saying why Add is off")
-            let add = try #require(AccessibilityTree.element(labelled: String(localized: .addPasskey), in: window), "\(poseName): Add left")
-            #expect(add.accessibilityTraits.contains(.notEnabled), "\(poseName): Add pressable at the limit")
+            let line = await AccessibilityTree.element(in: window) { $0.contains(String(localized: .passkeyLimitLine)) }
+            #expect(line != nil, "\(pose.name): no line saying why Add is off")
+            let add = try #require(AccessibilityTree.element(labelled: String(localized: .addPasskey), in: window), "\(pose.name): Add left")
+            #expect(add.accessibilityTraits.contains(.notEnabled), "\(pose.name): Add pressable at the limit")
         }
 
         /// The list's row: Passkeys after Profile, with the web's static line.
         @Test func theListsRowFollowsProfile() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "tall" })
+            let pose = SnapshotWindow.tall
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
 
-            let row = await element(in: window) { $0 == String(localized: .passkeys) }
+            let row = await AccessibilityTree.element(in: window) { $0 == String(localized: .passkeys) }
             #expect(row.flatMap(\.accessibilityValue) == String(localized: .passkeysLine))
             let profile = try #require(AccessibilityTree.element(labelled: String(localized: .profile), in: window))
             let passkeys = try #require(row)
@@ -68,20 +64,9 @@ extension WindowSuites {
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.passkeys)
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
-        }
-
-        /// The first element whose label matches, once it's drawn.
-        private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {
-            var found: NSObject?
-            await SnapshotWindow.frames(until: {
-                found = AccessibilityTree.first(in: window, where: matches)
-                return found != nil
-            }, limit: 300)
-            return found
         }
 
         private func label(_ element: NSObject) -> String {

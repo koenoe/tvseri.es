@@ -30,10 +30,10 @@ extension WindowSuites {
                 let fixture = Fixture(shade: shade, pose: pose)
                 let old = try await PairShots.shoot(fixture.view(old: true), in: pose)
                 let new = try await PairShots.shoot(fixture.view(old: false), in: pose)
-                try PairShots.write(old, "shade-\(shade)-\(pose.name)-old")
-                try PairShots.write(new, "shade-\(shade)-\(pose.name)-new")
+                SnapshotPNG.save(UIImage(cgImage: old), as: "shade-\(shade)-\(pose.name)-old")
+                SnapshotPNG.save(UIImage(cgImage: new), as: "shade-\(shade)-\(pose.name)-new")
                 let diff = try PixelDiff(old, new, in: [fixture.rect])
-                PairShots.log("\(shade) \(pose.name): \(diff)", file: "hero-shade")
+                Measures.record("\(shade) \(pose.name): \(diff)", file: "logs/hero-shade")
                 #expect(diff.within(Self.limit), "\(shade) \(pose.name): \(diff)")
             }
         }
@@ -54,33 +54,8 @@ extension WindowSuites {
             let old = try await PairShots.shoot(fixture.view(old: true), in: pose)
             let new = try await PairShots.shoot(fixture.view(old: false), in: pose)
             let diff = try PixelDiff(old, new, in: [fixture.rect])
-            PairShots.log("wrong veil: \(diff)", file: "hero-shade")
+            Measures.record("wrong veil: \(diff)", file: "logs/hero-shade")
             #expect(!diff.within(Self.limit), "A wrong veil passed: \(diff)")
-        }
-
-        /// A hero's title art lost its clear shadow (`LogoShadow`): the same
-        /// pixels, in every pose.
-        @Test func theHeroLogoWithoutItsClearShadowIsTheSame() async throws {
-            PairShots.seed([.logo])
-            let box = CGSize(width: 320, height: 120)
-            let rect = CGRect(x: 32, y: 40, width: box.width, height: box.height).insetBy(dx: -16, dy: -16)
-            for pose in SnapshotWindow.all {
-                let old = try await PairShots.shoot(
-                    Picture(PairShots.artURL, .logo)
-                        .frame(width: box.width, height: box.height, alignment: .bottomLeading)
-                        .shadow(color: .black.opacity(0), radius: 6, y: 2)
-                        .padding(.leading, 32).padding(.top, 40),
-                    in: pose
-                )
-                let new = try await PairShots.shoot(
-                    TitleArt(logo: PairShots.artURL, title: "Title", variant: .hero, box: box)
-                        .padding(.leading, 32).padding(.top, 40),
-                    in: pose
-                )
-                let diff = try PixelDiff(old, new, in: [rect])
-                PairShots.log("hero logo \(pose.name): \(diff)", file: "hero-shade")
-                #expect(diff.max == 0, "hero logo \(pose.name): \(diff)")
-            }
         }
 
         /// A picture whose hero is in memory and whose ambient never loads.

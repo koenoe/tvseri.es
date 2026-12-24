@@ -47,6 +47,7 @@ struct LibraryContainerPropertyTests {
                     let page = random.pick(pages)
                     navigation.select(page)
                     #expect(navigation.shown == page && navigation.path.isEmpty && !navigation.menuCoversPage, "\(where_): a pick of \(page)")
+                    #expect(navigation.panelHiddenWide == before.hidden, "\(where_): a pick changed the open-wide choice")
                 case .push:
                     navigation.path.append(DemoRecordedSeries.stickID)
                     #expect(!navigation.menuCoversPage, "\(where_): a menu over a pushed page")
@@ -108,7 +109,6 @@ extension WindowSuites {
     @MainActor
     struct LibraryContainerWindowPropertyTests {
         private typealias Sidebar = WindowSuites.LibraryStaticSidebarTests
-        private typealias Members = WindowSuites.MemberLibraryHostTests
 
         private struct Host: View {
             let members: MemberLibraries
@@ -137,7 +137,6 @@ extension WindowSuites {
             AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             var random = SeededGenerator(seed: seed)
             let yours = LibraryNavigation(selection: .circle)
@@ -147,21 +146,21 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(Host(members: members, yours: yours).environment(model), in: pose)
             defer { window.isHidden = true }
             await Self.settle()
-            let root = try #require(LibraryFoldTests.deepestStack(in: window)?.viewControllers.first, "no Library stack")
+            let root = try #require(NavigationBars.deepestStack(in: window)?.viewControllers.first, "no Library stack")
             var misses: [String] = []
             var log: [String] = []
 
             func checkAtRest(_ label: String) async {
                 await Self.settle()
-                let stack = LibraryFoldTests.deepestStack(in: window)
+                let stack = NavigationBars.deepestStack(in: window)
                 if stack?.viewControllers.first !== root { misses.append("\(label): the Library's root page was built again") }
                 if let count = stack?.viewControllers.count, count != yours.path.count + 1 {
                     misses.append("\(label): \(count) pages on the stack, the path \(yours.path.count)")
                 }
                 let topMember = members.entries.last.map { $0.depth == yours.path.count - 1 } ?? false
                 let expected = yours.path.isEmpty ? (yours.menuShown ? 1 : 0) : (topMember && pose.name == SnapshotWindow.wide.name ? 1 : 0)
-                let drawn = Members.landingLabels(in: window)
-                let sidebars = Members.landingFrames(in: window)
+                let drawn = LibraryMenus.labels(in: window)
+                let sidebars = LibraryMenus.frames(in: window)
                 if sidebars.count != expected { misses.append("\(label): \(sidebars.count) sidebars \(sidebars) \(drawn), \(expected) expected") }
                 if !yours.path.isEmpty, drawn.contains(where: { !$0.localizedCaseInsensitiveContains("mara") }) {
                     misses.append("\(label): your sidebar over a pushed page")
@@ -194,13 +193,13 @@ extension WindowSuites {
                     yours.path.append(SeriesRoute(id: 153312, source: "library", zoom: false))
                 case .back:
                     guard !yours.path.isEmpty else { continue }
-                    LibraryFoldTests.deepestStack(in: window)?.popViewController(animated: true)
+                    NavigationBars.deepestStack(in: window)?.popViewController(animated: true)
                 }
                 let label = "seed \(seed) step \(step) \(act) \(pose.name)"
                 log.append(label)
                 for frame in 0..<Int.random(in: 0...24, using: &random) {
                     await SnapshotWindow.frames(1)
-                    let pair = Self.sideBySide(Sidebar.sidebarLandings(in: window), in: window)
+                    let pair = Self.sideBySide(LibraryMenus.frames(in: window), in: window)
                     if let pair { misses.append("\(label) frame \(frame): two sidebars side by side \(pair)") }
                 }
                 if random.pick([true, false]) { await checkAtRest(label) }
@@ -225,33 +224,32 @@ extension WindowSuites {
         /// one rule in every pose): held tall and closed, none of their
         /// page's actions (Follow, Filter) is on the bar while it shows, and
         /// they come back when it goes.
-        @Test(arguments: ["tall", "closed"])
-        func aMembersMenuOverThePageTakesTheirActionsOffTheBar(_ poseName: String) async throws {
+        @Test(arguments: [SnapshotWindow.tall, SnapshotWindow.closed])
+        func aMembersMenuOverThePageTakesTheirActionsOffTheBar(_ pose: SnapshotWindow.Pose) async throws {
             AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let yours = LibraryNavigation(selection: .circle)
             let members = MemberLibraries()
             let path = Binding { yours.path } set: { yours.path = $0 }
-            let pose = poseName == "tall" ? SnapshotWindow.tall : SnapshotWindow.closed
+            let pose = pose.name == "tall" ? SnapshotWindow.tall : SnapshotWindow.closed
             let window = try SnapshotWindow.show(Host(members: members, yours: yours).environment(model), in: pose)
             defer { window.isHidden = true }
             await Self.settle()
             members.open("mara", at: .watching, signedIn: true, on: path)
             await Self.settle()
             let pageActions = { ToolbarItems.pageBar(in: window).map(\.label).filter { !$0.hasSuffix(" menu") && $0 != "Settings" && !$0.hasPrefix("@") } }
-            #expect(await SnapshotWindow.frames(until: { !pageActions().isEmpty }, limit: 300), "\(poseName): mara's page shows no actions")
+            #expect(await SnapshotWindow.frames(until: { !pageActions().isEmpty }, limit: 300), "\(pose.name): mara's page shows no actions")
             let shown = pageActions()
             let theirs = try #require(members.entries.last?.navigation)
             theirs.toggleMenu()
             await Self.settle()
-            #expect(theirs.menuCoversPage, "\(poseName): their menu isn't over the page")
-            #expect(pageActions().isEmpty, "\(poseName): \(pageActions()) on the bar under their menu")
+            #expect(theirs.menuCoversPage, "\(pose.name): their menu isn't over the page")
+            #expect(pageActions().isEmpty, "\(pose.name): \(pageActions()) on the bar under their menu")
             theirs.toggleMenu()
             await Self.settle()
-            #expect(pageActions() == shown, "\(poseName): \(pageActions()) after their menu went, \(shown) before")
+            #expect(pageActions() == shown, "\(pose.name): \(pageActions()) after their menu went, \(shown) before")
         }
 
         enum Cover: String, CaseIterable, CustomTestStringConvertible {
@@ -268,7 +266,6 @@ extension WindowSuites {
             AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let yours = LibraryNavigation(selection: .watching)
             let members = MemberLibraries()
@@ -286,16 +283,18 @@ extension WindowSuites {
             }
             await SnapshotWindow.frames(30)
             let theirs = cover == .seriesOverMember
-            LibraryFoldTests.deepestStack(in: window)?.popViewController(animated: true)
+            NavigationBars.deepestStack(in: window)?.popViewController(animated: true)
             var missing: [String] = []
             for frame in 0..<45 {
                 await SnapshotWindow.frames(1)
-                let labels = Members.landingLabels(in: window)
+                let labels = LibraryMenus.labels(in: window)
                 let revealed = labels.contains { $0.localizedCaseInsensitiveContains("mara") == theirs }
                 if !revealed { missing.append("\(frame): \(labels)") }
+                // Yours stays under theirs through the whole pop (owner, 11 Dec).
+                if theirs, labels.contains(where: { !$0.localizedCaseInsensitiveContains("mara") }) { missing.append("\(frame): yours too, \(labels)") }
                 if Sidebar.cardMaxX(in: window) == nil { missing.append("\(frame): no card drawn") }
             }
-            #expect(missing.isEmpty, "\(cover): the revealed sidebar missing on frames \(missing.prefix(6))")
+            #expect(missing.isEmpty, "\(cover): the wrong sidebar on frames \(missing.prefix(6))")
         }
 
         /// Open wide, the menu button toggled at random moments, as often mid
@@ -313,7 +312,6 @@ extension WindowSuites {
             await model.refresh()
             var random = SeededGenerator(seed: seed)
             let page = random.pick([LibraryDestination.history, .calendar, .watching])
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: page)
             let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
@@ -370,7 +368,7 @@ extension WindowSuites {
                         }
                     }
                 }
-                print("TOGGLE-TITLE \(page) \(pass): \(drawn.map { "\(Int($0.ink)):\($0.top.map { String(Int($0)) } ?? "-")" }.joined(separator: " "))")
+                Measures.record("toggle title \(page) \(pass): \(drawn.map { "\(Int($0.ink)):\($0.top.map { String(Int($0)) } ?? "-")" }.joined(separator: " "))")
                 from = rest
             }
             let widest = rests.max() ?? 0
@@ -387,7 +385,7 @@ extension WindowSuites {
                 }
                 if misses.count > 4 { break }
             }
-            print("TOGGLE-PROPERTY \(page): at rest \(rests)")
+            Measures.record("toggle \(page): at rest \(rests)")
             #expect(misses.isEmpty, "seed \(seed): \(misses.prefix(5).joined(separator: "; "))")
 
             // The bar never minimises on scroll (ebe15d3c1): the menu button

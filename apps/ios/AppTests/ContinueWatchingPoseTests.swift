@@ -11,8 +11,6 @@ extension WindowSuites {
     /// glass bake carry through closed, open wide and held tall.
     @MainActor
     struct ContinueWatchingPoseTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
         @Test func theCardKeepsItsStateThroughAFold() async throws {
             let log = IdentityLog()
             let root = PanesHost {
@@ -20,7 +18,7 @@ extension WindowSuites {
             }
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(500))
+            await SnapshotWindow.frames(until: { !log.appeared.isEmpty })
             #expect(log.appeared.count == 1)
 
             for pose in [SnapshotWindow.wide, SnapshotWindow.tall, SnapshotWindow.closed, SnapshotWindow.wide] {
@@ -71,42 +69,6 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(600))
             #expect(bakes.count == 2, "baked \(bakes.count) times for two sizes: \(bakes.sizes)")
             #expect(try Self.isRed(window))
-        }
-
-        /// Board pairs for the section and its ghost per pose, with the lane
-        /// and with the card alone. Writes PNGs to `SNAPSHOT_DIR`; skipped
-        /// without it.
-        @Test(.enabled(if: folder != nil))
-        func continueWatchingSnapshots() async throws {
-            let folder = URL(filePath: try #require(Self.folder))
-            let full = try #require(HomeMe.placeholderFull.continueWatching)
-            var single = full
-            single.items = Array(full.items.prefix(1))
-            let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
-            for pose in poses {
-                let tall = SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: 1100), bar: pose.bar)
-                let scenes: [(String, AnyView)] = [
-                    ("continue", AnyView(ContinueWatchingSection(continueWatching: full))),
-                    ("continue-synced", AnyView(ContinueWatchingSection(continueWatching: ContinueWatchingLayoutTests.synced(full), syncNote: ContinueWatchingLayoutTests.note))),
-                    ("continue-single", AnyView(ContinueWatchingSection(continueWatching: single))),
-                    ("continue-ghost", AnyView(ContinueWatchingGhost(data: full))),
-                    ("continue-single-ghost", AnyView(ContinueWatchingGhost(data: single))),
-                ]
-                for (name, scene) in scenes {
-                    let root = NavigationStack {
-                        ScrollView { scene.padding(.vertical, Spacing.s24) }
-                            .background(Color(.ground).ignoresSafeArea())
-                    }
-                    .environment(DemoServices.model(.signedIn))
-                    // The synced row's day as the layout tests word it
-                    .environment(\.today, ContinueWatchingLayoutTests.today)
-                    let window = try SnapshotWindow.show(root, in: tall)
-                    try await Task.sleep(for: .milliseconds(1500))
-                    let image = SnapshotWindow.draw(window)
-                    window.isHidden = true
-                    SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name)-sim.png"))
-                }
-            }
         }
 
         private nonisolated static func red() -> CGImage? {

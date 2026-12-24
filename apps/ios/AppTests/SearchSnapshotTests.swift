@@ -12,21 +12,15 @@ extension WindowSuites {
     /// before and after pairs. Writes to `SNAPSHOT_DIR`; skipped without it,
     /// never gating a run.
     @MainActor
-    @Suite(.serialized)
     struct SearchSnapshotTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
-        @Test(.enabled(if: folder != nil), arguments: ["recent", "jeremy", "@nina", "@nina signed out"])
+        @Test(.enabled(if: SnapshotPNG.folder != nil), arguments: ["recent", "jeremy", "@nina", "@nina signed out"])
         func theCardPerPose(_ shown: String) async throws {
             let signedOut = shown.hasSuffix(" signed out")
             let query = shown.replacing(" signed out", with: "")
-            let folder = URL(filePath: try #require(Self.folder))
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for pose in SnapshotWindow.all {
                 let model = DemoServices.model(signedOut ? .signedOut : .signedIn)
                 await model.refresh()
-                let defaults = try #require(UserDefaults(suiteName: "search-snapshot-\(UUID().uuidString)"))
-                let search = SearchState(defaults: defaults)
+                let search = try SearchState.fresh()
                 search.shouldFocusOnOpen = false
                 search.recordOpened(id: 136_315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
                 search.recordOpened(id: 1396, title: "Breaking Bad", poster: "", year: "2008", from: .home, priorDepth: 0)
@@ -42,7 +36,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1))
                 let name = query == "recent" ? "recent" : signedOut ? "signed-out" : query.hasPrefix("@") ? "member" : "results"
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "search-\(name)-\(pose.name).png"))
+                SnapshotPNG.save(window, as: "search-\(name)-\(pose.name)")
             }
         }
     }

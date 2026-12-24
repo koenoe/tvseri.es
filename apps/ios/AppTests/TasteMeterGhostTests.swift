@@ -32,9 +32,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(30)
                 let image = SnapshotWindow.draw(window)
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "match-ghost-\(pose.name).png"))
-                }
+                SnapshotPNG.save(image, as: "match-ghost-\(pose.name)")
                 let hued = try RenderedPixels.hued(in: image).count
                 #expect(hued == 0, "\(pose.name): \(hued) pixels carry a tier's colour while loading")
             }
@@ -49,7 +47,6 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             let decoded = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewVisitor.utf8))
             let match = try #require(decoded.visitor?.match)
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let view = ProfileVisitorMatchCard(match: match, username: "dmbhaggis")
                 .frame(width: width)
@@ -59,9 +56,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.wide)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(30)
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "match-card-\(Int(width)).png"))
-            }
+            SnapshotPNG.save(window, as: "match-card-\(Int(width))")
             if (SnapshotFrames.mounted["match-shared"] ?? 0) > 0, let shared = SnapshotFrames.frames["match-shared"] {
                 #expect(shared.height < 24, "\(width): the count is \(shared.height) tall, wrapped")
                 #expect(shared.maxX <= width + 0.5, "\(width): the count runs out of the card to \(shared.maxX)")

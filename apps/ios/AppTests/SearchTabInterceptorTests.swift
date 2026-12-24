@@ -42,7 +42,7 @@ extension WindowSuites {
     struct ShellSearchTabTests {
         @Test func theShellsOtherTabsAreNeverTaken() async throws {
             for pose in SnapshotWindow.all {
-                let search = SearchState(defaults: try #require(UserDefaults(suiteName: "tabs-\(UUID().uuidString)")))
+                let search = try SearchState.fresh()
                 let root = ShellView(initialTab: .home, library: LibraryNavigation(), search: search)
                     .environment(DemoServices.model(.signedOut))
                 let window = try SnapshotWindow.show(root, in: pose)
@@ -55,7 +55,6 @@ extension WindowSuites {
                 }, limit: 600)
                 try #require(attached, "\(pose.name): the interceptor never wrapped the tab controller")
                 let tabs = try #require(ShellTabs.controller(in: window))
-                print("SHELL-TABS \(pose.name): \(tabs.tabs.map { "\(type(of: $0)) \($0.identifier) \($0.title)" })")
 
                 for tab in tabs.tabs where tab.title != "Search" {
                     let allowed = tabs.delegate?.tabBarController?(tabs, shouldSelectTab: tab)

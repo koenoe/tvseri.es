@@ -64,7 +64,7 @@ extension WindowSuites {
             // Focused, Cancel takes Continue's place inside its width, so
             // the field stays where it was under the finger (the keyboard may
             // lift the foot; only across does nothing move).
-            let field = try #require(Self.textField(in: window), "no text field in the foot")
+            let field = try #require(window.firstTextField, "no text field in the foot")
             field.becomeFirstResponder()
             defer { window.endEditing(true) }
             let cancelled = await SnapshotWindow.frames(
@@ -77,7 +77,7 @@ extension WindowSuites {
                 quiet: 20,
                 limit: 300
             )
-            save(window, "welcome-short-row-focused")
+            SnapshotPNG.save(window, as: "welcome-short-row-focused")
             let focused = try #require(SnapshotFrames.frames["welcome-foot-search"], "no search once focused")
             let cancel = try #require(SnapshotFrames.frames["welcome-foot-cancel"], "no Cancel frame")
             #expect(
@@ -90,15 +90,9 @@ extension WindowSuites {
             )
         }
 
-        private static func textField(in view: UIView) -> UITextField? {
-            if let field = view as? UITextField { return field }
-            return view.subviews.lazy.compactMap(textField).first
-        }
-
         /// The welcome open wide on Watching, settled, with the step's head.
         private func showWatching(waitingFor names: [String]) async throws -> (UIWindow, CGRect, SnapshotWindow.Pose) {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == "wide" })
-            SnapshotFrames.frames = [:]
+            let pose = SnapshotWindow.wide
             SnapshotFrames.clearMounted()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -121,16 +115,11 @@ extension WindowSuites {
             try #require(drawn, "Watching never drew \(names.filter { SnapshotFrames.frames[$0] == nil })")
             await SnapshotWindow.frames(untilStill: { names.map { SnapshotFrames.frames[$0] } }, quiet: 20, limit: 300)
             await SnapshotWindow.settle()
-            save(window, "welcome-short-row-\(names[0])")
+            SnapshotPNG.save(window, as: "welcome-short-row-\(names[0])")
 
             let headingElement = try #require(AccessibilityTree.first(in: window) { $0 == Self.title }, "no head")
             shown = true
             return (window, AccessibilityTree.frame(of: headingElement, in: window), pose)
-        }
-
-        private func save(_ window: UIWindow, _ name: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
         }
     }
 }

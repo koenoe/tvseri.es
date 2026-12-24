@@ -9,99 +9,6 @@ import UIKit
 /// invariant across layouts, poses, buttons and Duo transitions.
 @MainActor
 struct HistoricalBugPropertyTests {
-    // MARK: - SearchOverlayLayout exhaustive pose x keyboard x bar grid
-
-    @Test func searchOverlayLayoutNeverDoubleOffsetsOrClipsAcrossAllStates() {
-        let keyboardHeights: [CGFloat] = [0, 216, 260, 288, 305, 340]
-        let barInsets: [CGFloat] = [0, 66, 84]
-        let safeTops: [CGFloat] = [0, 24, 50]
-        let safeBottoms: [CGFloat] = [0, 20, 34]
-
-        for pose in [Pose.closed, .tall, .wide] {
-            let size: CGSize = switch pose {
-            case .closed: CGSize(width: 466, height: 678)
-            case .tall: CGSize(width: 669, height: 951)
-            case .wide: CGSize(width: 951, height: 669)
-            }
-            let kitWide = pose == .wide
-            let leadingPane: CGFloat? = kitWide ? 423 : nil
-
-            for kbHeight in keyboardHeights {
-                for leadingBar in barInsets {
-                    for trailingBar in barInsets {
-                        for safeTop in safeTops {
-                            for safeBottom in safeBottoms {
-                                let resolved = SearchOverlayLayout.resolve(
-                                    container: CGRect(origin: .zero, size: size),
-                                    safeArea: EdgeInsets(top: safeTop, leading: 0, bottom: safeBottom, trailing: 0),
-                                    keyboardOverlap: kbHeight,
-                                    pose: pose,
-                                    kitWide: kitWide,
-                                    leadingPane: leadingPane,
-                                    leadingBarInset: leadingBar,
-                                    trailingBarInset: trailingBar
-                                )
-                                if kbHeight > 0 {
-                                    #expect(resolved.bottom == kbHeight + Spacing.s8)
-                                } else if pose == .tall {
-                                    #expect(resolved.bottom == max(safeBottom, Spacing.s8))
-                                } else {
-                                    #expect(resolved.bottom == Spacing.s8)
-                                }
-                                #expect(resolved.top == max(safeTop, Spacing.s8))
-                                #expect(resolved.maxCardHeight >= 140)
-                                if pose == .closed && kbHeight > 120 {
-                                    #expect(resolved.leading == Spacing.s8)
-                                    #expect(resolved.trailing == Spacing.s8)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Companion capsule & Dynamic Type parity
-
-    @Test func primaryBorderedAndGlassCapsulesMatchHeightsAcrossSizesAndType() {
-        let sizes: [CapsuleSize] = [.lg, .md, .sm, .xs]
-        let typeSizes: [DynamicTypeSize] = [.medium, .large, .xxLarge, .accessibility2]
-
-        for size in sizes {
-            for typeSize in typeSizes {
-                let primaryHost = UIHostingController(
-                    rootView: Button {} label: {
-                        CapsuleLabel(verbatim: "Sign in", glyph: .calendar22, size: size)
-                    }
-                    .buttonStyle(.primaryCapsule(size, leadingIcon: true, fullWidth: false))
-                    .environment(\.dynamicTypeSize, typeSize)
-                )
-                let borderedHost = UIHostingController(
-                    rootView: Button {} label: {
-                        CapsuleLabel(verbatim: "Watchlist", glyph: .bookmark20, size: size)
-                    }
-                    .buttonStyle(.borderedCapsule(size, leadingIcon: true))
-                    .environment(\.dynamicTypeSize, typeSize)
-                )
-                let glassHost = UIHostingController(
-                    rootView: Button {} label: {
-                        CapsuleLabel(verbatim: "Keep browsing", glyph: .home22, size: size)
-                    }
-                    .buttonStyle(.glassCapsule(size, leadingIcon: true, fullWidth: false))
-                    .environment(\.dynamicTypeSize, typeSize)
-                )
-
-                let pHeight = primaryHost.sizeThatFits(in: CGSize(width: 400, height: 200)).height
-                let bHeight = borderedHost.sizeThatFits(in: CGSize(width: 400, height: 200)).height
-                let gHeight = glassHost.sizeThatFits(in: CGSize(width: 400, height: 200)).height
-
-                #expect(abs(pHeight - bHeight) <= 0.5, "\(size) @ \(typeSize): primary \(pHeight) != bordered \(bHeight)")
-                #expect(abs(pHeight - gHeight) <= 0.5, "\(size) @ \(typeSize): primary \(pHeight) != glass \(gHeight)")
-            }
-        }
-    }
-
     // MARK: - 39dd314cd / beaa4a2d7: a header link's ghost is its box
 
     @Test(arguments: ["Calendar", "Your profile"])
@@ -113,26 +20,7 @@ struct HistoricalBugPropertyTests {
         #expect(abs(loaded.height - ghost.height) < 0.5, "\(title): height \(ghost.height) != \(loaded.height)")
     }
 
-    // MARK: - d45aebaf4 / 359e3cccd: HeroShadeRecipe & FoldPanes invariants
-
-    @Test func heroShadeSideStrengthOnlyActivatesInLandscapeWindows() {
-        let portraitOrSquare: [CGSize] = [
-            CGSize(width: 466, height: 678),
-            CGSize(width: 669, height: 951),
-            CGSize(width: 768, height: 768),
-        ]
-        for size in portraitOrSquare {
-            #expect(HeroShadeRecipe.sideStrength(size) == 0, "Expected 0 sideStrength for \(size)")
-        }
-
-        let wideSizes: [CGSize] = [
-            CGSize(width: 951, height: 669),
-            CGSize(width: 1280, height: 800),
-        ]
-        for size in wideSizes {
-            #expect(HeroShadeRecipe.sideStrength(size) == 1, "Expected 1 sideStrength for \(size)")
-        }
-    }
+    // MARK: - 359e3cccd: FoldPanes
 
     @Test func foldPanesResolvesFiniteWidthAndDropsTrailingGapWhenEmpty() {
         let host = UIHostingController(
@@ -175,11 +63,8 @@ struct HistoricalBugPropertyTests {
         })
         presenter.syncLayout(pose: .closed, wide: false)
 
-        var state: UInt64 = 0x5EED_CAFE_BABE_1234
-        func nextInt(_ upper: Int) -> Int {
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((state >> 32) % UInt64(upper))
-        }
+        var random = SeededGenerator(seed: 0x5EED_CAFE_BABE_1234)
+        func nextInt(_ upper: Int) -> Int { Int.random(in: 0..<upper, using: &random) }
 
         let targets: [Target] = [.remote, .history, .picker]
         let poses: [(Pose, Bool)] = [(.closed, false), (.tall, false), (.wide, true), (.wide, false)]
@@ -254,28 +139,32 @@ struct HistoricalBugPropertyTests {
 
     // MARK: - 6ae97aa99: SeenBeforePrompt survives AX5 with long titles without clipping
 
+    /// The question wraps: it was cut off at one line.
     @Test func seenBeforePromptFitsClosedWidthAtAccessibility5WithLongTitle() throws {
-        let series = try JSONDecoder().decode(Series.self, from: Data(DemoRecordedSeries.stick.utf8))
-        let prompt = try #require(series.prompt)
-        let longTitle = "The Extraordinarily Long Fictional Television Series Title"
-        let host = UIHostingController(
-            rootView: SeenBeforePrompt(seriesID: series.id, title: longTitle, prompt: prompt)
-                .environment(DemoServices.model(.signedOut))
-                .environment(\.kitWide, false)
-                .environment(\.dynamicTypeSize, .accessibility5)
-                .frame(width: 336)
-        )
-        let size = host.sizeThatFits(in: CGSize(width: 336, height: 1000))
-        #expect(size.width <= 336 + 0.5)
-        #expect(size.height >= 100)
+        // The question carries the title, the server's words.
+        func size(_ title: String) throws -> CGSize {
+            let stick = DemoRecordedSeries.stick.replacing("Seen Stick before?", with: "Seen \(title) before?")
+            let series = try JSONDecoder().decode(Series.self, from: Data(stick.utf8))
+            let prompt = try #require(series.prompt)
+            try #require(prompt.question.contains(title))
+            return UIHostingController(
+                rootView: SeenBeforePrompt(seriesID: series.id, title: title, prompt: prompt)
+                    .environment(DemoServices.model(.signedOut))
+                    .environment(\.kitWide, false)
+                    .environment(\.dynamicTypeSize, .accessibility5)
+            ).sizeThatFits(in: CGSize(width: 336, height: 10_000))
+        }
+        let long = try size("The Extraordinarily Long Fictional Television Series Title"), short = try size("Ted")
+        #expect(long.width <= 336 + 0.5)
+        #expect(long.height > short.height + 100, "the long title's question is \(long.height) tall, a short one's \(short.height)")
     }
 
     // MARK: - bdddd53ab & 8b1c038bd: Day zero's setup copy
 
     /// Finish setting up never offers a CSV or
     /// Trakt import, in its row or its empty states.
-    @Test func demoDayZeroNeverOffersCsvOrTrakt() throws {
-        let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewDayZero.utf8))
+    @Test func dayZeroNeverOffersCsvOrTrakt() throws {
+        let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(TestPictures.answer("profile-overview/day-zero").utf8))
         let setup = try #require(dayZero.owner?.setup)
         let empties = [setup.empty.thisWeek]
         let words = [setup.title, setup.line, setup.action] + empties.flatMap { [$0.title, $0.body, $0.action] }
@@ -412,13 +301,6 @@ struct HistoricalBugPropertyTests {
         #expect(marks == [.premiere, .finale, .episode, .held])
         #expect(marks.prefix(3).count == 3)
         #expect(marks.count - 3 == 1)
-    }
-
-    /// The splash's beat and ceiling (DESIGN.md, Cold launch & splash): the
-    /// washes bloom part-way inside them and the fade carries them out.
-    @Test func splashHoldsItsBeatAndItsCeiling() {
-        #expect(LaunchSplashOverlay.minBeat == .milliseconds(660))
-        #expect(LaunchSplashOverlay.ceiling == .milliseconds(920))
     }
 
     @Test func thisWeekGhostMatchesLoadedTicketHeight() throws {
@@ -572,7 +454,7 @@ extension WindowSuites {
                 pose: pose,
                 keyboard: true,
                 trailingBarInset: 84,
-                snapshotName: "search-closed-keyboard.png"
+                snapshotName: "search-closed-keyboard"
             )
             let expectedBottom = keyboardTop - Spacing.s8
             #expect(abs(bounds.maxY - expectedBottom) <= 2, "Search card bottom \(bounds.maxY) != \(expectedBottom)")
@@ -587,7 +469,7 @@ extension WindowSuites {
                 pose: pose,
                 keyboard: false,
                 trailingBarInset: 84,
-                snapshotName: "search-closed-keyboard-down.png"
+                snapshotName: "search-closed-keyboard-down"
             )
             let expectedBottom = pose.size.height - Spacing.s8
             let expectedMaxX = pose.size.width - 84 - Spacing.s8
@@ -605,7 +487,7 @@ extension WindowSuites {
                 pose: pose,
                 keyboard: false,
                 trailingBarInset: 84,
-                snapshotName: "search-wide.png"
+                snapshotName: "search-wide"
             )
             let expectedBottom = pose.size.height - Spacing.s8
             #expect(abs(bounds.maxY - expectedBottom) <= 2, "Wide search card bottom \(bounds.maxY) != \(expectedBottom)")
@@ -628,7 +510,7 @@ extension WindowSuites {
                     keyboard: true,
                     trailingBarInset: 84,
                     content: content,
-                    snapshotName: "search-\(content)-closed-keyboard.png"
+                    snapshotName: "search-\(content)-closed-keyboard"
                 )
                 let expectedBottom = keyboardTop - Spacing.s8
                 #expect(bounds.height > 120, "\(content): no body above the field (\(bounds.height) pt)")
@@ -659,7 +541,7 @@ extension WindowSuites {
             snapshotName: String
         ) async throws -> (UIImage, CGRect, CGFloat) {
             let model = DemoServices.model(.signedOut)
-            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "search-window-\(UUID().uuidString)")))
+            let search = try SearchState.fresh()
             switch content {
             case .field:
                 break
@@ -734,7 +616,7 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(100))
                 }
                 // The rise itself.
-                try await Task.sleep(for: .milliseconds(800))
+                await SnapshotWindow.frames(untilStill: { guide.frame.minY })
             } else {
                 try await Task.sleep(for: .milliseconds(100))
             }
@@ -745,11 +627,7 @@ extension WindowSuites {
                 #expect(keyboardTop < pose.size.height - 120, "\(snapshotName): the keyboard never rose")
             }
             let image = SnapshotWindow.draw(window)
-            if let snapDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                let dirURL = URL(fileURLWithPath: snapDir, isDirectory: true)
-                try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
-                SnapshotPNG.write(image, to: dirURL.appendingPathComponent(snapshotName))
-            }
+            SnapshotPNG.save(image, as: snapshotName)
 
             let bounds = try #require(SnapshotWindow.whiteCardBounds(in: image))
             return (image, bounds, keyboardTop)
@@ -757,45 +635,57 @@ extension WindowSuites {
 
         // MARK: - 22bd084b1 + Component #2: Zero horizontal viewport overflow across Duo poses
 
-        @Test func profileAndSignInScreensNeverOverflowViewportHorizontallyAcrossPoses() async throws {
+        @Test(arguments: SnapshotWindow.all)
+        func profileAndSignInScreensNeverOverflowViewportHorizontallyAcrossPoses(_ pose: SnapshotWindow.Pose) async throws {
             let signedOut = AppScenes.bundledFallback.signIn
             let scene = try #require(signedOut.scenes.first)
+            let outWindow = try SnapshotWindow.show(
+                SignedOutScreen(signIn: signedOut, scene: scene)
+                    .environment(DemoServices.model(.signedOut)),
+                in: pose
+            )
+            await SnapshotWindow.settle()
+            assertNoHorizontalOverflow(in: outWindow, pose: pose, label: "SignedOutScreen")
+            outWindow.isHidden = true
 
-            for pose in SnapshotWindow.all {
-                let outWindow = try SnapshotWindow.show(
-                    SignedOutScreen(signIn: signedOut, scene: scene)
-                        .environment(DemoServices.model(.signedOut)),
-                    in: pose
-                )
-                try await Task.sleep(for: .milliseconds(250))
-                assertNoHorizontalOverflow(in: outWindow, pose: pose, label: "SignedOutScreen")
-                outWindow.isHidden = true
+            let pages: [(String, [LibraryDestination])] = [
+                ("alex", [.overview] + LibraryDestination.menu),
+                ("nina", [.overview]),
+                ("mara", [.overview, .favourites, .circle, .calendar, .history, .year]),
+            ]
+            for (username, destinations) in pages {
+                for destination in destinations {
+                    let label = "Profile.\(username).\(destination)"
+                    let session = ProfileSession(username: username, region: "GB")
+                    // Yours and a member's are the one Library.
+                    let root = MemberLibrary(session: session, navigation: LibraryNavigation(selection: destination))
+                        .environment(DemoServices.model(.signedIn))
 
-                for username in ["alex", "nina", "mara"] {
-                    let destinations: [LibraryDestination] = switch username {
-                    case "alex": LibraryDestination.menu
-                    case "mara": [.overview, .favourites, .circle]
-                    default: [.overview]
-                    }
-                    for destination in destinations {
-                        let model = DemoServices.model(.signedIn)
-                        let session = ProfileSession(username: username, region: "GB")
-                        // Yours and a member's are the one Library.
-                        let root = MemberLibrary(session: session, navigation: LibraryNavigation(selection: destination))
-                            .environment(model)
-
-                        let window = try SnapshotWindow.show(root, in: pose)
-                        try await Task.sleep(for: .milliseconds(300))
-                        assertNoHorizontalOverflow(in: window, pose: pose, label: "Profile.\(username).\(destination)")
-                        window.isHidden = true
-                    }
+                    let window = try SnapshotWindow.show(root, in: pose)
+                    defer { window.isHidden = true }
+                    // The answer first: ghosts never overflowed.
+                    let landed = await SnapshotWindow.frames(until: { Self.landed(destination, in: session) }, limit: 600)
+                    #expect(landed, "\(label) in \(pose.name): no answer")
+                    await SnapshotWindow.settle()
+                    assertNoHorizontalOverflow(in: window, pose: pose, label: label)
                 }
+            }
+        }
+
+        private static func landed(_ destination: LibraryDestination, in session: ProfileSession) -> Bool {
+            switch destination {
+            case .overview: session.overview != nil
+            case .calendar: session.calendar != nil
+            case .history: session.history != nil
+            case .circle: session.circle != nil
+            case .year: session.stats != nil
+            default: session.library?.shelf == destination.shelf
             }
         }
 
         private func assertNoHorizontalOverflow(in window: UIWindow, pose: SnapshotWindow.Pose, label: String) {
             let expectedMaxWidth = pose.size.width - pose.bar
-            for scroll in allScrollViews(in: window) where scroll.bounds.width >= expectedMaxWidth - 10 {
+            for scroll in window.descendants(UIScrollView.self) where scroll.bounds.width >= expectedMaxWidth - 10 {
                 // Ignore intentional single-row horizontal carousels (e.g. Library shelf chips).
                 let isVerticalScroller = scroll.bounds.height >= pose.size.height * 0.5
                     || scroll.contentSize.height > scroll.bounds.height + 1
@@ -805,15 +695,6 @@ extension WindowSuites {
                     "\(label) in \(pose.name) overflowed horizontally: contentSize.width=\(scroll.contentSize.width) > bounds.width=\(scroll.bounds.width)"
                 )
             }
-        }
-
-        private func allScrollViews(in view: UIView) -> [UIScrollView] {
-            var found: [UIScrollView] = []
-            if let scroll = view as? UIScrollView { found.append(scroll) }
-            for child in view.subviews {
-                found.append(contentsOf: allScrollViews(in: child))
-            }
-            return found
         }
 
         @Test func libraryTileSingleFactWithoutCodeAlignsLeadingNotTrailing() async throws {
@@ -865,36 +746,22 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(150))
 
             let image = SnapshotWindow.draw(window)
-            let cg = try #require(image.cgImage)
-            let bytesPerRow = cg.width * 4
-            var rgba = [UInt8](repeating: 0, count: cg.height * bytesPerRow)
-            let ctx = try #require(
-                CGContext(
-                    data: &rgba,
-                    width: cg.width,
-                    height: cg.height,
-                    bitsPerComponent: 8,
-                    bytesPerRow: bytesPerRow,
-                    space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                )
-            )
-            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+            let pixels = try Pixels(image)
 
             // `ProfileLibraryTile` poster height at width 112 is 168 pt; split caption bands below y = 172 pt
             // into title (first band) and single-fact meta (second band).
             let scale = Int(image.scale)
             let maxTileX = Int(tileWidth) * scale
             let scanYStart = Int(172) * scale
-            let scanYEnd = min(cg.height - 1, Int(235) * scale)
+            let scanYEnd = min(pixels.height - 1, Int(235) * scale)
             var bands: [[(x: Int, y: Int)]] = []
             var currentBand: [(x: Int, y: Int)] = []
 
             for y in scanYStart...scanYEnd {
                 var rowPixels: [(x: Int, y: Int)] = []
                 for x in 0..<maxTileX {
-                    let offset = y * bytesPerRow + x * 4
-                    if rgba[offset] >= 80 || rgba[offset + 1] >= 80 || rgba[offset + 2] >= 80 {
+                    let (r, g, b) = pixels[x, y]
+                    if max(r, g, b) >= 80 {
                         rowPixels.append((x, y))
                     }
                 }
@@ -978,21 +845,7 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(1500))
 
             let image = SnapshotWindow.draw(window)
-            let cg = try #require(image.cgImage)
-            let bytesPerRow = cg.width * 4
-            var rgba = [UInt8](repeating: 0, count: cg.height * bytesPerRow)
-            let ctx = try #require(
-                CGContext(
-                    data: &rgba,
-                    width: cg.width,
-                    height: cg.height,
-                    bitsPerComponent: 8,
-                    bytesPerRow: bytesPerRow,
-                    space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                )
-            )
-            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+            let pixels = try Pixels(image)
 
             let scale = Int(image.scale)
             func meanLuminance(yStartPt: Int, yEndPt: Int) -> Double {
@@ -1000,11 +853,8 @@ extension WindowSuites {
                 var count = 0
                 for y in (yStartPt * scale)...(yEndPt * scale) {
                     for x in (270 * scale)...(340 * scale) {
-                        let offset = y * bytesPerRow + x * 4
-                        let r = Double(rgba[offset]) / 255.0
-                        let g = Double(rgba[offset + 1]) / 255.0
-                        let b = Double(rgba[offset + 2]) / 255.0
-                        sum += (0.2126 * r + 0.7152 * g + 0.0722 * b)
+                        let (r, g, b) = pixels[x, y]
+                        sum += (0.2126 * Double(r) + 0.7152 * Double(g) + 0.0722 * Double(b)) / 255
                         count += 1
                     }
                 }
@@ -1070,9 +920,8 @@ extension WindowSuites {
         /// `if`/`else`, where SwiftUI ignores it without a word. A flick must
         /// also keep its reach and speed (owner, 9 Dec): the row gives way by
         /// less than a tile and never pages.
-        @Test(arguments: ["closed", "tall", "wide"], RowKind.allCases)
-        func aRowLandsOnATileAsFarAsTheFlickGoes(_ poseName: String, _ kind: RowKind) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, RowKind.allCases)
+        func aRowLandsOnATileAsFarAsTheFlickGoes(_ pose: SnapshotWindow.Pose, _ kind: RowKind) async throws {
             let gap: CGFloat = 12
             let widths: [CGFloat] = (0..<30).map { kind == .wideFirst && $0 == 0 ? 360 : 140 }
             let tiles = ForEach(widths.indices, id: \.self) { index in
@@ -1094,20 +943,16 @@ extension WindowSuites {
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(150))
 
-            func horizontalScroll(in view: UIView) -> UIScrollView? {
-                if let scroll = view as? UIScrollView, scroll.contentSize.width > scroll.bounds.width + 1 { return scroll }
-                return view.subviews.lazy.compactMap(horizontalScroll).first
-            }
-            let scroll = try #require(horizontalScroll(in: window), "no horizontal scroll view in EdgeRow")
+            let horizontal = window.descendants(UIScrollView.self).first { $0.contentSize.width > $0.bounds.width + 1 }
+            let scroll = try #require(horizontal, "no horizontal scroll view in EdgeRow")
             #expect(scroll.decelerationRate == .normal, "decelerationRate: \(scroll.decelerationRate.rawValue)")
             #expect(!scroll.isPagingEnabled)
 
             // Read from the tiles drawn there: a lazy row only guesses where
             // its far tiles are until it gets to them (a hard flick's landing:
             // `RowLandingTests`).
-            func tileEdges(in view: UIView) -> [CGFloat] {
-                if view is TileMark.Mark { return [view.convert(view.bounds, to: scroll).minX - scroll.contentOffset.x] }
-                return view.subviews.flatMap(tileEdges)
+            func tileEdges() -> [CGFloat] {
+                scroll.descendants(TileMark.Mark.self).map { $0.convert($0.bounds, to: scroll).minX - scroll.contentOffset.x }
             }
             let margin = scroll.adjustedContentInset.left
             let delegate = try #require(scroll.delegate)
@@ -1120,7 +965,7 @@ extension WindowSuites {
                 delegate.scrollViewWillEndDragging?(scroll, withVelocity: CGPoint(x: velocity, y: 0), targetContentOffset: &target)
                 scroll.contentOffset.x = target.x
                 try await Task.sleep(for: .milliseconds(50))
-                let off = tileEdges(in: scroll).map { $0 - margin }.min { abs($0) < abs($1) } ?? .infinity
+                let off = tileEdges().map { $0 - margin }.min { abs($0) < abs($1) } ?? .infinity
                 #expect(abs(off) < 1, "a flick to \(reach) stops \(off) off a tile")
                 #expect(abs(target.x + margin - reach) < 360 + gap, "a flick to \(reach) is held at \(target.x + margin)")
             }

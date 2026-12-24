@@ -13,7 +13,6 @@ extension WindowSuites {
         @Test func onlyAMembersHomeDrawsContinueWatching() async throws {
             for pose in SnapshotWindow.all {
                 for mode in [DemoServices.Mode.signedIn, .signedOut] {
-                    SnapshotFrames.frames = [:]
                     SnapshotFrames.clearMounted()
                     let model = DemoServices.model(mode)
                     await model.refresh()
@@ -63,11 +62,10 @@ extension WindowSuites {
                         Button("Continue") {}.recordsSnapshotFrame("message-action")
                     }
                     .environment(\.dynamicTypeSize, typeSize)
-                    SnapshotFrames.frames = [:]
                     let window = try SnapshotWindow.show(root, in: pose)
                     defer { window.isHidden = true }
                     await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["message-words"] })
-                    let scroll = try #require(SnapshotWindow.primaryScroll(in: window) ?? Self.scroll(in: window), "\(pose.name): no scroll view")
+                    let scroll = try #require(SnapshotWindow.primaryScroll(in: window) ?? window.descendants(UIScrollView.self).first, "\(pose.name): no scroll view")
                     let words2 = try #require(SnapshotFrames.frames["message-words"])
                     let label = "\(pose.name) \(typeSize)"
                     if long {
@@ -291,36 +289,20 @@ extension WindowSuites {
 
         /// Runs of rows holding bright (text) pixels inside `rect`.
         private static func inkLines(_ image: UIImage, in rect: CGRect) throws -> Int {
-            let cg = try #require(image.cgImage)
-            let scale = image.scale
-            let width = cg.width, height = cg.height
-            var rgba = [UInt8](repeating: 0, count: width * height * 4)
-            let context = try #require(CGContext(
-                data: &rgba, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let pixels = try Pixels(image)
+            let scale = pixels.scale
             var lines = 0
             var inLine = false
-            for y in Int(rect.minY * scale)..<min(height, Int(rect.maxY * scale)) {
+            for y in Int(rect.minY * scale)..<min(pixels.height, Int(rect.maxY * scale)) {
                 var ink = false
-                for x in Int(rect.minX * scale)..<min(width, Int(rect.maxX * scale)) {
-                    let i = (y * width + x) * 4
-                    if rgba[i] > 200, rgba[i + 1] > 200, rgba[i + 2] > 200 { ink = true; break }
+                for x in Int(rect.minX * scale)..<min(pixels.width, Int(rect.maxX * scale)) {
+                    let (r, g, b) = pixels[x, y]
+                    if min(r, g, b) > 200 { ink = true; break }
                 }
                 if ink, !inLine { lines += 1 }
                 inLine = ink
             }
             return lines
-        }
-
-        private static func scroll(in view: UIView) -> UIScrollView? {
-            var stack = [view]
-            while let next = stack.popLast() {
-                if let scroll = next as? UIScrollView { return scroll }
-                stack.append(contentsOf: next.subviews)
-            }
-            return nil
         }
     }
 }

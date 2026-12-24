@@ -12,9 +12,8 @@ extension WindowSuites {
     /// the step needs nothing more.
     @MainActor
     struct WelcomeHistoryStepTests {
-        @Test(arguments: ["closed", "wide"])
-        func theStepFoldsItsCardsAndUnfoldsOnMore(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func theStepFoldsItsCardsAndUnfoldsOnMore(_ pose: SnapshotWindow.Pose) async throws {
             let answer = DemoContract.answer("welcome-history/just-linked")
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let expand = try #require(history.expand)
@@ -24,20 +23,20 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
-            #expect(await element(in: window) { $0 == expand.more } != nil, "\(poseName): no \(expand.more)")
+            #expect(await AccessibilityTree.element(in: window, limit: 600) { $0 == expand.more } != nil, "\(pose.name): no \(expand.more)")
             let past = history.cards[history.shown].name
-            #expect(AccessibilityTree.first(in: window) { $0.hasPrefix(past) } == nil, "\(poseName): \(past) shows before More")
-            #expect(await element(in: window) { $0.contains(history.groups.mediaServer.note) } != nil, "\(poseName): no Media server")
-            #expect(await element(in: window) { $0 == history.foot.label } != nil, "\(poseName): no \(history.foot.label)")
+            #expect(AccessibilityTree.first(in: window) { $0.hasPrefix(past) } == nil, "\(pose.name): \(past) shows before More")
+            #expect(await AccessibilityTree.element(in: window, limit: 600) { $0.contains(history.groups.mediaServer.note) } != nil, "\(pose.name): no Media server")
+            #expect(await AccessibilityTree.element(in: window, limit: 600) { $0 == history.foot.label } != nil, "\(pose.name): no \(history.foot.label)")
             await SnapshotWindow.settle()
-            Self.shoot(window, "welcome-history-\(poseName)")
+            SnapshotPNG.save(window, as: "welcome-history-\(pose.name)")
 
             let more = try #require(AccessibilityTree.first(in: window) { $0 == expand.more })
             _ = more.accessibilityActivate()
-            #expect(await element(in: window) { $0.hasPrefix(past) } != nil, "\(poseName): More didn't unfold \(past)")
-            #expect(await element(in: window) { $0 == expand.fewer } != nil, "\(poseName): no \(expand.fewer)")
+            #expect(await AccessibilityTree.element(in: window, limit: 600) { $0.hasPrefix(past) } != nil, "\(pose.name): More didn't unfold \(past)")
+            #expect(await AccessibilityTree.element(in: window, limit: 600) { $0 == expand.fewer } != nil, "\(pose.name): no \(expand.fewer)")
             await SnapshotWindow.settle()
-            Self.shoot(window, "welcome-history-more-\(poseName)")
+            SnapshotPNG.save(window, as: "welcome-history-more-\(pose.name)")
         }
 
         /// A first sync's Sync now, the step's one button, stands clear of
@@ -45,25 +44,24 @@ extension WindowSuites {
         /// whichever choice is made; larger type can scroll it clear
         @Test(arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3], ["Since", "Everything"])
         func syncNowStandsClearOfTheFoot(_ typeSize: DynamicTypeSize, _ choice: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": DemoContract.answer("welcome-history/just-linked")])
             await model.refresh()
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(WelcomeCover(run: WelcomeRun(at: .history, model: model), onClose: {}).environment(\.dynamicTypeSize, typeSize).environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
-            let pick = try #require(await element(in: window) { $0 == choice }, "no \(choice)")
+            let pick = try #require(await AccessibilityTree.element(in: window, limit: 600) { $0 == choice }, "no \(choice)")
             _ = pick.accessibilityActivate()
             await SnapshotWindow.settle()
             // The flash round it has gone
             await SnapshotWindow.frames(150)
-            Self.shoot(window, "welcome-sync-now-\(typeSize)-\(choice)")
+            SnapshotPNG.save(window, as: "welcome-sync-now-\(typeSize)-\(choice)")
             if typeSize > .large {
                 let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
                 let at = try #require(SnapshotFrames.frames["pass-sync-now"])
                 scroll.contentOffset.y += at.maxY - 420
                 await SnapshotWindow.frames(20)
-                Self.shoot(window, "welcome-sync-now-\(typeSize)-\(choice)-scrolled")
+                SnapshotPNG.save(window, as: "welcome-sync-now-\(typeSize)-\(choice)-scrolled")
             }
             let button = try #require(SnapshotFrames.frames["pass-sync-now"])
             #expect(button.width > 60 && button.height >= 40)
@@ -80,9 +78,8 @@ extension WindowSuites {
         /// The step comes to rest without a dropped frame, then prewarms its
         /// passes (the first issue's cost, paid unseen) inside the prewarm's
         /// own line, once
-        @Test(arguments: ["closed", "tall"])
-        func theStepPrewarmsItsPassesWithoutADroppedFrame(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.tall])
+        func theStepPrewarmsItsPassesWithoutADroppedFrame(_ pose: SnapshotWindow.Pose) async throws {
             let answer = DemoContract.answer("welcome-history/just-linked")
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": answer])
@@ -94,7 +91,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
-            #expect(await element(in: window) { $0 == history.foot.label } != nil, "\(poseName): the step never showed")
+            #expect(await AccessibilityTree.element(in: window, limit: 600) { $0 == history.foot.label } != nil, "\(pose.name): the step never showed")
             // The step coming to rest, then its prewarm. The first gap holds
             // the walk that found the step
             let coming = FrameGaps()
@@ -103,34 +100,11 @@ extension WindowSuites {
             let unseen = FrameGaps()
             await SnapshotWindow.frames(until: { PassPrewarmRuns.finished > finished }, limit: 120)
             let prewarm = unseen.stop()
-            Measures.record("welcome history \(poseName): \(step.frames) frames to rest, drops [\(step.dropsLine)]; the prewarm at rest: \(prewarm.frames) frames, longest \(prewarm.longest.ms) ms at \(prewarm.longestAt)")
-            #expect(step.frames > 5, "\(poseName): the prewarm started \(step.frames) frames after the step showed")
-            #expect(step.droppedAfterFirst == 0, "\(poseName): \(step.droppedAfterFirst) dropped as the step came to rest: \(step.dropsLine)")
-            #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
-            #expect(prewarm.longest <= budget, "\(poseName): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms) ms")
-        }
-
-        private func gone(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> Bool {
-            var left = true
-            await SnapshotWindow.frames(until: {
-                left = AccessibilityTree.first(in: window, where: matches) != nil
-                return !left
-            }, limit: 600)
-            return !left
-        }
-
-        private static func shoot(_ window: UIWindow, _ name: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
-
-        private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {
-            var found: NSObject?
-            await SnapshotWindow.frames(until: {
-                found = AccessibilityTree.first(in: window, where: matches)
-                return found != nil
-            }, limit: 600)
-            return found
+            Measures.record("welcome history \(pose.name): \(step.frames) frames to rest, drops [\(step.dropsLine)]; the prewarm at rest: \(prewarm.frames) frames, longest \(prewarm.longest.ms) ms at \(prewarm.longestAt)")
+            #expect(step.frames > 5, "\(pose.name): the prewarm started \(step.frames) frames after the step showed")
+            #expect(step.droppedAfterFirst == 0, "\(pose.name): \(step.droppedAfterFirst) dropped as the step came to rest: \(step.dropsLine)")
+            #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(pose.name): the prewarm ran \(PassPrewarmRuns.count - runs)×")
+            #expect(prewarm.longest <= budget, "\(pose.name): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms) ms")
         }
     }
 }

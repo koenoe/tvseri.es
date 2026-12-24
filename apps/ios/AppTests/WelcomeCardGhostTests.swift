@@ -9,7 +9,7 @@ import UIKit
 /// with a three-line synopsis (16 Dec: the ghost's meta row, synopsis gaps
 /// and rating were 6, 12 and 18 pt off, and the card shrank 10 pt under the
 /// held-tall sheet). A shorter synopsis still changes the height; the
-/// sheet springs to it (`theSeriesLandingLateInTheRiseNeverSteps`).
+/// sheet springs to it (`theSeriesLandingInTheRiseNeverSteps`).
 @MainActor
 struct WelcomeCardGhostTests {
     @Test(arguments: [true, false])

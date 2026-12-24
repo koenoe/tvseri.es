@@ -51,36 +51,13 @@ struct ProgressTrackTests {
     }
 }
 
-/// An image's grey levels, to count what a column lights.
-private struct Pixels {
-    let width: Int
-    let height: Int
-    private let bytes: [UInt8]
-
-    init(_ image: CGImage) throws {
-        let width = image.width
-        let height = image.height
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        try #require(drawn)
-        self.width = width
-        self.height = height
-        bytes = pixels
-    }
-
+private extension Pixels {
     /// The red level of every lit pixel (above the black ground) in the
     /// column at `x` points, top to bottom.
     func litRows(atPoint x: CGFloat, scale: CGFloat) -> [Int] {
         let column = min(width - 1, Int(x * scale) + 1)
         return (0..<height).compactMap { row in
-            let level = Int(bytes[(row * width + column) * 4])
+            let level = self[column, row].r
             return level > 8 ? level : nil
         }
     }

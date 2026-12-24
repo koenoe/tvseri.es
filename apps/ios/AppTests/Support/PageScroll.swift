@@ -34,19 +34,9 @@ enum PageScroll {
     }
 
     private static func pageScrollView(in view: UIView) -> UIScrollView? {
-        var best: UIScrollView?
-        var queue = [view]
-        while !queue.isEmpty {
-            let next = queue.removeFirst()
-            if let scroll = next as? UIScrollView,
-               scroll.contentSize.height > scroll.bounds.height,
-               scroll.bounds.width >= view.bounds.width * 0.9,
-               scroll.contentSize.height > (best?.contentSize.height ?? 0) {
-                best = scroll
-            }
-            queue.append(contentsOf: next.subviews)
-        }
-        return best
+        view.descendants(UIScrollView.self)
+            .filter { $0.contentSize.height > $0.bounds.height && $0.bounds.width >= view.bounds.width * 0.9 }
+            .max { $0.contentSize.height < $1.contentSize.height }
     }
 
     /// The screens laid at their offsets, later ones over earlier ones.

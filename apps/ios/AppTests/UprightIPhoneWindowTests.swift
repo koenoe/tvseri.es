@@ -31,7 +31,6 @@ extension WindowSuites {
                 (SnapshotWindow.wide, nil, 32),
             ]
             for (pose, insets, foot) in windows {
-                SnapshotFrames.frames = [:]
                 let page = NavigationStack {
                     SeriesScreen(id: Self.tulsaKing)
                         .toolbarVisibility(.hidden, for: .navigationBar)

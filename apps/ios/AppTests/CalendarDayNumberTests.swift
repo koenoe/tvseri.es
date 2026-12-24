@@ -64,7 +64,6 @@ extension WindowSuites {
                 .environment(\.kitWide, showsPosters)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(Color(.ground))
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let shown = try SnapshotWindow.show(ScrollView { root }, in: showsPosters ? SnapshotWindow.wide : SnapshotWindow.closed)
                 defer { shown.isHidden = true }
@@ -86,6 +85,45 @@ extension WindowSuites {
                 }
             }
             #expect(misses.isEmpty, "\(misses.count) misses: \(misses.prefix(6).joined(separator: "; "))")
+        }
+
+        /// A day's skeleton posters, the lead and the ones fanned behind it,
+        /// are ghosts alike: nothing in the day is darker than its own card
+        /// (11 Dec: shaded and dimmed behind the lead, darker than the rest).
+        /// The real ones are: the check can fail.
+        @Test(arguments: [true, false])
+        func aDaysSkeletonPostersAreNotShaded(_ ghost: Bool) async throws {
+            let day = ProfileCalendarDayCell(
+                model: .init(
+                    iso: "2026-12-10", dayNumber: 10, inMonth: true, isPast: false, isToday: false, isOpen: false, showsPosters: true,
+                    summary: .init(
+                        accessibilityLabel: "", dotMarks: [], posters: Array(repeating: .init(poster: "", title: "The Bear"), count: 3),
+                        allHeld: false, hasPremiere: false, hasFinale: false, episodeCount: 1
+                    )
+                )
+            ) { _ in }
+            .frame(width: 112)
+            .redacted(reason: ghost ? .placeholder : [])
+            // In a window: the cell holds a UIKit probe, which an
+            // `ImageRenderer` draws as its yellow stand-in.
+            let window = try SnapshotWindow.show(day, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.settle())
+            let cell = try #require(SnapshotFrames.frames["calendar-day-cell"])
+            let pixels = try Pixels(SnapshotWindow.draw(window))
+            func green(_ x: CGFloat, _ y: CGFloat) -> Int {
+                pixels[Int((cell.minX + x) * pixels.scale), Int((cell.minY + y) * pixels.scale)].g
+            }
+            // Inside the card's round corners; its top trailing one holds nothing.
+            let card = green(cell.width - 14, 10)
+            let darkest = try #require(stride(from: 8, to: cell.height - 8, by: 1).flatMap { y in
+                stride(from: 12, to: cell.width - 12, by: 1).map { x in green(x, y) }
+            }.min())
+            if ghost {
+                #expect(darkest >= card - 1, "a ghost poster drew \(darkest) on a card of \(card)")
+            } else {
+                #expect(darkest < card - 4, "the posters drew \(darkest) on a card of \(card)")
+            }
         }
     }
 }

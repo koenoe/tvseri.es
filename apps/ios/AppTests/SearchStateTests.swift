@@ -5,16 +5,9 @@ import Testing
 
 @MainActor
 struct SearchStateTests {
-    private func makeState() -> SearchState {
-        let suite = "SearchStateTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        return SearchState(defaults: defaults)
-    }
-
     @Test
-    func clampsQueryTo100Characters() {
-        let state = makeState()
+    func clampsQueryTo100Characters() throws {
+        let state = try SearchState.fresh()
         let model = DemoServices.model(.signedOut)
         let long = String(repeating: "a", count: 120)
         state.updateQuery(long, model: model)
@@ -22,8 +15,8 @@ struct SearchStateTests {
     }
 
     @Test
-    func recentDeduplicatesAndCapsAtFour() {
-        let state = makeState()
+    func recentDeduplicatesAndCapsAtFour() throws {
+        let state = try SearchState.fresh()
         for id in 1...6 {
             state.recordOpened(id: id, title: "Show \(id)", poster: "", year: "2026", from: .home, priorDepth: 0)
         }
@@ -34,8 +27,8 @@ struct SearchStateTests {
     }
 
     @Test
-    func openingRecentWithEmptyQueryDoesNotReopenSearchOnBack() {
-        let state = makeState()
+    func openingRecentWithEmptyQueryDoesNotReopenSearchOnBack() throws {
+        let state = try SearchState.fresh()
         state.open(focus: true)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
         #expect(!state.isOpen)
@@ -48,8 +41,8 @@ struct SearchStateTests {
     }
 
     @Test
-    func backToPriorStackDepthReopensSearchWithKeyboardFocusedForTypedQuery() {
-        let state = makeState()
+    func backToPriorStackDepthReopensSearchWithKeyboardFocusedForTypedQuery() throws {
+        let state = try SearchState.fresh()
         let model = DemoServices.model(.signedOut)
         state.open(focus: true)
         state.updateQuery("bear", model: model)
@@ -69,8 +62,8 @@ struct SearchStateTests {
     /// to root: Search stays hidden. `close()` is what `ShellView.selectTab`
     /// does for every tab selection, the current tab included.
     @Test
-    func tabSelectionAfterOpeningAResultHidesSearchAndNothingRestoresIt() {
-        let state = makeState()
+    func tabSelectionAfterOpeningAResultHidesSearchAndNothingRestoresIt() throws {
+        let state = try SearchState.fresh()
         let model = DemoServices.model(.signedOut)
         state.open(focus: true)
         state.updateQuery("bear", model: model)

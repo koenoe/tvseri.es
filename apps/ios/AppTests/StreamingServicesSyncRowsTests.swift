@@ -12,46 +12,42 @@ extension WindowSuites {
     struct StreamingServicesSyncRowsTests {
         /// Linked, Plex included: its line under the name and ↗, never ×;
         /// not linked: Connect to sync beside ×; the note under the list
-        @Test(arguments: ["closed", "tall", "wide"])
-        func eachRowSaysWhereItStandsAndLeadsToItsCard(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func eachRowSaysWhereItStandsAndLeadsToItsCard(_ pose: SnapshotWindow.Pose) async throws {
             let window = try await show(pose: pose)
             defer { window.isHidden = true }
 
-            #expect(await element(in: window) { $0 == "Manage Netflix in Connected apps" } != nil, "\(poseName): no ↗ on Netflix")
-            #expect(await element(in: window) { $0.contains("Last sync ") && $0.contains(MiddleDot.keptWithPartBefore(" · Robin").trimmingCharacters(in: .whitespaces)) } != nil, "\(poseName): no line under Netflix")
-            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Netflix" } == nil, "\(poseName): a linked service can't be removed here")
+            #expect(await AccessibilityTree.element(in: window) { $0 == "Manage Netflix in Connected apps" } != nil, "\(pose.name): no ↗ on Netflix")
+            #expect(await AccessibilityTree.element(in: window) { $0.contains("Last sync ") && $0.contains(MiddleDot.keptWithPartBefore(" · Robin").trimmingCharacters(in: .whitespaces)) } != nil, "\(pose.name): no line under Netflix")
+            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Netflix" } == nil, "\(pose.name): a linked service can't be removed here")
             #expect(AccessibilityTree.first(in: window) { $0 == "Manage Plex in Connected apps" } != nil)
-            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Plex" } == nil, "\(poseName): a linked Plex can't be removed here")
+            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Plex" } == nil, "\(pose.name): a linked Plex can't be removed here")
             #expect(AccessibilityTree.first(in: window) { $0 == "Connect to sync, Apple TV+" } != nil)
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove Apple TV+" } != nil)
-            #expect(AccessibilityTree.first(in: window) { $0 == "Remove ITVX" } != nil, "\(poseName): a service that can't sync is a plain row")
-            #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Connected services stay in your list") } != nil, "\(poseName): no note")
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-services-synced-\(poseName).png"))
-            }
+            #expect(AccessibilityTree.first(in: window) { $0 == "Remove ITVX" } != nil, "\(pose.name): a service that can't sync is a plain row")
+            #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Connected services stay in your list") } != nil, "\(pose.name): no note")
+            await SnapshotPNG.save(settled: window, as: "settings-services-synced-\(pose.name)")
         }
 
         /// ↗ opens Connected apps, that service's pass in front (a row
         /// while it isn't connected)
         @Test func manageOpensConnectedApps() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let window = try await show(pose: pose)
             defer { window.isHidden = true }
-            let manage = try #require(await element(in: window) { $0 == "Manage Netflix in Connected apps" })
+            let manage = try #require(await AccessibilityTree.element(in: window) { $0 == "Manage Netflix in Connected apps" })
             _ = manage.accessibilityActivate()
             // Nothing is linked in the demo's Connected apps: Netflix's row
             let opened = await SnapshotWindow.frames(until: { SnapshotFrames.frames["connected-apps"] != nil }, limit: 300)
             #expect(opened, "Connected apps didn't open")
-            #expect(await element(in: window) { $0.hasPrefix("Netflix") } != nil, "no Netflix on Connected apps")
+            #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix("Netflix") } != nil, "no Netflix on Connected apps")
         }
 
         /// Every row takes the tallest's height, so the drag's steps stay
         /// one row: at the largest text a row with a line is no taller
         /// than one without
         @Test func everyRowIsAsTallAsTheTallestAtTheLargestText() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let window = try await show(pose: pose, typeSize: .accessibility3)
             defer { window.isHidden = true }
             let names = ["service-row-8", "service-row-41"]
@@ -66,10 +62,10 @@ extension WindowSuites {
         /// While the rows are read, a service that can sync holds a ghost
         /// line and no × (it may turn out linked); one that can't keeps ×
         @Test func aRowThatCanSyncHoldsItsPlaceWhileTheRowsAreRead() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let window = try await show(pose: pose, hanging: ["/api/app/me/watch-providers/sync"])
             defer { window.isHidden = true }
-            #expect(await element(in: window) { $0 == "Remove ITVX" } != nil, "the services never showed")
+            #expect(await AccessibilityTree.element(in: window) { $0 == "Remove ITVX" } != nil, "the services never showed")
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove Netflix" } == nil, "× showed before the rows said it's there")
             #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Manage") } == nil)
         }
@@ -105,7 +101,6 @@ extension WindowSuites {
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.services)
-            SnapshotFrames.frames = [:]
             let host = SettingsHost(navigation: navigation)
                 .environment(model)
                 .environment(\.dynamicTypeSize, typeSize)
@@ -121,15 +116,6 @@ extension WindowSuites {
             let selected = page["selected"] as? [[String: Any]] ?? []
             next["selected"] = selected + [["connection": NSNull(), "id": 538, "logo": "", "name": "Plex"]]
             return String(decoding: try JSONSerialization.data(withJSONObject: next), as: UTF8.self)
-        }
-
-        private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {
-            var found: NSObject?
-            await SnapshotWindow.frames(until: {
-                found = AccessibilityTree.first(in: window, where: matches)
-                return found != nil
-            }, limit: 300)
-            return found
         }
     }
 }

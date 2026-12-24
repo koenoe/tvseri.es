@@ -22,7 +22,6 @@ extension WindowSuites {
             var misses: [String] = []
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 SnapshotFrames.clearMounted()
-                SnapshotFrames.frames = [:]
                 // Both held, so the first frame is always before either
                 // answer: the shelf's racing the first frame made this
                 // pass or fail by timing (2 runs in 3 failed, 12 Dec).
@@ -53,7 +52,7 @@ extension WindowSuites {
                     continue
                 }
                 let first = Self.frames(prefix: "placeholder-")
-                try Self.save(window, "after-\(pose.name)-1-first")
+                SnapshotPNG.save(window, as: "after-\(pose.name)-1-first")
                 #expect(session.library == nil, "\(pose.name): the shelf answered before the first frame was read")
                 await shelfGate.open()
 
@@ -79,11 +78,11 @@ extension WindowSuites {
                 if !wide, let pill = AccessibilityTree.first(in: window, where: { $0.hasPrefix("@mara,") })?.accessibilityLabel {
                     misses.append("\(pose.name): the pill said \(pill) before the profile answered")
                 }
-                if let follow = BarItems.shown(in: window).first(where: { $0.label.contains("unavailable") }) {
+                if let follow = ToolbarItems.shown(in: window, spoken: true).first(where: { $0.label.contains("unavailable") }) {
                     misses.append("\(pose.name): \(follow.label) before the profile answered")
                 }
                 misses += Self.moved(from: first, to: Self.frames(prefix: "placeholder-"), at: "\(pose.name) shelf answered")
-                try Self.save(window, "after-\(pose.name)-2-shelf-answered")
+                SnapshotPNG.save(window, as: "after-\(pose.name)-2-shelf-answered")
 
                 await gate.open()
                 guard await SnapshotWindow.frames(until: { session.overview != nil }, limit: 600) else {
@@ -92,25 +91,17 @@ extension WindowSuites {
                 }
                 await SnapshotWindow.frames(untilStill: { Self.frames(prefix: "") })
                 let loaded = Self.frames(prefix: "")
-                try Self.save(window, "after-\(pose.name)-3-loaded")
+                SnapshotPNG.save(window, as: "after-\(pose.name)-3-loaded")
                 let expected = wide ? ["identity-circle", "identity-watches-on"] : ["identity-pill"]
                 for key in expected where loaded[key] == nil {
                     misses.append("\(pose.name): \(key) didn't draw once loaded")
                 }
                 if !wide, AccessibilityTree.first(in: window, where: { $0.hasPrefix("@mara, Follows you") }) == nil {
-                    misses.append("\(pose.name): the pill's line didn't land: \(BarItems.shown(in: window).map(\.label))")
+                    misses.append("\(pose.name): the pill's line didn't land: \(ToolbarItems.shown(in: window, spoken: true).map(\.label))")
                 }
                 misses += Self.moved(from: first, to: loaded, at: "\(pose.name) loaded")
             }
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
-        }
-
-        /// The stages as pictures, for the owner's before and after.
-        private static func save(_ window: UIWindow, _ name: String) throws {
-            guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            let folder = URL(filePath: dir)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
 
         private static func mounted(_ key: String) -> Bool {

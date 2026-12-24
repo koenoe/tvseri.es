@@ -7,8 +7,8 @@ import UIKit
 
 extension WindowSuites {
     /// Folding or unfolding hands the main thread back at once: the
-    /// Library's split view changes form (collapsed, slide over, side by
-    /// side) in one layout pass, and nothing laid out sends the layout round
+    /// Library changes form (collapsed, slide over, side by side) in one
+    /// layout pass, and nothing laid out sends the layout round
     /// again (10 Dec, on the Duo: a fold on Overview froze the app until the
     /// watchdog killed it). A main thread silent for 8 s stops the run with
     /// the case's name, as the device's watchdog would.
@@ -68,19 +68,10 @@ extension WindowSuites {
 
                 for (from, to) in zip(path, path.dropFirst()) {
                     let label = "\(page) \(from.name)→\(to.name)"
-                    LayoutProbe.counts = [:]
-                    let watch = MainThreadWatch(label)
-                    let clock = ContinuousClock()
-                    let start = clock.now
-                    window.frame = CGRect(origin: .zero, size: to.size)
-                    window.layoutIfNeeded()
-                    let sync = start.duration(to: clock.now)
-                    try await Task.sleep(for: .seconds(1))
-                    let stall = watch.stop()
-                    print("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(Self.counts)")
-                    #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
-                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
-                    Self.expectBoundedWork(label)
+                    try await Self.measureFold(label) {
+                        window.frame = CGRect(origin: .zero, size: to.size)
+                        window.layoutIfNeeded()
+                    }
                 }
             }
         }
@@ -114,19 +105,10 @@ extension WindowSuites {
 
                 for (from, to) in zip(path, path.dropFirst()) {
                     let label = "overview \(state) \(from.name)→\(to.name)"
-                    LayoutProbe.counts = [:]
-                    let watch = MainThreadWatch(label)
-                    let clock = ContinuousClock()
-                    let start = clock.now
-                    window.frame = CGRect(origin: .zero, size: to.size)
-                    window.layoutIfNeeded()
-                    let sync = start.duration(to: clock.now)
-                    try await Task.sleep(for: .seconds(1))
-                    let stall = watch.stop()
-                    print("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(Self.counts)")
-                    #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
-                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
-                    Self.expectBoundedWork(label)
+                    try await Self.measureFold(label) {
+                        window.frame = CGRect(origin: .zero, size: to.size)
+                        window.layoutIfNeeded()
+                    }
                 }
             }
         }
@@ -134,7 +116,7 @@ extension WindowSuites {
         /// The static menu, the months sheet and the landing settle (owner,
         /// 10 Dec, 120 Hz): opening the sheet, toggling the menu, pushing a
         /// series over a page and going to the landing from the identity
-        /// re-run the split view and the menu a bounded number of times.
+        /// re-run the Library and the menu a bounded number of times.
         @Test func theSheetThePushAndTheLandingSettle() async throws {
             for pose in SnapshotWindow.all {
                 let model = DemoServices.model(.signedIn)
@@ -160,7 +142,7 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(900))
                     let stall = watch.stop()
                     let counts = LayoutProbe.counts
-                    print("SETTLE \(label): longest stall \(stall.ms) ms, \(Self.counts)")
+                    Measures.record("SETTLE \(label): longest stall \(stall.ms) ms, \(Self.counts)")
                     #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
                     #expect((counts[.libraryBody] ?? 0) <= 6, "\(label): the Library's body ran \(counts[.libraryBody] ?? 0) times")
                     #expect((counts[.menuBody] ?? 0) <= 4, "\(label): the menu's body ran \(counts[.menuBody] ?? 0) times")
@@ -173,8 +155,24 @@ extension WindowSuites {
             LayoutProbe.counts.map { "\($0.key) \($0.value)" }.sorted().joined(separator: ", ")
         }
 
+        /// A fold's own layout and the second after it, held to the budget.
+        private static func measureFold(_ label: String, _ resize: () -> Void) async throws {
+            LayoutProbe.counts = [:]
+            let watch = MainThreadWatch(label)
+            let clock = ContinuousClock()
+            let start = clock.now
+            resize()
+            let sync = start.duration(to: clock.now)
+            try await Task.sleep(for: .seconds(1))
+            let stall = watch.stop()
+            Measures.record("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(counts)")
+            #expect(sync < budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
+            #expect(stall < budget, "\(label): the main thread stalled \(stall.ms) ms")
+            expectBoundedWork(label)
+        }
+
         /// One pose change is one adoption, Overview's body a few times and
-        /// the split view's up to 11 (with the size class changing as well:
+        /// the Library's up to 11 (with the size class changing as well:
         /// 4–11 measured), and never a visibility change the viewer didn't
         /// make.
         static func expectBoundedWork(_ label: String) {
@@ -203,22 +201,13 @@ extension WindowSuites {
 
                 for (from, to) in zip(path, path.dropFirst()) {
                     let label = "\(page) animated \(from.name)→\(to.name)"
-                    LayoutProbe.counts = [:]
-                    let watch = MainThreadWatch(label)
-                    let clock = ContinuousClock()
-                    let start = clock.now
-                    UIView.animate(withDuration: 0.35) {
-                        window.rootViewController?.traitOverrides.horizontalSizeClass = Self.sizeClass(to)
-                        window.frame = CGRect(origin: .zero, size: to.size)
-                        window.layoutIfNeeded()
+                    try await Self.measureFold(label) {
+                        UIView.animate(withDuration: 0.35) {
+                            window.rootViewController?.traitOverrides.horizontalSizeClass = Self.sizeClass(to)
+                            window.frame = CGRect(origin: .zero, size: to.size)
+                            window.layoutIfNeeded()
+                        }
                     }
-                    let sync = start.duration(to: clock.now)
-                    try await Task.sleep(for: .seconds(1))
-                    let stall = watch.stop()
-                    print("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(Self.counts)")
-                    #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
-                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
-                    Self.expectBoundedWork(label)
                 }
             }
         }
@@ -231,7 +220,6 @@ extension WindowSuites {
         func aFoldKeepsThePushedSeriesAndThePagesScroll(_ middle: String) async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .history)
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.tall)
@@ -250,16 +238,16 @@ extension WindowSuites {
             await SnapshotWindow.frames(10)
             let size = scroll.contentSize
             navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
-            #expect(await SnapshotWindow.frames(until: { Self.deepestStack(in: window)?.viewControllers.count == 2 }, limit: 300), "the series wasn't pushed")
+            #expect(await SnapshotWindow.frames(until: { NavigationBars.deepestStack(in: window)?.viewControllers.count == 2 }, limit: 300), "the series wasn't pushed")
             try await Task.sleep(for: .milliseconds(800))
-            let stack = try #require(Self.deepestStack(in: window))
+            let stack = try #require(NavigationBars.deepestStack(in: window))
             let between = middle == "wide" ? SnapshotWindow.wide : SnapshotWindow.closed
             for pose in [between, SnapshotWindow.tall] {
                 window.frame = CGRect(origin: .zero, size: pose.size)
                 window.layoutIfNeeded()
                 try await Task.sleep(for: .milliseconds(1200))
                 #expect(navigation.path.count == 1, "\(pose.name): the fold dropped the series")
-                #expect(Self.deepestStack(in: window) === stack, "\(pose.name): the fold built the stack again")
+                #expect(NavigationBars.deepestStack(in: window) === stack, "\(pose.name): the fold built the stack again")
                 #expect(stack.viewControllers.count == 2, "\(pose.name): \(stack.viewControllers.count) controllers on the stack")
             }
             navigation.path.removeLast()
@@ -273,16 +261,10 @@ extension WindowSuites {
         /// The Library page's own scroll view: the widest vertical one on
         /// screen that scrolls past its height.
         static func pageScroll(in window: UIWindow) -> UIScrollView? {
-            var views: [UIView] = [window]
-            var best: UIScrollView?
-            while let view = views.popLast() {
-                if let scroll = view as? UIScrollView, scroll.window != nil, !scroll.isHidden,
-                   scroll.contentSize.height > scroll.bounds.height, scroll.bounds.width > (best?.bounds.width ?? 0) {
-                    best = scroll
-                }
-                views.append(contentsOf: view.subviews)
-            }
-            return best
+            // Of two as wide, the front one.
+            window.descendants(UIScrollView.self).reversed()
+                .filter { !$0.isHidden && $0.contentSize.height > $0.bounds.height }
+                .max { $0.bounds.width < $1.bounds.width }
         }
 
         /// Scrolls as a drag does, through the delegate's drag calls: a bare
@@ -296,19 +278,6 @@ extension WindowSuites {
             var target = offset
             delegate?.scrollViewWillEndDragging?(scroll, withVelocity: .zero, targetContentOffset: &target)
             delegate?.scrollViewDidEndDragging?(scroll, willDecelerate: false)
-        }
-
-        static func deepestStack(in window: UIWindow) -> UINavigationController? {
-            var best: UINavigationController?
-            var controllers = window.rootViewController.map { [$0] } ?? []
-            while let next = controllers.popLast() {
-                if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
-                   nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
-                    best = nav
-                }
-                controllers.append(contentsOf: next.children)
-            }
-            return best
         }
 
         /// The outer display is compact; open, the Duo is regular.

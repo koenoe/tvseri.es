@@ -13,10 +13,9 @@ extension WindowSuites {
     /// pairs. Writes to `SNAPSHOT_DIR`; skipped without it, never gating a run.
     @MainActor
     @Suite struct PersonSnapshotTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let cranston = 17_419
 
-        @Test(.enabled(if: folder != nil), arguments: ["signed-in", "signed-out", "sparse", "wikidata-down"])
+        @Test(.enabled(if: SnapshotPNG.folder != nil), arguments: ["signed-in", "signed-out", "sparse", "wikidata-down"])
         func thePageScrolledThroughPerPose(_ name: String) async throws {
             let (id, mode): (Int, DemoServices.Mode) = switch name {
             case "signed-in": (Self.cranston, .signedIn)
@@ -24,13 +23,12 @@ extension WindowSuites {
             case "wikidata-down": (DemoPersonData.wikidataDownID, .signedOut)
             default: (Self.cranston, .signedOut)
             }
-            let folder = try Self.output()
             for pose in SnapshotWindow.all {
                 let window = try SnapshotWindow.show(Self.page(id, mode: mode), in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1.5))
                 let screens = try await PageScroll.screens(of: window)
-                SnapshotPNG.write(PageScroll.stitch(screens, width: pose.size.width), to: folder.appending(path: "person-\(name)-\(pose.name)-full.png"))
+                SnapshotPNG.save(PageScroll.stitch(screens, width: pose.size.width), as: "person-\(name)-\(pose.name)-full")
             }
         }
 
@@ -38,9 +36,8 @@ extension WindowSuites {
         /// Library's detail beside its panel (~631): the window's fold still
         /// comes down the environment, so the head and Series must stack
         /// rather than squeeze a second pane to ~100.
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func thePageInTheLibrarysDetailColumnOpenWide() async throws {
-            let folder = try Self.output()
             let pose = SnapshotWindow.wide
             let column = Self.page(Self.cranston, mode: .signedIn)
                 .frame(width: 631)
@@ -50,24 +47,17 @@ extension WindowSuites {
             try await Task.sleep(for: .seconds(1.5))
             let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
             let screens = try await PageScroll.screens(of: window, scrollView: scroll)
-            SnapshotPNG.write(PageScroll.stitch(screens, width: pose.size.width), to: folder.appending(path: "person-library-column-wide-full.png"))
+            SnapshotPNG.save(PageScroll.stitch(screens, width: pose.size.width), as: "person-library-column-wide-full")
         }
 
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func theLoadingPagePerPose() async throws {
-            let folder = try Self.output()
             for pose in SnapshotWindow.all {
                 let window = try SnapshotWindow.show(Self.page(Self.cranston, mode: .loading), in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1))
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "person-loading-\(pose.name).png"))
+                SnapshotPNG.save(window, as: "person-loading-\(pose.name)")
             }
-        }
-
-        private static func output() throws -> URL {
-            let folder = URL(filePath: try #require(folder))
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return folder
         }
 
         private static func page(_ id: Int, mode: DemoServices.Mode) -> some View {

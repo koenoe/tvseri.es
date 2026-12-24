@@ -14,40 +14,35 @@ extension WindowSuites {
     /// `SNAPSHOT_DIR`; skipped without it, never gating a run.
     @MainActor
     struct SeriesSnapshotTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let tulsaKing = 153_312
 
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func thePageScrolledThroughPerPose() async throws {
-            let folder = try Self.output()
             await SnapshotArtwork.tulsaKing()
             for pose in SnapshotWindow.all {
-                try Data().write(to: folder.appending(path: "logs/started-series-\(pose.name)"))
                 let window = try SnapshotWindow.show(Self.page(sheet: nil, mode: .signedOut), in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1.5))
                 let screens = try await PageScroll.screens(of: window)
                 for (index, screen) in screens.enumerated() {
-                    SnapshotPNG.write(screen.image, to: folder.appending(path: "series-\(pose.name)-screen-\(index + 1).png"))
+                    SnapshotPNG.save(screen.image, as: "series-\(pose.name)-screen-\(index + 1)")
                 }
-                SnapshotPNG.write(PageScroll.stitch(screens, width: pose.size.width), to: folder.appending(path: "series-\(pose.name)-full.png"))
+                SnapshotPNG.save(PageScroll.stitch(screens, width: pose.size.width), as: "series-\(pose.name)-full")
             }
         }
 
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func theLoadingPagePerPose() async throws {
-            let folder = try Self.output()
             for pose in SnapshotWindow.all {
                 let window = try SnapshotWindow.show(Self.page(sheet: nil, mode: .loading), in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1))
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "series-\(pose.name)-loading.png"))
+                SnapshotPNG.save(window, as: "series-\(pose.name)-loading")
             }
         }
 
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func eachSheetPerPose() async throws {
-            let folder = try Self.output()
             await SnapshotArtwork.tulsaKing()
             let sheets: [(name: String, sheet: SeriesSheet)] = [
                 ("credits", .credits),
@@ -61,23 +56,16 @@ extension WindowSuites {
                 // hides the bar (a snapshot window clips it), so the popover has
                 // no anchor there; it's checked on the device.
                 for sheet in sheets where !(pose.name == SnapshotWindow.wide.name && sheet.name == "remote") {
-                    try Data().write(to: folder.appending(path: "logs/started-sheet-\(sheet.name)-\(pose.name)"))
                     let window = try SnapshotWindow.show(Self.page(sheet: sheet.sheet, mode: .signedOut), in: pose)
                     defer { window.isHidden = true }
                     // The page, then the sheet's presentation and its pictures.
                     try await Task.sleep(for: .seconds(2.5))
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "sheet-\(sheet.name)-\(pose.name).png"))
+                    SnapshotPNG.save(window, as: "sheet-\(sheet.name)-\(pose.name)")
                 }
             }
         }
 
         // MARK: - Harness
-
-        private static func output() throws -> URL {
-            let folder = URL(filePath: try #require(folder))
-            try FileManager.default.createDirectory(at: folder.appending(path: "logs"), withIntermediateDirectories: true)
-            return folder
-        }
 
         /// The series page in its stack, opening `sheet` once the series is in
         /// (Debug's start, `LaunchOptions.openSheet`).

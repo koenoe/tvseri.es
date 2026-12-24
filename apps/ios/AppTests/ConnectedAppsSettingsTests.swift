@@ -11,68 +11,46 @@ extension WindowSuites {
     /// words, the sign-in sheet's toolbar, and its moves without a dropped frame.
     @MainActor
     struct ConnectedAppsSettingsTests {
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theLinkedServiceShowsItsStatusWithItsMoment(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theLinkedServiceShowsItsStatusWithItsMoment(_ pose: SnapshotWindow.Pose) async throws {
             let answer = TestPictures.answer("connections/linked")
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
             let shown = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("pass-netflix", in: window.bounds) }, limit: 300)
-            #expect(shown, "\(poseName): Netflix's pass never showed")
+            #expect(shown, "\(pose.name): Netflix's pass never showed")
 
-            let status = await element(in: window) { $0.contains("Last sync ") }
-            #expect(status != nil, "\(poseName): no status line with its moment")
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-\(poseName).png"))
-            }
-        }
-
-        @Test(arguments: ["closed", "tall", "wide"])
-        func aServiceToConnectShowsItsStepsAndConnect(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let window = try await show(pose: pose, answer: TestPictures.answer("connections/signed-out"))
-            defer { window.isHidden = true }
-
-            let connect = await element(in: window) { $0 == "Connect again" }
-            #expect(connect != nil, "\(poseName): the signed-out card opens first with Connect again")
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-signed-out-\(poseName).png"))
-            }
+            let status = await AccessibilityTree.element(in: window) { $0.contains("Last sync ") }
+            #expect(status != nil, "\(pose.name): no status line with its moment")
+            await SnapshotPNG.save(settled: window, as: "settings-connected-apps-\(pose.name)")
         }
 
         /// A link whose first sync is still to start opens on How far back
         /// (Since, the day, Everything) and Sync now, as the web's card.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func aFirstSyncStillToStartAsksHowFarBack(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func aFirstSyncStillToStartAsksHowFarBack(_ pose: SnapshotWindow.Pose) async throws {
             let window = try await show(pose: pose, answer: TestPictures.answer("connections/first-sync"))
             defer { window.isHidden = true }
 
-            let syncNow = await element(in: window) { $0 == "Sync now" }
-            #expect(syncNow != nil, "\(poseName): no Sync now")
-            #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) != nil, "\(poseName): no How far back")
+            let syncNow = await AccessibilityTree.element(in: window) { $0 == "Sync now" }
+            #expect(syncNow != nil, "\(pose.name): no Sync now")
+            #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) != nil, "\(pose.name): no How far back")
             let scope = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/first-sync").utf8)).cards.first?.scope)
-            #expect(AccessibilityTree.first(in: window, where: { $0 == scope.words.everything }) != nil, "\(poseName): no Everything")
+            #expect(AccessibilityTree.first(in: window, where: { $0 == scope.words.everything }) != nil, "\(pose.name): no Everything")
             for choice in scope.choices {
-                #expect(AccessibilityTree.first(in: window, where: { $0 == choice.label }) != nil, "\(poseName): no \(choice.label)")
+                #expect(AccessibilityTree.first(in: window, where: { $0 == choice.label }) != nil, "\(pose.name): no \(choice.label)")
             }
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-first-sync-\(poseName).png"))
-            }
+            await SnapshotPNG.save(settled: window, as: "settings-connected-apps-first-sync-\(pose.name)")
         }
 
         /// Connected apps pushes in without a dropped frame, and its
         /// passes' prewarm waits for the push to rest and stays inside its
         /// own line there: the first issue's cost is paid unseen, never
         /// moved into the push
-        @Test(arguments: ["closed", "tall"])
-        func connectedAppsPushesInAndPrewarmsWithoutADroppedFrame(_ poseName: String) async throws {
-            let window = try await showSettings(poseName)
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.tall])
+        func connectedAppsPushesInAndPrewarmsWithoutADroppedFrame(_ pose: SnapshotWindow.Pose) async throws {
+            let window = try await showSettings(pose)
             defer { window.isHidden = true }
-            let row = try #require(await element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(poseName): no Connected apps row")
+            let row = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(pose.name): no Connected apps row")
             let awake = KeepAwake()
             defer { awake.stop() }
             _ = await SnapshotWindow.settle()
@@ -91,21 +69,21 @@ extension WindowSuites {
             let unseen = FrameGaps()
             await SnapshotWindow.frames(until: { PassPrewarmRuns.finished > finished }, limit: 120)
             let prewarm = unseen.stop()
-            Measures.record("connected apps push \(poseName): made in \(made.ms) ms, \(push.frames) frames at \(Int(push.rate)) Hz, drops [\(push.dropsLine)]; the prewarm at rest: \(prewarm.frames) frames, longest \(prewarm.longest.ms) ms at \(prewarm.longestAt)")
-            #expect(push.frames > 15, "\(poseName): the prewarm started \(push.frames) frames into the push")
-            #expect(push.dropped == 0, "\(poseName): \(push.dropped) dropped pushing in: \(push.dropsLine)")
-            #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
-            #expect(prewarm.longest <= budget, "\(poseName): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms) ms")
+            Measures.record("connected apps push \(pose.name): made in \(made.ms) ms, \(push.frames) frames at \(Int(push.rate)) Hz, drops [\(push.dropsLine)]; the prewarm at rest: \(prewarm.frames) frames, longest \(prewarm.longest.ms) ms at \(prewarm.longestAt)")
+            #expect(push.frames > 15, "\(pose.name): the prewarm started \(push.frames) frames into the push")
+            #expect(push.dropped == 0, "\(pose.name): \(push.dropped) dropped pushing in: \(push.dropsLine)")
+            #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(pose.name): the prewarm ran \(PassPrewarmRuns.count - runs)×")
+            #expect(prewarm.longest <= budget, "\(pose.name): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms) ms")
         }
 
         /// The prewarm's unseen Netflix pass never reaches VoiceOver beside
         /// the real row. Apart from the push's timing: walking the tree every
         /// frame costs frames of its own
-        @Test(arguments: ["closed", "tall"])
-        func thePrewarmStaysOutOfVoiceOver(_ poseName: String) async throws {
-            let window = try await showSettings(poseName)
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.tall])
+        func thePrewarmStaysOutOfVoiceOver(_ pose: SnapshotWindow.Pose) async throws {
+            let window = try await showSettings(pose)
             defer { window.isHidden = true }
-            let row = try #require(await element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(poseName): no Connected apps row")
+            let row = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(pose.name): no Connected apps row")
             let (runs, finished) = (PassPrewarmRuns.count, PassPrewarmRuns.finished)
             _ = row.accessibilityActivate()
             await SnapshotWindow.frames(until: { PassPrewarmRuns.count > runs }, limit: 120)
@@ -121,29 +99,28 @@ extension WindowSuites {
                 if now.count > heard.count { heard = now }
                 return PassPrewarmRuns.finished > finished
             }, limit: 120)
-            #expect(walks > 5, "\(poseName): the prewarm was over before it was looked at")
-            #expect(heard.count == 1, "\(poseName): the prewarm's pass reached VoiceOver: \(heard)")
+            #expect(walks > 5, "\(pose.name): the prewarm was over before it was looked at")
+            #expect(heard.count == 1, "\(pose.name): the prewarm's pass reached VoiceOver: \(heard)")
         }
 
         /// A signed-out pass says why first, with Connect again in its head
         /// and its last watched under, never the live face (17 Dec: the
         /// answer's lastWatched drew it live and hid why)
-        @Test(arguments: ["closed", "wide"])
-        func aSignedOutPassSaysWhyAndConnectsAgain(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func aSignedOutPassSaysWhyAndConnectsAgain(_ pose: SnapshotWindow.Pose) async throws {
             let answer = TestPictures.answer("connections/signed-out")
             let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first)
             let reconnect = try #require(card.reconnect)
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
-            #expect(await element(in: window) { $0 == reconnect } != nil, "\(poseName): no why")
-            #expect(await element(in: window) { $0 == card.connect } != nil, "\(poseName): no Connect again")
+            #expect(await AccessibilityTree.element(in: window) { $0 == reconnect } != nil, "\(pose.name): no why")
+            #expect(await AccessibilityTree.element(in: window) { $0 == card.connect } != nil, "\(pose.name): no Connect again")
             if let last = card.lastWatched {
-                #expect(await element(in: window) { $0.hasPrefix(last.heading) && $0.contains(last.title) } != nil, "\(poseName): no last watched")
-                #expect(AccessibilityTree.first(in: window) { $0 == last.heading.uppercased() } == nil, "\(poseName): the live face on a signed-out pass")
+                #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix(last.heading) && $0.contains(last.title) } != nil, "\(pose.name): no last watched")
+                #expect(AccessibilityTree.first(in: window) { $0 == last.heading.uppercased() } == nil, "\(pose.name): the live face on a signed-out pass")
             }
             _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-signed-out-pass-\(poseName)")
+            SnapshotPNG.save(window, as: "settings-connected-apps-signed-out-pass-\(pose.name)")
         }
 
         /// A pass's status line never wraps (spec §1.1): a long service
@@ -157,11 +134,11 @@ extension WindowSuites {
                 .replacing("\"name\": \"Netflix\"", with: "\"name\": \"Netflix Standard with Adverts\"")
             let window = try await show(pose: pose, answer: answer, collapsed: form.hasSuffix("collapsed"))
             defer { window.isHidden = true }
-            _ = await element(in: window) { $0.hasPrefix("Netflix Standard") }
+            _ = await AccessibilityTree.element(in: window) { $0.hasPrefix("Netflix Standard") }
             _ = await SnapshotWindow.settle()
             let status = try #require(SnapshotFrames.frames["pass-status-netflix"], "\(name): no status line")
             #expect(status.height <= 24.5, "\(name) \(form): the status wrapped to \(status.height)")
-            Self.shoot(window, "settings-connected-apps-long-\(name)-\(form)")
+            SnapshotPNG.save(window, as: "settings-connected-apps-long-\(name)-\(form)")
         }
 
         /// One pixel's RGB, the point in the window's points
@@ -181,14 +158,14 @@ extension WindowSuites {
         /// and brings it back, named as the Library's ("Hide menu", "Show
         /// menu"), the column moving without a dropped frame
         @Test func openWideTheListGoesAwayAndComesBack() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "wide" })
+            let pose = SnapshotWindow.wide
             let window = try await show(pose: pose, answer: TestPictures.answer("connections/linked"))
             defer { window.isHidden = true }
-            _ = await element(in: window) { $0.hasPrefix("Netflix") }
+            _ = await AccessibilityTree.element(in: window) { $0.hasPrefix("Netflix") }
             _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-sidebar-open-wide")
+            SnapshotPNG.save(window, as: "settings-connected-apps-sidebar-open-wide")
 
-            let hide = try #require(await element(in: window) { $0 == "Hide menu" }, "no Hide menu")
+            let hide = try #require(await AccessibilityTree.element(in: window) { $0 == "Hide menu" }, "no Hide menu")
             #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) != nil)
             // The shot and the walks above leave work behind: still again
             // before counting, so the first frame counted is the toggle's
@@ -205,7 +182,7 @@ extension WindowSuites {
             let tapWork = tap.stop()
             await SnapshotWindow.frames(38)
             let collapse = frames.stop()
-            let show = await element(in: window) { $0 == "Show menu" }
+            let show = await AccessibilityTree.element(in: window) { $0 == "Show menu" }
             _ = await SnapshotWindow.settle()
             let list = (LayoutProbe.counts[.connectedAppsBody] ?? 0) - (bodies[.connectedAppsBody] ?? 0)
             let cards = (LayoutProbe.counts[.passBody] ?? 0) - (bodies[.passBody] ?? 0)
@@ -224,86 +201,67 @@ extension WindowSuites {
             // kept awake (Debug, simulator, 22 Dec); a rise past this line
             // fails
             #expect(tapWork <= Self.collapseTapBudget, "the tap's main-thread work grew to \(tapWork.ms) ms")
-            Self.shoot(window, "settings-connected-apps-sidebar-collapsed-wide")
+            SnapshotPNG.save(window, as: "settings-connected-apps-sidebar-collapsed-wide")
 
             if let show { ToolbarItems.press(show, in: window) }
-            #expect(await element(in: window) { $0 == "Hide menu" } != nil, "the list didn't come back")
+            #expect(await AccessibilityTree.element(in: window) { $0 == "Hide menu" } != nil, "the list didn't come back")
         }
 
-        /// Every section open wide with the list put away, at the full
-        /// width it takes then (no measure caps it), to look at
-        @Test(arguments: [SettingsSection.profile, .passkeys, .services, .yourData, .acknowledgements])
-        func everySectionTakesTheRoomTheListLeaves(_ section: SettingsSection) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "wide" })
-            let window = try await show(pose: pose, answer: TestPictures.answer("connections/linked"), section: section, collapsed: true)
-            defer { window.isHidden = true }
-            #expect(await element(in: window) { $0 == "Show menu" } != nil, "\(section): the list isn't put away")
-            _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-\(section.rawValue)-collapsed-wide")
-        }
-
-        /// How it works from a card still to connect: its button beside
-        /// Connect opens the page over Connected apps, the drawing in the
-        /// server's words (one element, its sentence), the drawing that
-        /// fits the pose's width
         /// How it works (spec §1.8): in full under the services while
         /// nothing is connected; once a pass is issued, a row at the
         /// stack's end that opens it in a sheet
-        @Test(arguments: ["closed", "tall", "wide"])
-        func howItWorksShowsInFullThenAsARow(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func howItWorksShowsInFullThenAsARow(_ pose: SnapshotWindow.Pose) async throws {
             let none = TestPictures.answer("connections/none")
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(none.utf8))
             let window = try await show(pose: pose, answer: none)
-            #expect(await element(in: window) { $0 == page.howItWorks.label } != nil, "\(poseName): no drawing while nothing is connected")
+            #expect(await AccessibilityTree.element(in: window) { $0 == page.howItWorks.label } != nil, "\(pose.name): no drawing while nothing is connected")
             window.isHidden = true
 
             let linked = try await show(pose: pose, answer: TestPictures.answer("connections/linked"))
             defer { linked.isHidden = true }
-            #expect(AccessibilityTree.first(in: linked) { $0 == page.howItWorks.label } == nil, "\(poseName): the drawing beside a pass")
-            let row = try #require(await element(in: linked) { $0 == page.howItWorks.open }, "\(poseName): no How it works row")
+            #expect(AccessibilityTree.first(in: linked) { $0 == page.howItWorks.label } == nil, "\(pose.name): the drawing beside a pass")
+            let row = try #require(await AccessibilityTree.element(in: linked) { $0 == page.howItWorks.open }, "\(pose.name): no How it works row")
             _ = row.accessibilityActivate()
-            #expect(await element(in: linked) { $0 == page.howItWorks.label } != nil, "\(poseName): the row didn't open the drawing")
+            #expect(await AccessibilityTree.element(in: linked) { $0 == page.howItWorks.label } != nil, "\(pose.name): the row didn't open the drawing")
             _ = await SnapshotWindow.settle()
-            try? await Task.sleep(for: .milliseconds(900))
-            Self.shoot(linked, "settings-how-it-works-\(poseName)")
+            SnapshotPNG.save(linked, as: "settings-how-it-works-\(pose.name)")
         }
 
         /// A live pass: its week on the pass (the card's own marks), and
         /// its page the marks before the one it shows. Open wide the blocks
         /// stand beside the pass, clear of the side bar.
         @Test(arguments: ["closed", "tall", "wide", "wide-collapsed"])
-        func aLivePassShowsItsWeekAndItsPageTheLatestMarks(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { poseName.hasPrefix($0.name) })
+        func aLivePassShowsItsWeekAndItsPageTheLatestMarks(_ form: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { form.hasPrefix($0.name) })
             let live = try Self.movedToNow(TestPictures.answer("connection-detail/live"))
             let detail = try JSONDecoder().decode(ConnectionDetail.self, from: Data(live.utf8))
             let activity = try #require(detail.activity)
             let answer = TestPictures.answer("connections/linked")
             let week = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first?.week)
-            let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/netflix": live], collapsed: poseName.hasSuffix("collapsed"))
+            let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/netflix": live], collapsed: form.hasSuffix("collapsed"))
             defer { window.isHidden = true }
-            #expect(await element(in: window) { $0 == week.title } != nil, "\(poseName): no week on the pass")
+            #expect(await AccessibilityTree.element(in: window) { $0 == week.title } != nil, "\(form): no week on the pass")
             try await openPass("Netflix", in: window)
             // Each row has its day, worded on this phone's calendar
             let day = RelativeDate.when(activity.marks[1].at.date, now: .now, timeZone: .current)
-            #expect(await element(in: window) { $0.contains(day) } != nil, "\(poseName): no \(day)")
+            #expect(await AccessibilityTree.element(in: window) { $0.contains(day) } != nil, "\(form): no \(day)")
             for mark in activity.marks.dropFirst().prefix(3) {
-                #expect(await element(in: window) { $0.contains(mark.title) && $0.contains(mark.code) } != nil, "\(poseName): no \(mark.code)")
+                #expect(await AccessibilityTree.element(in: window) { $0.contains(mark.title) && $0.contains(mark.code) } != nil, "\(form): no \(mark.code)")
             }
             _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-live-\(poseName)")
-            if poseName.hasPrefix("wide") {
+            SnapshotPNG.save(window, as: "settings-connected-apps-live-\(form)")
+            if pose.name == "wide" {
                 let page = try #require(SnapshotFrames.frames["pass-page"]), room = try #require(PassFlightDriver.latest).room
-                #expect(abs(page.minX - 483) < 1 && abs(page.maxX - (window.bounds.width - room.pageTrailing)) < 1, "\(poseName): the blocks at \(page)")
+                #expect(abs(page.minX - 483) < 1 && abs(page.maxX - (window.bounds.width - room.pageTrailing)) < 1, "\(form): the blocks at \(page)")
             }
         }
 
         /// A link with no marks yet (production's Netflix and Apple TV+):
         /// its page draws no empty marks list, the profile and the Sync
         /// row, then Disconnect
-        @Test(arguments: ["closed", "wide"])
-        func aLinkWithNoRecentMarksDrawsNoActivity(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func aLinkWithNoRecentMarksDrawsNoActivity(_ pose: SnapshotWindow.Pose) async throws {
             let answer = TestPictures.answer("connections/linked")
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8))
             let card = try #require(page.cards.first)
@@ -315,62 +273,60 @@ extension WindowSuites {
             let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/\(card.id)": quiet])
             defer { window.isHidden = true }
             try await openPass(card.name, in: window)
-            #expect(await element(in: window) { $0.contains(profile.line) } != nil, "\(poseName): no profile row")
+            #expect(await AccessibilityTree.element(in: window) { $0.contains(profile.line) } != nil, "\(pose.name): no profile row")
             let disconnect = try #require(card.disconnect)
-            #expect(await element(in: window) { $0 == disconnect.label } != nil, "\(poseName): no Disconnect")
+            #expect(await AccessibilityTree.element(in: window) { $0 == disconnect.label } != nil, "\(pose.name): no Disconnect")
             _ = await SnapshotWindow.settle()
-            #expect(AccessibilityTree.first(in: window) { $0.uppercased().contains(heading.uppercased()) } == nil, "\(poseName): a marks list with nothing in it")
-            Self.shoot(window, "settings-connected-apps-linked-quiet-\(poseName)")
+            #expect(AccessibilityTree.first(in: window) { $0.uppercased().contains(heading.uppercased()) } == nil, "\(pose.name): a marks list with nothing in it")
+            SnapshotPNG.save(window, as: "settings-connected-apps-linked-quiet-\(pose.name)")
         }
 
         /// Plex (spec §1.7): not connected, a row under Media server;
         /// waiting, a pass in the stack with its URL masked until Show,
         /// which reads it and shows it whole, and the steps; live, its
         /// last scrobble on the pass. The options are on its page.
-        @Test(arguments: ["none", "plex-wait", "plex-receiving"], ["closed", "wide"])
-        func plexDrawsEachStateAndShowReadsTheURL(_ state: String, _ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: ["none", "plex-wait", "plex-receiving"], [SnapshotWindow.closed, SnapshotWindow.wide])
+        func plexDrawsEachStateAndShowReadsTheURL(_ state: String, _ pose: SnapshotWindow.Pose) async throws {
             let answer = TestPictures.answer("connections/\(state)")
             let plex = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).plex)
             let live = try Self.movedToNow(TestPictures.answer("plex/live"))
             let window = try await show(pose: pose, answer: answer, more: state == "plex-receiving" ? ["/api/app/me/plex": live] : [:])
             defer { window.isHidden = true }
-            #expect(await element(in: window) { $0.hasPrefix("Plex") } != nil, "\(state) \(poseName): no Plex")
+            #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix("Plex") } != nil, "\(state) \(pose.name): no Plex")
             if plex.create != nil {
-                #expect(await element(in: window) { $0.contains("Needs Plex Pass") } != nil, "no group note")
-                #expect(SnapshotFrames.frames["pass-plex"] == nil, "\(poseName): a pass for Plex not connected")
+                #expect(await AccessibilityTree.element(in: window) { $0.contains("Needs Plex Pass") } != nil, "no group note")
+                #expect(SnapshotFrames.frames["pass-plex"] == nil, "\(pose.name): a pass for Plex not connected")
             } else if state == "plex-wait" {
                 let field = try #require(plex.url)
-                let show = try #require(await element(in: window) { $0 == field.words.show }, "\(poseName): no Show")
+                let show = try #require(await AccessibilityTree.element(in: window) { $0 == field.words.show }, "\(pose.name): no Show")
                 _ = show.accessibilityActivate()
                 let url = try JSONDecoder().decode([String: String].self, from: Data(TestPictures.answer("plex-url/url").utf8))["url"] ?? ""
-                #expect(await element(in: window) { $0 == url } != nil, "\(poseName): Show didn't show the URL")
-                #expect(await element(in: window) { $0 == field.words.hide } != nil, "no Hide")
+                #expect(await AccessibilityTree.element(in: window) { $0 == url } != nil, "\(pose.name): Show didn't show the URL")
+                #expect(await AccessibilityTree.element(in: window) { $0 == field.words.hide } != nil, "no Hide")
             } else {
                 let last = try #require(plex.lastWatched)
-                #expect(await element(in: window) { $0.contains(last.title) } != nil, "\(poseName): no last scrobble on the pass")
+                #expect(await AccessibilityTree.element(in: window) { $0.contains(last.title) } != nil, "\(pose.name): no last scrobble on the pass")
                 try await openPass("Plex", in: window)
                 // No header title on a pass's page: the pass is its title
-                if poseName == "closed" {
+                if pose.name == "closed" {
                     #expect(AccessibilityTree.first(in: window) { $0 == String(localized: .settings) } == nil, "a pass's page titled Settings")
                 }
                 let options = try #require(plex.options)
-                #expect(await element(in: window) { $0.hasPrefix(options.pause.title) } != nil, "no Pause")
+                #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix(options.pause.title) } != nil, "no Pause")
                 // No play has named an account: the switch is off on Everyone
-                let onlyYou = try #require(await element(in: window) { $0 == options.who.me.label }, "no \(options.who.me.label)")
+                let onlyYou = try #require(await AccessibilityTree.element(in: window) { $0 == options.who.me.label }, "no \(options.who.me.label)")
                 #expect(onlyYou.accessibilityTraits.contains(.notEnabled), "\(state): \(options.who.me.label) can be picked with no account")
             }
             _ = await SnapshotWindow.settle()
             Self.scroll(window, to: plex.create != nil ? "connected-apps" : "pass-plex")
             _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-\(state)-\(poseName)")
+            SnapshotPNG.save(window, as: "settings-connected-apps-\(state)-\(pose.name)")
         }
 
         /// Before the first sync, the newest entry the link read; and the
         /// titles a sync won't match, each with Forget
-        @Test(arguments: ["closed", "wide"])
-        func aCardShowsItsNewestEntryAndWhatItWontMatch(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func aCardShowsItsNewestEntryAndWhatItWontMatch(_ pose: SnapshotWindow.Pose) async throws {
             let waiting = try JSONDecoder().decode(ConnectionDetail.self, from: Data(TestPictures.answer("connection-detail/waiting").utf8))
             let remembered = try JSONDecoder().decode(ConnectionDetail.self, from: Data(TestPictures.answer("connection-detail/not-this-show").utf8))
             var both = try JSONSerialization.jsonObject(with: Data(TestPictures.answer("connection-detail/waiting").utf8)) as? [String: Any] ?? [:]
@@ -382,19 +338,19 @@ extension WindowSuites {
             try await openPass("Netflix", in: window)
             let latest = try #require(waiting.latest)
             let prefix = latest.at.prefix.trimmingCharacters(in: .whitespaces)
-            #expect(await element(in: window) { $0.contains(latest.title) && $0.contains(prefix) } != nil, "\(poseName): no newest entry")
+            #expect(await AccessibilityTree.element(in: window) { $0.contains(latest.title) && $0.contains(prefix) } != nil, "\(pose.name): no newest entry")
             let item = try #require(remembered.notThisShow?.items.first)
             try await unfold(remembered.notThisShow?.title, in: window)
-            #expect(await element(in: window) { $0 == item.forgetLabel } != nil, "\(poseName): no Forget")
+            #expect(await AccessibilityTree.element(in: window) { $0 == item.forgetLabel } != nil, "\(pose.name): no Forget")
             _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-waiting-\(poseName)")
+            SnapshotPNG.save(window, as: "settings-connected-apps-waiting-\(pose.name)")
         }
 
         /// Forget takes the row away; refused, the row comes back (the
         /// web's `ServiceNotThisShow`)
         @Test(arguments: [false, true])
         func forgetTakesTheRowAwayAndARefusalBringsItBack(_ refused: Bool) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let answer = TestPictures.answer("connection-detail/not-this-show")
             let item = try #require(try JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).notThisShow?.items.first)
             let failures = refused ? ["DELETE /api/app/me/connections/netflix/not-this-show": 500] : [:]
@@ -402,40 +358,41 @@ extension WindowSuites {
             defer { window.isHidden = true }
             try await openPass("Netflix", in: window)
             try await unfold(JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).notThisShow?.title, in: window)
-            let forget = try #require(await element(in: window) { $0 == item.forgetLabel }, "no Forget")
+            let forget = try #require(await AccessibilityTree.element(in: window) { $0 == item.forgetLabel }, "no Forget")
             _ = forget.accessibilityActivate()
-            _ = await SnapshotWindow.settle()
-            try? await Task.sleep(for: .milliseconds(400))
-            _ = await SnapshotWindow.settle()
-            let still = AccessibilityTree.first(in: window) { $0 == item.forgetLabel } != nil
-            #expect(still == refused, refused ? "a refused Forget lost its row" : "Forget kept its row")
+            guard refused else {
+                #expect(await AccessibilityTree.gone(in: window) { $0 == item.forgetLabel }, "Forget kept its row")
+                return
+            }
+            // Away at the press, back with the refusal
+            await SnapshotWindow.frames(60)
+            #expect(await AccessibilityTree.element(in: window) { $0 == item.forgetLabel } != nil, "a refused Forget lost its row")
         }
 
         /// To review: the groups and their asks; Skip takes its item away
         /// as the server agrees, a fix too, its toast said
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theReviewListsItsGroupsAndSkipTakesAnItemAway(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theReviewListsItsGroupsAndSkipTakesAnItemAway(_ pose: SnapshotWindow.Pose) async throws {
             let answer = TestPictures.answer("connection-detail/review")
             let review = try #require(try JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).review)
             let window = try await show(pose: pose, answer: TestPictures.answer("connections/linked"), more: ["/api/app/me/connections/netflix": answer])
             defer { window.isHidden = true }
             try await openPass("Netflix", in: window)
             // One row; it opens in place
-            let row = try #require(await element(in: window) { $0.hasPrefix(review.title) }, "\(poseName): no To review")
+            let row = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix(review.title) }, "\(pose.name): no To review")
             _ = row.accessibilityActivate()
             for group in review.groups where !group.items.isEmpty {
-                #expect(await element(in: window) { $0.hasPrefix(group.name) } != nil, "\(poseName): no \(group.name)")
+                #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix(group.name) } != nil, "\(pose.name): no \(group.name)")
             }
             let item = try #require(review.groups.first { $0.id == .notFound }?.items.first)
-            #expect(await element(in: window) { $0.hasPrefix(item.title) } != nil, "\(poseName): no \(item.title)")
+            #expect(await AccessibilityTree.element(in: window) { $0.hasPrefix(item.title) } != nil, "\(pose.name): no \(item.title)")
             _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-review-\(poseName)")
+            SnapshotPNG.save(window, as: "settings-connected-apps-review-\(pose.name)")
 
             // The item's own Skip says whose it is
-            let skip = try #require(AccessibilityTree.first(in: window) { $0 == "\(review.words.skip): \(item.title)" }, "\(poseName): no Skip on \(item.title)")
+            let skip = try #require(AccessibilityTree.first(in: window) { $0 == "\(review.words.skip): \(item.title)" }, "\(pose.name): no Skip on \(item.title)")
             _ = skip.accessibilityActivate()
-            #expect(await gone(in: window) { $0.hasPrefix(item.title) }, "\(poseName): Skip kept \(item.title)")
+            #expect(await AccessibilityTree.gone(in: window) { $0.hasPrefix(item.title) }, "\(pose.name): Skip kept \(item.title)")
         }
 
         /// The fixture's instants moved so its newest is a minute ago
@@ -465,50 +422,44 @@ extension WindowSuites {
             scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: false)
         }
 
-        private static func shoot(_ window: UIWindow, _ name: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
-
         /// How far back's day folds "Sync since" open under the row, in the
         /// card, never a sheet or a popover (DESIGN.md, Date panel); a day
         /// picked folds it away with the day on the button
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theDayFoldsItsPickerOpenInTheCard(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theDayFoldsItsPickerOpenInTheCard(_ pose: SnapshotWindow.Pose) async throws {
             let window = try await show(pose: pose, answer: TestPictures.answer("connections/first-sync"))
             defer { window.isHidden = true }
             // How far back's day is on the pass's page
             try await openPass("Netflix", in: window)
-            let day = try #require(await element(in: window) { $0.hasPrefix("Sync since ") }, "\(poseName): no day button")
+            let day = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix("Sync since ") }, "\(pose.name): no day button")
             let before = day.accessibilityLabel
             _ = await SnapshotWindow.settle()
             let folded = try #require(SnapshotFrames.frames["pass-page"], "no page")
             // Nothing presents over Settings here
-            let presented = Self.topPresented(window)
+            let presented = SnapshotWindow.presented(in: window)
             _ = day.accessibilityActivate()
-            #expect(await element(in: window) { $0 == "Previous month" } != nil, "\(poseName): the picker didn't open")
-            #expect(Self.topPresented(window) === presented, "\(poseName): the picker presented")
+            #expect(await AccessibilityTree.element(in: window) { $0 == "Previous month" } != nil, "\(pose.name): the picker didn't open")
+            #expect(SnapshotWindow.presented(in: window) === presented, "\(pose.name): the picker presented")
             await SnapshotWindow.settle()
             let card = try #require(SnapshotFrames.frames["pass-page"], "no page")
             let month = try #require(AccessibilityTree.first(in: window) { $0 == "Previous month" })
             let frame = AccessibilityTree.frame(of: month, in: window)
-            #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): the picker at \(frame) outside the list \(card)")
+            #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(pose.name): the picker at \(frame) outside the list \(card)")
             // The month once pushed its page 51 wider (18 Dec)
-            #expect(abs(card.width - folded.width) < 0.5 && abs(card.minX - folded.minX) < 0.5, "\(poseName): the month moved its page from \(folded) to \(card)")
-            Self.shoot(window, "settings-connected-apps-since-open-\(poseName)")
+            #expect(abs(card.width - folded.width) < 0.5 && abs(card.minX - folded.minX) < 0.5, "\(pose.name): the month moved its page from \(folded) to \(card)")
+            SnapshotPNG.save(window, as: "settings-connected-apps-since-open-\(pose.name)")
 
-            let quick = try #require(AccessibilityTree.first(in: window) { $0 == "1 week ago" }, "\(poseName): no quick day")
+            let quick = try #require(AccessibilityTree.first(in: window) { $0 == "1 week ago" }, "\(pose.name): no quick day")
             _ = quick.accessibilityActivate()
-            #expect(await gone(in: window) { $0 == "Previous month" }, "\(poseName): picking a day left the picker open")
+            #expect(await AccessibilityTree.gone(in: window) { $0 == "Previous month" }, "\(pose.name): picking a day left the picker open")
             let after = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("Sync since ") })
-            #expect(after.accessibilityLabel != before, "\(poseName): the day didn't change")
+            #expect(after.accessibilityLabel != before, "\(pose.name): the day didn't change")
         }
 
         /// "Sync since" as it folds open, today picked (the month's
         /// selected day must read against its tint)
         @Test func theDayPickerReadsWithTodayPicked() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/first-sync").utf8))
             let scope = try #require(page.cards.first?.scope)
             let today = Calendar.current.startOfDay(for: .now)
@@ -518,30 +469,25 @@ extension WindowSuites {
             defer { window.isHidden = true }
             _ = await SnapshotWindow.settle()
             #expect(AccessibilityTree.first(in: window, where: { $0 == scope.words.picker.title }) != nil)
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-since-picker-closed.png"))
-            }
+            SnapshotPNG.save(window, as: "settings-connected-apps-since-picker-closed")
         }
 
         /// A run under way: its counts and what it brought in on the pass,
         /// no How far back
         @Test func aRunUnderWayShowsItsCountsAndAsksNoMore() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             let answer = TestPictures.answer("connections/syncing")
             let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first { $0.sync?.running != nil })
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
 
             for count in card.sync?.counts ?? [] {
-                #expect(await element(in: window) { $0.contains(count.words) } != nil, "no \(count.words)")
+                #expect(await AccessibilityTree.element(in: window) { $0.contains(count.words) } != nil, "no \(count.words)")
             }
             let broughtIn = try #require(card.broughtIn)
-            #expect(await element(in: window) { $0 == broughtIn.title } != nil, "no \(broughtIn.title)")
+            #expect(await AccessibilityTree.element(in: window) { $0 == broughtIn.title } != nil, "no \(broughtIn.title)")
             #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) == nil)
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-syncing-closed.png"))
-            }
+            await SnapshotPNG.save(settled: window, as: "settings-connected-apps-syncing-closed")
         }
 
         /// The sign-in: Done is the toolbar's confirmation, Close its
@@ -554,15 +500,11 @@ extension WindowSuites {
         /// pose, and the simulator's scene is the closed display (466 by
         /// 678): closed alone has a window the scene's size. Held tall and
         /// open wide the device shows them.
-        @Test(arguments: ["closed"])
-        func theSignInsBarsSitWhereTheDisplayPutsThem(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test func theSignInsBarsSitWhereTheDisplayPutsThem() async throws {
+            let pose = SnapshotWindow.closed
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let start = scene.effectiveGeometry.coordinateSpace.bounds.size
-            let upright = start.height > start.width
-            let shape: UIInterfaceOrientationMask = pose.size.height > pose.size.width ? .portrait : .landscapeRight
-            try #require(try await SceneOrientation.turn(scene, to: shape), "\(poseName): the scene didn't turn")
-            Measures.record("sign-in bars \(poseName): scene \(scene.effectiveGeometry.coordinateSpace.bounds.size), window \(pose.size)")
+            try #require(try await SceneOrientation.turn(scene, to: .portrait), "the scene didn't turn")
+            Measures.record("sign-in bars \(pose.name): scene \(scene.effectiveGeometry.coordinateSpace.bounds.size), window \(pose.size)")
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let signIn = try Self.blankSignIn()
@@ -574,35 +516,29 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(sheet, in: pose)
             defer { window.isHidden = true }
 
-            let done = try #require(await element(in: window) { $0 == "Done" }, "\(poseName): no Done")
-            let close = try #require(AccessibilityTree.element(labelled: String(localized: .close), in: window), "\(poseName): no Close")
-            let hint = try #require(await element(in: window) { $0.hasPrefix("Sign in to Netflix") }, "\(poseName): no hint")
-            let back = try #require(AccessibilityTree.element(labelled: String(localized: .back), in: window), "\(poseName): no Back")
-            let forward = try #require(AccessibilityTree.element(labelled: String(localized: .forward), in: window), "\(poseName): no Forward")
+            let done = try #require(await AccessibilityTree.element(in: window) { $0 == "Done" }, "\(pose.name): no Done")
+            let close = try #require(AccessibilityTree.element(labelled: String(localized: .close), in: window), "\(pose.name): no Close")
+            let hint = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix("Sign in to Netflix") }, "\(pose.name): no hint")
+            let back = try #require(AccessibilityTree.element(labelled: String(localized: .back), in: window), "\(pose.name): no Back")
+            let forward = try #require(AccessibilityTree.element(labelled: String(localized: .forward), in: window), "\(pose.name): no Forward")
             let frame = { (element: NSObject) in AccessibilityTree.frame(of: element, in: window) }
             let bounds = window.bounds
             // Close leading and Done trailing in the top bar, the hint under
             // it (its element's frame runs up under the bar, so its foot)
-            #expect(frame(close).maxY < bounds.height * 0.2, "\(poseName): Close \(frame(close)) not in the top bar")
-            #expect(frame(done).maxY < bounds.height * 0.2, "\(poseName): Done \(frame(done)) not in the top bar")
-            #expect(frame(hint).maxY > frame(close).maxY, "\(poseName): the hint isn't under the bar")
-            #expect(frame(close).midX < bounds.midX, "\(poseName): Close not leading")
-            #expect(frame(done).midX > bounds.midX, "\(poseName): Done not trailing")
+            #expect(frame(close).maxY < bounds.height * 0.2, "\(pose.name): Close \(frame(close)) not in the top bar")
+            #expect(frame(done).maxY < bounds.height * 0.2, "\(pose.name): Done \(frame(done)) not in the top bar")
+            #expect(frame(hint).maxY > frame(close).maxY, "\(pose.name): the hint isn't under the bar")
+            #expect(frame(close).midX < bounds.midX, "\(pose.name): Close not leading")
+            #expect(frame(done).midX > bounds.midX, "\(pose.name): Done not trailing")
             // The bug: the vertical bar turned off packed Done beside a cut
             // title at the leading side. Done ends past the title's room
-            #expect(frame(done).minX > bounds.width * 0.55, "\(poseName): Done \(frame(done)) packed beside the title")
+            #expect(frame(done).minX > bounds.width * 0.55, "\(pose.name): Done \(frame(done)) packed beside the title")
             // Closed, Back above Forward in the display's vertical bar
-            #expect(frame(back).minY > bounds.height * 0.6, "\(poseName): Back \(frame(back)) not at the foot")
-            #expect(frame(back).minX > bounds.width * 0.8, "\(poseName): Back \(frame(back)) not in the vertical bar")
-            #expect(abs(frame(back).midX - frame(forward).midX) < 1, "\(poseName): Back and Forward not stacked")
+            #expect(frame(back).minY > bounds.height * 0.6, "\(pose.name): Back \(frame(back)) not at the foot")
+            #expect(frame(back).minX > bounds.width * 0.8, "\(pose.name): Back \(frame(back)) not in the vertical bar")
+            #expect(abs(frame(back).midX - frame(forward).midX) < 1, "\(pose.name): Back and Forward not stacked")
             #expect(frame(back).midY < frame(forward).midY)
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "connection-sign-in-\(poseName).png"))
-            }
-            window.isHidden = true
-            // Back as it was before the next suite starts
-            try await SceneOrientation.turn(scene, to: upright ? .portrait : .landscapeRight)
+            await SnapshotPNG.save(settled: window, as: "connection-sign-in-\(pose.name)")
         }
 
         /// Connect's cover slides in without a dropped frame: the page is made
@@ -610,7 +546,7 @@ extension WindowSuites {
         /// lands on the tap or in the animation. That start is measured
         /// apart, after the slide.
         @Test func theSignInSlidesInWithoutADroppedFrame() async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "tall" })
+            let pose = SnapshotWindow.tall
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let signIn = try Self.blankSignIn()
@@ -697,13 +633,7 @@ extension WindowSuites {
         }
 
         private static func webView(in window: UIWindow) -> WKWebView? {
-            guard let root = window.rootViewController?.presentedViewController?.view else { return nil }
-            var stack: [UIView] = [root]
-            while let view = stack.popLast() {
-                if let web = view as? WKWebView { return web }
-                stack.append(contentsOf: view.subviews)
-            }
-            return nil
+            window.rootViewController?.presentedViewController?.view.descendants(WKWebView.self).first
         }
 
         /// The page's attach, after the slide and while it still loads: a
@@ -725,29 +655,20 @@ extension WindowSuites {
         // MARK: Helpers
 
         /// Settings' list, nothing connected yet
-        private func showSettings(_ poseName: String) async throws -> UIWindow {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        private func showSettings(_ pose: SnapshotWindow.Pose) async throws -> UIWindow {
             let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": TestPictures.answer("connections/none")])
             await model.refresh()
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
         }
 
-        private static func topPresented(_ window: UIWindow) -> UIViewController? {
-            var top = window.rootViewController
-            while let next = top?.presentedViewController { top = next }
-            return top
-        }
-
-        private func show(pose: SnapshotWindow.Pose, answer: String, more: [String: String] = [:], failures: [String: Int] = [:], section: SettingsSection = .connectedApps, collapsed: Bool = false) async throws -> UIWindow {
+        private func show(pose: SnapshotWindow.Pose, answer: String, more: [String: String] = [:], failures: [String: Int] = [:], collapsed: Bool = false) async throws -> UIWindow {
             let model = DemoServices.model(.signedIn, answers: more.merging(["/api/app/me/connections": answer]) { $1 }, failures: failures)
             await model.refresh()
             var navigation = SettingsNavigation()
-            navigation.open(section)
+            navigation.open(.connectedApps)
             if collapsed { navigation.toggleSidebar() }
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
@@ -762,7 +683,7 @@ extension WindowSuites {
 
         /// The pass's head pressed: its page pushed over the stack
         private func openPass(_ name: String, in window: UIWindow) async throws {
-            let head = try #require(await element(in: window) { $0.hasPrefix(name) }, "no \(name) pass")
+            let head = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix(name) }, "no \(name) pass")
             _ = head.accessibilityActivate()
             let pushed = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-page"] != nil }, limit: 300)
             #expect(pushed, "\(name)'s page didn't open")
@@ -772,28 +693,8 @@ extension WindowSuites {
         private func unfold(_ title: String?, in window: UIWindow) async throws {
             let title = try #require(title)
             _ = await SnapshotWindow.settle()
-            _ = try #require(await element(in: window) { $0.hasPrefix(title) }, "no \(title) row").accessibilityActivate()
+            _ = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix(title) }, "no \(title) row").accessibilityActivate()
             _ = await SnapshotWindow.settle()
-        }
-
-        /// The first element whose label matches, once it's drawn.
-        /// Whether no element matches within the wait
-        private func gone(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> Bool {
-            var left = false
-            await SnapshotWindow.frames(until: {
-                left = AccessibilityTree.first(in: window, where: matches) == nil
-                return left
-            }, limit: 300)
-            return left
-        }
-
-        private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {
-            var found: NSObject?
-            await SnapshotWindow.frames(until: {
-                found = AccessibilityTree.first(in: window, where: matches)
-                return found != nil
-            }, limit: 300)
-            return found
         }
     }
 }
@@ -843,13 +744,6 @@ struct ConnectionWebPageTests {
         let next = ConnectionWebPage(signIn: try WindowSuites.ConnectedAppsSettingsTests.blankSignIn())
         #expect(await next.jar().isEmpty)
         next.close()
-    }
-
-    /// The web's `pollDelay`: 5 s in a run's first minute, then 30 s
-    @Test func thePollIsQuickWhileARunStartsThenEasy() {
-        #expect(ConnectionSyncPollDelay.after(0) == .seconds(5))
-        #expect(ConnectionSyncPollDelay.after(59) == .seconds(5))
-        #expect(ConnectionSyncPollDelay.after(60) == .seconds(30))
     }
 
     /// The review's bug: a second question overwrote the first, whose page

@@ -105,7 +105,6 @@ extension WindowSuites {
 
         /// The frames once still, and which recorders are on screen then.
         private static func drawn(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> ([String: CGRect], [String: Int]) {
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let window = try SnapshotWindow.show(view, in: pose)
             defer { window.isHidden = true }
@@ -136,23 +135,22 @@ extension WindowSuites {
 
         /// Open wide in the title row, on its line: the row keeps its height.
         /// Closed and held tall (the web's phone, below `md`) there is none.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theSyncNoteIsInTheTitleRowOpenWideOnly(_ poseName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide].first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theSyncNoteIsInTheTitleRowOpenWideOnly(_ pose: SnapshotWindow.Pose) async throws {
             let data = try Self.data(series: 3, longTitle: false)
             let with = try await FrameParity.frames(of: Self.section(data, note: Self.note), in: pose)
             let without = try await FrameParity.frames(of: Self.section(data), in: pose)
             let head = try #require(with["continue-head"])
             let bare = try #require(without["continue-head"])
 
-            #expect(abs(head.height - bare.height) <= 0.5, "\(poseName): the note made the row \(head.height - bare.height) taller")
+            #expect(abs(head.height - bare.height) <= 0.5, "\(pose.name): the note made the row \(head.height - bare.height) taller")
             #expect(abs((with["continue-card"]?.minY ?? 0) - (without["continue-card"]?.minY ?? 0)) <= 0.5)
             if pose.name == "wide" {
                 let note = try #require(with["continue-sync"], "wide: no note")
                 #expect(note.midY >= head.minY && note.midY <= head.maxY, "the note sits on the title's line")
                 #expect(note.maxX <= (with["continue-profile"]?.minX ?? .infinity), "the note sits before Your profile")
             } else {
-                #expect(with["continue-sync"] == nil, "\(poseName): the phone has no note")
+                #expect(with["continue-sync"] == nil, "\(pose.name): the phone has no note")
             }
         }
 
@@ -184,9 +182,8 @@ extension WindowSuites {
 
         /// Nothing in progress: nothing at all, the note with it (its place
         /// is the row's head, never alone).
-        @Test(arguments: ["closed", "wide"])
-        func withNothingInProgressTheNoteGoesToo(_ poseName: String) async throws {
-            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func withNothingInProgressTheNoteGoesToo(_ pose: SnapshotWindow.Pose) async throws {
             let frames = try await FrameParity.frames(
                 of: Self.page(ContinueWatchingSection(continueWatching: nil, syncNote: Self.note)),
                 in: pose

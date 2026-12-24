@@ -14,17 +14,15 @@ extension WindowSuites {
         /// Every Settings form with a Save.
         private static let forms: [SettingsSection] = [.profile]
 
-        @Test(arguments: ["closed", "tall", "wide"], [true, false])
-        func saveSaysSavedThenLeavesAndItsToastIsInSight(_ poseName: String, _ keyboardUp: Bool) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all, [true, false])
+        func saveSaysSavedThenLeavesAndItsToastIsInSight(_ pose: SnapshotWindow.Pose, _ keyboardUp: Bool) async throws {
             for section in Self.forms {
-                let label = "\(poseName) \(section) keyboard \(keyboardUp ? "up" : "down")"
+                let label = "\(pose.name) \(section) keyboard \(keyboardUp ? "up" : "down")"
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 var navigation = SettingsNavigation()
                 navigation.open(section)
                 let toast = ToastCenter()
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, toast: toast).environment(model), in: pose)
                 let keyboard = KeyboardWatch()
@@ -56,9 +54,7 @@ extension WindowSuites {
                 #expect(open.contains(frame), "\(label): toast \(frame) outside the open area \(open)")
                 let words = AccessibilityTree.element(labelled: String(localized: .profileSaved), in: window)
                 #expect(words != nil, "\(label): VoiceOver can't reach the toast: something covers it")
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-saved-\(poseName)-keyboard-\(keyboardUp ? "up" : "down").png"))
-                }
+                SnapshotPNG.save(window, as: "settings-saved-\(pose.name)-keyboard-\(keyboardUp ? "up" : "down")")
 
                 // Then Saved leaves, and with nothing left to save, so does Save.
                 #expect(await SnapshotWindow.frames(until: { !SnapshotFrames.isShown("settings-saved", in: window.bounds) }, limit: 240), "\(label): Saved never left")
@@ -78,15 +74,10 @@ extension WindowSuites {
         private static func field(in window: UIWindow) async -> UITextField? {
             var found: UITextField?
             await SnapshotWindow.frames(until: {
-                found = textFields(in: window).first
+                found = window.firstTextField
                 return found != nil
             }, limit: 300)
             return found
-        }
-
-        private static func textFields(in view: UIView) -> [UITextField] {
-            if let field = view as? UITextField { return [field] }
-            return view.subviews.flatMap(textFields)
         }
 
         /// The keyboard's last notified frame.
@@ -117,7 +108,7 @@ extension WindowSuites {
             /// How much of `window` the keyboard covers.
             func overlap(in window: UIWindow) -> CGFloat {
                 guard !frame.isEmpty else { return 0 }
-                return KeyboardFrame.overlap(window.convert(frame, from: window.screen.coordinateSpace), in: window.bounds)
+                return PageMotionProbe.overlap(window.convert(frame, from: window.screen.coordinateSpace), in: window.bounds)
             }
         }
     }

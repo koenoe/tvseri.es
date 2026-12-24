@@ -57,8 +57,8 @@ extension WindowSuites {
                 // frames before the answer (700 ms flaked open wide under load).
                 let model = DemoServices.model(.signedIn, latency: .seconds(3))
                 await model.refresh()
-                let session = ProfileSession(username: "alex", region: "GB")
-                let window = try SnapshotWindow.show(page(session: session, model: model, pose: pose), in: pose)
+                let session = model.ownerProfile
+                let window = try SnapshotWindow.show(LibraryRoot(navigation: LibraryNavigation(selection: .watching)).environment(model), in: pose)
                 defer { window.isHidden = true }
 
                 await SnapshotWindow.frames(6)
@@ -93,7 +93,6 @@ extension WindowSuites {
         /// length, as the web's sticky `ActionBar`; Done is the one way out.
         @Test func theBulkBarIsPinnedToThePagesFoot() async throws {
             for pose in SnapshotWindow.all {
-                SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let session = ProfileSession(username: "alex", region: "GB")
@@ -117,10 +116,7 @@ extension WindowSuites {
                 #expect(ToolbarItems.enabled("Done", in: window) != nil, "\(pose.name): Done in select mode; bar: \(ToolbarItems.describe(window))")
                 #expect(ToolbarItems.enabled("Select", in: window) == nil, "\(pose.name): Select gives way to Done")
 
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) {
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-watching-select-\(pose.name).png"))
-                }
+                SnapshotPNG.save(window, as: "library-watching-select-\(pose.name)")
             }
         }
 
@@ -128,7 +124,6 @@ extension WindowSuites {
         /// the pinned bar, never over it: the toast is hosted above the page.
         @Test func aToastWhileSelectingSitsAboveThePinnedBar() async throws {
             for pose in SnapshotWindow.all {
-                SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let session = ProfileSession(username: "alex", region: "GB")
@@ -151,7 +146,7 @@ extension WindowSuites {
                 let bar = try #require(SnapshotFrames.frames["library-bulk-bar"])
                 let toast = try #require(SnapshotFrames.frames["toast"])
                 #expect(toast.maxY <= bar.minY + 0.5, "\(pose.name): the toast (\(toast)) covers the bar (\(bar))")
-                try Self.keep(window, as: "library-watching-select-toast-\(pose.name)")
+                SnapshotPNG.save(window, as: "library-watching-select-toast-\(pose.name)")
             }
         }
 
@@ -161,7 +156,6 @@ extension WindowSuites {
         /// simulator draws tabs in its vertical bar, so the inset stands in
         /// for it; the pill itself is checked on the device.)
         @Test func heldTallTheBulkBarAndToastClearTheTabBarsRoom() async throws {
-            SnapshotFrames.frames = [:]
             let pose = SnapshotWindow.tall
             let tabBarRoom: CGFloat = 83
             let model = DemoServices.model(.signedIn)
@@ -189,7 +183,7 @@ extension WindowSuites {
             let room = pose.size.height - tabBarRoom
             #expect(bar.maxY <= room + 0.5, "the bar (\(bar)) runs into the tab bar's room (from \(room))")
             #expect(toast.maxY <= bar.minY + 0.5, "the toast (\(toast)) covers the bar (\(bar))")
-            try Self.keep(window, as: "library-watching-select-tabroom-tall")
+            SnapshotPNG.save(window, as: "library-watching-select-tabroom-tall")
         }
 
         /// A bulk stop takes its series off the shelf and off its count, and
@@ -247,9 +241,7 @@ extension WindowSuites {
 
         // MARK: - Hosting
 
-        /// Watching as the Library hosts it: pushed on a stack, open wide the
-        /// split view's detail.
-        @ViewBuilder
+        /// Watching on a stack of its own, for a test that holds its controls.
         private func page(
             session: ProfileSession,
             model: AppModel,
@@ -258,32 +250,11 @@ extension WindowSuites {
             presenter: ProfilePresenter? = nil,
             destination: LibraryDestination = .watching
         ) -> some View {
-            let detail = NavigationStack {
+            NavigationStack {
                 LibraryListPage(destination: destination, session: session, controls: controls)
-            }
-            Group {
-                if pose.name == SnapshotWindow.wide.name {
-                    NavigationSplitView {
-                        // No column width: open wide the system's 320, as the hub's.
-                        List { Text("Library") }
-                    } detail: {
-                        detail
-                    }
-                    .navigationSplitViewStyle(.balanced)
-                    .environment(\.horizontalSizeClass, .regular)
-                } else {
-                    detail
-                }
             }
             .profilePresenter(presenter ?? ProfilePresenter(session: session))
             .environment(model)
-        }
-
-        /// With `SNAPSHOT_DIR` set, the window as `<name>.png`.
-        private static func keep(_ window: UIWindow, as name: String) throws {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }

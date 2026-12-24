@@ -22,7 +22,7 @@ extension WindowSuites {
 
             var field: UITextField?
             #expect(await SnapshotWindow.frames(until: {
-                field = Self.textField(in: window)
+                field = window.firstTextField
                 return !(field?.text ?? "").isEmpty
             }, limit: 300), "the form never filled")
             #expect(AccessibilityTree.element(labelled: "Save changes", in: window) == nil, "Save with nothing changed")
@@ -34,11 +34,6 @@ extension WindowSuites {
             #expect(!save.accessibilityTraits.contains(.notEnabled), "Save off with changes")
             #expect(AccessibilityTree.element(labelled: "Cancel", in: window) != nil, "no Cancel")
             #expect(AccessibilityTree.element(labelled: "Back", in: window) == nil, "Back beside Cancel")
-        }
-
-        private static func textField(in view: UIView) -> UITextField? {
-            if let field = view as? UITextField { return field }
-            return view.subviews.lazy.compactMap(textField).first
         }
     }
 }

@@ -19,8 +19,6 @@ extension WindowSuites {
             var testDescription: String { rawValue }
         }
 
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
         /// The tab's stack with its members, as the shell wires it.
         private struct Host: View {
             let origin: Origin
@@ -43,36 +41,65 @@ extension WindowSuites {
             var home = NavigationPath()
         }
 
+        /// A tab with its members on screen, settled. Your Library is on
+        /// Circle, where a member is opened from.
+        @MainActor
+        private struct Stage {
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            /// The stack a member is pushed on.
+            let path: Binding<NavigationPath>
+            let window: UIWindow
+            private let signedIn: Bool
+
+            init(_ origin: Origin, in pose: SnapshotWindow.Pose, signedIn: Bool = true, over route: SeriesRoute? = nil) async throws {
+                AccessibilityTree.enable()
+                let model = DemoServices.model(signedIn ? .signedIn : .signedOut)
+                await model.refresh()
+                SnapshotFrames.clearMounted()
+                let (yours, paths) = (self.yours, self.paths)
+                if let route { paths.home.append(route) }
+                let home = Binding { paths.home } set: { paths.home = $0 }
+                path = origin == .home ? home : Binding { yours.path } set: { yours.path = $0 }
+                window = try SnapshotWindow.show(
+                    Host(origin: origin, members: members, yours: yours, homePath: home).environment(model),
+                    in: pose
+                )
+                self.signedIn = signedIn
+                await MemberLibraryHostTests.settle()
+            }
+
+            func openMara(at destination: LibraryDestination? = nil) {
+                members.open("mara", at: destination, signedIn: signedIn, on: path)
+            }
+
+            /// Mara's Overview answer has landed.
+            var isLanded: Bool { members.entries.last?.presenter.session.overview != nil }
+
+            func hide() { window.isHidden = true }
+        }
+
         @Test(arguments: Origin.allCases)
         func aMembersLibraryFillsTheWindowAndBackLeavesYoursAsItWas(_ origin: Origin) async throws {
             for pose in SnapshotWindow.all {
-                let model = DemoServices.model(.signedIn)
-                await model.refresh()
-                let yours = LibraryNavigation(selection: .circle)
-                let members = MemberLibraries()
-                let paths = Paths()
-                let homePath = Binding { paths.home } set: { paths.home = $0 }
-                let path = origin == .home ? homePath : Binding { yours.path } set: { yours.path = $0 }
-                let window = try SnapshotWindow.show(
-                    Host(origin: origin, members: members, yours: yours, homePath: homePath).environment(model),
-                    in: pose
-                )
-                defer { window.isHidden = true }
-                await Self.settle()
+                let stage = try await Stage(origin, in: pose)
+                defer { stage.hide() }
+                let (yours, members, path, window) = (stage.yours, stage.members, stage.path, stage.window)
 
                 SnapshotFrames.frames = [:]
-                members.open("mara", signedIn: true, on: path)
+                stage.openMara()
                 // The page's width: the Duo's bar takes the rest.
                 let width = pose.size.width - pose.bar
                 #expect(await SnapshotWindow.frames(until: {
-                    guard Self.overviewLoaded(members) else { return false }
+                    guard stage.isLanded else { return false }
                     if pose.name == SnapshotWindow.wide.name {
                         return SnapshotFrames.frames["library-sidebar"].map { $0.minX < 30 } == true
                     }
                     return SnapshotFrames.frames["library-page-top"].map { $0.minX >= 0 && $0.maxX <= width + 1 } == true
                 }, limit: 600), "\(pose.name): mara's Library never drew in place")
                 await Self.settle()
-                try save(window, name: "member-library-\(origin)-\(pose.name)")
+                SnapshotPNG.save(window, as: "member-library-\(origin)-\(pose.name)")
                 #expect(path.wrappedValue.count == 1, "\(pose.name): mara isn't one level of the stack")
 
                 switch pose.name {
@@ -119,27 +146,17 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let own = LibraryNavigation(selection: .overview)
-                SnapshotFrames.frames = [:]
                 let mine = try SnapshotWindow.show(LibraryRoot(navigation: own).environment(model), in: pose)
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames[key] != nil }, limit: 600), "\(pose.name): your \(key) never drew")
                 await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
                 let yours = try #require(SnapshotFrames.frames[key], "\(pose.name): no \(key) of yours")
                 mine.isHidden = true
 
-                let members = MemberLibraries()
-                let paths = Paths()
-                let other = LibraryNavigation(selection: .circle)
-                let homePath = Binding { paths.home } set: { paths.home = $0 }
-                let path = origin == .home ? homePath : Binding { other.path } set: { other.path = $0 }
-                let window = try SnapshotWindow.show(
-                    Host(origin: origin, members: members, yours: other, homePath: homePath).environment(model),
-                    in: pose
-                )
-                defer { window.isHidden = true }
-                await Self.settle()
+                let stage = try await Stage(origin, in: pose)
+                defer { stage.hide() }
                 SnapshotFrames.frames = [:]
-                members.open("mara", at: .overview, signedIn: true, on: path)
-                #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && SnapshotFrames.frames[key] != nil }, limit: 600), "\(pose.name): mara's \(key) never drew")
+                stage.openMara(at: .overview)
+                #expect(await SnapshotWindow.frames(until: { stage.isLanded && SnapshotFrames.frames[key] != nil }, limit: 600), "\(pose.name): mara's \(key) never drew")
                 await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
                 let theirs = try #require(SnapshotFrames.frames[key], "\(pose.name): no \(key) of mara's")
                 #expect(abs(theirs.minY - yours.minY) < 1, "\(pose.name): mara's \(key) at \(theirs.minY), yours at \(yours.minY)")
@@ -151,21 +168,12 @@ extension WindowSuites {
         /// times and then not at all, and a turn the same (a layout loop
         /// froze the Duo, 10 Dec).
         @Test func theirLibrarySettlesAfterAPushAndATurn() async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let members = MemberLibraries()
-            let paths = Paths()
-            let path = Binding { paths.home } set: { paths.home = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .home, members: members, yours: LibraryNavigation(), homePath: path).environment(model),
-                in: SnapshotWindow.tall
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
+            let stage = try await Stage(.home, in: SnapshotWindow.tall)
+            defer { stage.hide() }
 
             LayoutProbe.counts = [:]
-            members.open("mara", at: .overview, signedIn: true, on: path)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && LayoutProbe.counts[.memberBody] != nil }, limit: 600), "their page never drew")
+            stage.openMara(at: .overview)
+            #expect(await SnapshotWindow.frames(until: { stage.isLanded && LayoutProbe.counts[.memberBody] != nil }, limit: 600), "their page never drew")
             await SnapshotWindow.frames(untilStill: { LayoutProbe.counts[.memberBody] })
             let pushed = LayoutProbe.counts[.memberBody] ?? 0
             #expect(pushed <= 16, "the push ran their page's body \(pushed) times")
@@ -175,8 +183,8 @@ extension WindowSuites {
 
             for pose in [SnapshotWindow.wide, SnapshotWindow.tall] {
                 LayoutProbe.counts = [:]
-                window.frame = CGRect(origin: .zero, size: pose.size)
-                window.layoutIfNeeded()
+                stage.window.frame = CGRect(origin: .zero, size: pose.size)
+                stage.window.layoutIfNeeded()
                 await SnapshotWindow.frames(until: { LayoutProbe.counts[.memberBody] != nil }, limit: 120)
                 await SnapshotWindow.frames(untilStill: { LayoutProbe.counts[.memberBody] })
                 let turned = LayoutProbe.counts[.memberBody] ?? 0
@@ -191,26 +199,15 @@ extension WindowSuites {
         /// their page is a level over their landing (Back finds the landing
         /// first), and a fold restructures nothing; their Library takes the
         /// pose's form in place, as yours does, from Home or from your
-        /// Library (whose split view the fold rebuilds around the stack);
-        /// your place stays, and Back, Back leaves them.
+        /// Library; your place stays, and Back, Back leaves them.
         @Test(arguments: Origin.allCases)
         func aFoldMidMemberKeepsTheirPageAndTheirLevel(_ origin: Origin) async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let homePath = Binding { paths.home } set: { paths.home = $0 }
-            let path = origin == .home ? homePath : Binding { yours.path } set: { yours.path = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: origin, members: members, yours: yours, homePath: homePath).environment(model),
-                in: SnapshotWindow.closed
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
+            let stage = try await Stage(origin, in: SnapshotWindow.closed)
+            defer { stage.hide() }
+            let (yours, members, path, window) = (stage.yours, stage.members, stage.path, stage.window)
 
-            members.open("mara", signedIn: true, on: path)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "mara's Overview never landed")
+            stage.openMara()
+            #expect(await SnapshotWindow.frames(until: { stage.isLanded }, limit: 600), "mara's Overview never landed")
             await Self.settle()
             let landing = try #require(members.entries.last)
             landing.navigation.select(.history)
@@ -225,7 +222,7 @@ extension WindowSuites {
                 // The fold re-forms their page: once it has, until its frames stop moving.
                 await SnapshotWindow.frames(until: { LayoutProbe.counts[.memberBody] != nil }, limit: 120)
                 await Self.settle()
-                try save(window, name: "member-fold-\(origin)-\(pose.name)")
+                SnapshotPNG.save(window, as: "member-fold-\(origin)-\(pose.name)")
                 #expect(path.wrappedValue.count == 2, "\(pose.name): \(path.wrappedValue.count) levels")
                 #expect(mara.navigation.shown == .history, "\(pose.name): their page went")
                 #expect(landing.navigation.shown == .overview, "\(pose.name): their landing went")
@@ -244,74 +241,15 @@ extension WindowSuites {
             #expect(yours.selection == .circle)
         }
 
-        /// Open wide over your Library, their sidebar is beside their page
-        /// and yours is covered with your page, on every frame once the push
-        /// lands; a series pushed from theirs has no sidebar; Back brings
-        /// their sidebar back at once, beside the same page (owner, 11 Dec).
-        @Test func openWideTheirSidebarCoversYoursAndComesBackWithBack() async throws {
-            AccessibilityTree.enable()
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let path = Binding { yours.path } set: { yours.path = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .library, members: members, yours: yours, homePath: Binding { paths.home } set: { paths.home = $0 })
-                    .environment(model),
-                in: SnapshotWindow.wide
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
-            #expect(Self.yourSidebarShown(in: window), "no sidebar of yours at the start")
-
-            members.open("mara", signedIn: true, on: path)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && Self.theirSidebarShown(in: window) && !Self.yourSidebarShown(in: window) }, limit: 600), "mara's sidebar never took the window: \(Self.landingLabels(in: window))")
-            var misses: [String] = []
-            for frame in 0..<60 {
-                if !Self.theirSidebarShown(in: window) || Self.yourSidebarShown(in: window) {
-                    misses.append("frame \(frame): \(Self.landingLabels(in: window))")
-                }
-                await SnapshotWindow.frames(1)
-            }
-            #expect(misses.isEmpty, "with mara pushed: \(misses.prefix(4).joined(separator: "; "))")
-            try save(window, name: "wide-member-pushed")
-            let theirs = Self.landingFrames(in: window)
-
-            yours.path.append(SeriesRoute(id: 153312, source: "library", zoom: false))
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["hero"] != nil && Self.landingFrames(in: window).isEmpty }, limit: 600), "a sidebar over the series: \(Self.landingLabels(in: window))")
-            try save(window, name: "wide-member-series")
-
-            Self.popTop(in: window)
-            var back: [Int] = []
-            for frame in 0..<45 {
-                await SnapshotWindow.frames(1)
-                if !Self.theirSidebarShown(in: window) { back.append(frame) }
-                if Self.yourSidebarShown(in: window) { misses.append("pop \(frame): your sidebar") }
-            }
-            #expect(back.isEmpty, "their sidebar off screen on frames \(back) of the pop")
-            #expect(misses.isEmpty, "\(misses.prefix(4).joined(separator: "; "))")
-            #expect(Self.landingFrames(in: window) == theirs, "their sidebar at \(Self.landingFrames(in: window)), before \(theirs)")
-        }
-
         /// From a series page (its circle's card): their Library is the
         /// level above it, and Back finds the series page where it was.
         @Test func fromASeriesPageBackReturnsToIt() async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let members = MemberLibraries()
-            let paths = Paths()
-            paths.home.append(SeriesRoute(id: 153312, source: "test", zoom: false))
-            let path = Binding { paths.home } set: { paths.home = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .home, members: members, yours: LibraryNavigation(), homePath: path).environment(model),
-                in: SnapshotWindow.tall
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
+            let stage = try await Stage(.home, in: SnapshotWindow.tall, over: SeriesRoute(id: 153312, source: "test", zoom: false))
+            defer { stage.hide() }
+            let (members, path) = (stage.members, stage.path)
 
-            members.open("mara", signedIn: true, on: path)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "mara's Overview never landed")
+            stage.openMara()
+            #expect(await SnapshotWindow.frames(until: { stage.isLanded }, limit: 600), "mara's Overview never landed")
             await Self.settle()
             #expect(path.wrappedValue.count == 2)
             #expect(members.entries.last?.depth == 1)
@@ -326,25 +264,16 @@ extension WindowSuites {
         /// Signed out, a member's Library is their year alone: the one
         /// profile page the web serves everyone (`/u/[username]/stats`).
         @Test func signedOutAMembersLibraryIsTheirYearAlone() async throws {
-            let model = DemoServices.model(.signedOut)
-            await model.refresh()
-            let members = MemberLibraries()
-            let paths = Paths()
-            let path = Binding { paths.home } set: { paths.home = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .home, members: members, yours: LibraryNavigation(), homePath: path).environment(model),
-                in: SnapshotWindow.tall
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
+            let stage = try await Stage(.home, in: SnapshotWindow.tall, signedIn: false)
+            defer { stage.hide() }
 
             SnapshotFrames.frames = [:]
-            members.open("mara", signedIn: false, on: path)
+            stage.openMara()
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-glance"] != nil }, limit: 600), "no year drawn")
             await Self.settle()
-            try save(window, name: "member-library-signed-out-tall")
+            SnapshotPNG.save(stage.window, as: "member-library-signed-out-tall")
 
-            #expect(members.entries.last?.navigation.selection == .year)
+            #expect(stage.members.entries.last?.navigation.selection == .year)
             #expect(LibraryDestination.menu(signedIn: false) == [.year])
             #expect(SnapshotFrames.frames["stats-glance"] != nil, "no year drawn")
             #expect(SnapshotFrames.frames["overview-main"] == nil, "the Overview drawn signed out")
@@ -359,7 +288,6 @@ extension WindowSuites {
             }
         }
 
-        /// Until the recorded frames stop moving (a show, push or fold done).
         enum WideRoute: String, CaseIterable, CustomTestStringConvertible {
             /// Open wide from the start, then the push.
             case direct
@@ -383,7 +311,6 @@ extension WindowSuites {
             await model.refresh()
 
             // Your Watching beside your sidebar: the frame theirs must match.
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let mine = try SnapshotWindow.show(LibraryRoot(navigation: LibraryNavigation(selection: .watching)).environment(model), in: SnapshotWindow.wide)
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"] != nil }, limit: 600), "your grid never drew")
@@ -391,21 +318,11 @@ extension WindowSuites {
             let expected = try #require(SnapshotFrames.frames["library-tiles"])
             mine.isHidden = true
 
-            SnapshotFrames.frames = [:]
-            SnapshotFrames.clearMounted()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let homePath = Binding { paths.home } set: { paths.home = $0 }
-            let path = Binding { yours.path } set: { yours.path = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
-                in: route == .turned ? SnapshotWindow.tall : SnapshotWindow.wide
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
+            let stage = try await Stage(.library, in: route == .turned ? SnapshotWindow.tall : SnapshotWindow.wide)
+            defer { stage.hide() }
+            let (yours, members, path, window) = (stage.yours, stage.members, stage.path, stage.window)
             if route == .turned {
-                members.open("mara", at: .watching, signedIn: true, on: path)
+                stage.openMara(at: .watching)
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"] != nil }, limit: 600), "turned: mara's grid never drew held tall")
                 await Self.settle()
                 window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
@@ -417,19 +334,19 @@ extension WindowSuites {
                 yours.toggleMenu()
                 await SnapshotWindow.frames(60)
             }
-            let before = Self.landingFrames(in: window)
+            let before = LibraryMenus.frames(in: window)
             if route != .turned {
                 #expect(Self.sidebars(in: window) == 1, "\(route): \(Self.sidebars(in: window)) sidebars before the push")
-                members.open("mara", at: .watching, signedIn: true, on: path)
+                stage.openMara(at: .watching)
             }
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"] != nil }, limit: 600), "\(route): mara's grid never drew")
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-tiles"] })
             await Self.settle()
-            try save(window, name: "one-sidebar-\(route)-pushed")
+            SnapshotPNG.save(window, as: "one-sidebar-\(route)-pushed")
             var misses: [String] = []
             for frame in 0..<120 {
                 let count = Self.sidebars(in: window)
-                if count != 1 { misses.append("frame \(frame): \(count) sidebars \(Self.landingFrames(in: window))") }
+                if count != 1 { misses.append("frame \(frame): \(count) sidebars \(LibraryMenus.frames(in: window))") }
                 // Turned, the window keeps the tall pose's bar room: the count only.
                 if route != .turned, let tiles = SnapshotFrames.frames["library-tiles"], abs(tiles.minX - expected.minX) > 1 || abs(tiles.width - expected.width) > 1 {
                     misses.append("frame \(frame): their grid at \(tiles), yours beside your sidebar at \(expected)")
@@ -441,10 +358,10 @@ extension WindowSuites {
 
             guard route != .turned else { return }
             path.wrappedValue.removeLast()
-            #expect(await SnapshotWindow.frames(until: { members.entries.isEmpty && Self.landingFrames(in: window) == before }, limit: 600), "\(route): Back left \(Self.landingFrames(in: window)), before the push \(before)")
+            #expect(await SnapshotWindow.frames(until: { members.entries.isEmpty && LibraryMenus.frames(in: window) == before }, limit: 600), "\(route): Back left \(LibraryMenus.frames(in: window)), before the push \(before)")
             await Self.settle()
             #expect(yours.selection == .circle && yours.path.isEmpty && !yours.panelHiddenWide)
-            #expect(Self.landingFrames(in: window) == before, "\(route): your sidebar at \(Self.landingFrames(in: window)), before \(before)")
+            #expect(LibraryMenus.frames(in: window) == before, "\(route): your sidebar at \(LibraryMenus.frames(in: window)), before \(before)")
         }
 
         /// Open wide, whatever is pushed in the Library takes the full width
@@ -459,31 +376,15 @@ extension WindowSuites {
             await model.refresh()
             let route = SeriesRoute(id: 153312, source: "library", zoom: false)
 
-            // The series as Home's stack shows it open wide: the frame to match.
-            SnapshotFrames.frames = [:]
-            SnapshotFrames.clearMounted()
-            let home = Paths()
-            let plain = try SnapshotWindow.show(
-                NavigationStack(path: Bindable(home).home) {
-                    Color.clear.seriesNavigation().landingNavigation(path: Bindable(home).home)
-                }
-                .environment(model),
-                in: SnapshotWindow.wide
-            )
-            home.home.append(route)
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["hero"] != nil }, limit: 400), "no series from a plain stack")
-            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["hero"] })
-            let hero = try #require(SnapshotFrames.frames["hero"])
-            plain.isHidden = true
+            let hero = try await PlainStackHero.frame(route, model)
 
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .circle)
             let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.hasPrefix("@mara") } != nil }, limit: 600), "no mara row in your Circle")
             await Self.settle()
-            let root = Self.landingFrames(in: window)
+            let root = LibraryMenus.frames(in: window)
             var misses: [String] = []
             func check(_ step: String, yours: Bool, landings: Int) async {
                 await Self.settle()
@@ -491,7 +392,7 @@ extension WindowSuites {
                     let shown = Self.yourSidebarShown(in: window)
                     let count = Self.sidebars(in: window)
                     if shown != yours || count != landings {
-                        misses.append("\(step), frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus \(Self.landingFrames(in: window))")
+                        misses.append("\(step), frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus \(LibraryMenus.frames(in: window))")
                         return
                     }
                     await SnapshotWindow.frames(1)
@@ -503,24 +404,26 @@ extension WindowSuites {
             row.accessibilityActivate()
             #expect(await SnapshotWindow.frames(until: { navigation.path.count == 1 }, limit: 300), "the row pushed nothing")
             await check("mara's Library", yours: false, landings: 1)
-            try save(window, name: "walk-1-member")
+            let theirs = LibraryMenus.frames(in: window)
+            SnapshotPNG.save(window, as: "walk-1-member")
 
             SnapshotFrames.frames["hero"] = nil
             navigation.path.append(route)
             let full = { SnapshotFrames.frames["hero"].map { abs($0.minX - hero.minX) < 1 && abs($0.width - hero.width) < 1 } == true }
             #expect(await SnapshotWindow.frames(until: full, limit: 400), "the series at \(String(describing: SnapshotFrames.frames["hero"])), from Home's stack at \(hero)")
             await check("the series over mara's", yours: false, landings: 0)
-            try save(window, name: "walk-2-series")
+            SnapshotPNG.save(window, as: "walk-2-series")
 
             navigation.path.removeLast()
             await check("Back to mara's", yours: false, landings: 1)
-            try save(window, name: "walk-3-back-member")
+            #expect(LibraryMenus.frames(in: window) == theirs, "their sidebar at \(LibraryMenus.frames(in: window)), before \(theirs)")
+            SnapshotPNG.save(window, as: "walk-3-back-member")
 
             navigation.path.removeLast()
             await check("Back to yours", yours: true, landings: 1)
-            #expect(Self.landingFrames(in: window) == root, "your sidebar at \(Self.landingFrames(in: window)), before \(root)")
+            #expect(LibraryMenus.frames(in: window) == root, "your sidebar at \(LibraryMenus.frames(in: window)), before \(root)")
             #expect(navigation.shown == .circle)
-            try save(window, name: "walk-4-back-yours")
+            SnapshotPNG.save(window, as: "walk-4-back-yours")
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
@@ -539,45 +442,31 @@ extension WindowSuites {
 
         /// Open wide, a column change that lands mid transition still ends
         /// with one sidebar (owner, 11 Dec, on the Duo: yours stayed beside
-        /// a member's Library). Animated pushes, as a tap's; the split view's
-        /// own column and display mode are read every frame for a second
-        /// once the transitions are done.
+        /// a member's Library). Animated pushes, as a tap's; the sidebars are
+        /// read every frame for a second once the transitions are done.
         @Test(arguments: Race.allCases)
         func openWideAColumnChangeMidTransitionStillEndsRight(_ race: Race) async throws {
-            AccessibilityTree.enable()
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            SnapshotFrames.frames = [:]
-            SnapshotFrames.clearMounted()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let homePath = Binding { paths.home } set: { paths.home = $0 }
-            let path = Binding { yours.path } set: { yours.path = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
-                in: race == .pushMidUnfold ? SnapshotWindow.tall : SnapshotWindow.wide
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
+            let stage = try await Stage(.library, in: race == .pushMidUnfold ? SnapshotWindow.tall : SnapshotWindow.wide)
+            defer { stage.hide() }
+            let (yours, path, window) = (stage.yours, stage.path, stage.window)
 
             switch race {
             case .pushMidShow:
                 yours.toggleMenu()
                 await Self.settle()
                 yours.toggleMenu()
-                members.open("mara", signedIn: true, on: path)
+                stage.openMara()
             case .pushMidUnfold:
                 window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
-                members.open("mara", signedIn: true, on: path)
+                stage.openMara()
             case .showMidPush:
                 yours.toggleMenu()
                 await Self.settle()
-                members.open("mara", signedIn: true, on: path)
+                stage.openMara()
                 await SnapshotWindow.frames(2)
                 yours.toggleMenu()
             case .popMidPush:
-                members.open("mara", signedIn: true, on: path)
+                stage.openMara()
                 await SnapshotWindow.frames(3)
                 path.wrappedValue.removeLast()
             }
@@ -588,14 +477,14 @@ extension WindowSuites {
                 let shown = Self.yourSidebarShown(in: window)
                 let expected = !pushed && !yours.panelHiddenWide
                 if shown != expected {
-                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away") with \(pushed ? "mara pushed" : "nothing pushed"), \(Self.landingLabels(in: window))")
+                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away") with \(pushed ? "mara pushed" : "nothing pushed"), \(LibraryMenus.labels(in: window))")
                     break
                 }
                 await SnapshotWindow.frames(1)
             }
-            try save(window, name: "race-\(race)")
+            SnapshotPNG.save(window, as: "race-\(race)")
             #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
-            #expect(Self.sidebars(in: window) <= 1, "\(race): \(Self.landingLabels(in: window))")
+            #expect(Self.sidebars(in: window) <= 1, "\(race): \(LibraryMenus.labels(in: window))")
         }
 
         /// Closed and held tall, a page of theirs is its own level over
@@ -609,22 +498,11 @@ extension WindowSuites {
         }
 
         private func backFromTheirPage(in pose: SnapshotWindow.Pose) async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            SnapshotFrames.frames = [:]
-            SnapshotFrames.clearMounted()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let homePath = Binding { paths.home } set: { paths.home = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .home, members: members, yours: yours, homePath: homePath).environment(model),
-                in: pose
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
-            members.open("mara", signedIn: true, on: homePath)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && SnapshotFrames.frames["overview-main"] != nil }, limit: 600), "\(pose.name): their landing never drew")
+            let stage = try await Stage(.home, in: pose)
+            defer { stage.hide() }
+            let (members, paths, window) = (stage.members, stage.paths, stage.window)
+            stage.openMara()
+            #expect(await SnapshotWindow.frames(until: { stage.isLanded && SnapshotFrames.frames["overview-main"] != nil }, limit: 600), "\(pose.name): their landing never drew")
             await Self.settle()
             let landing = try #require(members.entries.last)
             let controllers = Self.stackCount(in: window)
@@ -652,31 +530,19 @@ extension WindowSuites {
         /// navigation, as on yours: Watchlist switches in place, the sidebar
         /// holds still, and Back leaves their Library.
         @Test func openWideTheirSidebarSwitchesInPlace() async throws {
-            AccessibilityTree.enable()
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            SnapshotFrames.frames = [:]
-            SnapshotFrames.clearMounted()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let homePath = Binding { paths.home } set: { paths.home = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .home, members: members, yours: yours, homePath: homePath).environment(model),
-                in: SnapshotWindow.wide
-            )
-            defer { window.isHidden = true }
+            let stage = try await Stage(.home, in: SnapshotWindow.wide)
+            defer { stage.hide() }
+            let (members, paths, window) = (stage.members, stage.paths, stage.window)
+            stage.openMara()
+            #expect(await SnapshotWindow.frames(until: { stage.isLanded && Self.sidebars(in: window) == 1 }, limit: 600), "their sidebar never drew")
             await Self.settle()
-            members.open("mara", signedIn: true, on: homePath)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && Self.sidebars(in: window) == 1 }, limit: 600), "their sidebar never drew")
-            await Self.settle()
-            let sidebar = Self.landingFrames(in: window)
+            let sidebar = LibraryMenus.frames(in: window)
             let landing = try #require(members.entries.last)
 
             landing.navigation.select(.watchlist)
             for frame in 0..<45 {
-                if Self.landingFrames(in: window) != sidebar {
-                    Issue.record("frame \(frame): their sidebar at \(Self.landingFrames(in: window)), before \(sidebar)")
+                if LibraryMenus.frames(in: window) != sidebar {
+                    Issue.record("frame \(frame): their sidebar at \(LibraryMenus.frames(in: window)), before \(sidebar)")
                     break
                 }
                 await SnapshotWindow.frames(1)
@@ -690,24 +556,11 @@ extension WindowSuites {
         /// A fold keeps the stack as it is: their page pushed closed, then
         /// unfolded, shows full width with one sidebar, never yours too.
         @Test func unfoldingOverTheirPageKeepsOneSidebar() async throws {
-            AccessibilityTree.enable()
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            SnapshotFrames.frames = [:]
-            SnapshotFrames.clearMounted()
-            let yours = LibraryNavigation(selection: .circle)
-            let members = MemberLibraries()
-            let paths = Paths()
-            let homePath = Binding { paths.home } set: { paths.home = $0 }
-            let path = Binding { yours.path } set: { yours.path = $0 }
-            let window = try SnapshotWindow.show(
-                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
-                in: SnapshotWindow.tall
-            )
-            defer { window.isHidden = true }
-            await Self.settle()
-            members.open("mara", signedIn: true, on: path)
-            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "their landing never loaded")
+            let stage = try await Stage(.library, in: SnapshotWindow.tall)
+            defer { stage.hide() }
+            let (yours, members, window) = (stage.yours, stage.members, stage.window)
+            stage.openMara()
+            #expect(await SnapshotWindow.frames(until: { stage.isLanded }, limit: 600), "their landing never loaded")
             await Self.settle()
             try #require(members.entries.last).navigation.select(.watchlist)
             #expect(await SnapshotWindow.frames(until: { yours.path.count == 2 }, limit: 300), "Watchlist wasn't a level of its own")
@@ -721,95 +574,38 @@ extension WindowSuites {
                 let shown = Self.yourSidebarShown(in: window)
                 let count = Self.sidebars(in: window)
                 if shown || count != 1 {
-                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus, \(Self.landingLabels(in: window))")
+                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus, \(LibraryMenus.labels(in: window))")
                     break
                 }
                 await SnapshotWindow.frames(1)
             }
-            try save(window, name: "member-page-unfolded")
+            SnapshotPNG.save(window, as: "member-page-unfolded")
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
         /// The view controllers on the deepest navigation stack shown.
         private static func stackCount(in window: UIWindow) -> Int {
-            topStack(in: window)?.viewControllers.count ?? 0
+            NavigationBars.deepestStack(in: window, presented: true)?.viewControllers.count ?? 0
         }
 
         /// The system's Back: the deepest navigation stack pops, animated. It
         /// returns as the pop starts, so a frame-by-frame check sees the whole
         /// transition.
         private static func popTop(in window: UIWindow) {
-            topStack(in: window)?.popViewController(animated: true)
-        }
-
-        private static func topStack(in window: UIWindow) -> UINavigationController? {
-            var best: UINavigationController?
-            var controllers = window.rootViewController.map { [$0] } ?? []
-            while let next = controllers.popLast() {
-                if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
-                   nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
-                    best = nav
-                }
-                controllers.append(contentsOf: next.children)
-                if let presented = next.presentedViewController { controllers.append(presented) }
-            }
-            return best
+            NavigationBars.deepestStack(in: window, presented: true)?.popViewController(animated: true)
         }
 
         /// Your sidebar on screen: a menu headed by your identity, not mara's.
         private static func yourSidebarShown(in window: UIWindow) -> Bool {
-            landingLabels(in: window).contains { !$0.localizedCaseInsensitiveContains("mara") }
+            LibraryMenus.labels(in: window).contains { !$0.localizedCaseInsensitiveContains("mara") }
         }
 
-        /// Mara's sidebar on screen.
-        private static func theirSidebarShown(in window: UIWindow) -> Bool {
-            landingLabels(in: window).contains { $0.localizedCaseInsensitiveContains("mara") }
-        }
+        private static func sidebars(in window: UIWindow) -> Int { LibraryMenus.frames(in: window).count }
 
-        /// The labels of the menus' identities on screen.
-        static func landingLabels(in window: UIWindow) -> [String] {
-            AccessibilityTree.elements(in: window) { _ in true }
-                .filter { Self.identifier(of: $0) == "library-landing" }
-                .filter { element in
-                    let frame = AccessibilityTree.frame(of: element, in: window)
-                    return frame.width > 1 && frame.intersects(window.bounds.insetBy(dx: 1, dy: 1))
-                }
-                .compactMap { $0.accessibilityLabel }
-        }
-
-        /// The menus' identities on screen: one per Library sidebar drawn.
-        static func landingFrames(in window: UIWindow) -> [CGRect] {
-            AccessibilityTree.elements(in: window) { _ in true }
-                .filter { Self.identifier(of: $0) == "library-landing" }
-                .map { AccessibilityTree.frame(of: $0, in: window) }
-                .filter { $0.width > 1 && $0.intersects(window.bounds.insetBy(dx: 1, dy: 1)) }
-                // The walk meets an element through its view and its container.
-                .reduce(into: [CGRect]()) { found, frame in if !found.contains(frame) { found.append(frame) } }
-        }
-
-        private static func sidebars(in window: UIWindow) -> Int { landingFrames(in: window).count }
-
-        /// SwiftUI's elements answer the identifier without declaring the protocol.
-        static func identifier(of element: NSObject) -> String? {
-            let getter = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
-            guard element.responds(to: getter) else { return nil }
-            return element.perform(getter)?.takeUnretainedValue() as? String
-        }
-
-        private static func settle() async {
+        fileprivate static func settle() async {
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames })
         }
 
-        /// The top member's Overview answer has landed.
-        private static func overviewLoaded(_ members: MemberLibraries) -> Bool {
-            members.entries.last?.presenter.session.overview != nil
-        }
-
-        private func save(_ window: UIWindow, name: String) throws {
-            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
-        }
     }
 }
 

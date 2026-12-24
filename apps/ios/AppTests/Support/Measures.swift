@@ -1,12 +1,17 @@
 import Foundation
 
-/// Numbers beside the screenshots, for the report: one line each in the
-/// run's `measures.txt`.
+/// Numbers beside the screenshots, for the report: a line each, in the
+/// run's `measures.txt` or a file of their own.
 enum Measures {
-    static func record(_ line: String) {
-        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-        let file = URL(filePath: folder).appending(path: "measures.txt")
-        let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        try? (old + line + "\n").write(to: file, atomically: true, encoding: .utf8)
+    static func record(_ line: String, file name: String = "measures") {
+        guard let file = SnapshotPNG.file("\(name).txt") else { return }
+        let text = Data("\(line)\n".utf8)
+        guard let handle = try? FileHandle(forWritingTo: file) else {
+            try? text.write(to: file)
+            return
+        }
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: text)
+        try? handle.close()
     }
 }

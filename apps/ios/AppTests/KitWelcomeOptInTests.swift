@@ -12,7 +12,6 @@ extension WindowSuites {
     /// height and its place open wide are the welcome's everywhere (16 Dec).
     @MainActor
     struct KitWelcomeOptInTests {
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
         // MARK: Toast
 
@@ -121,7 +120,6 @@ extension WindowSuites {
             horizontalPadding: CGFloat? = nil,
             fillsClosedWidth: Bool = false
         ) async throws -> CGRect {
-            SnapshotFrames.frames = [:]
             let center = ToastCenter()
             let root = ToastOverlay(center: center, horizontalPadding: horizontalPadding, fillsClosedWidth: fillsClosedWidth)
                 .environment(DemoServices.model(.signedOut))
@@ -132,26 +130,18 @@ extension WindowSuites {
             let drawn = await SnapshotWindow.frames(until: { SnapshotFrames.frames["toast"] != nil }, limit: 120)
             #expect(drawn, "\(pose.name): no toast drawn")
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["toast"] }, quiet: 10, limit: 120)
-            try save(window, "toast-\(pose.name)\(fillsClosedWidth ? "-welcome" : "")\(message.count > 40 ? "-long" : "")")
+            SnapshotPNG.save(window, as: "toast-\(pose.name)\(fillsClosedWidth ? "-welcome" : "")\(message.count > 40 ? "-long" : "")")
             return try #require(SnapshotFrames.frames["toast"], "\(pose.name): no toast frame")
         }
 
         private func fieldFrames(_ root: some View, named names: [String], saveAs: String? = nil) async throws -> [CGRect] {
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(root.environment(DemoServices.model(.signedOut)), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             let drawn = await SnapshotWindow.frames(until: { names.allSatisfy { SnapshotFrames.frames[$0] != nil } }, limit: 120)
             #expect(drawn, "never drew \(names.filter { SnapshotFrames.frames[$0] == nil })")
             await SnapshotWindow.frames(untilStill: { names.map { SnapshotFrames.frames[$0] } }, quiet: 10, limit: 120)
-            if let saveAs { try save(window, saveAs) }
+            if let saveAs { SnapshotPNG.save(window, as: saveAs) }
             return try names.map { try #require(SnapshotFrames.frames[$0], "no \($0)") }
-        }
-
-        private func save(_ window: UIWindow, _ name: String) throws {
-            guard let folderPath = Self.snapshotDir else { return }
-            let folder = URL(filePath: folderPath)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }

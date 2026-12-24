@@ -80,16 +80,15 @@ extension WindowSuites {
                     .opacity(0.01)
             }
             .tint(.white)
-            let controller = UIHostingController(rootView: root)
             let window = SnapshotWindow.window(in: scene)
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
-            window.rootViewController = controller
+            window.rootViewController = UIHostingController(rootView: root)
             window.makeKeyAndVisible()
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(600))
 
-            let scroll = try #require(tallest(scrollViewsIn: window), "no page scroll view")
-            let field = try #require(textField(in: window), "no field to raise the keyboard")
+            let scroll = try #require(PageMotionProbe.largestScroll(in: window), "no page scroll view")
+            let field = try #require(window.firstTextField, "no field to raise the keyboard")
             let before = sample(scroll, in: window)
 
             let shown = Flag()
@@ -117,26 +116,6 @@ extension WindowSuites {
         private static func sample(_ scroll: UIScrollView, in window: UIWindow) -> Sample {
             window.layoutIfNeeded()
             return Sample(frame: scroll.convert(scroll.bounds, to: window), inset: scroll.adjustedContentInset, offset: scroll.contentOffset)
-        }
-
-        private static func tallest(scrollViewsIn view: UIView) -> UIScrollView? {
-            var best: UIScrollView?
-            func visit(_ view: UIView) {
-                if let scroll = view as? UIScrollView, scroll.bounds.height > (best?.bounds.height ?? 300) {
-                    best = scroll
-                }
-                view.subviews.forEach(visit)
-            }
-            visit(view)
-            return best
-        }
-
-        private static func textField(in view: UIView) -> UITextField? {
-            if let field = view as? UITextField { return field }
-            for subview in view.subviews {
-                if let field = textField(in: subview) { return field }
-            }
-            return nil
         }
     }
 }

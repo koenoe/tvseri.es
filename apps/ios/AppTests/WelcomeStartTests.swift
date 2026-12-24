@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 import Testing
@@ -13,12 +14,12 @@ extension WindowSuites {
         /// itself misses no frame.
         @Test func startIsOneStepSlide() async throws {
             let name = WelcomeCoverBackground.introFrameName
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             AccessibilityTree.enable()
-            // Real art, so its slide is part of what is timed
-            let art = "/mNHRGO1gFpR2CYZdANe72kcKq7G.jpg"
-            let answer = DemoWelcomeData.welcome.replacingOccurrences(of: "/ds_pluribus_bd.jpg", with: art)
+            // Art of a backdrop's size, so its slide is part of what is timed
+            PairShots.seed()
+            let art = try #require(URL(string: PairShots.artURL))
+            let answer = DemoWelcomeData.welcome.replacing(/https:[^"]*ds_pluribus_bd\.jpg/) { _ in PairShots.artURL }
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome": answer])
             await model.refresh()
             let run = WelcomeRun(at: nil, model: model)
@@ -28,6 +29,7 @@ extension WindowSuites {
             try #require(await SnapshotWindow.frames(until: { run.session.welcome != nil && mounted() == 1 && run.settings.services != nil }, limit: 600))
             await SnapshotWindow.settle()
             await SnapshotWindow.frames(60)
+            try #require(run.session.top?.backdrop == PairShots.artURL && ArtworkCache.isInMemory(art, slot: .hero), "the opening has no art")
 
             let intro = try #require(run.session.welcome?.intro)
             let actions = try #require(run.session.welcome?.actions)

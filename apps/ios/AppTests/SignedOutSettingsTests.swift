@@ -25,9 +25,6 @@ extension WindowSuites {
             }
         }
 
-        /// An iPhone other than the Duo: its status bar across the top.
-        private static let iPhone = SnapshotWindow.Pose(name: "iphone", size: CGSize(width: 402, height: 874), bar: 0)
-
         /// In the real shell the gear is the system bar's item, never the
         /// page's (ios-actions-toolbar-only): in the Duo's vertical bar it
         /// shares the tabs' column, in a horizontal bar it sits along the top.
@@ -36,17 +33,14 @@ extension WindowSuites {
         /// tabs rather than against the window's edges. Writes
         /// `signed-out-shell-<pose>.png` to `SNAPSHOT_DIR`.
         @Test func theGearSitsInTheShellsBarInEveryPose() async throws {
-            let tops: [String: CGFloat] = ["tall": 84, "iphone": 62]
-            for pose in SnapshotWindow.all + [Self.iPhone] {
+            for pose in SnapshotWindow.all + [SnapshotWindow.iPhone] {
                 let model = DemoServices.model(.signedOut)
-                SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 AccessibilityTree.enable()
-                let insets = UIEdgeInsets(top: tops[pose.name] ?? 0, left: 0, bottom: 0, right: 0)
                 let window = try SnapshotWindow.show(
                     ShellView(initialTab: .library, library: LibraryNavigation()).environment(model),
                     in: pose,
-                    systemInsets: insets
+                    systemInsets: pose.systemInsets
                 )
                 defer { window.isHidden = true }
                 let found = await SnapshotWindow.frames(until: {
@@ -69,11 +63,7 @@ extension WindowSuites {
                 #expect(inVerticalBar || inTopBar, "\(pose.name): Settings at \(gear), the Home tab at \(home): not in the system's bar")
                 #expect(ways.allSatisfy { !$0.intersects(gear) }, "\(pose.name): Settings over the ways in")
 
-                if let folderPath = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    let folder = URL(filePath: folderPath)
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "signed-out-shell-\(pose.name).png"))
-                }
+                SnapshotPNG.save(window, as: "signed-out-shell-\(pose.name)")
             }
         }
     }

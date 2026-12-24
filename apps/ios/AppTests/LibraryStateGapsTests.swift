@@ -23,15 +23,6 @@ extension WindowSuites {
             SnapshotFrames.frames[name] != nil
         }
 
-        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
-        /// The state as drawn, for a look (`SNAPSHOT_DIR`).
-        private static func save(_ window: UIWindow, _ name: String) throws {
-            guard let folder = snapshotDir.map({ URL(filePath: $0) }) else { return }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "state-gaps-\(name).png"))
-        }
-
         @Observable
         final class Stack {
             var path = NavigationPath()
@@ -71,7 +62,6 @@ extension WindowSuites {
         @Test func aMemberWhoIsNotThereIsTheNotFoundPage() async throws {
             for pose in SnapshotWindow.all {
                 SnapshotFrames.clearMounted()
-                SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let (session, view) = Self.library(DemoOutages.ghost, at: .overview, model: model)
@@ -79,7 +69,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
 
                 #expect(await SnapshotWindow.frames(until: { Self.drawn("member-library-not-found") }, limit: 300), "\(pose.name): no not-found page")
-                try Self.save(window, "not-found-\(pose.name)")
+                SnapshotPNG.save(window, as: "state-gaps-not-found-\(pose.name)")
                 #expect(session.memberGone)
                 #expect(session.overviewError == nil)
                 #expect(!Self.shown("library-sidebar"))
@@ -125,7 +115,7 @@ extension WindowSuites {
         @Test func theYearIsUTCsAndAYearStillToComeIsItsOwnFailure() async throws {
             #expect(ProfileSession(username: "mara").currentYear == ProfileSession.utcYear())
 
-            let model = DemoServices.model(.signedIn, outages: DemoOutages([.futureStats]))
+            let model = DemoServices.model(.signedIn, failures: ["GET /api/app/u/mara/stats/2027": 404])
             let session = ProfileSession(username: "mara", currentYear: 2026)
             await session.loadStats(year: 2027, model: model)
 
@@ -144,7 +134,7 @@ extension WindowSuites {
                     DemoServices.model(.signedIn, hanging: ["/api/app/u/mara/overview"])
                 } until: { _ in Self.drawn("placeholder-profile-header") }
                 let failed = try await Self.headerHeight(pose: pose) {
-                    DemoServices.model(.signedIn, outages: DemoOutages([.overview]))
+                    DemoServices.model(.signedIn, failures: ["GET /api/app/u/mara/overview": 503])
                 } until: { session in session.overviewError != nil && Self.drawn("profile-header-failed") }
                 let name = pose.name
                 #expect(ghost > 20, "\(name): no placeholder header")
@@ -159,7 +149,6 @@ extension WindowSuites {
             until done: @escaping (ProfileSession) -> Bool
         ) async throws -> CGFloat {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = make()
             await model.refresh()
             let session = ProfileSession(username: "mara")
@@ -174,7 +163,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { done(session) }, limit: 300), "\(pose.name): never settled")
             await SnapshotWindow.frames(3)
-            try save(window, "header-\(pose.name)-compact-\(session.overviewError == nil ? "ghost" : "failed")")
+            SnapshotPNG.save(window, as: "state-gaps-header-\(pose.name)-compact-\(session.overviewError == nil ? "ghost" : "failed")")
             return SnapshotFrames.frames["test-header"]?.height ?? 0
         }
 
@@ -182,8 +171,12 @@ extension WindowSuites {
 
         @Test func aMembersMatchAndYearThatFailSaySo() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
-            let model = DemoServices.model(.signedIn, outages: DemoOutages([.visitorBlocks]))
+            // Both unread: null in the answer.
+            let unread = DemoContract.edited(DemoProfileData.overviewVisitor) { answer in
+                answer["yearSoFar"] = NSNull()
+                answer["visitor"] = (answer["visitor"] as? [String: Any])?.merging(["match": NSNull()]) { $1 }
+            }
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/overview": unread])
             await model.refresh()
             let (session, view) = Self.library("mara", at: .overview, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
@@ -203,7 +196,6 @@ extension WindowSuites {
 
         @Test func aJumpThatFailsSaysSoAndTryAgainReadsIt() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.historyPickOnce]))
             await model.refresh()
             let (session, view) = Self.library("alex", at: .history, model: model)
@@ -216,7 +208,7 @@ extension WindowSuites {
             #expect(session.historyMonth == "2026-10")
             #expect(session.historyError != nil)
             #expect(await SnapshotWindow.frames(until: { Self.drawn("history-failed") }, limit: 300))
-            try Self.save(window, "history-pick-failed")
+            SnapshotPNG.save(window, as: "state-gaps-history-pick-failed")
 
             SnapshotFrames.frames = [:]
             await session.loadHistory(model: model)
@@ -250,7 +242,6 @@ extension WindowSuites {
         /// one was scrolled to.
         @Test func aPickScrollsTheDiaryToItsTopOnceItLands() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             // A diary of six months: far more than the window to scroll.
             var history = try #require(
                 try JSONSerialization.jsonObject(with: Data(DemoProfileData.historyOwner.utf8)) as? [String: Any]
@@ -294,7 +285,6 @@ extension WindowSuites {
 
         @Test func nothingInTheMonthJumpedToStillShowsTheOlderMonths() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             var history = try #require(
                 try JSONSerialization.jsonObject(with: Data(DemoProfileData.historyOwner.utf8)) as? [String: Any]
             )
@@ -319,7 +309,6 @@ extension WindowSuites {
 
         @Test func theFilterSheetsJumpToIsThePanelsList() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "alex")
@@ -330,14 +319,13 @@ extension WindowSuites {
             defer { window.isHidden = true }
 
             #expect(await SnapshotWindow.frames(until: { Self.drawn("history-filter-jump") }, limit: 300))
-            try Self.save(window, "history-filter")
+            SnapshotPNG.save(window, as: "state-gaps-history-filter")
         }
 
         // MARK: Row 9
 
         @Test func aShelfThatFailsSaysSoWhileAnotherWasLoaded() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.stoppedShelf]))
             await model.refresh()
             let (session, view) = Self.library("alex", at: .stopped, model: model)
@@ -353,7 +341,6 @@ extension WindowSuites {
 
         @Test func anOlderPageThatFailsSaysSoUntilTryAgainLands() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let outages = DemoOutages([.nextPage])
             let model = DemoServices.model(.signedIn, outages: outages)
             await model.refresh()
@@ -374,7 +361,6 @@ extension WindowSuites {
 
         @Test func aMembersCirclePageThatFailsSaysSo() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.nextPage]))
             await model.refresh()
             let (session, view) = Self.library("mara", at: .circle, model: model)
@@ -419,7 +405,6 @@ extension WindowSuites {
         @Test(arguments: FirstStep.allCases)
         func anEmptyShelfOffersItsFirstStep(_ step: FirstStep) async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             var library = try #require(
                 try JSONSerialization.jsonObject(with: Data(DemoContract.answer("profile-library/empty").utf8)) as? [String: Any]
             )
@@ -441,7 +426,7 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { Self.drawn(step.frame) }, limit: 300), "\(step.rawValue): no first step")
             #expect(session.library?.empty?.suggestionsKind?.rawValue == step.rawValue)
             try await Task.sleep(for: .milliseconds(600))
-            try Self.save(window, "empty-\(step.rawValue)")
+            SnapshotPNG.save(window, as: "state-gaps-empty-\(step.rawValue)")
         }
 
         @Test func emptyShelvesSayWhatTheirSuggestionsAre() throws {
@@ -463,7 +448,6 @@ extension WindowSuites {
 
         @Test func aFollowStateTheAPICouldntReadIsUnavailableNotFollow() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/overview": try Self.overview("visitor-follow-failed")])
             await model.refresh()
             let (session, view) = Self.library("mara", at: .overview, model: model)
@@ -471,8 +455,8 @@ extension WindowSuites {
             defer { window.isHidden = true }
 
             // The toolbar's Follow, disabled.
-            let unavailable = { BarItems.shown(in: window).first { $0.label == "Follow, unavailable right now" } }
-            #expect(await SnapshotWindow.frames(until: { session.identity != nil && unavailable() != nil }, limit: 300), "\(BarItems.shown(in: window).map(\.label))")
+            let unavailable = { ToolbarItems.shown(in: window, spoken: true).first { $0.label == "Follow, unavailable right now" } }
+            #expect(await SnapshotWindow.frames(until: { session.identity != nil && unavailable() != nil }, limit: 300), "\(ToolbarItems.shown(in: window, spoken: true).map(\.label))")
             #expect(unavailable()?.enabled == false)
             #expect(session.identity?.following == nil)
         }
@@ -480,7 +464,6 @@ extension WindowSuites {
         @Test func countsTheAPICouldntReadSayTheyreUnavailable() async throws {
             for pose in [SnapshotWindow.tall, SnapshotWindow.wide] {
                 SnapshotFrames.clearMounted()
-                SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/overview": try Self.overview("visitor-counts-failed")])
                 await model.refresh()
                 let (session, view) = Self.library("mara", at: .overview, model: model)
@@ -504,7 +487,6 @@ extension WindowSuites {
 
         @Test func everyOwnerLaneThatFailedSaysSoAndTheRestShows() async throws {
             SnapshotFrames.clearMounted()
-            SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, answers: ["/api/app/u/alex/overview": try Self.overview("owner-outage")])
             await model.refresh()
             let (session, view) = Self.library("alex", at: .overview, model: model)

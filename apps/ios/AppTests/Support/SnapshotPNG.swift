@@ -12,6 +12,43 @@ enum SnapshotPNG {
     private static let queue = DispatchQueue(label: "es.tvseri.tests.snapshot-png", qos: .utility)
     private static let slots = DispatchSemaphore(value: 6)
 
+    /// `SNAPSHOT_DIR`; nil in an ordinary run, which writes nothing.
+    static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+
+    /// The window as drawn, as `<name>.png` in the folder. Without one
+    /// nothing is drawn.
+    @MainActor
+    static func save(_ window: UIWindow, as name: String) {
+        save(SnapshotWindow.draw(window), as: name)
+    }
+
+    /// The same, once the page is still.
+    @MainActor
+    static func save(settled window: UIWindow, as name: String) async {
+        guard folder != nil else { return }
+        await SnapshotWindow.settle()
+        save(window, as: name)
+    }
+
+    static func save(_ image: @autoclosure () -> UIImage, as name: String) {
+        guard let file = file("\(name).png") else { return }
+        write(image(), to: file)
+    }
+
+    /// Text beside the pictures, under its whole name.
+    static func save(_ text: @autoclosure () -> String, as name: String) {
+        guard let file = file(name) else { return }
+        try? Data(text().utf8).write(to: file)
+    }
+
+    /// Where `name` goes, its folder made: a name may carry its own
+    /// ("search-ride/closed.csv").
+    static func file(_ name: String) -> URL? {
+        guard let file = folder?.appending(path: name) else { return nil }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return file
+    }
+
     /// Writes `image` to `url` as a PNG, in the background.
     static func write(_ image: UIImage, to url: URL) {
         slots.wait()

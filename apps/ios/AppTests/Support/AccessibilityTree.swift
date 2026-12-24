@@ -21,6 +21,21 @@ enum AccessibilityTree {
         return found
     }
 
+    /// The first element whose label matches, once it's drawn.
+    static func element(in window: UIWindow, limit: Int = 300, where matches: (String) -> Bool) async -> NSObject? {
+        var found: NSObject?
+        await SnapshotWindow.frames(until: {
+            found = first(in: window, where: matches)
+            return found != nil
+        }, limit: limit)
+        return found
+    }
+
+    /// Whether the last element whose label matches went within the wait.
+    static func gone(in window: UIWindow, limit: Int = 300, where matches: (String) -> Bool) async -> Bool {
+        await SnapshotWindow.frames(until: { first(in: window, where: matches) == nil }, limit: limit)
+    }
+
     /// Every accessibility element whose label matches.
     static func elements(in window: UIWindow, where matches: (String) -> Bool) -> [NSObject] {
         var found: [NSObject] = []
@@ -56,6 +71,20 @@ enum AccessibilityTree {
             return (named.isEmpty ? (node as? UIView)?.subviews ?? [] : named).flatMap(visit)
         }
         return visit(window)
+    }
+
+    /// The elements on screen with this identifier (SwiftUI's answer it
+    /// without declaring the protocol), each once: the walk meets one through
+    /// its view and its container.
+    static func elements(identified identifier: String, in window: UIWindow) -> [NSObject] {
+        let getter = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
+        let screen = window.bounds.insetBy(dx: 1, dy: 1)
+        var places: Set<CGRect> = []
+        return elements(in: window) { _ in true }.filter { element in
+            guard element.responds(to: getter), element.perform(getter)?.takeUnretainedValue() as? String == identifier else { return false }
+            let frame = frame(of: element, in: window)
+            return frame.width > 1 && frame.intersects(screen) && places.insert(frame).inserted
+        }
     }
 
     /// An element's frame in the window's coordinates (SwiftUI's `.global`).

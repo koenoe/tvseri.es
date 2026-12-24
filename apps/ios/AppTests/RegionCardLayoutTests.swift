@@ -27,7 +27,6 @@ extension WindowSuites {
 
         @Test(arguments: [(CGFloat(360), true), (434, true), (640, false)])
         func theLineGoesUnderTheRowOnANarrowCard(_ width: CGFloat, _ below: Bool) async throws {
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let window = try SnapshotWindow.show(
                 RegionCard(page: Self.page, picking: .constant(false), onPick: { _ in })

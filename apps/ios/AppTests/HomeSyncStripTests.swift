@@ -10,9 +10,8 @@ extension WindowSuites {
     /// service's pass on Connected apps.
     @MainActor
     struct HomeSyncStripTests {
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theStripSaysTheRunAndOpensItsPass(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+        @Test(arguments: SnapshotWindow.all)
+        func theStripSaysTheRunAndOpensItsPass(_ pose: SnapshotWindow.Pose) async throws {
             let me = try JSONDecoder().decode(HomeMe.self, from: Data(DemoContract.answer("home-me/member-first-sync").utf8))
             let strip = try #require(me.syncStrip)
             var opened: [HomeMe.SyncNote.Destination] = []
@@ -31,14 +30,12 @@ extension WindowSuites {
                 found = AccessibilityTree.first(in: window) { $0.contains(title) && $0.contains(line) }
                 return found != nil
             }, limit: 300)
-            let element = try #require(found, "\(poseName): no strip saying \(title), \(line)")
+            let element = try #require(found, "\(pose.name): no strip saying \(title), \(line)")
             _ = await SnapshotWindow.settle()
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "home-sync-strip-\(poseName).png"))
-            }
+            SnapshotPNG.save(window, as: "home-sync-strip-\(pose.name)")
             _ = element.accessibilityActivate()
             await SnapshotWindow.frames(2)
-            #expect(opened == [.connectedApp(service: strip.service)], "\(poseName): the strip opened \(opened)")
+            #expect(opened == [.connectedApp(service: strip.service)], "\(pose.name): the strip opened \(opened)")
         }
 
         /// The title wraps to a second line, never cut (18 Dec: "Netflix is
@@ -46,7 +43,7 @@ extension WindowSuites {
         /// larger type makes it taller
         @Test(arguments: ["Netflix", "BBC iPlayer", "Paramount+"], [DynamicTypeSize.large, .xxxLarge, .accessibility3])
         func theTitleWrapsAndIsNeverCut(_ name: String, _ typeSize: DynamicTypeSize) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let pose = SnapshotWindow.closed
             var answer = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("home-me/member-first-sync").utf8)) as? [String: Any])
             var made = try #require(answer["syncStrip"] as? [String: Any])
             var words = try #require(made["title"] as? [[String: Any]])
@@ -57,7 +54,6 @@ extension WindowSuites {
             answer["syncStrip"] = made
             let body = TestPictures.here(String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self))
             let strip = try #require(try JSONDecoder().decode(HomeMe.self, from: Data(body.utf8)).syncStrip)
-            SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(
                 ContinueWatchingSection(continueWatching: nil, syncStrip: strip)
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -69,9 +65,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
             await SnapshotWindow.frames(until: { SnapshotFrames.frames["home-sync-strip"] != nil }, limit: 300)
             _ = await SnapshotWindow.settle()
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "home-strip-\(name)-\(typeSize).png"))
-            }
+            SnapshotPNG.save(window, as: "home-strip-\(name)-\(typeSize)")
             let box = try #require(SnapshotFrames.frames["home-sync-strip"])
             let title = try #require(SnapshotFrames.frames["home-sync-title"])
             let line = try #require(SnapshotFrames.frames["home-sync-line"])
@@ -86,6 +80,5 @@ extension WindowSuites {
                 #expect(title.height <= 37)
             }
         }
-
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import Testing
 import UIKit
 @testable import tvseries
 
@@ -11,27 +12,39 @@ import UIKit
 /// Duo's real bar inset is the system's and is checked on the device.
 @MainActor
 enum SnapshotWindow {
-    struct Pose {
+    struct Pose: Sendable, CustomTestStringConvertible {
         let name: String
         let size: CGSize
         /// The vertical bar's room on the trailing side.
         let bar: CGFloat
+        /// How far the device's own status bar reaches down the window: none
+        /// closed and open wide, where the Duo's sits in the vertical bar.
+        var statusBar: CGFloat = 0
+
+        /// The device's insets on top of the simulator's (closed: none on
+        /// top, 84 for its bar, 34 for the home indicator, in every pose),
+        /// for `show(systemInsets:)`.
+        var systemInsets: UIEdgeInsets { UIEdgeInsets(top: statusBar, left: 0, bottom: 0, right: 0) }
+        var testDescription: String { name }
     }
 
-    static let closed = Pose(name: "closed", size: CGSize(width: 466, height: 678), bar: 66)
-    static let tall = Pose(name: "tall", size: CGSize(width: 669, height: 951), bar: 0)
-    static let wide = Pose(name: "wide", size: CGSize(width: 951, height: 669), bar: 66)
+    nonisolated static let closed = Pose(name: "closed", size: CGSize(width: 466, height: 678), bar: 66)
+    nonisolated static let tall = Pose(name: "tall", size: CGSize(width: 669, height: 951), bar: 0, statusBar: 84)
+    nonisolated static let wide = Pose(name: "wide", size: CGSize(width: 951, height: 669), bar: 66)
     /// Wide first: the pose of the P0 freeze, so a hang there shows first.
-    static let all = [wide, tall, closed]
+    nonisolated static let all = [wide, tall, closed]
     /// An upright iPhone 16 Pro Max: the welcome's fourth size, outside
     /// `all` so the Duo suites keep their three poses.
-    static let proMax = Pose(name: "promax", size: CGSize(width: 440, height: 956), bar: 0)
-    static let welcomePoses = all + [proMax]
+    nonisolated static let proMax = Pose(name: "promax", size: CGSize(width: 440, height: 956), bar: 0)
+    nonisolated static let welcomePoses = all + [proMax]
+    /// An iPhone other than the Duo: its status bar across the top.
+    nonisolated static let iPhone = Pose(name: "iphone", size: CGSize(width: 402, height: 874), bar: 0, statusBar: 62)
 
     /// Shows `root` in a key window of the pose, measured as the app does
     /// (`windowLayout()`), and returns the window; hide it when done.
     /// `systemInsets` turns UIKit's safe area back on with those insets on
     /// top of the simulator's, for a screen whose layout reads its insets.
+    /// The frames recorded so far go: a wait never sees the last window's.
     static func show(_ root: some View, in pose: Pose, systemInsets: UIEdgeInsets? = nil) throws -> UIWindow {
         let content = root
             .windowLayout()
@@ -50,7 +63,19 @@ enum SnapshotWindow {
         }
         let window = Self.window(in: scene)
         window.frame = CGRect(origin: .zero, size: pose.size)
+        SnapshotFrames.frames = [:]
         window.rootViewController = controller
+        window.makeKeyAndVisible()
+        return window
+    }
+
+    /// Shows `root` with the simulator's own insets, for what the keyboard or
+    /// a turn of the scene moves: `size` of it, or the scene's.
+    static func showBare(_ root: some View, size: CGSize? = nil, in scene: UIWindowScene) -> UIWindow {
+        let window = Self.window(in: scene)
+        window.frame = CGRect(origin: .zero, size: size ?? scene.effectiveGeometry.coordinateSpace.bounds.size)
+        SnapshotFrames.frames = [:]
+        window.rootViewController = UIHostingController(rootView: root.windowLayout().tint(.white))
         window.makeKeyAndVisible()
         return window
     }
@@ -63,16 +88,22 @@ enum SnapshotWindow {
 
     /// The page's scroll view: the one with the most to scroll.
     static func primaryScroll(in view: UIView) -> UIScrollView? {
-        var best: UIScrollView?
-        var stack = [view]
-        while let next = stack.popLast() {
-            if let scroll = next as? UIScrollView, scroll.contentSize.height > scroll.bounds.height,
-               scroll.contentSize.height > (best?.contentSize.height ?? 0) {
-                best = scroll
-            }
-            stack.append(contentsOf: next.subviews)
-        }
-        return best
+        view.descendants(UIScrollView.self)
+            .filter { $0.contentSize.height > $0.bounds.height }
+            .max { $0.contentSize.height < $1.contentSize.height }
+    }
+
+    /// The controller presented over all the others, if one is.
+    static func presented(in window: UIWindow) -> UIViewController? {
+        var top = window.rootViewController?.presentedViewController
+        while let next = top?.presentedViewController { top = next }
+        return top
+    }
+
+    /// Its view, once it's in the window: read without loading it, which
+    /// would go ahead of UIKit.
+    static func presentedView(in window: UIWindow) -> UIView? {
+        presented(in: window)?.viewIfLoaded.flatMap { $0.window == nil ? nil : $0 }
     }
 
     /// The window as drawn on screen, presented sheets included.

@@ -11,8 +11,6 @@ extension WindowSuites {
     /// parity with the loaded list gates every run.
     @MainActor
     struct SettingsSnapshotTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-
         private enum State: String, CaseIterable {
             case list, profile, passkeys, services, yourData = "your-data", signedOut = "signed-out", loading
             /// The member has loaded; the page's own answer hasn't.
@@ -29,10 +27,8 @@ extension WindowSuites {
             }
         }
 
-        @Test(.enabled(if: folder != nil))
+        @Test(.enabled(if: SnapshotPNG.folder != nil))
         func settingsInEveryPose() async throws {
-            let folder = URL(filePath: try #require(Self.folder))
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for pose in SnapshotWindow.all {
                 for state in State.allCases {
                     let window = try SnapshotWindow.show(try await Self.host(state, pose: pose), in: pose)
@@ -40,39 +36,30 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(1500))
                     let image = SnapshotWindow.draw(window)
                     #expect(image.size == pose.size)
-                    SnapshotPNG.write(image, to: folder.appending(path: "settings-\(state.rawValue)-\(pose.name).png"))
+                    SnapshotPNG.save(image, as: "settings-\(state.rawValue)-\(pose.name)")
                 }
             }
         }
 
-        /// Before the member lands, the rows hold the loaded list's boxes: nothing moves when they arrive.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theSkeletonHoldsTheListsBoxes(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let loaded = try await FrameParity.frames(of: try await Self.host(.list, pose: pose), in: pose)
-            let loading = try await FrameParity.frames(of: try await Self.host(.loading, pose: pose), in: pose)
-            for key in ["settings-rows"] {
-                let real = try #require(loaded[key], "\(poseName): the list drew no \(key)")
-                let ghost = try #require(loading[key], "\(poseName): the skeleton drew no \(key)")
-                for (edge, a, b) in [("x", real.minX, ghost.minX), ("y", real.minY, ghost.minY), ("width", real.width, ghost.width), ("height", real.height, ghost.height)] {
-                    #expect(abs(a - b) <= FrameParity.tolerance, "\(poseName) \(key) \(edge): \(b) loading, \(a) loaded")
-                }
-            }
-        }
+        private nonisolated static let skeletons: [(loaded: State, loading: State, key: String)] = [
+            // Before the member lands, the list.
+            (.list, .loading, "settings-rows"),
+            // A page before its own answer: the passkeys, the region card
+            // and Your data's numbers.
+            (.passkeys, .passkeysLoading, "settings-passkeys"),
+            (.services, .servicesLoading, "settings-region"),
+            (.yourData, .yourDataLoading, "settings-stats"),
+        ]
 
-        /// A page's skeleton holds its loaded boxes: the passkeys, the region
-        /// card and Your data's numbers land where their ghosts were.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func thePagesSkeletonsHoldTheirBoxes(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            for (loadedState, loadingState, key) in [(State.passkeys, State.passkeysLoading, "settings-passkeys"), (.services, .servicesLoading, "settings-region"), (.yourData, .yourDataLoading, "settings-stats")] {
+        /// A skeleton holds the loaded page's boxes: nothing moves when the
+        /// answer arrives.
+        @Test(arguments: SnapshotWindow.all)
+        func theSkeletonsHoldTheirBoxes(_ pose: SnapshotWindow.Pose) async throws {
+            for (loadedState, loadingState, key) in Self.skeletons {
                 let loaded = try await FrameParity.frames(of: try await Self.host(loadedState, pose: pose), in: pose)
                 let loading = try await FrameParity.frames(of: try await Self.host(loadingState, pose: pose), in: pose)
-                let real = try #require(loaded[key], "\(poseName): the page drew no \(key)")
-                let ghost = try #require(loading[key], "\(poseName): the skeleton drew no \(key)")
-                for (edge, a, b) in [("x", real.minX, ghost.minX), ("y", real.minY, ghost.minY), ("width", real.width, ghost.width), ("height", real.height, ghost.height)] {
-                    #expect(abs(a - b) <= FrameParity.tolerance, "\(poseName) \(key) \(edge): \(b) loading, \(a) loaded")
-                }
+                let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: [key], y: [key])
+                #expect(misses.isEmpty, "\(pose.name) \(misses.joined(separator: "; "))")
             }
         }
 

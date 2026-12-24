@@ -13,7 +13,7 @@ extension WindowSuites {
     struct PassTurnTests {
         @Test(arguments: [0.0, 200], [0, 900])
         func anOpenPassComesThroughEveryTurn(_ scrolled: Double, _ latency: Int) async throws {
-            let watchdog = LayoutWatchdog("a turn scrolled \(scrolled), \(latency) ms", limit: 25)
+            let watchdog = MainThreadWatch("a turn scrolled \(scrolled), \(latency) ms", limit: 25)
             defer { watchdog.stop() }
             let (page, detail) = try Self.likeAMembers()
             var answers = ["/api/app/me/connections": page]
@@ -55,9 +55,7 @@ extension WindowSuites {
                     let sync = try #require(SnapshotFrames.frames["pass-bar-sync"])
                     #expect(sync.maxX <= to.size.width - 84, "\(name): Sync now at \(sync), under the clock")
                 }
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "t2-\(Int(scrolled))-\(latency)-\(turn)-\(to.name).png"))
-                }
+                SnapshotPNG.save(window, as: "t2-\(Int(scrolled))-\(latency)-\(turn)-\(to.name)")
                 from = to
             }
         }

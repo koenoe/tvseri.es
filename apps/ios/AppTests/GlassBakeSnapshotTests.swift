@@ -40,10 +40,10 @@ extension WindowSuites {
             for pose in SnapshotWindow.all {
                 let live = try await Self.shoot(kind, pose: pose, live: true)
                 let baked = try await Self.shoot(kind, pose: pose, live: false)
-                try PairShots.write(live.image, "glass-\(kind)-\(pose.name)-live")
-                try PairShots.write(baked.image, "glass-\(kind)-\(pose.name)-baked")
+                SnapshotPNG.save(UIImage(cgImage: live.image), as: "glass-\(kind)-\(pose.name)-live")
+                SnapshotPNG.save(UIImage(cgImage: baked.image), as: "glass-\(kind)-\(pose.name)-baked")
                 let diff = try PixelDiff(live.image, baked.image, in: live.panes)
-                PairShots.log("\(kind) \(pose.name): \(diff)", file: "glass-bake")
+                Measures.record("\(kind) \(pose.name): \(diff)", file: "logs/glass-bake")
                 #expect(diff.within(Self.limit(kind)), "\(kind) \(pose.name): \(diff)")
                 // The rest of the card (the sharp art under the shade, now
                 // drawn from `CardShade`) is the same picture.
@@ -72,7 +72,7 @@ extension WindowSuites {
 
             let wrong = try await Self.shoot(.card, pose: pose, live: false, address: address)
             let diff = try PixelDiff(live.image, wrong.image, in: live.panes)
-            PairShots.log("wrong blur \(share): \(diff)", file: "glass-bake")
+            Measures.record("wrong blur \(share): \(diff)", file: "logs/glass-bake")
             #expect(!diff.within(Self.limit(.card)), "\(share) of the blur passed: \(diff)")
         }
 

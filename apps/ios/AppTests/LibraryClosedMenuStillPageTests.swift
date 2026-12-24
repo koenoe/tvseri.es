@@ -14,7 +14,6 @@ extension WindowSuites {
         @Test func closedTheLandingHoldsStillWhileTheMenuOpens() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .overview)
             let root = ShellView(initialTab: .library, library: navigation).environment(model)

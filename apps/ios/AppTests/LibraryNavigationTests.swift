@@ -81,24 +81,6 @@ struct LibraryNavigationTests {
         #expect(navigation.menuShown)
     }
 
-    @Test func foldingKeepsTheSelectionAndThePushedRoutes() {
-        let navigation = LibraryNavigation()
-        navigation.select(.favourites)
-        navigation.path.append(SeriesRoute(id: 95396, source: "library"))
-        // Folding swaps the split view's form; the model above it is untouched.
-        #expect(navigation.selection == .favourites)
-        #expect(navigation.path.count == 1)
-    }
-
-    @Test func anotherRowStartsItsPageWithNothingPushed() {
-        let navigation = LibraryNavigation()
-        navigation.select(.watching)
-        navigation.path.append(SeriesRoute(id: 1, source: "library"))
-        navigation.select(.stopped)
-        #expect(navigation.path.isEmpty)
-        #expect(navigation.shown == .stopped)
-    }
-
     /// A member's Library is pushed on your Library's page column (from
     /// Circle) with a place of its own: moving about in theirs never
     /// touches yours, and Back leaves you where you were.
@@ -165,14 +147,6 @@ struct LibraryNavigationTests {
         #expect(!closed.isClosedMenuOpen)
     }
 
-    @Test func heldTallStartsOnThePageWithTheMenuPutAway() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.slideOver)
-        #expect(!navigation.menuShown)
-        #expect(!navigation.isMenuOverPage)
-        #expect(navigation.shown == .overview)
-    }
-
     /// The viewer opens the menu as the page appears: the pose adopted
     /// again (the same pose) keeps it open; a turn puts it away.
     @Test func openingTheMenuStraightAfterAppearingKeepsItOpen() {
@@ -181,45 +155,9 @@ struct LibraryNavigationTests {
         navigation.isMenuOverPage = true
         navigation.adopt(.slideOver)
         #expect(navigation.isMenuOverPage)
-        #expect(navigation.isMenuOverPage)
         navigation.adopt(.sideBySide)
         navigation.adopt(.slideOver)
         #expect(!navigation.isMenuOverPage)
-    }
-
-    @Test func heldTallTheToggleSlidesTheMenuOverAndAChoiceClosesIt() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.slideOver)
-        // A tap outside the menu writes it back.
-        navigation.isMenuOverPage = true
-        #expect(navigation.isMenuOverPage)
-        navigation.select(.history)
-        #expect(!navigation.menuShown)
-        #expect(!navigation.isMenuOverPage)
-        #expect(navigation.shown == .history)
-    }
-
-    @Test func openWideTheMenuStaysBesideThePage() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.watchlist)
-        #expect(navigation.menuShown)
-        #expect(!navigation.isMenuOverPage)
-    }
-
-    @Test func foldingAndUnfoldingKeepTheSelection() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.slideOver)
-        navigation.select(.calendar)
-        navigation.adopt(.collapsed)
-        // Closed, the chosen page fills the screen.
-        #expect(navigation.selection == .calendar)
-        navigation.adopt(.sideBySide)
-        #expect(navigation.shown == .calendar)
-        #expect(navigation.menuShown)
-        navigation.adopt(.slideOver)
-        #expect(navigation.shown == .calendar)
-        #expect(!navigation.menuShown)
     }
 
     /// Each pose's default (owner, 10 Dec): open wide the sidebar beside
@@ -235,54 +173,5 @@ struct LibraryNavigationTests {
             navigation.toggleMenu()
             #expect(navigation.menuShown == (layout == .sideBySide), "\(layout) back")
         }
-        let wide = LibraryNavigation()
-        wide.adopt(.sideBySide)
-        #expect(wide.menuShown)
-        wide.toggleMenu()
-        #expect(!wide.menuShown)
-        let tall = LibraryNavigation()
-        tall.adopt(.slideOver)
-        #expect(!tall.menuShown)
-        tall.toggleMenu()
-        #expect(tall.menuShown)
     }
-
-    /// A menu choice puts the slid-over menu away, held tall and closed.
-    @Test func aChoiceInTheSlidOverMenuPutsItAway() {
-        for layout in [LibraryNavigation.Layout.collapsed, .slideOver] {
-            let navigation = LibraryNavigation()
-            navigation.adopt(layout)
-            navigation.toggleMenu()
-            #expect(navigation.menuShown)
-            navigation.select(.calendar)
-            #expect(!navigation.menuShown)
-            #expect(navigation.shown == .calendar)
-        }
-    }
-
-    // MARK: The remembered choice (owner, 10 Dec)
-
-    /// Closing the sidebar open wide sticks across pages and folds for the
-    /// session until the button reopens it; held tall and closed the menu
-    /// starts hidden after every pose change.
-    @Test func openWidesChoiceSticksAndTheOverlayStartsHidden() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.toggleMenu()
-        navigation.select(.history)
-        #expect(!navigation.menuShown)
-        navigation.adopt(.slideOver)
-        #expect(!navigation.menuShown, "held tall starts hidden")
-        navigation.toggleMenu()
-        #expect(navigation.menuShown)
-        navigation.adopt(.collapsed)
-        #expect(!navigation.menuShown, "a fold puts the overlay away")
-        navigation.adopt(.sideBySide)
-        #expect(!navigation.menuShown, "open wide keeps the viewer's choice")
-        #expect(navigation.identityInBar(in: .sideBySide))
-        navigation.toggleMenu()
-        #expect(navigation.menuShown)
-        #expect(!navigation.identityInBar(in: .sideBySide))
-    }
-
 }

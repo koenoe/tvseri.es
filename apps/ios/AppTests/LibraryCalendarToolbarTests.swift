@@ -17,31 +17,7 @@ extension WindowSuites {
             case yours, member
         }
 
-        // MARK: - What the items say
-
-        @Test func beforeTheAnswerEveryControlIsThereAndOff() {
-            let session = ProfileSession(username: "alex", region: "GB")
-            for form in [LibraryCalendarForm.compact, .month] {
-                let bar = LibraryCalendarToolbar(session: session)
-                #expect(bar.entries.map(\.item) == [.previous, .next, .filter])
-                #expect(bar.entries.map(\.isEnabled) == [false, false, false], "\(form)")
-                #expect(bar.priority == .high)
-            }
-        }
-
-        /// ‹ › are off at the window's ends.
-        @Test func theStepsFollowTheWindowsEnds() async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let session = ProfileSession(username: "alex", region: "GB")
-            await session.load(.calendar, model: model, force: true)
-            session.openCalendarDayIfNone()
-            let bar = LibraryCalendarToolbar(session: session)
-            #expect(bar.next.isEnabled == session.canStepCalendarMonth(by: 1))
-            #expect(bar.previous.isEnabled == session.canStepCalendarMonth(by: -1))
-            session.stepCalendarMonth(by: 1)
-            #expect(LibraryCalendarToolbar(session: session).previous.isEnabled)
-        }
+        // MARK: - What the items do
 
         /// Today is the months sheet's first row, not a bar item: a month on,
         /// it brings today's month back and its day's list into view.
@@ -123,15 +99,23 @@ extension WindowSuites {
             }
         }
 
-        /// › in the bar moves the page's month on, and ‹ comes on.
+        /// Every control is there from the first frame, off until the answer.
+        /// › in the bar moves the page's month on, and ‹ comes on; both are
+        /// off at the window's ends.
         @Test func theBarsStepsMoveThePagesMonth() async throws {
-            let model = DemoServices.model(.signedIn)
+            let model = DemoServices.model(.signedIn, latency: .seconds(3))
             await model.refresh()
             let (view, session) = Self.library(.yours, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 600))
+            await SnapshotWindow.frames(6)
+            #expect(session.calendar == nil, "the answer came too soon to see the first frames")
+            for control in Self.controls + ["Filter"] {
+                #expect(ToolbarItems.enabled(control, in: window) == false, "\(control) while loading: \(ToolbarItems.describe(window))")
+            }
+            #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 1200))
             await SnapshotWindow.frames(10)
+            #expect(ToolbarItems.enabled("Filter", in: window) == true)
             let start = try #require(session.selectedCalendarMonth)
             #expect(ToolbarItems.enabled("Today", in: window) == nil, "Today is the sheet's, not the bar's: \(ToolbarItems.describe(window))")
             #expect(ToolbarItems.enabled("Next month", in: window) == true)
@@ -140,6 +124,11 @@ extension WindowSuites {
             await SnapshotWindow.frames(10)
             #expect(session.selectedCalendarMonth != start)
             #expect(ToolbarItems.enabled("Previous month", in: window) == true)
+
+            while session.canStepCalendarMonth(by: 1) { session.stepCalendarMonth(by: 1) }
+            #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Next month", in: window) == false }, limit: 60), "› past the last month")
+            while session.canStepCalendarMonth(by: -1) { session.stepCalendarMonth(by: -1) }
+            #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Previous month", in: window) == false }, limit: 60), "‹ past the first month")
         }
 
         /// Yours: the tab's split view at Calendar. A member's: their Library

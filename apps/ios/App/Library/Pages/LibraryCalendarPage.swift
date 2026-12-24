@@ -23,9 +23,9 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
 }
 
 /// The Library's Calendar in the form its width gives it
-/// (`LibraryCalendarForm`). ‹ › and Filter (the months sheet, Today its first row) are the
-/// page's toolbar items in every form and pose (`LibraryCalendarToolbar`),
-/// never in the month's card.
+/// (`LibraryCalendarForm`). ‹ › and Filter (the months sheet, Today its
+/// first row) are the page's toolbar items in every form and pose, never in
+/// the month's card.
 /// Long-press on a ticket: the ticket menu, each write with its Undo.
 struct LibraryCalendarPage: View {
     let session: ProfileSession
@@ -34,7 +34,6 @@ struct LibraryCalendarPage: View {
 
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.legibilityWeight) private var legibility
-    @Environment(\.pose) private var pose
     @Environment(\.librarySidebarBeside) private var sidebarBeside
 
     var body: some View {
@@ -45,21 +44,14 @@ struct LibraryCalendarPage: View {
     }
 
     private func page(_ form: LibraryCalendarForm) -> some View {
-        let bar = LibraryCalendarToolbar(session: session)
-        return LibraryPageHost(session: session, section: .calendar) {
+        LibraryPageHost(session: session, section: .calendar) {
             LibraryCalendarBody(
                 session: session,
                 form: form,
                 onOpenLibrary: onOpenLibrary
             )
         }
-        // The bar's, in every form and pose (owner, 10 Dec: actions are
-        // native toolbar buttons): the Duo takes them into its vertical bar.
-        .tabToolbar {
-            LibraryCalendarToolbarContent(bar: bar, session: session, bold: legibility == .bold) {
-                presenter.open(.calendarMonths)
-            }
-        }
+        .tabToolbar { steps }
         .libraryNavigationTitle("Calendar")
         // The sidebar's coming and going swaps the form a pass after it
         // raises the title level with the bar: both at once, as on a fold.
@@ -68,5 +60,32 @@ struct LibraryCalendarPage: View {
         // recording, 11 Dec).
         .transaction(value: form) { $0.animation = nil }
         .transaction(value: sidebarBeside) { $0.animation = nil }
+    }
+
+    /// The month's controls as system toolbar items (owner on the Duo,
+    /// 10 Dec: actions are native toolbar buttons, as Back), which the Duo
+    /// takes into its vertical bar: ‹ › as one group (no fixed spacer, which
+    /// HIG's Duo page says not to add), then Filter, the months sheet. Today
+    /// is that sheet's first row (owner, 11 Dec: held tall the identity pill
+    /// and four items didn't fit). Off while loading, failed or empty, with
+    /// no month to move: disabled, not hidden (HIG), so nothing pops in.
+    @ToolbarContentBuilder private var steps: some ToolbarContent {
+        let hasMonths = session.calendar.map { !$0.days.isEmpty || $0.noDateYet.total > 0 } ?? false
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            step(-1, "Previous month", glyph: .chevronLeft16, hasMonths: hasMonths)
+            step(1, "Next month", glyph: .chevronRight16, hasMonths: hasMonths)
+        }
+        .visibilityPriority(.high)
+
+        LibraryFilterToolbarItem(isEnabled: hasMonths) {
+            presenter.open(.calendarMonths)
+        }
+    }
+
+    private func step(_ delta: Int, _ title: LocalizedStringResource, glyph: Glyph, hasMonths: Bool) -> some View {
+        Button { session.stepCalendarMonth(by: delta) } label: {
+            Label(title, glyph: glyph, bold: legibility == .bold)
+        }
+        .disabled(!hasMonths || !session.canStepCalendarMonth(by: delta))
     }
 }

@@ -14,45 +14,38 @@ extension WindowSuites {
     struct LibraryShelfActionsTests {
         // MARK: - The toolbar, one item per role
 
-        @Test func whileLoadingFilterAndSelectAreThereButDisabled() {
-            let bar = LibraryShelfToolbar(isLoading: true, isSelecting: false, isOwner: true, canSelect: false)
-            #expect(bar.entries == [
-                .init(item: .filter, role: .trailing, priority: .high, isEnabled: false, isHidden: false),
-                .init(item: .select, role: .trailing, priority: .high, isEnabled: false, isHidden: false),
-                .init(item: .done, role: .confirmation, priority: .high, isEnabled: true, isHidden: true),
-            ])
+        /// A shelf that isn't yours has no Select, from the first frame: the
+        /// Library knows whose it is before the answer, so it never shows
+        /// and goes. Filter is there, and comes on with the answer.
+        @Test func aMembersShelfNeverHasSelect() async throws {
+            let model = DemoServices.model(.signedIn, latency: .seconds(3))
+            await model.refresh()
+            let session = ProfileSession(username: "mara", region: "GB")
+            let page = page(session: session, model: model, pose: SnapshotWindow.closed).environment(\.libraryIsOwner, false)
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+
+            await SnapshotWindow.frames(6)
+            #expect(session.library == nil, "the answer came too soon to see the first frames")
+            #expect(ToolbarItems.enabled("Filter", in: window) == false, "Filter while loading; bar: \(ToolbarItems.describe(window))")
+            #expect(ToolbarItems.enabled("Select", in: window) == nil, "Select on a member's first frames")
+
+            #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 1200))
+            #expect(session.library?.isOwner == false)
+            #expect(ToolbarItems.enabled("Select", in: window) == nil, "Select on a member's shelf; bar: \(ToolbarItems.describe(window))")
         }
 
-        @Test func loadedSelectIsAPlainItemAndDoneWaitsHidden() {
-            let bar = LibraryShelfToolbar(isLoading: false, isSelecting: false, isOwner: true, canSelect: true)
-            #expect(bar.entries.map(\.item) == [.filter, .select, .done])
-            #expect(bar.entries.map(\.isEnabled) == [true, true, true])
-            #expect(bar.entries.map(\.isHidden) == [false, false, true])
-        }
+        /// Your empty shelf keeps Select in its place, off.
+        @Test func yourEmptyShelfKeepsSelectOff() async throws {
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/u/nina/library": DemoContract.answer("profile-library/empty")])
+            await model.refresh()
+            let session = ProfileSession(username: "nina", region: "GB")
+            let window = try SnapshotWindow.show(page(session: session, model: model, pose: SnapshotWindow.closed, destination: .watchlist), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
 
-        @Test func selectModeSwapsSelectForItsOwnDone() {
-            let bar = LibraryShelfToolbar(isLoading: false, isSelecting: true, isOwner: true, canSelect: true)
-            #expect(bar.entries.map(\.isHidden) == [false, true, false])
-            #expect(bar.entries.first { $0.item == .done }?.role == .confirmation)
-        }
-
-        /// An owner's empty shelf keeps Select in its place, disabled; only a
-        /// shelf that is never the viewer's to change has none.
-        @Test func anEmptyShelfDisablesSelectAndAVisitorHasNone() {
-            let empty = LibraryShelfToolbar(isLoading: false, isSelecting: false, isOwner: true, canSelect: false)
-            let select = empty.entries.first { $0.item == .select }
-            #expect(select?.isEnabled == false)
-            #expect(select?.isHidden == false)
-            let visitor = LibraryShelfToolbar(isLoading: false, isSelecting: false, isOwner: false, canSelect: false)
-            #expect(visitor.entries.first { $0.item == .select }?.isHidden == true)
-        }
-
-        /// A member's shelf has no Select from its first frame: the Library
-        /// knows whose it is before the answer, so it never shows and goes.
-        @Test func aMembersShelfHasNoSelectWhileLoading() {
-            let loading = LibraryShelfToolbar(isLoading: true, isSelecting: false, isOwner: false, canSelect: false)
-            #expect(loading.entries.first { $0.item == .select }?.isHidden == true)
-            #expect(loading.entries.first { $0.item == .filter }?.isHidden == false)
+            #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 600), "bar: \(ToolbarItems.describe(window))")
+            #expect(session.library?.items.isEmpty == true)
+            #expect(ToolbarItems.enabled("Select", in: window) == false, "bar: \(ToolbarItems.describe(window))")
         }
 
         /// The shelf's bar drawn in each pose, on a slow answer: Filter and
@@ -262,10 +255,11 @@ extension WindowSuites {
             model: AppModel,
             pose: SnapshotWindow.Pose,
             controls: ProfileLibraryControls = ProfileLibraryControls(),
-            presenter: ProfilePresenter? = nil
+            presenter: ProfilePresenter? = nil,
+            destination: LibraryDestination = .watching
         ) -> some View {
             let detail = NavigationStack {
-                LibraryListPage(destination: .watching, session: session, controls: controls)
+                LibraryListPage(destination: destination, session: session, controls: controls)
             }
             Group {
                 if pose.name == SnapshotWindow.wide.name {

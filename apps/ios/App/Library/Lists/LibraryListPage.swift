@@ -5,7 +5,7 @@ import SwiftUI
 /// the active filter under it, and the shelf's grid. Its controls are plain
 /// system toolbar items, so the Duo moves them to its vertical bar: Filter
 /// (one sheet of Find, Status on Watching, and Sort), Select, and in select
-/// mode Done (`LibraryShelfToolbar`); the bulk bar is pinned at the page's
+/// mode Done; the bulk bar is pinned at the page's
 /// foot. Each tile's ⋯ opens the Remote. On a member's Library the shelf
 /// is theirs: no Select or bulk bar from the first frame (the web's visitor
 /// shelf has none), the Filter sheet adds their New to you / You both lens,
@@ -114,34 +114,33 @@ struct LibraryListPage: View {
     /// Settings stays the menu's own bar item.
     @ToolbarContentBuilder
     private func toolbar(_ library: ProfileLibrary?) -> some ToolbarContent {
-        let bar = LibraryShelfToolbar(
-            isLoading: library == nil,
-            isSelecting: controls.isSelecting,
-            // Known before the answer, so a member's first frame has no Select.
-            isOwner: library?.isOwner ?? isOwner,
-            canSelect: library.map { $0.bulkAction != nil && !$0.items.isEmpty } ?? false
-        )
+        // Known before the answer, so a member's first frame has no Select.
+        let mine = library?.isOwner ?? isOwner
+        // An owner's shelf with nothing to select keeps Select, off.
+        let canSelect = library.map { $0.bulkAction != nil && !$0.items.isEmpty } ?? false
         let bold = legibility == .bold
 
-        LibraryFilterToolbarItem(isEnabled: bar.filter.isEnabled, isHidden: bar.filter.isHidden) {
+        LibraryFilterToolbarItem(isEnabled: library != nil) {
             presenter.open(.libraryFilter)
         }
 
-        ToolbarItem(placement: bar.select.role.placement) {
+        // High: the page's actions are what its bar is for, kept in it
+        // before the system's overflow takes anything.
+        ToolbarItem(placement: .topBarTrailing) {
             Button { controls.isSelecting = true } label: {
                 Label("Select", glyph: .complete22, bold: bold)
             }
-            .disabled(!bar.select.isEnabled)
+            .disabled(!canSelect)
         }
-        .visibilityPriority(bar.select.priority)
-        .tabHidden(bar.select.isHidden)
+        .visibilityPriority(.high)
+        .tabHidden(controls.isSelecting || !mine)
 
-        ToolbarItem(placement: bar.done.role.placement) {
+        ToolbarItem(placement: .confirmationAction) {
             Button { controls.isSelecting = false } label: {
                 Label("Done", glyph: .check22, bold: bold)
             }
         }
-        .visibilityPriority(bar.done.priority)
-        .tabHidden(bar.done.isHidden)
+        .visibilityPriority(.high)
+        .tabHidden(!controls.isSelecting)
     }
 }

@@ -1,3 +1,4 @@
+import { PAGE_COLOR_VERSION } from '@tvseri.es/constants';
 import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -129,7 +130,7 @@ describe('apiFetch', () => {
     });
 
     it.each([
-      ['/series/:id', '/series/7?colour=2'],
+      ['/series/:id', `/series/7?colour=${PAGE_COLOR_VERSION}`],
       ['/series/:id/credits', '/series/7/credits'],
     ])(
       'asks %s with the page colour version only when it carries a colour',

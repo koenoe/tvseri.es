@@ -2,11 +2,10 @@ import Artwork
 import Core
 import SwiftUI
 
-/// Duo 3-pose calendar day cell:
-/// - Closed (`466×678`, `CellDots.tsx`): bare `60 pt` cell with centred `24×24`
-///   date numeral and up to 3 episode/premiere/finale/waiting dots (`+N` overflow).
-/// - Held Tall (`669×951`) & Open Wide (`951×669`, `CellPosters.tsx`): rounded card
-///   with stacked miniature posters (`40×60` Tall, `46×69` Wide), marks, and `×N`.
+/// A day of the month in the web's two forms: its phone's (`CellDots.tsx`), a
+/// bare 60 pt cell with the number and up to 3 dots (`+N` past them), and
+/// from 768 pt its desktop's (`CellPosters.tsx`), a card with the day's
+/// posters stacked, its marks and `×N`.
 struct ProfileCalendarDayCell: View, Equatable {
     /// Today's number, and the ground of a premiere or finale ring.
     static let deepInk = Color(.sRGB, red: 18 / 255, green: 22 / 255, blue: 22 / 255)
@@ -32,8 +31,14 @@ struct ProfileCalendarDayCell: View, Equatable {
         let isPast: Bool
         let isToday: Bool
         let isOpen: Bool
-        let pose: Pose
-        let hasTickets: Bool
+        /// The desktop's cell with its posters, else the phone's dots.
+        let showsPosters: Bool
+        /// What airs; nil on a day with nothing.
+        let summary: DaySummary?
+    }
+
+    /// What a day airs, as its cell shows it.
+    nonisolated struct DaySummary: Equatable, Sendable {
         let accessibilityLabel: String
         let dotMarks: [DotMark]
         let posters: [MiniPoster]
@@ -77,70 +82,41 @@ struct ProfileCalendarDayCell: View, Equatable {
     }
 
     var body: some View {
-        let radius: CGFloat = model.pose == .wide ? 12 : 10
-        let cellHeight: CGFloat = switch model.pose {
-        case .closed: 60
-        case .tall: 96
-        case .wide: 112
-        }
-        let shape = RoundedRectangle(cornerRadius: radius)
-
-        if model.hasTickets {
+        if let day = model.summary {
             Button {
                 onSelect(anchor.frame)
             } label: {
-                cellContent(
-                    radius: radius,
-                    cellHeight: cellHeight,
-                    shape: shape,
-                    showPosters: true
-                )
+                cell(day)
             }
             .buttonStyle(TileButton())
-            .windowFrame(anchor, enabled: model.pose == .wide)
-            .accessibilityLabel(model.isToday ? "Today, \(model.accessibilityLabel)" : model.accessibilityLabel)
+            .windowFrame(anchor, enabled: model.showsPosters)
+            .accessibilityLabel(model.isToday ? "Today, \(day.accessibilityLabel)" : day.accessibilityLabel)
             .accessibilityAddTraits(model.isOpen ? .isSelected : [])
             .accessibilityIdentifier("calendar-day-\(model.iso)")
         } else {
-            cellContent(
-                radius: radius,
-                cellHeight: cellHeight,
-                shape: shape,
-                showPosters: false
-            )
-            .accessibilityHidden(!model.inMonth)
+            cell(nil)
+                .accessibilityHidden(!model.inMonth)
         }
     }
 
-    @ViewBuilder
-    private func cellContent(
-        radius: CGFloat,
-        cellHeight: CGFloat,
-        shape: RoundedRectangle,
-        showPosters: Bool
-    ) -> some View {
+    private func cell(_ day: DaySummary?) -> some View {
         Group {
-            if model.pose == .closed {
-                closedDotsCell(cellHeight: cellHeight)
+            if model.showsPosters {
+                posterCell(day)
             } else {
-                posterCardCell(
-                    radius: radius,
-                    cellHeight: cellHeight,
-                    shape: shape,
-                    showPosters: showPosters
-                )
+                dotsCell(day?.dotMarks ?? [])
             }
         }
         .recordsSnapshotFrame("calendar-day-cell")
     }
 
-    /// Closed phone cell matching web `CellDots.tsx`: centred `24×24` date disc
+    /// The web's `CellDots.tsx`: centred `24×24` date disc
     /// above up to 3 `6–8 pt` dots + optional `+N` count, zero card fill.
-    private func closedDotsCell(cellHeight: CGFloat) -> some View {
+    private func dotsCell(_ marks: [DotMark]) -> some View {
         let gone = model.isPast && model.inMonth
         let faded = !model.inMonth || gone
-        let shownMarks = Array(model.dotMarks.prefix(3))
-        let overflowCount = model.dotMarks.count - shownMarks.count
+        let shownMarks = Array(marks.prefix(3))
+        let overflowCount = marks.count - shownMarks.count
 
         let numberColor: Color = if model.isToday {
             Self.deepInk
@@ -198,7 +174,7 @@ struct ProfileCalendarDayCell: View, Equatable {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: cellHeight, alignment: .top)
+        .frame(height: 60, alignment: .top)
         .contentShape(.rect)
     }
 
@@ -224,12 +200,8 @@ struct ProfileCalendarDayCell: View, Equatable {
         }
     }
 
-    private func posterCardCell(
-        radius _: CGFloat,
-        cellHeight: CGFloat,
-        shape: RoundedRectangle,
-        showPosters: Bool
-    ) -> some View {
+    private func posterCell(_ day: DaySummary?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
         let fillOpacity: Double = if model.isOpen {
             0.10
         } else if !model.inMonth {
@@ -257,8 +229,8 @@ struct ProfileCalendarDayCell: View, Equatable {
                 .padding(.top, Spacing.s8)
                 .padding(.leading, 10)
 
-            if showPosters, !model.posters.isEmpty {
-                posterStack
+            if let day, !day.posters.isEmpty {
+                posterStack(day)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .padding(.bottom, Spacing.s8)
             }
@@ -267,7 +239,7 @@ struct ProfileCalendarDayCell: View, Equatable {
         // centred in its card (12 Dec; the web's number is top-left on
         // every day).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .frame(height: cellHeight)
+        .frame(height: 112)
         .background(.white.opacity(fillOpacity), in: shape)
         .overlay {
             if model.isToday {
@@ -279,9 +251,9 @@ struct ProfileCalendarDayCell: View, Equatable {
     }
 
     @ViewBuilder
-    private var posterStack: some View {
-        let posterSize = model.pose == .wide ? CGSize(width: 46, height: 69) : CGSize(width: 40, height: 60)
-        let posterRadius: CGFloat = model.pose == .wide ? 6 : 5
+    private func posterStack(_ day: DaySummary) -> some View {
+        let posterSize = CGSize(width: 46, height: 69)
+        let posterRadius: CGFloat = 6
         let posterShape = RoundedRectangle(cornerRadius: posterRadius)
         let contentOpacity: Double = if !model.inMonth {
             0.35
@@ -290,12 +262,12 @@ struct ProfileCalendarDayCell: View, Equatable {
         } else {
             1.0
         }
-        let leadOpacity = (model.allHeld ? 0.45 : 1.0) * contentOpacity
+        let leadOpacity = (day.allHeld ? 0.45 : 1.0) * contentOpacity
         // A ghost's posters behind the lead are plain ghosts, not shaded.
         let ghost = redactionReasons.isGhost
 
-        if let leadPoster = model.posters.first {
-            let extraPosters = Array(model.posters.dropFirst())
+        if let leadPoster = day.posters.first {
+            let extraPosters = Array(day.posters.dropFirst())
             ZStack {
                 ForEach(Array(extraPosters.enumerated().reversed()), id: \.offset) { offset, extraPoster in
                     let step = CGFloat(offset + 1)
@@ -313,7 +285,7 @@ struct ProfileCalendarDayCell: View, Equatable {
 
                 Picture(leadPoster.poster, .poster, radius: posterRadius, title: leadPoster.title)
                     .frame(width: posterSize.width, height: posterSize.height)
-                    .modifier(DesaturateModifier(active: model.allHeld))
+                    .modifier(DesaturateModifier(active: day.allHeld))
                     .opacity(leadOpacity)
                     .posterDropShadow(
                         cornerRadius: posterRadius,
@@ -324,9 +296,9 @@ struct ProfileCalendarDayCell: View, Equatable {
                     )
             }
             .overlay(alignment: .topLeading) {
-                if model.hasPremiere || model.hasFinale {
+                if day.hasPremiere || day.hasFinale {
                     Group {
-                        if model.hasPremiere {
+                        if day.hasPremiere {
                             Circle()
                                 .fill(Color.pink)
                         } else {
@@ -346,8 +318,8 @@ struct ProfileCalendarDayCell: View, Equatable {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if model.episodeCount > 1 {
-                    Text("×\(model.episodeCount)")
+                if day.episodeCount > 1 {
+                    Text("×\(day.episodeCount)")
                         .kitFont(.overline, tracking: 0)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(model.isPast || !model.inMonth ? 0.6 : 1))
@@ -362,7 +334,7 @@ struct ProfileCalendarDayCell: View, Equatable {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if model.allHeld {
+                if day.allHeld {
                     ZStack {
                         Circle().fill(Self.badgeGround)
                         Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)

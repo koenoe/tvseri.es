@@ -1,10 +1,10 @@
 import Core
 import SwiftUI
 
-/// Web `CalendarView` + Duo Board `Overlays-calendar-day.dc.html`: dark `black/22`
-/// month panel with month title and summary (‹ › and the months are
-/// the page's toolbar's), 6-week
-/// poster-stack grid (including leading/trailing dates), EmptyMonth banner, and legend.
+/// The web's `CalendarView` on its black/22 panel: the month's name and
+/// summary (‹ › and the months are the page's toolbar's), its 6 weeks (the
+/// days before and after it included), the empty month's banner and the key.
+/// Its days are the web's desktop cells from 768 pt, else its phone's.
 struct ProfileCalendarMonthCard: View {
     let calendar: ProfileCalendar
     /// `ProfileSession.calendarRevision`: what the derived index is checked
@@ -26,11 +26,10 @@ struct ProfileCalendarMonthCard: View {
     /// never closed (owner on the Duo, 11 Dec), where VoiceOver alone hears it.
     var showsSummary = false
 
-    @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var cachedIndex: CalendarLookupIndex?
+    @State private var lookup = CalendarLookup()
 
     private static let shortWeekdays = ["M", "T", "W", "T", "F", "S", "S"]
     private static let wideWeekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -41,16 +40,9 @@ struct ProfileCalendarMonthCard: View {
         let currentMonth = months.indices.contains(currentIdx) ? months[currentIdx] : nil
         let prevMonth = currentIdx > 0 ? months[currentIdx - 1] : nil
         let nextMonth = currentIdx + 1 < months.count ? months[currentIdx + 1] : nil
-        let resolvedIndex: CalendarLookupIndex = if let cachedIndex, cachedIndex.revision == revision {
-            cachedIndex
-        } else {
-            CalendarLookupIndex(calendar: calendar, revision: revision)
-        }
-        let cells = resolvedIndex.cellsByMonth[activeMonth] ?? Self.monthCells(monthKey: activeMonth)
-        let hasDaysInMonth = resolvedIndex.monthsWithDays.contains(activeMonth)
-        let monthHasHeld = (currentMonth?.hasHeld ?? false)
-            || resolvedIndex.monthsWithHeld.contains(activeMonth)
-        let showsPosters = pose != .closed
+        let index = lookup.index(of: calendar, revision: revision)
+        let cells = index.cellsByMonth[activeMonth] ?? Self.monthCells(monthKey: activeMonth)
+        let hasDaysInMonth = index.monthsWithDays.contains(activeMonth)
         let shape = RoundedRectangle(cornerRadius: kitWide ? 20 : 16)
         let stepped = monthStep != 0
         let slideTransition = PageSlideTransition.directional(
@@ -61,11 +53,7 @@ struct ProfileCalendarMonthCard: View {
         let stepAnimation: Animation = stepped && !reduceMotion
             ? PageSlideTransition.curve
             : .easeOut(duration: 0.2)
-        let gap: CGFloat = switch pose {
-        case .closed: 0
-        case .tall: 6
-        case .wide: 8
-        }
+        let gap: CGFloat = kitWide ? 8 : 0
         let rowCount = cells.count / 7
         let rows = Array(0..<rowCount)
 
@@ -79,7 +67,7 @@ struct ProfileCalendarMonthCard: View {
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: kitWide ? 18 : Spacing.s12) {
                     if !hasDaysInMonth {
-                        emptyMonthBanner(activeMonth: activeMonth, index: resolvedIndex)
+                        emptyMonthBanner(activeMonth: activeMonth, index: index)
                     }
 
                     VStack(spacing: gap) {
@@ -87,7 +75,6 @@ struct ProfileCalendarMonthCard: View {
                             HStack(spacing: gap) {
                                 ForEach(0..<7, id: \.self) { col in
                                     let cell = cells[row * 7 + col]
-                                    let summary = resolvedIndex.daySummaries[cell.iso]
                                     let cellModel = ProfileCalendarDayCell.Model(
                                         iso: cell.iso,
                                         dayNumber: cell.dayNumber,
@@ -95,15 +82,8 @@ struct ProfileCalendarMonthCard: View {
                                         isPast: cell.iso < calendar.today,
                                         isToday: cell.iso == calendar.today,
                                         isOpen: selectedDay == cell.iso,
-                                        pose: pose,
-                                        hasTickets: summary?.hasTickets ?? false,
-                                        accessibilityLabel: summary?.accessibilityLabel ?? "",
-                                        dotMarks: summary?.dotMarks ?? [],
-                                        posters: summary?.posters ?? [],
-                                        allHeld: summary?.allHeld ?? false,
-                                        hasPremiere: summary?.hasPremiere ?? false,
-                                        hasFinale: summary?.hasFinale ?? false,
-                                        episodeCount: summary?.episodeCount ?? 0
+                                        showsPosters: kitWide,
+                                        summary: index.daySummaries[cell.iso]
                                     )
                                     ProfileCalendarDayCell(model: cellModel) { frame in
                                         onSelectDay(cellModel.iso, frame)
@@ -113,7 +93,7 @@ struct ProfileCalendarMonthCard: View {
                                 }
                             }
                             .overlay(alignment: .top) {
-                                if !showsPosters {
+                                if !kitWide {
                                     Rectangle()
                                         .fill(.white.opacity(0.08))
                                         .frame(height: 1)
@@ -122,7 +102,7 @@ struct ProfileCalendarMonthCard: View {
                         }
                     }
 
-                    legendRow(showsPosters: showsPosters, monthHasHeld: monthHasHeld)
+                    legendRow(monthHasHeld: currentMonth?.hasHeld ?? false)
                 }
                 .id(activeMonth)
                 .transition(slideTransition)
@@ -141,14 +121,6 @@ struct ProfileCalendarMonthCard: View {
         )
         .animation(stepAnimation, value: activeMonth)
         .sensoryFeedback(.selection, trigger: activeMonth)
-        .onAppear {
-            if cachedIndex?.revision != revision {
-                cachedIndex = CalendarLookupIndex(calendar: calendar, revision: revision)
-            }
-        }
-        .onChange(of: revision) { _, next in
-            cachedIndex = CalendarLookupIndex(calendar: calendar, revision: next)
-        }
         .padding(.horizontal, kitWide ? Spacing.s24 : Spacing.s12)
         .padding(.vertical, kitWide ? Spacing.s24 : 14)
         .background(.black.opacity(0.22), in: shape)
@@ -293,8 +265,8 @@ struct ProfileCalendarMonthCard: View {
         .accessibilityHidden(true)
     }
 
-    private func legendRow(showsPosters: Bool, monthHasHeld: Bool) -> some View {
-        let dotSize: CGFloat = showsPosters ? 10 : 8
+    private func legendRow(monthHasHeld: Bool) -> some View {
+        let dotSize: CGFloat = kitWide ? 10 : 8
         return FlowLayout(spacing: 18, lineSpacing: Spacing.s6) {
             HStack(spacing: Spacing.s6) {
                 Circle()
@@ -310,13 +282,13 @@ struct ProfileCalendarMonthCard: View {
                 Text("Finale")
             }
 
-            if showsPosters {
+            if kitWide {
                 Text("×N · episodes that day")
             }
 
             if monthHasHeld {
                 HStack(spacing: Spacing.s6) {
-                    if showsPosters {
+                    if kitWide {
                         ZStack {
                             Circle().fill(ProfileCalendarDayCell.badgeGround)
                             Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)
@@ -346,15 +318,17 @@ struct ProfileCalendarMonthCard: View {
         let inMonth: Bool
     }
 
-    private struct DaySummary {
-        let dotMarks: [ProfileCalendarDayCell.DotMark]
-        let posters: [ProfileCalendarDayCell.MiniPoster]
-        let allHeld: Bool
-        let hasPremiere: Bool
-        let hasFinale: Bool
-        let episodeCount: Int
-        let hasTickets: Bool
-        let accessibilityLabel: String
+    /// The answer's index, built where it is first asked for and kept until
+    /// the next answer: a reference, so building it never draws again.
+    private final class CalendarLookup {
+        private var built: CalendarLookupIndex?
+
+        func index(of calendar: ProfileCalendar, revision: Int) -> CalendarLookupIndex {
+            if let built, built.revision == revision { return built }
+            let index = CalendarLookupIndex(calendar: calendar, revision: revision)
+            built = index
+            return index
+        }
     }
 
     /// Everything the grid derives from one calendar answer, built once per
@@ -362,9 +336,8 @@ struct ProfileCalendarMonthCard: View {
     private struct CalendarLookupIndex {
         let revision: Int
         let cellsByMonth: [String: [DayGridCell]]
-        let daySummaries: [String: DaySummary]
+        let daySummaries: [String: ProfileCalendarDayCell.DaySummary]
         let monthsWithDays: Set<String>
-        let monthsWithHeld: Set<String>
         let nextDatedMonthByMonth: [String: String]
 
         init(calendar: ProfileCalendar, revision: Int) {
@@ -377,17 +350,14 @@ struct ProfileCalendarMonthCard: View {
                 calendar.shows.map { ($0.seriesId, $0) },
                 uniquingKeysWith: { first, _ in first }
             )
-            var summaries: [String: DaySummary] = [:]
+            var summaries: [String: ProfileCalendarDayCell.DaySummary] = [:]
             summaries.reserveCapacity(calendar.days.count)
             var withDays: Set<String> = []
-            var withHeld: Set<String> = []
 
             for day in calendar.days {
                 let monthKey = String(day.date.prefix(7))
                 withDays.insert(monthKey)
-                if day.tickets.contains(where: \.held) {
-                    withHeld.insert(monthKey)
-                }
+                guard !day.tickets.isEmpty else { continue }
                 let posters = day.tickets.prefix(3).map { ticket in
                     let show = showsByID[ticket.seriesId]
                     return ProfileCalendarDayCell.MiniPoster(
@@ -395,21 +365,19 @@ struct ProfileCalendarMonthCard: View {
                         title: show?.title ?? ""
                     )
                 }
-                summaries[day.date] = DaySummary(
+                summaries[day.date] = ProfileCalendarDayCell.DaySummary(
+                    accessibilityLabel: "\(Self.spokenDay(day.date)), \(day.summary)",
                     dotMarks: ProfileCalendarDayCell.dotMarks(for: day),
                     posters: posters,
                     allHeld: day.allHeld,
                     hasPremiere: day.hasPremiere,
                     hasFinale: day.hasFinale,
-                    episodeCount: day.episodeCount,
-                    hasTickets: !day.tickets.isEmpty,
-                    accessibilityLabel: "\(Self.spokenDay(day.date)), \(day.summary)"
+                    episodeCount: day.episodeCount
                 )
             }
 
             self.daySummaries = summaries
             self.monthsWithDays = withDays
-            self.monthsWithHeld = withHeld
 
             var nextByMonth: [String: String] = [:]
             for month in calendar.months {
@@ -458,18 +426,7 @@ struct ProfileCalendarMonthCard: View {
             guard let y = comps.year, let m = comps.month, let d = comps.day else {
                 return nil
             }
-            let yearText = if y < 10 {
-                "000\(y)"
-            } else if y < 100 {
-                "00\(y)"
-            } else if y < 1000 {
-                "0\(y)"
-            } else {
-                "\(y)"
-            }
-            let monthText = m < 10 ? "0\(m)" : "\(m)"
-            let dayText = d < 10 ? "0\(d)" : "\(d)"
-            let iso = "\(yearText)-\(monthText)-\(dayText)"
+            let iso = String(format: "%04d-%02d-%02d", y, m, d)
             let inMonth = y == parts[0] && m == parts[1]
             return DayGridCell(iso: iso, dayNumber: d, inMonth: inMonth)
         }

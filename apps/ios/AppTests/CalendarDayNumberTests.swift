@@ -6,12 +6,12 @@ import UIKit
 
 extension WindowSuites {
     /// A day's number sits in the same place in its cell whether the day has
-    /// episodes or not (12 Dec: open wide and held tall an empty day's number
+    /// episodes or not (12 Dec: with posters an empty day's number
     /// was centred low in its card while a day with posters had it top-left,
     /// as the web puts it on every day).
     @MainActor
     struct CalendarDayNumberTests {
-        private static func model(_ day: Int, pose: Pose, filled: Bool, inMonth: Bool, isPast: Bool, isToday: Bool, isOpen: Bool) -> ProfileCalendarDayCell.Model {
+        private static func model(_ day: Int, showsPosters: Bool, filled: Bool, inMonth: Bool, isPast: Bool, isToday: Bool, isOpen: Bool) -> ProfileCalendarDayCell.Model {
             ProfileCalendarDayCell.Model(
                 iso: "2026-12-\(day)",
                 dayNumber: day,
@@ -19,25 +19,25 @@ extension WindowSuites {
                 isPast: isPast,
                 isToday: isToday,
                 isOpen: isOpen,
-                pose: pose,
-                hasTickets: filled,
-                accessibilityLabel: "December \(day)",
-                dotMarks: filled ? [.premiere, .episode] : [],
-                posters: filled ? [.init(poster: "", title: "Slow Horses"), .init(poster: "", title: "Severance")] : [],
-                allHeld: false,
-                hasPremiere: filled,
-                hasFinale: false,
-                episodeCount: filled ? 3 : 0
+                showsPosters: showsPosters,
+                summary: filled ? .init(
+                    accessibilityLabel: "December \(day)",
+                    dotMarks: [.premiere, .episode],
+                    posters: [.init(poster: "", title: "Slow Horses"), .init(poster: "", title: "Severance")],
+                    allHeld: false,
+                    hasPremiere: true,
+                    hasFinale: false,
+                    episodeCount: 3
+                ) : nil
             )
         }
 
-        /// Every pose × in or out of the month × past × today × open, and
+        /// Both forms × in or out of the month × past × today × open, and
         /// one- and two-digit days: the number's frame inside its cell is the
         /// same for an empty day and a day with episodes.
         @Test func aDaysNumberSitsInTheSamePlaceEmptyOrFilled() async throws {
             var misses: [String] = []
-            for (pose, window) in [(Pose.closed, SnapshotWindow.closed), (.tall, SnapshotWindow.tall), (.wide, SnapshotWindow.wide)] {
-                let width: CGFloat = pose == .wide ? 112 : (pose == .tall ? 80 : 60)
+            for showsPosters in [false, true] {
                 var cases: [(day: Int, inMonth: Bool, isPast: Bool, isToday: Bool, isOpen: Bool)] = []
                 for day in [3, 24] {
                     for inMonth in [true, false] {
@@ -54,20 +54,19 @@ extension WindowSuites {
                     ForEach(Array(cases.enumerated()), id: \.offset) { index, c in
                         HStack(spacing: 4) {
                             ForEach([false, true], id: \.self) { filled in
-                                ProfileCalendarDayCell(model: Self.model(c.day, pose: pose, filled: filled, inMonth: c.inMonth, isPast: c.isPast, isToday: c.isToday, isOpen: c.isOpen), onSelect: { _ in })
-                                    .frame(width: width)
+                                ProfileCalendarDayCell(model: Self.model(c.day, showsPosters: showsPosters, filled: filled, inMonth: c.inMonth, isPast: c.isPast, isToday: c.isToday, isOpen: c.isOpen), onSelect: { _ in })
+                                    .frame(width: showsPosters ? 112 : 60)
                                     .snapshotFramePrefix("\(index)-\(filled ? "filled" : "empty")-")
                             }
                         }
                     }
                 }
-                .environment(\.pose, pose)
-                .environment(\.kitWide, pose == .wide)
+                .environment(\.kitWide, showsPosters)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(Color(.ground))
                 SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
-                let shown = try SnapshotWindow.show(ScrollView { root }, in: window)
+                let shown = try SnapshotWindow.show(ScrollView { root }, in: showsPosters ? SnapshotWindow.wide : SnapshotWindow.closed)
                 defer { shown.isHidden = true }
                 await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames.count })
                 for (index, c) in cases.enumerated() {
@@ -76,7 +75,7 @@ extension WindowSuites {
                               let cell = SnapshotFrames.frames["\(index)-\(kind)-calendar-day-cell"] else { return nil }
                         return number.offsetBy(dx: -cell.minX, dy: -cell.minY)
                     }
-                    let label = "\(pose) day \(c.day) inMonth \(c.inMonth) past \(c.isPast) today \(c.isToday) open \(c.isOpen)"
+                    let label = "\(showsPosters ? "posters" : "dots") day \(c.day) inMonth \(c.inMonth) past \(c.isPast) today \(c.isToday) open \(c.isOpen)"
                     guard let empty = spot("empty"), let filled = spot("filled") else {
                         misses.append("\(label): no number drawn")
                         continue

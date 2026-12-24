@@ -5,9 +5,9 @@ import SwiftUI
 struct SetupSyncWire: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = false
-    @State private var pulsing = false
 
     var body: some View {
+        let pulsing = visible && !reduceMotion
         HStack(spacing: 5) {
             ForEach(0..<3, id: \.self) { index in
                 Circle()
@@ -16,31 +16,19 @@ struct SetupSyncWire: View {
                     .opacity(reduceMotion ? 0.7 : (pulsing ? 1 : 0.25))
                     .scaleEffect(reduceMotion ? 1 : (pulsing ? 1.15 : 0.9))
                     .animation(
-                        reduceMotion || !pulsing
-                            ? nil
-                            : .easeInOut(duration: 0.72)
+                        pulsing
+                            ? .easeInOut(duration: 0.72)
                                 .repeatForever(autoreverses: true)
-                                .delay(Double(index) * 0.22),
+                                .delay(Double(index) * 0.22)
+                            : nil,
                         value: pulsing
                     )
             }
             GlyphIcon(glyph: .arrowRight16, size: 13)
                 .foregroundStyle(Color.cyan)
         }
-        .onAppear {
-            visible = true
-            pulsing = !reduceMotion
-        }
-        .onScrollVisibilityChange(threshold: 0.1) { isVisible in
-            visible = isVisible
-            pulsing = isVisible && !reduceMotion
-        }
-        .onDisappear {
-            visible = false
-            pulsing = false
-        }
-        .onChange(of: reduceMotion) { _, reduced in
-            pulsing = visible && !reduced
-        }
+        .onAppear { visible = true }
+        .onScrollVisibilityChange(threshold: 0.1) { visible = $0 }
+        .onDisappear { visible = false }
     }
 }

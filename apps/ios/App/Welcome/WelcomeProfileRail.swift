@@ -31,22 +31,10 @@ extension EnvironmentValues {
     @Entry var welcomeRailScrollGuard: WelcomeRailScrollGuard?
 }
 
-/// Compact horizontal poster rail shared by Step 4 (Username live preview) and
-/// Step 5 (History "On your profile so far").
+/// The username step's preview: the posters on the member's profile so far.
 struct WelcomeProfileRail: View {
-    struct Tile: Identifiable {
-        let id: Int
-        let poster: String?
-        let title: String
-    }
+    let tiles: [WelcomeTile]
 
-    let tiles: [Tile]
-
-    init(tiles: [WelcomeTile]) {
-        self.tiles = tiles.map { Tile(id: $0.seriesId, poster: $0.poster, title: $0.title) }
-    }
-
-    /// The connect step's "Brought in"
     @Environment(\.welcomeRailScrollGuard) private var railGuard
 
     var body: some View {

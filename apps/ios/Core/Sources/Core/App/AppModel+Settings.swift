@@ -66,13 +66,9 @@ extension AppModel {
             let region: String
         }
         let phone = Locale.regionCode(phoneRegion)
-        var kept: APIResponse?
-        let answer = try await sendProfileRequest(SettingsServices.self) {
-            let response = try await services.client.put("/api/app/me/region", query: ["region": phone], json: Payload(region: code))
-            kept = response
-            return response
+        let answer = try await sendProfileRequest(SettingsServices.self, keeping: .settingsServices(region: phone)) {
+            try await services.client.put("/api/app/me/region", query: ["region": phone], json: Payload(region: code))
         }
-        if let kept { services.screens.save(kept, for: .settingsServices(region: phone)) }
         recordRegion(answer.region.code)
         return answer
     }

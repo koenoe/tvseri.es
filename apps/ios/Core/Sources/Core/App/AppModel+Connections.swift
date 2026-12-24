@@ -42,11 +42,8 @@ extension AppModel {
     /// (`POST /api/app/me/connections/:service/keep`): back where it stood.
     public func keepConnectionService(_ service: String, at: Int) async throws(LoadError) {
         struct Payload: Encodable { let at: Int }
-        do {
-            _ = try await services.client.post("/api/app/me/connections/\(service)/keep", json: Payload(at: at))
-        } catch {
-            await handle(error)
-            throw .api(error)
+        try await write {
+            try await services.client.post("/api/app/me/connections/\(service)/keep", json: Payload(at: at))
         }
         connectionsChanged(service)
         servicesChanged()
@@ -60,11 +57,8 @@ extension AppModel {
     /// Forget (`DELETE …/not-this-show?seriesId=&title=`): the next sync may
     /// match that title to the series again.
     public func forgetNotThisShow(_ service: String, seriesId: Int, title: String) async throws(LoadError) {
-        do {
-            _ = try await services.client.delete("/api/app/me/connections/\(service)/not-this-show", query: ["seriesId": String(seriesId), "title": title])
-        } catch {
-            await handle(error)
-            throw .api(error)
+        try await write {
+            try await services.client.delete("/api/app/me/connections/\(service)/not-this-show", query: ["seriesId": String(seriesId), "title": title])
         }
         services.screens.remove(ConnectionDetail.screen(service))
     }
@@ -74,29 +68,23 @@ extension AppModel {
     /// run already going is what was asked for. The page is read again,
     /// so the card shows the run.
     public func syncConnection(_ service: String, scope: SyncScopeChoice?) async throws(LoadError) {
-        struct First: Encodable {
-            let since: Double?
-
-            func encode(to encoder: any Encoder) throws {
-                var c = encoder.container(keyedBy: CodingKeys.self)
-                // Everything is an explicit null, not a missing key
-                try c.encode(since, forKey: .since)
-            }
-
-            private enum CodingKeys: String, CodingKey { case since }
+        // Everything is an explicit null, not a missing key.
+        let body: [String: Double?] = scope.map { ["since": $0.since] } ?? [:]
+        try await write {
+            try await services.client.post("/api/app/me/connections/\(service)/sync", json: body)
         }
-        struct Later: Encodable {}
+        connectionsChanged(service)
+    }
+
+    /// A write whose answer nobody reads.
+    private func write(_ send: () async throws -> APIResponse) async throws(LoadError) {
         do {
-            if let scope {
-                _ = try await services.client.post("/api/app/me/connections/\(service)/sync", json: First(since: scope.since))
-            } else {
-                _ = try await services.client.post("/api/app/me/connections/\(service)/sync", json: Later())
-            }
+            _ = try await send()
         } catch {
+            let error = error as? APIError ?? .transport(.unknown)
             await handle(error)
             throw .api(error)
         }
-        connectionsChanged(service)
     }
 
     // MARK: Review

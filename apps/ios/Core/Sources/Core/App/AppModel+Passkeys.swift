@@ -19,7 +19,7 @@ extension AppModel {
         let name = Self.passkeyName(name) ?? "iPhone"
         let creation: PasskeyCreation
         do {
-            creation = try await passkeyRequest(PasskeyCreation.self) {
+            creation = try await sendProfileRequest(PasskeyCreation.self) {
                 try await services.client.post("/api/app/me/passkeys/options")
             }
         } catch {
@@ -41,7 +41,7 @@ extension AppModel {
             name: name
         )
         do {
-            return .added(try await passkeyRequest(Passkeys.self, keeps: true) {
+            return .added(try await sendProfileRequest(Passkeys.self, keeping: .passkeys) {
                 try await services.client.post("/api/app/me/passkeys", json: payload)
             })
         } catch {
@@ -83,7 +83,7 @@ extension AppModel {
 
     private func changePasskeys(_ send: () async throws -> APIResponse) async -> PasskeyChangeOutcome {
         do {
-            return .changed(try await passkeyRequest(Passkeys.self, keeps: true, send))
+            return .changed(try await sendProfileRequest(Passkeys.self, keeping: .passkeys, send))
         } catch .api(.notFound) {
             return .gone
         } catch {
@@ -99,23 +99,5 @@ extension AppModel {
         case .api(.refused(.reauthRequired)): .reauthRequired
         default: error.endedSession ? .signedOut : .failed
         }
-    }
-
-    /// One passkey call: its answer decoded off the main thread once the
-    /// session still stands; a list (`keeps`) is kept as the screen's. A 426
-    /// or an ended session reaches the model's one handler.
-    private func passkeyRequest<Value: Decodable & Sendable>(
-        _ type: Value.Type,
-        keeps: Bool = false,
-        _ work: () async throws -> APIResponse
-    ) async throws(LoadError) -> Value {
-        var answered: APIResponse?
-        let value = try await sendProfileRequest(type) {
-            let response = try await work()
-            answered = response
-            return response
-        }
-        if keeps, let answered { services.screens.save(answered, for: .passkeys) }
-        return value
     }
 }

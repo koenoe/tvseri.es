@@ -65,14 +65,8 @@ extension AppModel {
     /// Refreshes the shared Sign-In & error scenes from `/api/app/content/scenes`
     /// using conditional ETag/304 caching, keeping the cached or bundled fallback on error.
     public func refreshScenes() async {
-        do {
-            let fresh = try await load(.scenes)
-            if fresh != scenes {
-                scenes = fresh
-            }
-        } catch {
-            // Keep cached or bundled fallback on transient outage.
-        }
+        guard let fresh = try? await load(.scenes), fresh != scenes else { return }
+        scenes = fresh
     }
 
     /// Reads the server's config again; on a failure the last one stays.
@@ -255,8 +249,12 @@ extension AppModel {
         }
     }
 
+    /// One member's request, its answer decoded off the main thread and
+    /// handed over only while the session still stands; `keeping` a screen,
+    /// it is that screen's stored answer from then on.
     func sendProfileRequest<Value: Decodable & Sendable>(
         _ type: Value.Type,
+        keeping screen: Screen<Value>? = nil,
         _ work: () async throws -> APIResponse
     ) async throws(LoadError) -> Value {
         do {
@@ -269,7 +267,9 @@ extension AppModel {
             guard phase == .signedIn else {
                 throw LoadError.api(.transport(.cancelled))
             }
-            return try decoded.get()
+            let value = try decoded.get()
+            if let screen { services.screens.save(response, for: screen) }
+            return value
         } catch let error as APIError {
             await handle(error)
             throw LoadError.api(error)

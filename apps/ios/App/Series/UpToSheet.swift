@@ -75,14 +75,26 @@ struct UpToPanelBody: View {
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
-    @State private var selectedSeason: Int = 1
-    @State private var selectedTarget: Episode.Ref?
-    @State private var whenKind: UpToWhen = .unknown
+    /// What the viewer picked, nil until they do.
+    @State private var pickedSeason: Int?
+    @State private var pickedTarget: Episode.Ref?
+    @State private var pickedWhen: UpToWhen?
     @State private var openedAt = Date.now
     @State private var saving = false
     @State private var failed = false
     @State private var selectionTapTick = 0
     @State private var savedTick = 0
+
+    private var selectedTarget: Episode.Ref? { pickedTarget ?? initialTarget }
+    private var whenKind: UpToWhen { pickedWhen ?? defaultWhen }
+
+    /// The season on show: the viewer's pick, else that of the episode it
+    /// opened with, else Up next's, however late that is known.
+    private func shownSeason(of numbers: [Int]) -> Int {
+        let asked = pickedSeason ?? initialTarget?.seasonNumber ?? page.me?.nextUp?.seasonNumber
+        guard let asked, numbers.contains(asked) else { return numbers.first ?? 1 }
+        return asked
+    }
 
     var body: some View {
         let ground = Color(ink: series.art.backdropColor).mix(with: .black, by: 0.25, in: .device)
@@ -108,15 +120,7 @@ struct UpToPanelBody: View {
         .padding(.bottom, Spacing.s24 + Spacing.s4)
         .sensoryFeedback(.selection, trigger: selectionTapTick)
         .sensoryFeedback(.success, trigger: savedTick)
-        .task {
-            whenKind = defaultWhen
-            openedAt = .now
-            if let initialTarget {
-                selectedTarget = initialTarget
-                selectedSeason = initialTarget.seasonNumber
-            }
-            await loadHistory()
-        }
+        .task { await loadHistory() }
     }
 
     /// The question (where the panel asks it) and what marking up to does.
@@ -142,7 +146,8 @@ struct UpToPanelBody: View {
     private var loadingBody: some View {
         let seasons = series.seasons.filter { $0.number > 0 }
         // The selected season's own size, so its grid doesn't grow on load.
-        let chips = Series.SeasonOption.ghostChips(seasons.first { $0.number == selectedSeason })
+        let shown = shownSeason(of: seasons.map(\.number))
+        let chips = Series.SeasonOption.ghostChips(seasons.first { $0.number == shown })
 
         return VStack(alignment: .leading, spacing: Spacing.s16) {
             intro
@@ -207,7 +212,8 @@ struct UpToPanelBody: View {
 
     private func formBody(_ history: SeriesHistory, ground: Color) -> some View {
         let seasons = history.regularSeasons
-        let activeSeason = seasons.first { $0.seasonNumber == selectedSeason } ?? seasons.first
+        let shown = shownSeason(of: seasons.map(\.seasonNumber))
+        let activeSeason = seasons.first { $0.seasonNumber == shown }
         let plan = history.upToPlan(target: selectedTarget)
         let markSet = Set(plan.mark)
         let unmarkSet = Set(plan.unmark)
@@ -219,10 +225,10 @@ struct UpToPanelBody: View {
             if seasons.count > 1 {
                 UpToSeasonSelector(
                     seasons: seasons,
-                    activeNumber: selectedSeason,
+                    activeNumber: shown,
                     onSelect: { number in
                         selectionTapTick += 1
-                        selectedSeason = number
+                        pickedSeason = number
                     }
                 )
             }
@@ -244,7 +250,9 @@ struct UpToPanelBody: View {
                         let baseState = MarkChip.State.from(episode, isNextUp: false)
                         Button {
                             selectionTapTick += 1
-                            selectedTarget = ref
+                            pickedTarget = ref
+                            // Saving moves Up next on: its season stays here.
+                            pickedSeason = ref.seasonNumber
                         } label: {
                             MarkChip(
                                 label: MarkChip.episodeLabel(episode.episodeNumber),
@@ -316,7 +324,7 @@ struct UpToPanelBody: View {
                 let shape = RoundedRectangle(cornerRadius: 12)
                 Button {
                     selectionTapTick += 1
-                    whenKind = option
+                    pickedWhen = option
                 } label: {
                     VStack(alignment: .leading, spacing: Spacing.s4) {
                         HStack(spacing: Spacing.s6) {
@@ -366,16 +374,7 @@ struct UpToPanelBody: View {
     private func loadHistory() async {
         failed = false
         do throws(LoadError) {
-            let loaded = try await page.loadHistory()
-            let seasons = loaded.regularSeasons
-            if initialTarget == nil {
-                if let next = page.me?.nextUp?.seasonNumber,
-                   seasons.contains(where: { $0.seasonNumber == next }) {
-                    selectedSeason = next
-                } else if let first = seasons.first?.seasonNumber {
-                    selectedSeason = first
-                }
-            }
+            _ = try await page.loadHistory()
         } catch {
             failed = page.history == nil && !error.isCancellation
         }

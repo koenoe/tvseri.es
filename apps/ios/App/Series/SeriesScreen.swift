@@ -100,13 +100,6 @@ private struct SeriesContent: View {
                     latchedPromptHint = computePromptHint()
                 }
             }
-            // Scrolling inside an overlay never pops the page.
-            .background {
-                NavigationPopLock(locked: presentation.inPageTarget != nil)
-                    .frame(width: 0, height: 0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
             .duoOverlays(presentation, toast: toast, carry: { liveEpisode($0) }) { sheet in
                 if let overlays { overlays.sheet(sheet) }
             } cardHeader: { sheet in

@@ -3,8 +3,9 @@ import UIKit
 
 /// Temporarily disables interactive navigation pop and zoom-dismiss gestures on
 /// the enclosing `UINavigationController` while an in-page overlay (`Cast &
-/// crew`, `Synopsis`, `Remote`, `Episode`) is open, so scrolling or dragging
-/// inside the overlay can never accidentally dismiss the underlying screen.
+/// crew`, `Synopsis`, `Remote`, `Episode`, a member's calendar day) is open, so
+/// scrolling or dragging inside the overlay can never accidentally dismiss the
+/// underlying screen (`DuoOverlayHost`).
 /// Settings locks it while Back goes to a place within its one page.
 struct NavigationPopLock: UIViewControllerRepresentable {
     let locked: Bool

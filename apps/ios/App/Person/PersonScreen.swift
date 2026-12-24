@@ -59,13 +59,6 @@ struct PersonScreen: View {
                 presentation.open(.seriesFilter)
             }
         }
-        // Scrolling inside an overlay never pops the page.
-        .background {
-            NavigationPopLock(locked: presentation.inPageTarget != nil)
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
         .duoOverlays(presentation) { sheet in
             overlays.sheet(sheet)
         } cardHeader: { sheet in

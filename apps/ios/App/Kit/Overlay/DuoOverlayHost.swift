@@ -33,6 +33,13 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
         @Bindable var presenter = presenter
         let _ = signIn.track(signInActions, presenter: presenter)
         content
+            // Scrolling inside an in-page overlay never pops its page.
+            .background {
+                NavigationPopLock(locked: presenter.inPageTarget != nil)
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .sheet(item: $presenter.presentedSheet, onDismiss: { presenter.sheetDidDismiss() }) { target in
                 sheet(target)
                     .onAppear { presenter.sheetDidAppear() }

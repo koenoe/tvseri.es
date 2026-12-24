@@ -81,7 +81,8 @@ extension HomeScreen {
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
         guard signedIn else { return false }
-        return (me?.setup != nil && !model.setupClosed) || me?.continueWatching != nil
+        return (me?.setup != nil && !model.setupClosed)
+            || me?.continueWatching != nil || me?.syncStrip != nil
             || !(me?.thisWeek.isEmpty ?? true)
             || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
             // The whole read failed: its rows' failed cards (`page`).

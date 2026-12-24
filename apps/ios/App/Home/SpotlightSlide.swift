@@ -59,6 +59,7 @@ struct SpotlightSlide: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(tile.title)
+            .accessibilityValue(([tile.label] + tile.facts).filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityHint(model?.homeViewer.spotlightLines[String(tile.id)] ?? tile.line)
         }
         .frame(height: stageHeight + reach, alignment: .top)

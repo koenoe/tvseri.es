@@ -87,9 +87,8 @@ export function regionFromParam(value: string | null): string {
 
 /**
  * `resolveRegionFromHeaders` for a native app: the member's saved country,
- * else where the phone is (`?region=`), else 'US'. Never the IP's country:
- * the app's reads and its writes name the same region, so a service a read
- * listed is one the write can save.
+ * else where the phone is (`?region=`), else 'US'. Never the IP's country,
+ * so every answer is for the region the phone shows.
  */
 export function resolveRegionFromParam(
   user: Readonly<Pick<User, 'country'>> | null | undefined,

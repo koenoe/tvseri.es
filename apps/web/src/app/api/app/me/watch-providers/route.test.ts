@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  accountGone,
   answerApiReads,
   appRequest,
+  failApiReads,
   useStubApi,
   verifyStubToken,
 } from '../../_lib/testing/appCall';
@@ -88,70 +90,9 @@ describe('PUT /api/app/me/watch-providers', () => {
     }
   });
 
-  /** rae with no saved country picks DE's own service, the phone saying `region`, the IP `ip` */
-  const pickWithoutCountry = async (
-    region: string | null,
-    ip: string,
-  ): Promise<Response> => {
-    const state = settingsOf(VIEWERS.rae.id);
-    if (!state) {
-      throw new Error('rae has no settings state');
-    }
-    const before = state.user;
-    state.user = { ...before, country: undefined };
-    try {
-      const req = appRequest(
-        `/me/watch-providers${region ? `?region=${region}` : ''}`,
-        {
-          body: JSON.stringify({ providerIds: [9001] }),
-          method: 'PUT',
-          viewer: VIEWERS.rae.id,
-        },
-      );
-      req.headers.set('x-vercel-ip-country', ip);
-      return await PUT(req, undefined);
-    } finally {
-      state.user = before;
-    }
-  };
-
-  it('names a pick from the phone’s region when the member has saved no country, as the read listed it, wherever the IP is', async () => {
-    const res = await pickWithoutCountry('DE', 'GB');
-    expect(res.status).toBe(200);
-    expect(saves()).toHaveLength(1);
-  });
-
-  it('never takes the IP’s country for the phone’s: without either, the shared default names the picks', async () => {
-    const res = await pickWithoutCountry(null, 'DE');
-    expect(res.status).toBe(502);
-    expect(saves()).toEqual([]);
-  });
-
-  it('names the picks from the region list the read listed them from (its cached read, with colours)', async () => {
-    await PUT(
-      appRequest('/me/watch-providers', {
-        body: JSON.stringify({ providerIds: [8] }),
-        method: 'PUT',
-      }),
-      undefined,
-    );
-    const reads = vi
-      .mocked(fetch)
-      .mock.calls.filter(
-        ([url]) =>
-          new URL(String(url)).pathname === '/discover/watch-providers',
-      )
-      .map(([url]) => new URL(String(url)).searchParams.get('include_colors'));
-    expect(reads).toEqual(['true']);
-  });
-
-  it('502s without saving when the region’s services can’t be read', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/discover/watch-providers'
-        ? Promise.resolve(Response.json({}, { status: 503 }))
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+  // The save read that list too, to refuse an id it didn't hold
+  it('saves while the region’s services can’t be read: the API names the picks', async () => {
+    failApiReads('/discover/watch-providers');
     const res = await PUT(
       appRequest('/me/watch-providers', {
         body: JSON.stringify({ providerIds: [8, 337] }),
@@ -159,12 +100,19 @@ describe('PUT /api/app/me/watch-providers', () => {
       }),
       undefined,
     );
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: 'Failed' });
-    expect(saves()).toEqual([]);
+    expect(res.status).toBe(200);
+    expect(saves()).toHaveLength(1);
   });
 
-  it('502s without saving a part of the list when a picked service can’t be named', async () => {
+  it('sends the whole list in one save, and is a 502 when the API refuses a service in it', async () => {
+    const sent: unknown[] = [];
+    answerApiReads(['/me/watch-providers'], ({ body }) => {
+      sent.push(body);
+      return Response.json(
+        { message: 'Unknown watch provider: 987654' },
+        { status: 400 },
+      );
+    });
     const res = await PUT(
       appRequest('/me/watch-providers', {
         body: JSON.stringify({ providerIds: [8, 987654] }),
@@ -174,14 +122,12 @@ describe('PUT /api/app/me/watch-providers', () => {
     );
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
-    expect(saves()).toEqual([]);
+    expect(sent).toEqual([{ watchProviders: [{ id: 8 }, { id: 987654 }] }]);
   });
 
   // It answered every refused save 502, so a deleted account stayed signed in
   it('passes AccountGone through as the sign-out', async () => {
-    answerApiReads(['/me/watch-providers'], () =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerApiReads(['/me/watch-providers'], accountGone);
     const res = await PUT(
       appRequest('/me/watch-providers', {
         body: JSON.stringify({ providerIds: [8] }),
@@ -311,38 +257,28 @@ describe('GET /api/app/me/watch-providers', () => {
   });
 
   it('is a failed read when the region’s services can’t be read', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/discover/watch-providers'
-        ? Promise.resolve(Response.json({}, { status: 503 }))
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+    failApiReads('/discover/watch-providers');
     const res = await read();
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
   });
 
   it('names Netflix with Ads apart from Netflix: its own pick, its own name and logo', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/discover/watch-providers'
-        ? Promise.resolve(
-            Response.json([
-              {
-                id: 8,
-                logo: 'https://assets.test/img/netflix.png',
-                logoPath: '/netflix.png',
-                name: 'Netflix',
-              },
-              {
-                id: 1796,
-                logo: 'https://assets.test/img/netflix-ads.png',
-                logoPath: '/netflix-ads.png',
-                name: 'Netflix Standard with Ads',
-              },
-            ]),
-          )
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    answerApiReads(['/discover/watch-providers'], () =>
+      Response.json([
+        {
+          id: 8,
+          logo: 'https://assets.test/img/netflix.png',
+          logoPath: '/netflix.png',
+          name: 'Netflix',
+        },
+        {
+          id: 1796,
+          logo: 'https://assets.test/img/netflix-ads.png',
+          logoPath: '/netflix-ads.png',
+          name: 'Netflix Standard with Ads',
+        },
+      ]),
     );
     const { providers } = await (await read()).json();
     expect(providers).toEqual([

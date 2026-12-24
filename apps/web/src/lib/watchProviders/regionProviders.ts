@@ -6,9 +6,6 @@ import { cacheLife } from 'next/cache';
 import { apiFetch } from '@/lib/api/client';
 
 /**
- * The app's reads and its save share this one, so a service it listed is one
- * the save can name.
- *
  * The services a region lists, in TMDB's display order, with their colours
  * (the viewer's saved services keep the colour the show page reads). Public
  * data, never the viewer's: cached per region on the `medium` profile.

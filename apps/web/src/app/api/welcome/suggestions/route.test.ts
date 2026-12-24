@@ -40,8 +40,8 @@ describe('GET /api/welcome/suggestions', () => {
   });
 
   it('is the same with or without a session: it never reads one', async () => {
-    const anonymous = await call('q=the%20bear&region=GB');
-    const signedIn = await call('q=the%20bear&region=GB', {
+    const anonymous = await call('q=the%20bear');
+    const signedIn = await call('q=the%20bear', {
       cookie: '__tvseries_session=abc',
     });
     expect(await signedIn.text()).toBe(await anonymous.text());
@@ -62,7 +62,7 @@ describe('GET /api/welcome/suggestions', () => {
 
   it('a failed search is a 502 nobody keeps', async () => {
     loadWelcomeSuggestions.mockRejectedValue(new Error('down'));
-    const res = await call('q=bear&region=GB');
+    const res = await call('q=bear');
     expect(res.status).toBe(502);
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
@@ -70,7 +70,8 @@ describe('GET /api/welcome/suggestions', () => {
   it.each([
     'list=watching',
     'list=watching&region=GB&services=x',
-    'q=&region=GB',
+    'q=',
+    'q=bear&region=GB',
   ])('refuses %s', async (query) => {
     expect((await call(query)).status).toBe(400);
     expect(loadWelcomeSuggestions).not.toHaveBeenCalled();

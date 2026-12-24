@@ -37,17 +37,8 @@ describe('WelcomeSuggestionsQuerySchema', () => {
     });
   });
 
-  // A search's answer is its words alone; older builds still send the rest
-  it('reads a search by its normalised words; region, step and services change nothing', () => {
-    const plain = parse({ q: '  The   Bear ' });
-    const extra = parse({
-      q: 'the bear',
-      region: 'GB',
-      services: '8',
-      step: 'watching',
-    });
-    expect(plain.output).toEqual({ q: 'the bear' });
-    expect(extra.output).toEqual(plain.output);
+  it('reads a search by its normalised words', () => {
+    expect(parse({ q: '  The   Bear ' }).output).toEqual({ q: 'the bear' });
   });
 
   it.each([
@@ -67,9 +58,9 @@ describe('WelcomeSuggestionsQuerySchema', () => {
       services: Array.from({ length: 61 }, (_, i) => i + 1).join(','),
     },
     { list: 'invalid', region: 'GB' },
-    { q: '   ', region: 'GB' },
-    { q: 'a'.repeat(101), region: 'GB' },
-    { q: 'bear', region: 'GB', step: 'services' },
+    { q: '   ' },
+    { q: 'a'.repeat(101) },
+    { q: 'bear', region: 'GB' },
     { list: 'watching', q: 'bear', region: 'GB' },
   ])('refuses %j', (input) => {
     expect(parse(input).success).toBe(false);

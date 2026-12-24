@@ -48,9 +48,8 @@ export type WelcomeScope = Readonly<{
  * `GET /api/app/welcome/suggestions` and the web's
  * `GET /api/welcome/suggestions`: a paged list for a region and a set of
  * services, or a search. Public: nothing in it names the viewer, so the
- * CDN keeps one answer per URL. A search's answer depends on its words
- * alone; `region`, `step` and `services` are taken (older builds send
- * them) and dropped.
+ * CDN keeps one answer per URL. A search is its words alone: anything
+ * beside them would only give the CDN another copy.
  */
 export const WelcomeSuggestionsQuerySchema = v.union([
   v.pipe(
@@ -71,20 +70,14 @@ export const WelcomeSuggestionsQuerySchema = v.union([
     }),
     v.transform(({ services = [], ...rest }) => ({ ...rest, services })),
   ),
-  v.pipe(
-    v.strictObject({
-      q: v.pipe(
-        v.string(),
-        v.maxLength(MAX_QUERY_LENGTH),
-        v.transform(searchKey),
-        v.minLength(1),
-      ),
-      region: v.optional(v.string()),
-      services: v.optional(v.string()),
-      step: v.optional(v.picklist(['watched', 'watching'])),
-    }),
-    v.transform(({ q }) => ({ q })),
-  ),
+  v.strictObject({
+    q: v.pipe(
+      v.string(),
+      v.maxLength(MAX_QUERY_LENGTH),
+      v.transform(searchKey),
+      v.minLength(1),
+    ),
+  }),
 ]);
 
 export type WelcomeSuggestionsQuery = v.InferOutput<

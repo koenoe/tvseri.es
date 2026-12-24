@@ -194,13 +194,13 @@ describe('GET /api/app/welcome/suggestions', () => {
     expect(
       (await suggestions('list=watching&region=GB&services=8,x')).status,
     ).toBe(400);
-    expect((await suggestions('q=&region=GB')).status).toBe(400);
+    expect((await suggestions('q=')).status).toBe(400);
   });
 });
 
 describe('the public answer', () => {
   /** A page with a series alex has a state on (The Bear), so a leak would show */
-  const URL_WITH_STATE = 'q=the%20bear&region=GB';
+  const URL_WITH_STATE = 'q=the%20bear';
 
   it('never varies by viewer: no token, nina’s, alex’s give the same bytes', async () => {
     const anonymous = await suggestions(URL_WITH_STATE, null);

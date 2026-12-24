@@ -5,7 +5,7 @@ import SwiftUI
 /// One of the hub's doors (the web's `HubTile` and `HubTileBody`): a
 /// backdrop dimmed under the fade, a fan of three posters, or calm (the
 /// section's mark open wide, the name alone on a phone), its name and line
-/// in the foot. A network's name is its wordmark, drawn white. The whole
+/// in the foot. A network's name is its wordmark. The whole
 /// tile opens its landing or its kind's index; its height is its place's.
 struct HubTile: View {
     /// The web's three sizes (`TILE_INSET`): a section's lead (2020s,
@@ -119,11 +119,18 @@ struct HubTile: View {
         let token = Self.nameToken(size, wide: wide)
         if let wordmark = tile.wordmark {
             let height = Self.wordmarkHeight(size, wide: wide)
-            LogoMark(network: wordmark.src, name: tile.name, alignment: .leading, size: CGSize(width: height * min(wordmark.ratio, 6), height: height))
-                .kitFont(token, weight: .semibold)
-                .lineLimit(1)
-                // White on art, as the web's `NetworkWordmark`.
-                .modifier(Silhouette(on: true))
+            NetworkWordmark(
+                url: wordmark.src,
+                name: tile.name,
+                silhouette: wordmark.silhouette,
+                ratio: wordmark.ratio,
+                height: height,
+                widest: height * 6,
+                inset: Spacing.s2,
+                font: token,
+                weight: .semibold
+            )
+            .lineLimit(1)
         } else {
             Text(verbatim: tile.name)
                 .kitFont(token, weight: .semibold)
@@ -213,20 +220,5 @@ extension Discover.Tile.Focus {
         let horizontal: HorizontalAlignment = point.x < 1 / 3 ? .leading : point.x > 2 / 3 ? .trailing : .center
         let vertical: VerticalAlignment = point.y < 1 / 3 ? .top : point.y > 2 / 3 ? .bottom : .center
         return Alignment(horizontal: horizontal, vertical: vertical)
-    }
-}
-
-/// A dark logo on the dark page drawn white (the web's `silhouette`).
-struct Silhouette: ViewModifier {
-    let on: Bool
-
-    func body(content: Content) -> some View {
-        if on {
-            content
-                .colorMultiply(.black)
-                .colorInvert()
-        } else {
-            content
-        }
     }
 }

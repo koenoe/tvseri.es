@@ -175,6 +175,7 @@ private struct InformationWordmark: View {
 
     var body: some View {
         NetworkWordmark(url: network.logo, name: network.name, silhouette: network.silhouette, box: CGSize(width: 96, height: 32))
+            .frame(width: 96, height: 32, alignment: .leading)
             .accessibilityElement()
             .accessibilityLabel(network.name)
     }

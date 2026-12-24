@@ -149,34 +149,20 @@ private struct NetworkHeroLogo: View {
 
     var body: some View {
         let box: CGFloat = wide ? 72 : 48
-        let height: CGFloat = wide && logo.keepColours ? 64 : box
-        let width = min(height * max(logo.ratio, 0.5), wide ? 360 : 300)
-        LogoMark(network: logo.src, name: name, alignment: .leading, size: CGSize(width: width, height: height))
-            .kitFont(.display)
-            .foregroundStyle(.white)
-            .modifier(LogoInk(logo: logo))
-            .frame(height: box, alignment: .bottomLeading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: name))
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// The web's `NetworkWordmark`: white (a silhouette), its own colours
-/// (`keepColours`), or a dark logo on a light chip.
-private struct LogoInk: ViewModifier {
-    let logo: Landing.Logo
-
-    func body(content: Content) -> some View {
-        if logo.keepColours {
-            content
-        } else if logo.silhouette {
-            content.modifier(Silhouette(on: true))
-        } else {
-            content
-                .padding(4)
-                .background(.white.opacity(0.92), in: .rect(cornerRadius: 6))
-        }
+        NetworkWordmark(
+            url: logo.src,
+            name: name,
+            silhouette: logo.silhouette,
+            keepColours: logo.keepColours,
+            ratio: max(logo.ratio, 0.5),
+            height: wide && logo.keepColours ? 64 : box,
+            widest: wide ? 360 : 300,
+            font: .display
+        )
+        .frame(height: box, alignment: .bottomLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

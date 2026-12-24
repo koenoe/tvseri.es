@@ -64,10 +64,17 @@ struct EssentialsCard: View {
         let height: CGFloat = wide ? 20 : 17
         let label = Group {
             if let logo = essentials.logo, !logo.src.isEmpty {
-                LogoMark(network: logo.src, name: essentials.name, alignment: .leading, size: CGSize(width: height * min(max(logo.ratio, 1), 6), height: height))
-                    .kitFont(.title3)
-                    .modifier(Silhouette(on: logo.silhouette))
-                    .opacity(0.95)
+                NetworkWordmark(
+                    url: logo.src,
+                    name: essentials.name,
+                    silhouette: logo.silhouette,
+                    ratio: max(logo.ratio, 1),
+                    height: height,
+                    widest: height * 6,
+                    inset: Spacing.s2,
+                    font: .title3
+                )
+                .opacity(0.95)
             } else {
                 Text(verbatim: essentials.name)
                     .kitFont(.title3)

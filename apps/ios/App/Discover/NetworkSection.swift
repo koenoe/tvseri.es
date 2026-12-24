@@ -56,9 +56,17 @@ private struct NetworkDoor: View {
             NavigationLink(value: route) {
                 VStack(spacing: Spacing.s8) {
                     if let wordmark = tile.wordmark, !wordmark.src.isEmpty {
-                        LogoMark(network: wordmark.src, name: tile.name, size: CGSize(width: min(17 * wordmark.ratio, 72), height: 17))
-                            .kitFont(.meta, weight: .semibold)
-                            .modifier(Silhouette(on: wordmark.silhouette))
+                        NetworkWordmark(
+                            url: wordmark.src,
+                            name: tile.name,
+                            silhouette: wordmark.silhouette,
+                            ratio: wordmark.ratio,
+                            height: 17,
+                            widest: 72,
+                            alignment: .center,
+                            font: .meta,
+                            weight: .semibold
+                        )
                     } else {
                         Text(verbatim: tile.name)
                             .kitFont(.meta, weight: .semibold)

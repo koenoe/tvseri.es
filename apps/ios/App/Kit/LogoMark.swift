@@ -37,10 +37,3 @@ struct LogoMark<Fallback: View>: View {
         }
     }
 }
-
-extension LogoMark where Fallback == Text {
-    /// A network's wordmark, or its name written when there's none.
-    init(network url: String, name: String, alignment: Alignment = .center, size: CGSize? = nil) {
-        self.init(url: url, slot: .logo, alignment: alignment, size: size) { Text(name) }
-    }
-}

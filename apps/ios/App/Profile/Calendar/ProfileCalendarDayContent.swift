@@ -45,10 +45,6 @@ struct ProfileCalendarDayContent: View {
                 direction: stepDirection,
                 reduceMotion: reduceMotion
             )
-            let stepAnimation: Animation = stepped && !reduceMotion
-                ? PageSlideTransition.curve
-                : .easeOut(duration: 0.2)
-
             let hasFooter = showsSteps && (prevDay != nil || nextDay != nil)
 
             VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -116,15 +112,11 @@ struct ProfileCalendarDayContent: View {
             }
             .contentShape(.rect)
             .gesture(
-                HorizontalPageSwipe { tx, vx in
-                    if (tx < -48 || vx < -320), let nextDay {
-                        stepToDay(nextDay.date)
-                    } else if (tx > 48 || vx > 320), let prevDay {
-                        stepToDay(prevDay.date)
-                    }
+                HorizontalPageSwipe { step in
+                    if let day = step > 0 ? nextDay : prevDay { stepToDay(day.date) }
                 }
             )
-            .animation(stepAnimation, value: day.date)
+            .animation(PageSlideTransition.animation(stepped: stepped, reduceMotion: reduceMotion), value: day.date)
             .sensoryFeedback(.selection, trigger: selectedDate)
         } else {
             EmptyView()

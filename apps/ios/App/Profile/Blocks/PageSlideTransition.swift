@@ -17,6 +17,11 @@ struct PageSlideTransition: Transition {
         )
     }
 
+    /// A step's curve; anything else (a pick, Reduce Motion) fades.
+    static func animation(stepped: Bool, reduceMotion: Bool) -> Animation {
+        stepped && !reduceMotion ? curve : .easeOut(duration: 0.2)
+    }
+
     func body(content: Content, phase: TransitionPhase) -> some View {
         content
             .offset(x: phase.isIdentity ? 0 : offset)
@@ -28,7 +33,8 @@ struct PageSlideTransition: Transition {
 /// begins on predominantly horizontal drags (`|vx| > |vy| * 1.2`), so vertical
 /// scroll views stay responsive while left/right swipes step cleanly.
 struct HorizontalPageSwipe: UIGestureRecognizerRepresentable {
-    let onEnded: (_ translationX: CGFloat, _ velocityX: CGFloat) -> Void
+    /// 1 for the next page (a swipe left), -1 for the one before.
+    let onStep: (Int) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -62,6 +68,11 @@ struct HorizontalPageSwipe: UIGestureRecognizerRepresentable {
         guard recognizer.state == .ended else { return }
         let tx = recognizer.translation(in: recognizer.view).x
         let vx = recognizer.velocity(in: recognizer.view).x
-        onEnded(tx, vx)
+        // Far or fast enough.
+        if tx < -48 || vx < -320 {
+            onStep(1)
+        } else if tx > 48 || vx > 320 {
+            onStep(-1)
+        }
     }
 }

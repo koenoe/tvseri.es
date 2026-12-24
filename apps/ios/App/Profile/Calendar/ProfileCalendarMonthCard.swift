@@ -12,9 +12,9 @@ struct ProfileCalendarMonthCard: View {
     let revision: Int
     let activeMonth: String
     let selectedDay: String?
+    /// The month before or after, by a swipe, or the empty month's banner's.
     var onSelectMonth: (String) -> Void
     var onSelectDay: (String, CGRect) -> Void
-    var onOpenNextMonth: (String) -> Void
     /// The empty month's No date yet · N: the page's No date yet section.
     var onOpenNoDateYet: (() -> Void)? = nil
     /// `ProfileSession.calendarMonthStep`: the way the month last went, so
@@ -38,8 +38,6 @@ struct ProfileCalendarMonthCard: View {
         let months = calendar.months
         let currentIdx = months.firstIndex { $0.key == activeMonth } ?? 0
         let currentMonth = months.indices.contains(currentIdx) ? months[currentIdx] : nil
-        let prevMonth = currentIdx > 0 ? months[currentIdx - 1] : nil
-        let nextMonth = currentIdx + 1 < months.count ? months[currentIdx + 1] : nil
         let index = lookup.index(of: calendar, revision: revision)
         let cells = index.cellsByMonth[activeMonth] ?? Self.monthCells(monthKey: activeMonth)
         let hasDaysInMonth = index.monthsWithDays.contains(activeMonth)
@@ -50,9 +48,6 @@ struct ProfileCalendarMonthCard: View {
             direction: CGFloat(monthStep),
             reduceMotion: reduceMotion
         )
-        let stepAnimation: Animation = stepped && !reduceMotion
-            ? PageSlideTransition.curve
-            : .easeOut(duration: 0.2)
         let gap: CGFloat = kitWide ? 8 : 0
         let rowCount = cells.count / 7
         let rows = Array(0..<rowCount)
@@ -111,26 +106,15 @@ struct ProfileCalendarMonthCard: View {
         }
         .contentShape(.rect)
         .gesture(
-            HorizontalPageSwipe { tx, vx in
-                if (tx < -48 || vx < -320), let nextMonth {
-                    stepToMonth(nextMonth.key)
-                } else if (tx > 48 || vx > 320), let prevMonth {
-                    stepToMonth(prevMonth.key)
-                }
+            HorizontalPageSwipe { step in
+                if months.indices.contains(currentIdx + step) { onSelectMonth(months[currentIdx + step].key) }
             }
         )
-        .animation(stepAnimation, value: activeMonth)
+        .animation(PageSlideTransition.animation(stepped: stepped, reduceMotion: reduceMotion), value: activeMonth)
         .sensoryFeedback(.selection, trigger: activeMonth)
         .padding(.horizontal, kitWide ? Spacing.s24 : Spacing.s12)
         .padding(.vertical, kitWide ? Spacing.s24 : 14)
         .background(.black.opacity(0.22), in: shape)
-    }
-
-    /// The month's own ‹ › and swipe: the session's month, which sets the
-    /// way it rolls (`monthStep`).
-    private func stepToMonth(_ targetKey: String) {
-        guard targetKey != activeMonth else { return }
-        onSelectMonth(targetKey)
     }
 
     private func monthHeader(
@@ -208,7 +192,7 @@ struct ProfileCalendarMonthCard: View {
 
             if let nextKey, let nextLabel {
                 Button("Jump to \(nextLabel)") {
-                    onOpenNextMonth(nextKey)
+                    onSelectMonth(nextKey)
                 }
                 .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
             } else if noDateLink, let onOpenNoDateYet {

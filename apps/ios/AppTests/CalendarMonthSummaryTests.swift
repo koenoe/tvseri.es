@@ -33,8 +33,7 @@ struct CalendarMonthSummaryTests {
             activeMonth: month,
             selectedDay: nil,
             onSelectMonth: { _ in },
-            onSelectDay: { _, _ in },
-            onOpenNextMonth: { _ in }
+            onSelectDay: { _, _ in }
         )
         .environment(\.pose, pose)
         .environment(\.kitWide, kitWide)

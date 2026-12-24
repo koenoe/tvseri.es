@@ -14,7 +14,7 @@ extension WindowSuites {
     struct CalendarEmptyMonthTests {
         private final class Presses {
             var noDateYet = 0
-            var nextMonth: String?
+            var month: String?
         }
 
         private static func show(_ calendar: ProfileCalendar, month: String, presses: Presses) throws -> UIWindow {
@@ -23,9 +23,8 @@ extension WindowSuites {
                 revision: 1,
                 activeMonth: month,
                 selectedDay: nil,
-                onSelectMonth: { _ in },
+                onSelectMonth: { presses.month = $0 },
                 onSelectDay: { _, _ in },
-                onOpenNextMonth: { presses.nextMonth = $0 },
                 onOpenNoDateYet: { presses.noDateYet += 1 }
             )
             .environment(\.pose, .closed)
@@ -73,7 +72,7 @@ extension WindowSuites {
             let jump = try #require(AccessibilityTree.element(labelled: "Jump to January", in: window))
             #expect(jump.accessibilityActivate())
             await SnapshotWindow.frames(3)
-            #expect(presses.nextMonth == "2027-01")
+            #expect(presses.month == "2027-01")
         }
     }
 }

@@ -179,8 +179,7 @@ extension WindowSuites {
                 activeMonth: "2026-12",
                 selectedDay: "2026-12-08",
                 onSelectMonth: { _ in },
-                onSelectDay: { _, _ in },
-                onOpenNextMonth: { _ in }
+                onSelectDay: { _, _ in }
             )
             // The card's width on the closed page (beside the system's bar).
             .frame(width: 317)

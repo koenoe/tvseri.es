@@ -123,7 +123,6 @@ struct LibraryCalendarBody: View {
             selectedDay: dayOpen ? session.selectedCalendarDay : nil,
             onSelectMonth: { session.showCalendarMonth($0) },
             onSelectDay: { date, frame in presenter.openCalendarDay(date: date, frame: frame) },
-            onOpenNextMonth: { session.showCalendarMonth($0) },
             onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
             monthStep: session.calendarMonthStep
         )
@@ -145,7 +144,6 @@ struct LibraryCalendarBody: View {
             selectedDay: session.selectedCalendarDay,
             onSelectMonth: { session.showCalendarMonth($0) },
             onSelectDay: { date, _ in session.revealCalendarDay(date) },
-            onOpenNextMonth: { session.showCalendarMonth($0) },
             onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
             monthStep: session.calendarMonthStep,
             showsSummary: pose != .closed

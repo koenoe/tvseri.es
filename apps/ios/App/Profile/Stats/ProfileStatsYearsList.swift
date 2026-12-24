@@ -42,7 +42,7 @@ struct ProfileStatsYearsList: View {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .frame(minWidth: 92, alignment: .leading)
-                StatsSparkline(values: summary.weeklyCounts, style: .row)
+                StatsSparkline(values: summary.weeklyCounts)
                     .frame(height: 22)
                 Text(summary.episodeCount.formatted())
                     .kitFont(.meta)
@@ -66,20 +66,16 @@ enum ProfileStatsYearLabel {
     }
 }
 
-/// A year's 53 weeks as stems (the web's `Sparkline`): `.row` is the lists'
-/// 22 pt line (white/35, a week without episodes a white/8 stub), `.pill`
-/// the year pill's 20 × 12 strip in the pill's own ink. A ghost draws one
-/// flat ghost strip, no year's weeks.
-struct StatsSparkline: View {
-    enum Style { case row, pill }
-
+/// A year's 53 weeks as stems (the web's `Sparkline`): white/35, a week
+/// without episodes a white/8 stub. A ghost draws one flat ghost strip, no
+/// year's weeks.
+private struct StatsSparkline: View {
     let values: [Int]
-    let style: Style
 
     @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
-        let counts = Self.weeks(values)
+        let counts = values.padded(to: StatsTimelineMath.weeksCount)
         let peak = max(1, counts.max() ?? 1)
         let ghost = redaction.isGhost
         Canvas { context, size in
@@ -89,24 +85,11 @@ struct StatsSparkline: View {
             }
             let step = size.width / CGFloat(counts.count)
             for (index, count) in counts.enumerated() {
-                let fraction = CGFloat(count) / CGFloat(peak)
-                switch style {
-                case .row:
-                    let height = count > 0 ? max(2, fraction * size.height) : 2
-                    let rect = CGRect(x: CGFloat(index) * step, y: size.height - height, width: max(0.5, step - 1), height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(.white.opacity(count > 0 ? 0.35 : 0.08)))
-                case .pill:
-                    let height = count > 0 ? max(2, fraction * size.height) : 1
-                    let rect = CGRect(x: CGFloat(index) * step, y: size.height - height, width: max(0.35, step * 0.72), height: height)
-                    context.fill(Path(rect), with: .color(.white.opacity(0.6)))
-                }
+                let height = count > 0 ? max(2, CGFloat(count) / CGFloat(peak) * size.height) : 2
+                let rect = CGRect(x: CGFloat(index) * step, y: size.height - height, width: max(0.5, step - 1), height: height)
+                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(.white.opacity(count > 0 ? 0.35 : 0.08)))
             }
         }
         .accessibilityHidden(true)
-    }
-
-    static func weeks(_ raw: [Int]) -> [Int] {
-        if raw.count >= 53 { return Array(raw.prefix(53)) }
-        return raw + Array(repeating: 0, count: 53 - raw.count)
     }
 }

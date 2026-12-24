@@ -14,3 +14,11 @@ nonisolated enum StatsGhost {
     /// week ghosts (`h-1/3`).
     static let barShare: CGFloat = 1.0 / 3
 }
+
+nonisolated extension [Int] {
+    /// A chart's counts at the length it draws: the server sends them whole,
+    /// so a short answer only leaves its end empty.
+    func padded(to length: Int) -> [Int] {
+        Array(prefix(length)) + Array(repeating: 0, count: Swift.max(0, length - count))
+    }
+}

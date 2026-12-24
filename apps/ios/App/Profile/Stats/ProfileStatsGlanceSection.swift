@@ -45,7 +45,7 @@ struct ProfileStatsGlanceSection: View {
     }
 
     private var weekChart: some View {
-        let counts = padded53(glance.weeklyCounts)
+        let counts = glance.weeklyCounts.padded(to: StatsTimelineMath.weeksCount)
         let peak = max(1, counts.max() ?? 1)
         let chartHeight: CGFloat = kitWide ? 150 : 88
 
@@ -261,11 +261,5 @@ struct ProfileStatsGlanceSection: View {
         case .pink: .pinkLight
         case .neutral, .unknown: .white.opacity(0.6)
         }
-    }
-
-    private func padded53(_ raw: [Int]) -> [Int] {
-        if raw.count >= 53 { return Array(raw.prefix(53)) }
-        if raw.isEmpty { return Array(repeating: 0, count: 53) }
-        return raw + Array(repeating: 0, count: 53 - raw.count)
     }
 }

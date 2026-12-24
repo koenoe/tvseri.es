@@ -20,49 +20,18 @@ struct TasteLevelTheme: Sendable, Equatable {
 
     static func resolve(_ level: SeriesMe.TasteLevel?) -> TasteLevelTheme {
         switch level {
-        case .super:
-            TasteLevelTheme(
-                color: .superGreen,
-                glowTint: 0.13,
-                litSteps: 6
-            )
-        case .veryHigh:
-            TasteLevelTheme(
-                color: Color(.sRGB, red: 180 / 255, green: 218 / 255, blue: 85 / 255),
-                glowTint: 0.11,
-                litSteps: 5
-            )
-        case .high:
-            TasteLevelTheme(
-                color: Color(.sRGB, red: 223 / 255, green: 208 / 255, blue: 90 / 255),
-                glowTint: 0.10,
-                litSteps: 4
-            )
-        case .medium:
-            TasteLevelTheme(
-                color: Color(.sRGB, red: 242 / 255, green: 185 / 255, blue: 95 / 255),
-                glowTint: 0.09,
-                litSteps: 3
-            )
-        case .low:
-            TasteLevelTheme(
-                color: Color(.sRGB, red: 255 / 255, green: 143 / 255, blue: 74 / 255),
-                glowTint: 0.08,
-                litSteps: 2
-            )
-        case .veryLow:
-            TasteLevelTheme(
-                color: Color(.sRGB, red: 232 / 255, green: 133 / 255, blue: 122 / 255),
-                glowTint: 0.07,
-                litSteps: 1
-            )
-        case .unknown, nil:
-            TasteLevelTheme(
-                color: .white.opacity(0.75),
-                glowTint: 0.04,
-                litSteps: 0
-            )
+        case .super: TasteLevelTheme(color: .superGreen, glowTint: 0.13, litSteps: 6)
+        case .veryHigh: TasteLevelTheme(color: rgb(180, 218, 85), glowTint: 0.11, litSteps: 5)
+        case .high: TasteLevelTheme(color: rgb(223, 208, 90), glowTint: 0.10, litSteps: 4)
+        case .medium: TasteLevelTheme(color: rgb(242, 185, 95), glowTint: 0.09, litSteps: 3)
+        case .low: TasteLevelTheme(color: rgb(255, 143, 74), glowTint: 0.08, litSteps: 2)
+        case .veryLow: TasteLevelTheme(color: rgb(232, 133, 122), glowTint: 0.07, litSteps: 1)
+        case .unknown, nil: TasteLevelTheme(color: .white.opacity(0.75), glowTint: 0.04, litSteps: 0)
         }
+    }
+
+    private static func rgb(_ red: Double, _ green: Double, _ blue: Double) -> Color {
+        Color(.sRGB, red: red / 255, green: green / 255, blue: blue / 255)
     }
 }
 

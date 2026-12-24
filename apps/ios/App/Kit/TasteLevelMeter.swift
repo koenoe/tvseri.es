@@ -36,14 +36,9 @@ struct TasteLevelMeter: View {
     }
 
     let level: SeriesMe.TasteLevel?
-    let size: Size
+    var size = Size.row
 
     @Environment(\.redactionReasons) private var redaction
-
-    init(level: SeriesMe.TasteLevel?, size: Size = .row) {
-        self.level = level
-        self.size = size
-    }
 
     var body: some View {
         let theme = TasteLevelTheme.resolve(level)

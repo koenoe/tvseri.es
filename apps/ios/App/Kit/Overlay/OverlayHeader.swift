@@ -13,29 +13,11 @@ struct OverlayHeader<Trailing: View>: View {
     /// VoiceOver starts on the title as the card opens (the sign-in card
     /// and the other ways: their header says what the card is for).
     var focusesTitle = false
+    let onClose: () -> Void
     /// The sheet's own action opposite Close (a Filter's Reset): the system
     /// sheet's trailing toolbar item, drawn here where the closed card has
     /// no toolbar, as a small bordered capsule with a 44 pt target.
-    let trailing: Trailing
-    let onClose: () -> Void
-
-    init(
-        title: String,
-        subtitle: String? = nil,
-        lightSurface: Bool = false,
-        sideSheet: Bool = false,
-        focusesTitle: Bool = false,
-        onClose: @escaping () -> Void,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
-        self.title = title
-        self.subtitle = subtitle
-        self.lightSurface = lightSurface
-        self.sideSheet = sideSheet
-        self.focusesTitle = focusesTitle
-        self.onClose = onClose
-        self.trailing = trailing()
-    }
+    @ViewBuilder let trailing: Trailing
 
     @Environment(\.kitWide) private var kitWide
     @AccessibilityFocusState private var titleFocused: Bool

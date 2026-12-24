@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 import UIKit
 
@@ -124,24 +125,19 @@ struct ServiceDragGesture: UIGestureRecognizerRepresentable {
             recognizer.location(in: scroll ?? recognizer.view?.window).y
         }
 
-        /// Near an edge of the page's visible part, scroll towards it: up
-        /// to about 10 points a frame at the very edge, none 64 in.
-        @objc private func tick() {
-            guard let recognizer, let scroll else { return }
+        /// Near an edge of the page's visible part, scroll towards it
+        /// (`ServicesShelf.edgeScroll`).
+        @objc private func tick(_ link: CADisplayLink) {
+            // The row went away with its press: the page pans again
+            guard let recognizer else { return end() }
+            guard let scroll else { return }
             let finger = recognizer.location(in: scroll).y - scroll.contentOffset.y
             let visible = scroll.bounds.height
-            let zone: CGFloat = 64
-            let speed: CGFloat = if finger < zone {
-                -(zone - max(finger, 0)) / zone * 10
-            } else if finger > visible - zone {
-                (finger - (visible - zone)) / zone * 10
-            } else {
-                0
-            }
-            guard speed != 0 else { return }
+            let step = ServicesShelf.edgeScroll(finger: finger, visible: visible, seconds: link.targetTimestamp - link.timestamp)
+            guard step != 0 else { return }
             let top = -scroll.adjustedContentInset.top
             let bottom = max(top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - visible)
-            let next = min(max(scroll.contentOffset.y + speed, top), bottom)
+            let next = min(max(scroll.contentOffset.y + step, top), bottom)
             guard next != scroll.contentOffset.y else { return }
             scroll.contentOffset.y = next
             report()

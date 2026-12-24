@@ -118,6 +118,61 @@ struct SettingsSectionsTests {
         #expect(popular.tiles.map(\.id) == [38])
     }
 
+    // MARK: The same service
+
+    /// The web's `holdsService`: TMDB lists some services under another id
+    /// per region, by the same name or as the same connectable service;
+    /// Netflix with Ads (no `connection`) is its own pick.
+    @Test func aServiceIsTheSameUnderAnotherRegionsID() {
+        let primeUK = service(9, "Amazon Prime Video", "prime")
+        let primeNL = service(119, "Prime Video", "prime")
+        let netflix = service(8, "Netflix", "netflix")
+        let withAds = service(1796, "Netflix Standard with Ads")
+
+        #expect(ServicesShelf.holds([primeUK], primeNL))
+        #expect(ServicesShelf.holds([service(72, "Videoland")], service(563, "VIDEOLAND")))
+        #expect(!ServicesShelf.holds([netflix], withAds))
+        #expect(!ServicesShelf.holds([withAds], netflix))
+        #expect(!ServicesShelf.holds([service(38, "BBC iPlayer")], service(39, "Now TV")))
+        #expect(!ServicesShelf.holds([], netflix))
+
+        let popular = ServicesShelf.popular(providers: [netflix, primeNL], selected: [primeUK], query: "", showAll: false)
+        #expect(popular.tiles == [netflix])
+    }
+
+    /// The welcome after a move from the UK to the Netherlands: Prime Video
+    /// is still picked there, and a tap takes it off, never adds a second.
+    @Test func aPickUnderAnotherRegionsIDTogglesAsThatService() {
+        let primeUK = service(9, "Amazon Prime Video", "prime")
+        let primeNL = service(119, "Prime Video", "prime")
+        let netflix = service(8, "Netflix", "netflix")
+        let iPlayer = service(38, "BBC iPlayer")
+
+        #expect(ServicesShelf.heldIDs(of: [netflix, primeNL], by: [iPlayer, primeUK]) == [119])
+        #expect(ServicesShelf.toggled(primeNL, in: [iPlayer, primeUK]) == [iPlayer])
+        #expect(ServicesShelf.toggled(primeNL, in: [primeUK, primeNL]) == [])
+        #expect(ServicesShelf.toggled(netflix, in: [iPlayer]) == [iPlayer, netflix])
+        #expect(ServicesShelf.leftOut([iPlayer, primeUK], by: [netflix, primeNL]) == [iPlayer])
+    }
+
+    /// Whatever two regions list, the picked ones lead and the rest follow,
+    /// each in the region's own order and every service once. The welcome
+    /// kept the old region's order, so the new one's own services sat last,
+    /// under the fold.
+    @Test(arguments: UInt64(0)..<100)
+    func theLeadKeepsTheRegionsOwnOrder(seed: UInt64) {
+        var rng = SeededGenerator(seed: seed)
+        let providers = (1...20).map { service($0, "Service \($0)") }.shuffled(using: &rng)
+        let picked = Set((1...30).shuffled(using: &rng).prefix(Int.random(in: 0...8, using: &rng)))
+
+        let shown = ServicesShelf.leading(picked, in: providers)
+
+        let lead = shown.prefix { picked.contains($0.id) }
+        let rest = shown.dropFirst(lead.count)
+        #expect(Array(lead) == providers.filter { picked.contains($0.id) }, "seed \(seed)")
+        #expect(Array(rest) == providers.filter { !picked.contains($0.id) }, "seed \(seed)")
+    }
+
     @Test func popularFoldsPastSevenOnlyWhenMoreThanThreeWouldHide() {
         let eleven = (1...11).map { service($0, "Service \($0)") }
         let ten = Array(eleven.prefix(10))
@@ -195,9 +250,40 @@ struct SettingsSectionsTests {
     @Test func aDropPutsTheServiceInItsPlace() {
         let list = [service(1, "A"), service(2, "B"), service(3, "C")]
 
-        #expect(ServicesShelf.moved(list, from: 2, to: 0).map(\.id) == [3, 1, 2])
-        #expect(ServicesShelf.moved(list, from: 0, to: 2).map(\.id) == [2, 3, 1])
-        #expect(ServicesShelf.moved(list, from: 1, to: 1).map(\.id) == [1, 2, 3])
+        #expect(ServicesShelf.dropped(list, id: 3, at: 0).map(\.id) == [3, 1, 2])
+        #expect(ServicesShelf.dropped(list, id: 1, at: 2).map(\.id) == [2, 3, 1])
+        #expect(ServicesShelf.dropped(list, id: 2, at: 1).map(\.id) == [1, 2, 3])
+    }
+
+    /// A second at an edge scrolls as far at 120 Hz as at 60 (it went twice
+    /// as far, a step a frame), up near the top and down near the bottom.
+    @Test(arguments: [(0.0, -600.0), (32, -300), (64, 0), (400, 0), (736, 0), (768, 300), (800, 600)])
+    func theEdgeScrollsByTimeNotByFrame(_ finger: Double, _ aSecond: Double) {
+        for rate in [60, 120] {
+            let scrolled = (0..<rate).reduce(0.0) { sum, _ in
+                sum + ServicesShelf.edgeScroll(finger: finger, visible: 800, seconds: 1 / Double(rate))
+            }
+            #expect(abs(scrolled - aSecond) < 0.001, "\(rate) Hz")
+        }
+    }
+
+    /// The list may change while a row is up (the server's answer after the
+    /// kept one, an earlier save settling, Undo): the drop takes the place
+    /// it was over on the list as it is by then, moves no other service,
+    /// and never traps. It moved whatever sat at the lifted row's old index.
+    @Test(arguments: UInt64(0)..<200)
+    func aDropOnAListThatChangedMovesOnlyTheLiftedRow(seed: UInt64) {
+        var rng = SeededGenerator(seed: seed)
+        let before = (1...Int.random(in: 1...8, using: &rng)).map { service($0, "Service \($0)") }
+        let lifted = before.randomElement(using: &rng)!.id
+        let to = Int.random(in: 0..<before.count, using: &rng)
+        let now = Array((before + [service(20, "New")]).shuffled(using: &rng).prefix(Int.random(in: 0...before.count, using: &rng)))
+
+        let after = ServicesShelf.dropped(now, id: lifted, at: to)
+
+        #expect(after.filter { $0.id != lifted } == now.filter { $0.id != lifted }, "seed \(seed)")
+        #expect(Set(after) == Set(now), "seed \(seed)")
+        #expect(after.firstIndex { $0.id == lifted } == (now.contains { $0.id == lifted } ? min(to, now.count - 1) : nil), "seed \(seed)")
     }
 
     // MARK: The profile form

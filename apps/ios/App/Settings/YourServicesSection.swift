@@ -55,6 +55,10 @@ struct YourServicesSection: View {
                     row(service, at: index)
                 }
             }
+            .onChange(of: services) {
+                // The lifted row left the list: the others step back
+                if let drag, !services.contains(where: { $0.id == drag.id }) { self.drag = nil }
+            }
             .sensoryFeedback(trigger: drag?.id) { old, new in
                 // Picked up, then set down: Apple's lift and drop taps.
                 new != nil ? .impact(weight: .medium) : old != nil ? .impact(weight: .light) : nil
@@ -140,9 +144,8 @@ struct YourServicesSection: View {
         guard let done = drag else { return }
         withAnimation(motion) {
             drag = nil
-            if !cancelled, done.to != done.from {
-                onChange(ServicesShelf.moved(services, from: done.from, to: done.to))
-            }
+            let next = ServicesShelf.dropped(services, id: done.id, at: done.to)
+            if !cancelled, done.to != done.from, next != services { onChange(next) }
         }
     }
 

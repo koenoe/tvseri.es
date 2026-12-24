@@ -26,7 +26,8 @@ struct SignInConfigTests {
         #expect(config.welcome.steps == [.services, .watching, .watched, .username, .history])
     }
 
-    /// An older server's config has no welcome words: the bundled ones.
+    /// The server's config record can be missing its welcome words, or hold
+    /// broken ones: the bundled words stand in.
     @Test func aConfigWithoutWelcomeWordsKeepsTheBundledOnes() throws {
         let config = try decode(#"{"settings":{"webLinks":[]}}"#)
 

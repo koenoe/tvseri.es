@@ -4,8 +4,8 @@ import Testing
 
 /// The In progress lane's badge is the server's (`continueWatching.laneCount`,
 /// the web lane's `laneCount`): every series in progress after the Up next
-/// one. The app no longer works it out, and its numbers are the ones the old
-/// rule (`count` less one, after the store's writes) gave.
+/// one. The app never works it out; the store's writes only take off the
+/// cards that left.
 struct ContinueLaneCountTests {
     private func member() throws -> HomeMe.ContinueWatching {
         let me = try Fixture.decode(HomeMe.self, "app/home-me/member.json")
@@ -19,9 +19,9 @@ struct ContinueLaneCountTests {
     }
 
     /// Every lane the server can send (count ≥ the cards drawn, up to its
-    /// eight), every number of cards the store's writes take out: the badge
-    /// is the old rule's, `max(0, count left − 1)`.
-    @Test func theStoresWritesLeaveTheOldRulesNumber() throws {
+    /// eight), every number of cards the store's writes take out: each that
+    /// leaves takes one off both counts, never below zero.
+    @Test func everyCardThatLeavesTakesOneOffBothCounts() throws {
         let cards = try member().items
         for count in 1...14 {
             for drawn in 1...min(count, cards.count) {
@@ -33,9 +33,9 @@ struct ContinueLaneCountTests {
                         #expect(after == nil)
                         continue
                     }
-                    let oldCount = max(0, count - (drawn - left))
-                    #expect(after?.count == oldCount, "count \(count) drawn \(drawn) left \(left)")
-                    #expect(after?.laneCount == max(0, oldCount - 1), "count \(count) drawn \(drawn) left \(left)")
+                    let inProgress = max(0, count - (drawn - left))
+                    #expect(after?.count == inProgress, "count \(count) drawn \(drawn) left \(left)")
+                    #expect(after?.laneCount == max(0, inProgress - 1), "count \(count) drawn \(drawn) left \(left)")
                 }
             }
         }

@@ -53,8 +53,7 @@ struct WelcomeCopyContractTests {
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(Welcome.self, from: data) }
     }
 
-    /// Strict like the server's schema: the welcome isn't on main, so no
-    /// older server answers without these.
+    /// Strict like the server's schema.
     @Test func aWelcomeWithoutTheNewWordsDoesNotDecode() throws {
         var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
         json["states"] = nil

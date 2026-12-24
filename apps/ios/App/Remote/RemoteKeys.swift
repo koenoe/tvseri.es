@@ -2,8 +2,9 @@ import Core
 import SwiftUI
 
 /// The Remote's keys:
-/// - Signed out: `RemoteKey.signedOut` (Watched next episode, Edit watch
-///   history, Add to favourites, Add to watchlist), each asking to sign in.
+/// - Signed out: Watched next episode, Edit watch history, Add to favourites
+///   and Add to watchlist, and Wait to binge where a season can wait, each
+///   asking to sign in. Snooze and Stop watching need something watched.
 /// - Signed in: live keys from `page.me.remote` — BigKey with Next up still &
 ///   title, Edit watch history, Favourites & Watchlist toggles, optional
 ///   Season `Wait to binge`, and `This series` Snooze + Stopped watching.
@@ -21,7 +22,6 @@ struct RemoteKeys: View {
     @Environment(\.signInActions) private var signInActions
     @Environment(\.remoteDensity) private var density
     @Environment(\.seriesHasAiredHint) private var hasAiredHint
-    @State private var pressed: RemoteKey?
     @State private var pendingAction: MemberAction?
     @State private var pendingStop: StopWatchingRequest?
     @State private var successTick = 0
@@ -274,27 +274,19 @@ struct RemoteKeys: View {
     // MARK: - Signed out
 
     private var signedOutKeys: some View {
-        let groups = RemoteKey.signedOut
         let aired = Series.hasAired(page.series, me: page.me, hint: hasAiredHint)
         return VStack(spacing: Spacing.s8) {
-            if let big = groups.first?.first {
-                BigKey(
-                    title: Text(big.title),
-                    glyph: big.glyph,
-                    meta: aired ? nil : "Not aired yet",
-                    state: aired ? state(of: big) : .off
-                ) {
-                    signIn(from: big)
-                }
-            }
-            ForEach(groups.dropFirst(), id: \.self) { group in
-                KeyRow {
-                    ForEach(group, id: \.self) { key in
-                        KeyButton(title: Text(key.title), mark: .glyph(key.glyph), state: state(of: key)) {
-                            signIn(from: key)
-                        }
-                    }
-                }
+            BigKey(
+                title: Text(.watchedNextEpisode),
+                glyph: .eye20,
+                meta: aired ? nil : "Not aired yet",
+                state: aired ? .ready : .off,
+                action: signIn
+            )
+            KeyRow {
+                KeyButton(title: Text(.editWatchHistory), mark: .glyph(.history20), action: signIn)
+                KeyButton(title: Text(.addToFavourites), mark: .glyph(.heart20), action: signIn)
+                KeyButton(title: Text(.addToWatchlist), mark: .glyph(.bookmark20), action: signIn)
             }
             if let wait = page.series?.wait {
                 waitSection(
@@ -303,22 +295,17 @@ struct RemoteKeys: View {
                         title: Text(verbatim: "Wait to binge"),
                         mark: .glyph(.binge13),
                         meta: "\(wait.offer) · sign in to wait",
-                        kind: .wide
-                    ) {
-                        signInActions.ask()
-                    }
+                        kind: .wide,
+                        action: signIn
+                    )
                 )
             }
         }
     }
 
-    private func state(of key: RemoteKey) -> RemoteKeyState {
-        model.isSigningIn && pressed == key ? .pending : .ready
-    }
-
-    private func signIn(from key: RemoteKey) {
+    /// Nothing while a sign-in is already out.
+    private func signIn() {
         guard !model.isSigningIn else { return }
-        pressed = key
         signInActions.ask()
     }
 }

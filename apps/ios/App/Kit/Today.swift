@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Now, for day-relative words ("Tonight", "Fri · in 3 days", a
+    /// Now, for day-relative words ("Today", "Fri · in 3 days", a
     /// premiere's stub): the app's one `DayClock`, moving only when the UTC
     /// day does. A view outside the app's root (a test) reads the moment it
     /// draws.

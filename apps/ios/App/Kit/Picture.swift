@@ -49,6 +49,9 @@ struct Picture: View {
     let kind: Kind
     /// A poster's corners: 10, 12 over 160 wide (TOKENS.md).
     var radius: CGFloat = 10
+    /// False where the place draws a poster's rim itself (a premiere's ends at
+    /// the ticket's foot).
+    var rim = true
     /// The poster placeholder's words.
     var title = ""
     /// A still's stand-in when it has none or it fails (the series' backdrop).
@@ -76,6 +79,7 @@ struct Picture: View {
         _ url: String,
         _ kind: Kind,
         radius: CGFloat = 10,
+        rim: Bool = true,
         title: String = "",
         standIn: String = "",
         slot: DecodeSlot? = nil,
@@ -87,6 +91,7 @@ struct Picture: View {
         self.url = url
         self.kind = kind
         self.radius = radius
+        self.rim = rim
         self.title = title
         self.standIn = standIn
         self.slot = slot ?? kind.slot
@@ -100,7 +105,7 @@ struct Picture: View {
             layers.aspectRatio(2 / 3, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: radius))
                 // A ghost poster is the one ghost, rimless (the web's `Ghost`).
-                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(redactionReasons.isGhost ? 0 : 0.1), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(redactionReasons.isGhost || !rim ? 0 : 0.1), lineWidth: 1))
         case .tile, .still:
             layers.aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 12))
@@ -196,8 +201,8 @@ struct Picture: View {
     }
 
     /// The widest a slot draws in `pose` where that's under its box. Closed,
-    /// a poster is at most the row's 140 (420 px on the Duo: TMDB's w500,
-    /// not the open rows' w780). The other slots ask for the same file in
+    /// a poster is the row's 140, or a premiere's 168 (420 and 504 px on the
+    /// Duo: TMDB's w500, not the open rows' w780). The other slots ask for the same file in
     /// every pose: a closed one-column episode wall still draws a still 336
     /// wide (w1280), and heroes and cards span the closed screen (w1920).
     static func drawnUpTo(_ slot: DecodeSlot, pose: Pose) -> CGFloat? {

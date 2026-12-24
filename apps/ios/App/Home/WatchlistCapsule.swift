@@ -1,10 +1,9 @@
 import Core
 import SwiftUI
 
-/// Home's Watchlist (a Premieres ticket, Pick one): the bordered sm
-/// capsule. Signed out it opens sign-in; signed in it reflects live watchlist
-/// state (`On watchlist` / `Watchlist`), a flat ghost until the library is known,
-/// and toggles through the shared press (`AppModel.press`).
+/// Home's Watchlist (Pick one): the bordered sm capsule. Signed out it opens
+/// sign-in; signed in it reflects live watchlist state (`On watchlist` /
+/// `Watchlist`), a flat ghost until the library is known, and toggles through the shared press (`AppModel.press`).
 struct WatchlistCapsule: View {
     let seriesID: Int
     let title: String
@@ -59,7 +58,7 @@ struct WatchlistCapsule: View {
 
     static let smMinWidth: CGFloat = 138
 
-    fileprivate static var face: some View {
+    private static var face: some View {
         CapsuleLabel(title: .watchlist, glyph: .bookmark20)
     }
 
@@ -69,39 +68,5 @@ struct WatchlistCapsule: View {
 
     private static var sizerFace: some View {
         CapsuleLabel(title: LocalizedStringResource(stringLiteral: "On watchlist"), glyph: .bookmark20)
-    }
-
-    /// The capsule's place inside a tile: its exact size, invisible.
-    struct Room: View {
-        var body: some View {
-            Button {} label: { WatchlistCapsule.sizerFace }
-                .buttonStyle(.borderedCapsule(minWidth: WatchlistCapsule.smMinWidth))
-                .hidden()
-                .anchorPreference(key: WatchlistRoomKey.self, value: .bounds) { $0 }
-        }
-    }
-}
-
-private nonisolated struct WatchlistRoomKey: PreferenceKey {
-    static var defaultValue: Anchor<CGRect>? { nil }
-
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        value = value ?? nextValue()
-    }
-}
-
-extension View {
-    /// Puts the tile's Watchlist capsule over its `Room`.
-    func watchlistOverRoom(seriesID: Int, title: String, alignment: Alignment = .trailing) -> some View {
-        overlayPreferenceValue(WatchlistRoomKey.self) { anchor in
-            GeometryReader { proxy in
-                if let anchor {
-                    let rect = proxy[anchor]
-                    WatchlistCapsule(seriesID: seriesID, title: title)
-                        .frame(width: rect.width, height: rect.height, alignment: alignment)
-                        .offset(x: rect.minX, y: rect.minY)
-                }
-            }
-        }
     }
 }

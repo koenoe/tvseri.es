@@ -4,7 +4,7 @@ import Testing
 
 /// Wall countdowns, premiere stubs and Home's premieres follow the UTC day
 /// while the app stays open (the web's `dayClock.ts`: checked each minute),
-/// and a premiere that has aired never reads "Tonight" (`premiereDays.ts`:
+/// and a premiere that has aired never reads "Today" (`premiereDays.ts`:
 /// none with `daysAway < 0`).
 @MainActor
 struct DayClockTests {
@@ -29,6 +29,8 @@ struct DayClockTests {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
         let day = home.onDay(at("2026-11-21T12:00:00Z"))
         let premieres = try #require(day.sections.first { $0.kind == .premieres })
-        #expect(premieres.items.map(\.airDate) == ["2026-11-21", "2026-12-02", "2026-12-15"])
+        #expect(premieres.items.map(\.airDate) == ["2026-11-21", "2026-12-02", "2026-12-15", "2027-01-08"])
+        // Its lead aired too: a row of small tickets then.
+        #expect(premieres.items.allSatisfy { !$0.lead })
     }
 }

@@ -28,8 +28,11 @@ public struct Home: Decodable, Sendable, Equatable {
         public var facts: [String]
         public var hasAired: Bool?
         public var id: Int
-        /// "#1 trending this week", "Season 9 premiere"; '' for none.
+        /// "#1 trending this week"; a premiere's "Season 9", "New series", on
+        /// the lead "Season 9 premiere", "Series premiere"; '' for none.
         public var label: String
+        /// Premieres' wide ticket: at most one, first in its row.
+        public var lead: Bool
         /// One line: the spotlight's hook, a pick's why; '' for none.
         public var line: String
         public var logo: String
@@ -39,11 +42,19 @@ public struct Home: Decodable, Sendable, Equatable {
         public var logoRatio: Double?
         /// `facts` with each one's kind and icon.
         public var meta: [Series.MetaFact]
+        /// Where a premiere is on: spoken on every ticket, drawn on the lead.
+        public var network: Network?
         public var poster: String
         public var title: String
 
+        public struct Network: Decodable, Sendable, Equatable {
+            public var name: String
+            /// Nil when there is none to draw: its name then.
+            public var wordmark: Wordmark?
+        }
+
         private enum CodingKeys: String, CodingKey {
-            case airDate, backdrop, color, facts, hasAired, id, label, line, logo, logoRatio, meta, poster, title
+            case airDate, backdrop, color, facts, hasAired, id, label, lead, line, logo, logoRatio, meta, network, poster, title
         }
 
         public init(from decoder: any Decoder) throws {
@@ -55,10 +66,13 @@ public struct Home: Decodable, Sendable, Equatable {
             hasAired = try c.decodeIfPresent(Bool.self, forKey: .hasAired)
             id = try c.decode(Int.self, forKey: .id)
             label = try c.decode(String.self, forKey: .label)
+            // The placeholder and a kept answer from before it leave it out.
+            lead = try c.decodeIfPresent(Bool.self, forKey: .lead) ?? false
             line = try c.decode(String.self, forKey: .line)
             logo = try c.decode(String.self, forKey: .logo)
             logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
             meta = try c.decode([Series.MetaFact].self, forKey: .meta)
+            network = try c.decodeIfPresent(Network.self, forKey: .network)
             poster = try c.decode(String.self, forKey: .poster)
             title = try c.decode(String.self, forKey: .title)
         }
@@ -71,9 +85,21 @@ public struct Home: Decodable, Sendable, Equatable {
             return true
         }
 
-        /// "Tonight", "3 Days", "5 Weeks": a premiere's stub, by the web's rule.
+        /// "Today", "3 Days", "5 Weeks": a premiere's stub, by the web's rule.
         public func countdown(now: Date) -> RelativeDate.Countdown? {
             RelativeDate.daysTo(airDate: airDate, now: now).map(RelativeDate.countdownOf(daysToGo:))
+        }
+
+        /// A premiere's name for VoiceOver (the web's `ticketLabel`): "Dept.
+        /// Q, Season 2, Thu Nov 12, on Netflix". On the day itself the date
+        /// starts with Today, the stub's word, as the stub isn't spoken.
+        public func spokenPremiere(now: Date) -> String {
+            let isToday = countdown(now: now)?.unit == .today
+            let date = meta.first { $0.kind == .date }?.text
+            return [title, label, isToday ? "Today" : nil, date, network.map { "on \($0.name)" }]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+                .joined(separator: ", ")
         }
     }
 

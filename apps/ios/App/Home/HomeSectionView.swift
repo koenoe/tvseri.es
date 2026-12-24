@@ -11,6 +11,9 @@ struct HomeSectionView: View {
     let section: Home.Section
     let retry: () async -> Void
 
+    @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         if section.kind.headsItself {
             if section.failed {
@@ -71,7 +74,7 @@ struct HomeSectionView: View {
     /// the rows below (`SectionError` over `RowGhosts` on web).
     private var failedReserveHeight: CGFloat {
         switch section.kind {
-        case .premieres: 112
+        case .premieres: PremiereTicketLayout(row: .infinity, pose: pose, typeSize: typeSize).height
         case .newThisWeek: 248
         default: 220
         }

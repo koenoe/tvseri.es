@@ -14,7 +14,7 @@ enum SnapshotArtwork {
         let pictures = home.sections.flatMap { section in
             // Every slide: the Spotlight variants draw each one's logo.
             section.items.prefix(section.kind == .spotlight ? 10 : 8).flatMap { tile -> [(String, DecodeSlot)] in
-                [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster)]
+                [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster), (tile.network?.wordmark?.src ?? "", .logo)]
             }
         }
         await load(pictures + home.sections.flatMap(walls))

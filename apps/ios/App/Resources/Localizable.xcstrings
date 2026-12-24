@@ -241,18 +241,6 @@
         }
       }
     },
-    "countdownTonight": {
-      "comment": "A premiere ticket's stub: it airs today.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tonight"
-          }
-        }
-      }
-    },
     "countdownWeeks": {
       "comment": "A premiere ticket's stub under a count of weeks.",
       "extractionState": "manual",

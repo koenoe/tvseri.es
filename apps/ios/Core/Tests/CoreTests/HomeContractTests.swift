@@ -35,10 +35,32 @@ struct HomeContractTests {
 
     @Test func aPremieresCountdownIsWordedFromItsDay() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
-        let premiere = try #require(home.sections.first { $0.kind == .premieres }?.items.first)
+        let premieres = try #require(home.sections.first { $0.kind == .premieres }?.items)
         let now = Date(timeIntervalSince1970: 1_794_398_400) // Nov 11, 2026, noon UTC
 
-        #expect(premiere.countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
+        #expect(premieres[0].countdown(now: now) == RelativeDate.Countdown(count: 6, unit: .day))
+        #expect(premieres[1].countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
+        // The website's names (`ticketLabel`); the day itself is spoken.
+        #expect(premieres[0].spokenPremiere(now: now) == "The White Lotus, Season 4 premiere, Tue Nov 17, on HBO")
+        #expect(premieres[1].spokenPremiere(now: now) == "Mocro Maffia, Season 7, Today, Wed Nov 11")
+        #expect(premieres[2].spokenPremiere(now: now) == "Dept. Q, Season 2, Thu Nov 12, on Netflix")
+    }
+
+    /// The lead is first in its row or there is none, and it alone has a
+    /// genre and a wordmark to draw.
+    @Test func premieresLeadIsFirstOrNone() throws {
+        for (file, leads) in [("signed-out", true), ("no-lead", false)] {
+            let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/\(file).json"))
+            let items = try #require(home.sections.first { $0.kind == .premieres }?.items)
+
+            #expect(items.map(\.lead) == items.indices.map { leads && $0 == 0 }, "\(file)")
+            for item in items {
+                #expect(!item.poster.isEmpty, "\(file): \(item.title)")
+                #expect(item.meta.map(\.kind) == (item.lead ? [.date, .genres] : [.date]), "\(file): \(item.title)")
+                #expect(item.lead || item.network?.wordmark == nil, "\(file): \(item.title)")
+            }
+            #expect((items[0].network?.wordmark != nil) == leads, "\(file)")
+        }
     }
 
     /// New this week draws the poster, the facts and the shade on the

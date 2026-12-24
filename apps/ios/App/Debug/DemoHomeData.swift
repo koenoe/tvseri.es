@@ -5,9 +5,8 @@ import Foundation
 // 2026 (typed facts, logo ratios), so every slide's art, logo, facts and
 // line belong to one series. What to binge came after it: its walls are of
 // the recording's own series (their posters have the title on them; the
-// server's have no words). Premieres are added below it: the board's three
-// (Home · every other section, 4), real series with their production art,
-// dated from today so the stubs read as drawn: Tonight, Tonight, 5 Weeks.
+// server's have no words). Premieres are added below it: real series with
+// their production art, dated from today so the stubs read as drawn.
 // Debug builds only.
 nonisolated enum DemoHomeData {
     static var home: String {
@@ -26,29 +25,33 @@ nonisolated enum DemoHomeData {
         return String(decoding: out, as: UTF8.self)
     }
 
-    /// The board's tickets: Clandestine Mission (no logo in production, so
-    /// its title is written), 诸神黄昏 (no logo, written), The Rookie; and
-    /// one that aired two days ago, which the page drops.
+    /// The lead with its logo and service, then small ones by day: two today,
+    /// two later; and one that aired two days ago, as a day-old cached answer
+    /// can hold, which the page drops (`Home.onDay`).
     static func premieres(now: Date) -> String {
         let air = formatter("yyyy-MM-dd")
         let words = formatter("EEE MMM d")
-        let day: (Int) -> (air: String, words: String) = { offset in
+        let ticket: (Int, String, String) -> String = { offset, genre, tile in
             let date = now.addingTimeInterval(TimeInterval(offset) * 86_400)
-            return (air.string(from: date), words.string(from: date))
+            let day = words.string(from: date)
+            let facts = [day, genre].filter { !$0.isEmpty }.map { "\"\($0)\"" }.joined(separator: ",")
+            let tag = genre.isEmpty ? "" : #",{"icon":"tag","kind":"genres","text":"\#(genre)"}"#
+            return #"{"airDate":"\#(air.string(from: date))","color":"","facts":[\#(facts)],"line":"","meta":[{"icon":"calendar","kind":"date","text":"\#(day)"}\#(tag)],\#(tile)}"#
         }
-        let (tonight, tonightWords) = day(0)
-        let (later, laterWords) = day(35)
-        // Aired two days ago, as a day-old cached answer can hold: the page
-        // leaves it out (`Home.onDay`), never "Tonight".
-        let (aired, airedWords) = day(-2)
-        return #"""
-        {"failed":false,"items":[\#
-        {"airDate":"\#(aired)","backdrop":"","color":"","facts":["\#(airedWords)"],"id":900094,"meta":[{"icon":"calendar","kind":"date","text":"\#(airedWords)"}],"label":"New series","line":"","logo":"","poster":"","title":"Aired already"},\#
-        {"airDate":"\#(tonight)","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/jEzsxAfQqk2DeiRVIQX6YGReDuw.jpg","color":"","facts":["\#(tonightWords)"],"id":300451,"meta":[{"icon":"calendar","kind":"date","text":"\#(tonightWords)"}],"label":"New series","line":"","logo":"","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/a0ABnUtcrpT0KGFQWCj3lFotNvl.jpg","title":"Clandestine Mission"},\#
-        {"airDate":"\#(tonight)","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/tuOqSt50IfwkeisP3CKFlV1gwGh.jpg","color":"","facts":["\#(tonightWords)","Full season"],"id":344425,"meta":[{"icon":"calendar","kind":"date","text":"\#(tonightWords)"},{"icon":"season","kind":"seasons","text":"Full season"}],"label":"New series","line":"","logo":"","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/4ebaGtdqNE1zQRbsvmLno213NfM.jpg","title":"诸神黄昏"},\#
-        {"airDate":"\#(later)","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/2m1Mu0xPj4SikiqkaolTRUcNtWH.jpg","color":"","facts":["\#(laterWords)"],"id":79744,"meta":[{"icon":"calendar","kind":"date","text":"\#(laterWords)"}],"label":"Season 9 premiere","line":"","logo":"https://image.tmdb.org/t/p/w500/uXuEj4EgaE2mdeRODJoqw0k712I.png","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg","title":"The Rookie"}\#
-        ],"kind":"premieres","subtitle":"New series and new seasons, next 60 days","title":"Premieres"}
-        """#
+        let pictures = "https://image.tmdb.org/t/p"
+        let small: (Int, String, Int, String, String) -> String = { offset, label, id, title, poster in
+            let picture = poster.isEmpty ? "" : "\(pictures)/w300_and_h450_bestv2/\(poster).jpg"
+            return ticket(offset, "", #""backdrop":"","id":\#(id),"label":"\#(label)","lead":false,"logo":"","network":null,"poster":"\#(picture)","title":"\#(title)""#)
+        }
+        let items = [
+            ticket(35, "Comedy", #""backdrop":"\#(pictures)/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg","id":130853,"label":"Season 3 premiere","lead":true,"logo":"\#(pictures)/w500/tRAwCYEbro1RiWzHvwhSYCzEmr7.png","logoRatio":6.744,"network":{"name":"Apple TV","wordmark":{"ratio":2.016,"silhouette":true,"src":"\#(pictures)/w500/bngHRFi794mnMq34gfVcm9nDxN1.png"}},"poster":"\#(pictures)/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg","title":"Bad Monkey""#),
+            small(-2, "New series", 900094, "Aired already", ""),
+            small(0, "New series", 300451, "Clandestine Mission", "a0ABnUtcrpT0KGFQWCj3lFotNvl"),
+            small(0, "New series", 344425, "诸神黄昏", "4ebaGtdqNE1zQRbsvmLno213NfM"),
+            small(6, "Season 12", 213375, "VisionQuest", "WGyAyBPncfuu8MZhLY9RtfZPM0"),
+            small(20, "New series", 288673, "Carrie", "6mUMquPQBFJGqTACS3Azkwwrx8d"),
+        ]
+        return #"{"failed":false,"items":[\#(items.joined(separator: ","))],"kind":"premieres","subtitle":"New series and new seasons, next 60 days","title":"Premieres"}"#
     }
 
     private static func formatter(_ format: String) -> DateFormatter {

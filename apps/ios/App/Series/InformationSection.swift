@@ -143,11 +143,11 @@ private struct FactItem: View {
             if let network, showsLogo {
                 if let route {
                     // The 96 × 32 box reaches 6 up and down to 44.
-                    NavigationLink(value: route) { NetworkWordmark(network: network) }
+                    NavigationLink(value: route) { InformationWordmark(network: network) }
                         .buttonStyle(.inlineLink(top: 6, bottom: 6))
                         .accessibilityLabel(Text(verbatim: network.name))
                 } else {
-                    NetworkWordmark(network: network)
+                    InformationWordmark(network: network)
                 }
             } else if linked {
                 LinkedWords(parts: fact.parts, token: .bodySm, wraps: true)
@@ -202,37 +202,14 @@ struct ConfidenceMeter: View {
     }
 }
 
-/// The network's wordmark (web `NetworkWordmark`: `h-8 w-24` = 96 × 32):
-/// left-aligned, whitened when `silhouette` is true, otherwise in its own
-/// colours on a white/92 chip (`r6`, `4 pt` padding).
-private struct NetworkWordmark: View {
+/// The network's wordmark, 96 × 32 at most (web `h-8 w-24`).
+private struct InformationWordmark: View {
     let network: Series.Network
 
     var body: some View {
-        Group {
-            if network.silhouette {
-                LogoMark(url: network.logo, slot: .logo, alignment: .leading) {
-                    Text(network.name)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 96, height: 32, alignment: .leading)
-                // The web's brightness(0) invert(1): every pixel white.
-                .colorMultiply(.black)
-                .colorInvert()
-            } else {
-                LogoMark(url: network.logo, slot: .logo, alignment: .leading) {
-                    Text(network.name)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(Color.rkText)
-                }
-                .frame(maxWidth: 96 - Spacing.s4 * 2, maxHeight: 32 - Spacing.s4 * 2, alignment: .leading)
-                .padding(Spacing.s4)
-                .background(.white.opacity(0.92), in: .rect(cornerRadius: 6))
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(network.name)
+        NetworkWordmark(url: network.logo, name: network.name, silhouette: network.silhouette, box: CGSize(width: 96, height: 32))
+            .accessibilityElement()
+            .accessibilityLabel(network.name)
     }
 }
 

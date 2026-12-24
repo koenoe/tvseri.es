@@ -119,7 +119,7 @@ struct ScheduleTicketView: View {
 
         let ticket = ZStack(alignment: .topTrailing) {
             HStack(spacing: 0) {
-                TicketStub(countdown: countdown, kind: stubKind, isThisWeek: true, isPast: isPast)
+                TicketStub(countdown: countdown, kind: stubKind, isPast: isPast)
                     .frame(width: 78)
 
                 HStack(alignment: .top, spacing: compactLayout ? Spacing.s12 : 14) {

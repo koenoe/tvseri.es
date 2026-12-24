@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The app's one clock for day-relative words ("Tonight", "Fri · in 3
+/// The app's one clock for day-relative words ("Today", "Fri · in 3
 /// days", a premiere stub): `now` moves only when the UTC day changes, so
 /// a page left open past midnight moves on without redrawing every minute
 /// (the web's `dayClock.ts`). The app ticks it each minute and on return to
@@ -25,7 +25,7 @@ public final class DayClock {
 extension Home {
     /// Home as seen on `now`'s UTC day: no premiere that already aired in
     /// the Premieres row (the web's `onDay`; the answer can be a day old in
-    /// a cache), so none says "Tonight" for yesterday's.
+    /// a cache), so none says "Today" for yesterday's.
     public func onDay(_ now: Date) -> Home {
         var home = self
         for index in sections.indices where sections[index].kind == .premieres {

@@ -1,7 +1,7 @@
 import Artwork
 import SwiftUI
 
-/// Premieres' and More {genre}'s backdrop with its title art at the foot (the
+/// More {genre}'s backdrop with its title art at the foot (the
 /// web's `TitleArt`, tile variant, `titleArtSpec.ts` + `tileInset.ts`): the
 /// picture cropped to fill, web's `from-black/72 to-transparent to-62%` fade
 /// rising from the foot, and the logo bottom-left in its held box, 16 from the
@@ -17,7 +17,7 @@ struct TileArt: View {
         Picture(backdrop, .hero, slot: .still)
             .background(.white.opacity(0.05))
             .overlay {
-                LinearGradient(stops: Self.fade, startPoint: .bottom, endPoint: .top)
+                Self.fade(to: 0.62)
             }
             .overlay(alignment: .bottomLeading) {
                 TitleArt(logo: logo, title: title, variant: .tile, box: logoBox)
@@ -26,11 +26,15 @@ struct TileArt: View {
             .clipped()
     }
 
-    /// Web's `TILE_FADE`: `from-black/72 to-transparent to-62%`.
-    private static let fade: [Gradient.Stop] = [
-        .init(color: .black.opacity(0.72), location: 0),
-        .init(color: .black.opacity(0), location: 0.62),
-    ]
+    /// The web's tile shade, `from-black/72 to-transparent`, clear at `height`
+    /// of the picture (62%; the premieres' lead 56%).
+    static func fade(to height: CGFloat) -> LinearGradient {
+        LinearGradient(
+            stops: [.init(color: .black.opacity(0.72), location: 0), .init(color: .black.opacity(0), location: height)],
+            startPoint: .bottom,
+            endPoint: .top
+        )
+    }
 
     /// The web's tile box: 144 × 36 closed (`h-9 w-36`), 168 × 42 open (`h-10.5 w-42`).
     private var logoBox: CGSize {

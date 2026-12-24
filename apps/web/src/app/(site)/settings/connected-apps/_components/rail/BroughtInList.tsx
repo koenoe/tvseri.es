@@ -1,4 +1,3 @@
-import type { AppBroughtIn } from '@tvseri.es/schemas';
 import type { CSSProperties } from 'react';
 
 import CodeBadge from '@/components/ui/button/CodeBadge';
@@ -9,6 +8,7 @@ import type {
   BroughtInDay,
   BroughtInRow,
 } from '@/lib/connections/broughtInDays';
+import type { BroughtInFeed } from '@/lib/connections/broughtInFeed';
 import showPath from '@/lib/routing/showPath';
 
 import styles from './broughtIn.module.css';
@@ -19,7 +19,7 @@ import {
   BROUGHT_IN_ROW,
 } from './broughtInStyles';
 
-type Services = ReadonlyArray<AppBroughtIn['services'][number]>;
+type Services = ReadonlyArray<BroughtInFeed['services'][number]>;
 
 /** The bar: 3 × 40 in the service's colour, from the feed */
 const BAR = 'h-10 w-0.75 rounded-2 bg-(--bi-brand)';

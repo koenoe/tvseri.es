@@ -1,4 +1,3 @@
-import type { AppBroughtIn } from '@tvseri.es/schemas';
 import { DAY_MS } from '@tvseri.es/utils';
 
 import { formatClock } from '@/lib/format/clock';
@@ -10,7 +9,9 @@ import {
   zonedDayParts,
 } from '@/lib/format/date';
 
-type Item = AppBroughtIn['items'][number];
+import type { BroughtInFeed } from './broughtInFeed';
+
+type Item = BroughtInFeed['items'][number];
 
 /** A row with its time on the viewer's clock ("21:15") */
 export type BroughtInRow = Item & Readonly<{ time: string }>;

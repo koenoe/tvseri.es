@@ -1,7 +1,6 @@
 import 'server-only';
 
 import {
-  type AppBroughtIn,
   type ConnectionService,
   episodeCode,
   serviceOfSource,
@@ -35,21 +34,14 @@ const brandOf = (app: App) =>
 
 /**
  * Brought in (`passes-spec` §1.4): every sync's and Plex's watches in one
- * timeline, newest first, read from History as its owner (`?from=services`).
- * The rail on the web and the app's panel alike.
+ * timeline, newest first, read from History as its owner (`?from=services`)
  */
 export async function loadBroughtInFeed({
   accessToken,
-  cursor,
   userId,
-}: Readonly<{
-  accessToken: string;
-  cursor: string | null;
-  userId: string;
-}>): Promise<AppBroughtIn> {
+}: Readonly<{ accessToken: string; userId: string }>) {
   const page = await loadHistoryPage({
     accessToken,
-    cursor,
     from: 'services',
     limit: BROUGHT_IN_PAGE,
     userId,
@@ -75,7 +67,6 @@ export async function loadBroughtInFeed({
   return {
     ...BROUGHT_IN_WORDS,
     items,
-    nextCursor: page.nextCursor,
     services: apps.map((id) => ({
       brand: brandOf(id),
       id,
@@ -83,3 +74,5 @@ export async function loadBroughtInFeed({
     })),
   };
 }
+
+export type BroughtInFeed = Awaited<ReturnType<typeof loadBroughtInFeed>>;

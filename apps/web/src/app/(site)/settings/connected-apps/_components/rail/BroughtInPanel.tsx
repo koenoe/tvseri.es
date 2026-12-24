@@ -15,7 +15,7 @@ import BroughtInList from './BroughtInList';
 export default async function BroughtInPanel() {
   const { accessToken, id } = await getSettingsViewer();
   const [feed, timeZone] = await Promise.all([
-    loadBroughtInFeed({ accessToken, cursor: null, userId: id }),
+    loadBroughtInFeed({ accessToken, userId: id }),
     loadHistoryTimeZone(id),
   ]);
   const days = broughtInDays(feed.items, Date.now(), timeZone);

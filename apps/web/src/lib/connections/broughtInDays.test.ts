@@ -1,9 +1,9 @@
-import type { AppBroughtIn } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { broughtInDays } from './broughtInDays';
+import type { BroughtInFeed } from './broughtInFeed';
 
-type Item = AppBroughtIn['items'][number];
+type Item = BroughtInFeed['items'][number];
 
 const at = (iso: string) => Date.parse(iso);
 

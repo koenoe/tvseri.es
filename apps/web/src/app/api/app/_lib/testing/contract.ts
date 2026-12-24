@@ -3,7 +3,6 @@ import path from 'node:path';
 import {
   AppAttestChallengeSchema,
   AppAttestTokenSchema,
-  AppBroughtInSchema,
   AppConfigAnswerSchema,
   AppConnectedAppsSchema,
   AppConnectionDetailSchema,
@@ -75,7 +74,6 @@ import { expect } from 'vitest';
 export const APP_CONTRACT = {
   'attest-challenge': AppAttestChallengeSchema,
   'attest-token': AppAttestTokenSchema,
-  'brought-in': AppBroughtInSchema,
   config: AppConfigAnswerSchema,
   'connection-detail': AppConnectionDetailSchema,
   'connection-review': AppConnectionReviewPageSchema,

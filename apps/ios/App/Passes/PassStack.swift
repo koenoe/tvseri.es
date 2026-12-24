@@ -17,6 +17,7 @@ struct PassStack<Zone: View>: View {
     var onSlot: ((PassFace.ID) -> Void)?
     @ViewBuilder let zone: (PassFace) -> Zone
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.passFlight) private var flight
     /// Its own where nothing opens (the welcome); in Settings the driver's
@@ -53,7 +54,7 @@ struct PassStack<Zone: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: CGFloat(max(0, faces.count - 1)) * step + lastHeight, alignment: .top)
-        .animation(isMeasured ? PassMotion.move : nil, value: lastHeight)
+        .animation(isMeasured && !reduceMotion ? PassMotion.move : nil, value: lastHeight)
         .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named(PassFlightDriver.space)).origin } action: { flight?.measured(stack: $0) }
         .onAppear { settled = settled ?? Set(ids) }
         .onPresentationSettled(after: SettingsMotion.slide) { isAtRest = true }

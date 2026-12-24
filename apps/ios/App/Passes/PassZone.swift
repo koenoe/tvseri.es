@@ -13,13 +13,14 @@ struct PassZone: View {
     let onSyncNow: () -> Void
     let onConnect: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The pass just came to this face: only then does Sync now ring (the
     /// web's `useFreshZone`), never as a pass loads or opens
     @State private var isFresh = false
 
     var body: some View {
         // One container, whose state outlives the face in it
-        VStack(alignment: .leading, spacing: 0) { zone.transition(.passZone) }
+        VStack(alignment: .leading, spacing: 0) { zone.transition(.passZone(reduceMotion: reduceMotion)) }
             .onChange(of: kind) { isFresh = true }
     }
 

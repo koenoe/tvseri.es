@@ -25,6 +25,7 @@ struct Pass<Zone: View>: View {
     var onSlot: (() -> Void)?
     @ViewBuilder let zone: () -> Zone
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.redactionReasons) private var redaction
     @State private var light = 0
@@ -40,7 +41,7 @@ struct Pass<Zone: View>: View {
                 .padding(.top, Spacing.s8)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s16)
-                .transition(.passZone)
+                .transition(.passZone(reduceMotion: reduceMotion))
                 // Out of sight under the next pass
                 // Never hidden(false): the tile's own hidden words would be
                 // read beside its one line (18 Dec)
@@ -104,10 +105,11 @@ private struct PassInSight: Shape {
 
 extension AnyTransition {
     /// A zone's state change: the old fades out in 120 ms, the new rises 8
-    /// and fades in over 240 ms ease-out, overlapping
-    static var passZone: AnyTransition {
+    /// and fades in over 240 ms ease-out, overlapping. Reduce Motion: it
+    /// only fades
+    static func passZone(reduceMotion: Bool) -> AnyTransition {
         .asymmetric(
-            insertion: .opacity.combined(with: .offset(y: 8)).animation(PassMotion.easeOut(0.24)),
+            insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 8)).animation(PassMotion.easeOut(0.24)),
             removal: .opacity.animation(.easeOut(duration: 0.12))
         )
     }

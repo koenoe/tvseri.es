@@ -201,9 +201,7 @@ private struct HeroBlock: View {
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if !series.progress.facts.isEmpty {
                 ProgressLine(signedOut: series.progress, signedIn: nil) {
-                    if signedIn {
-                        onOpenSheet?(.history(season: nil))
-                    }
+                    onOpenSheet?(.history(season: nil))
                 }
                 .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)

@@ -1,5 +1,6 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
 import EmptyState from '@/components/ui/empty/EmptyState';
+import { noMatchLine } from '@/lib/library/shelfCopy';
 import { OWNER_EMPTY } from '@/lib/library/shelfEmpty';
 import { SHELVES } from '@/lib/library/shelves';
 import type { ShelfQuery } from '@/lib/profile/shelfQuery';
@@ -33,11 +34,6 @@ export default function ShelfGridEmpty({
       <EmptyState glyph={meta.glyph} title={visitorTitle} />
     );
   }
-  return (
-    <p className="py-10 text-center text-body-sm text-white/60">
-      {query.q
-        ? `Nothing in ${meta.label} starts with “${query.q}”.`
-        : 'Nothing here with this filter.'}
-    </p>
-  );
+  const line = noMatchLine(shelf, query.q);
+  return <p className="py-10 text-center text-body-sm text-white/60">{line}</p>;
 }

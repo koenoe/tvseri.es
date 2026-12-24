@@ -22,6 +22,7 @@ import { ApiError, apiFetch } from '@/lib/api/client';
 import { earlierLabel } from '@/lib/library/earlierLabel';
 import {
   hasStartedSeries,
+  noMatchLine,
   OWNER_EMPTY_COPY,
   SHELVES_COPY,
   seenOnlyLine,
@@ -207,9 +208,7 @@ export async function answerProfileLibrary(
         suggestions: [],
         suggestionsKind: null,
         title: isFiltered
-          ? parsedQuery.q
-            ? `Nothing in ${shelfCopy.label} starts with “${parsedQuery.q}”.`
-            : 'Nothing here with this filter.'
+          ? noMatchLine(shelf, parsedQuery.q)
           : visitorEmptyTitle(shelf, user.username),
       };
     } else {

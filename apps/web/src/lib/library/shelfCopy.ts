@@ -198,6 +198,12 @@ export const visitorEmptyTitle = (shelf: LibraryShelf, username: string) =>
     ? `Nothing on ${username}’s Stopped shelf.`
     : `Nothing on ${username}’s ${SHELVES_COPY[shelf].visitorNoun} yet.`;
 
+/** A find or a filter that matches nothing on the shelf */
+export const noMatchLine = (shelf: LibraryShelf, q: string | undefined) =>
+  q
+    ? `Nothing in ${SHELVES_COPY[shelf].label} starts with “${q}”.`
+    : 'Nothing here with this filter.';
+
 const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 
 export function seenOnlyLine(count: number): string {

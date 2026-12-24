@@ -65,7 +65,7 @@ extension WindowSuites {
             }
             let first = try #require(find("Inter"), "\(poseName): no licences")
             let credit = try #require(
-                find("This site uses data from TMDB, ratings from OMDb (CC BY-NC 4.0) and streaming availability from JustWatch but is neither certified nor endorsed by them."),
+                find("This app uses data from TMDB, ratings from OMDb (CC BY-NC 4.0) and streaming availability from JustWatch but is neither certified nor endorsed by them."),
                 "\(poseName): nothing credits the data"
             )
             #expect(AccessibilityTree.frame(of: credit, in: window).maxY <= AccessibilityTree.frame(of: first, in: window).minY)

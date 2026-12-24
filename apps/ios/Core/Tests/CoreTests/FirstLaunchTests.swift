@@ -5,26 +5,19 @@ import Testing
 /// A reinstall must not come up signed in with the last install's Keychain
 /// item.
 struct FirstLaunchTests {
-    private func defaults() -> UserDefaults {
-        let name = "first-launch-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
-    }
-
     private let stale = Tokens(accessToken: "a", refreshToken: "r", expiresAt: .distantFuture)
 
     @Test func theFirstLaunchOfAnInstallClearsAStalePair() throws {
         let store = InMemoryTokenStore(stale)
 
-        FirstLaunch.clearStaleSession(tokens: store, defaults: defaults())
+        FirstLaunch.clearStaleSession(tokens: store, defaults: MemoryDefaults())
 
         #expect(try store.read() == nil)
     }
 
     @Test func laterLaunchesKeepTheSession() throws {
         let store = InMemoryTokenStore()
-        let defaults = defaults()
+        let defaults = MemoryDefaults()
         FirstLaunch.clearStaleSession(tokens: store, defaults: defaults)
         try store.write(stale) // signed in since
 
@@ -35,7 +28,7 @@ struct FirstLaunchTests {
 
     @Test func aLockedKeychainTriesAgainOnTheNextLaunch() throws {
         let store = InMemoryTokenStore(stale)
-        let defaults = defaults()
+        let defaults = MemoryDefaults()
         store.isLocked = true
 
         FirstLaunch.clearStaleSession(tokens: store, defaults: defaults)
@@ -48,7 +41,7 @@ struct FirstLaunchTests {
 
     @Test func theFirstLaunchForgetsTheLastInstallsAppAttestKeyLaterLaunchesKeepTheirOwn() throws {
         let keys = InMemoryIntegrityKeyStore(IntegrityKey(keyId: "last-install", attested: true))
-        let defaults = defaults()
+        let defaults = MemoryDefaults()
 
         FirstLaunch.clearStaleSession(tokens: InMemoryTokenStore(), integrityKeys: keys, defaults: defaults)
         #expect(try keys.read() == nil)

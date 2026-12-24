@@ -395,9 +395,7 @@ struct HomeViewerTests {
     }
 
     @Test func promptSuppressionFollowsLibraryHintTrackedAndAnsweredStateAcrossReloads() async throws {
-        let suiteName = "es.tvseri.HomeViewerTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = MemoryDefaults()
 
         // Unknown library before HomeMe loads: suppress prompt so it never pops in then collapses.
         let coldViewer = HomeViewer(defaults: defaults)
@@ -440,9 +438,7 @@ struct HomeViewerTests {
     }
 
     @Test func failedHomeMeAndLegacyPayloadKeepPromptLibraryUnknown() async throws {
-        let suiteName = "es.tvseri.HomeViewerTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = MemoryDefaults()
 
         let h = Harness()
         try await h.signIn()
@@ -466,9 +462,7 @@ struct HomeViewerTests {
     }
 
     @Test func recordSeriesMePersistsSuppressionAndClearsStaleSuppression() async throws {
-        let suiteName = "es.tvseri.HomeViewerTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = MemoryDefaults()
 
         let h = Harness()
         try await h.signIn()

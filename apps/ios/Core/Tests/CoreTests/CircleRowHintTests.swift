@@ -45,8 +45,7 @@ struct CircleRowHintTests {
     }
 
     @Test func aStoredHintIsReadOnlyForItsMemberAndVersion() throws {
-        let defaults = try #require(UserDefaults(suiteName: "CircleRowHintTests"))
-        defer { defaults.removePersistentDomain(forName: "CircleRowHintTests") }
+        let defaults = MemoryDefaults()
         var hint = CircleRowHint(member: "m1")
         hint.record(try Self.me(circle: ["favourite"]), seriesID: Self.series)
         hint.save(to: defaults)

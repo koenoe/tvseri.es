@@ -57,9 +57,7 @@ struct ProfileLanesHintTests {
     }
 
     @Test func aStoredHintIsReadOnlyForItsMemberAndVersion() throws {
-        let suite = "ProfileLanesHintTests"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = MemoryDefaults()
         var hint = ProfileLanesHint(member: "m1")
         hint.record(try Self.overview("owner"), username: "alex")
         hint.save(to: defaults)

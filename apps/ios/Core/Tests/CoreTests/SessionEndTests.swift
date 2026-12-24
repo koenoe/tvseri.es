@@ -11,6 +11,10 @@ import Testing
 struct SessionEndTests {
     private let request = URLRequest(url: URL(string: "https://\(FakeServer.apiHost)/api/app/me")!)
 
+    private static let memberDefaults = [
+        HomeSlotHint.defaultsKey, CircleRowHint.defaultsKey, ProfileLanesHint.defaultsKey, SearchSession.signedInRecentKey,
+    ]
+
     /// A signed-in device with something in every place a session leaves a trace.
     private func lived(_ h: Harness) async throws -> AppModel {
         try await h.signIn()
@@ -30,9 +34,10 @@ struct SessionEndTests {
         let search = SearchSession(defaults: h.defaults)
         search.syncAuthScope(signedIn: true)
         search.recordRecent(id: 136315, title: "The Bear", poster: "", year: "2022")
+        CircleRowHint(member: "member").save(to: h.defaults)
+        ProfileLanesHint(member: "member").save(to: h.defaults)
         #expect(h.snapshots.read("me") != nil)
-        #expect(h.defaults.data(forKey: HomeSlotHint.defaultsKey) != nil)
-        #expect(h.defaults.data(forKey: SearchSession.signedInRecentKey) != nil)
+        for key in Self.memberDefaults { #expect(h.defaults.data(forKey: key) != nil, "\(key)") }
         return model
     }
 
@@ -42,8 +47,7 @@ struct SessionEndTests {
         #expect(h.urlCache.cachedResponse(for: request) == nil)
         #expect(h.notifications.identifiers.isEmpty)
         #expect(try h.console.messages().isEmpty)
-        #expect(h.defaults.data(forKey: HomeSlotHint.defaultsKey) == nil)
-        #expect(h.defaults.data(forKey: SearchSession.signedInRecentKey) == nil)
+        for key in Self.memberDefaults { #expect(h.defaults.data(forKey: key) == nil, "\(key)") }
         #expect(model.phase == .signedOut)
         #expect(model.me == nil)
     }

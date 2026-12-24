@@ -115,7 +115,6 @@ public final class AppServices: Sendable {
         traces.urlCache.removeAllCachedResponses()
         await traces.notifications.removeAll()
         traces.consoleLog?.removeAll()
-        traces.clearMemberDefaults()
         endedSink.yield()
     }
 

@@ -3,7 +3,7 @@ import Foundation
 /// The last-known shape of something a page draws before its answer, kept on
 /// the device for one signed-in member (the web's `hintStorage`). Cosmetic
 /// only: what the page reads decides what is shown, and corrects the hint.
-/// Cleared as the session ends (`SessionTraces`).
+/// Cleared as the session ends (`AppModel.signedOut()`).
 public protocol MemberHint: Codable, Equatable, Sendable {
     static var version: Int { get }
     static var defaultsKey: String { get }

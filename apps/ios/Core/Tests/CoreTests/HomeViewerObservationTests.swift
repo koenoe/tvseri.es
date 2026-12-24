@@ -103,7 +103,7 @@ struct HomeViewerObservationTests {
     }
 
     @Test func theSameSeriesAnswerAgainTellsHomeNothing() async throws {
-        let viewer = HomeViewer(defaults: UserDefaults(suiteName: "HomeViewerObservationTests.\(UUID())")!)
+        let viewer = HomeViewer(defaults: MemoryDefaults())
         let me = try seriesMe()
         viewer.recordSeriesMe(me, for: Self.bear)
 
@@ -117,7 +117,7 @@ struct HomeViewerObservationTests {
     /// The control: a series Home hasn't seen started tells exactly the
     /// sets it joins, so the tracking above isn't blind.
     @Test func aNewlyStartedSeriesTellsOnlyItsOwnSets() async throws {
-        let viewer = HomeViewer(defaults: UserDefaults(suiteName: "HomeViewerObservationTests.\(UUID())")!)
+        let viewer = HomeViewer(defaults: MemoryDefaults())
         let me = try seriesMe()
 
         let fired = await invalidated(viewer) { viewer.recordSeriesMe(me, for: Self.bear) }

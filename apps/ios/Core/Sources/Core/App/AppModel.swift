@@ -354,6 +354,7 @@ public final class AppModel {
         CircleRowHint.clear(from: defaults)
         lanesHint = nil
         ProfileLanesHint.clear(from: defaults)
+        SearchSession.clearMemberRecent(from: defaults)
         if phase != .updateRequired {
             phase = .signedOut
         }

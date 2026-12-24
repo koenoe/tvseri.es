@@ -16,19 +16,15 @@ struct Harness {
     let snapshots = FileSnapshotStore(directory: FileManager.default.temporaryDirectory.appending(path: "snapshots-\(UUID().uuidString)"))
     let urlCache = URLCache(memoryCapacity: 1 << 20, diskCapacity: 0, directory: nil)
     let console: LoggerStore
-    let defaultsSuite: String
+    let defaults = MemoryDefaults()
     let services: AppServices
 
-    var defaults: UserDefaults { UserDefaults(suiteName: defaultsSuite)! }
     var session: AuthSession { services.session }
     var client: APIClient { services.client }
 
     /// `tokens`: a store of the test's own in place of `store`.
     init(tokens: (any TokenStore)? = nil) {
         let clock = clock
-        let suite = "CoreTests.\(UUID().uuidString)"
-        defaultsSuite = suite
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         // On disk: an in-memory store can't run the batch deletes its
         // `removeAll()` uses.
         console = try! LoggerStore(
@@ -45,18 +41,7 @@ struct Harness {
             configuration: configuration,
             tokens: tokens ?? store,
             snapshots: snapshots,
-            traces: SessionTraces(
-                urlCache: urlCache,
-                notifications: notifications,
-                consoleLog: console,
-                clearMemberDefaults: {
-                    guard let defaults = UserDefaults(suiteName: suite) else { return }
-                    HomeSlotHint.clear(from: defaults)
-                    CircleRowHint.clear(from: defaults)
-                    ProfileLanesHint.clear(from: defaults)
-                    SearchSession.clearMemberRecent(from: defaults)
-                }
-            ),
+            traces: SessionTraces(urlCache: urlCache, notifications: notifications, consoleLog: console),
             transport: server,
             background: background,
             integrityKeys: integrityKeys,

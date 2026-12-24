@@ -67,7 +67,7 @@ struct HomeViewerWriteTests {
     private func viewer(_ answer: HomeMe) -> (HomeViewer, SeriesStore, FakeSeriesBackend) {
         let backend = FakeSeriesBackend()
         let store = SeriesStore(backend: backend)
-        let viewer = HomeViewer(defaults: UserDefaults(suiteName: "HomeViewerWriteTests.\(UUID())")!)
+        let viewer = HomeViewer(defaults: MemoryDefaults())
         viewer.store = store
         viewer.apply(answer, since: store.now)
         return (viewer, store, backend)

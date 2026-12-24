@@ -14,7 +14,7 @@ struct SetupVisibilityTests {
     }
 
     @Test func theRowFollowsTheServersAnswer() throws {
-        let viewer = HomeViewer(defaults: UserDefaults(suiteName: "SetupVisibility.\(UUID())")!)
+        let viewer = HomeViewer(defaults: MemoryDefaults())
         viewer.apply(try Self.homeMe(setup: true))
         #expect(viewer.answer?.setup != nil)
         #expect(viewer.slotHint.hasSetup)

@@ -69,14 +69,12 @@ struct ScenesContractTests {
     }
 
     @Test func signInSceneDeckSurvivesRelaunch() {
-        let defaults = UserDefaults(suiteName: "SignInSceneDeckTests")!
-        defaults.removePersistentDomain(forName: "SignInSceneDeckTests")
+        let defaults = MemoryDefaults()
         var shown: [Int] = []
         for _ in 0..<12 {
             shown.append(SceneDeck.next(.signIn, count: 12, defaults: defaults))
         }
         #expect(Set(shown) == Set(0..<12))
-        defaults.removePersistentDomain(forName: "SignInSceneDeckTests")
     }
 
     @Test func scenesPublicReadUsesETagAndSendsNoBearer() async throws {

@@ -23,7 +23,7 @@ public struct SearchRecentSeries: Codable, Equatable, Identifiable, Sendable {
 /// - Debounce, stall dim, and single static-ghost timer per pending period
 /// - Signed-in overlay via `/api/app/search/me`: the exact `@handle` member
 /// - Signed-in/out scoped Recent series chips (last 4), with member recents
-///   cleared on `AppServices.endSession()`.
+///   cleared as the session ends (`AppModel.signedOut()`).
 @MainActor
 @Observable
 public final class SearchSession {

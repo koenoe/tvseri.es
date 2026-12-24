@@ -1,6 +1,5 @@
+import { countdown } from '@/components/ticket/ticketText';
 import cn from '@/lib/cn';
-
-import { ticketStub } from '@/lib/home/premiereFormat';
 
 type Props = Readonly<{
   daysAway: number;
@@ -12,14 +11,12 @@ export const TICKET_STUB =
 const STUB = cn(TICKET_STUB, 'bg-pink/7');
 
 export default function TicketStub({ daysAway }: Props) {
-  const { count, unit } = ticketStub(daysAway);
+  const { n, unit } = countdown(daysAway);
   return (
     <span aria-hidden="true" className={STUB}>
-      {count === null ? (
-        <i className="block size-2 rounded-full bg-pink" />
-      ) : (
-        <b className="text-title-2 text-pink-light tabular-nums">{count}</b>
-      )}
+      {n ? (
+        <b className="text-title-2 text-pink-light tabular-nums">{n}</b>
+      ) : null}
       <small className="text-overline text-white/60 uppercase">{unit}</small>
     </span>
   );

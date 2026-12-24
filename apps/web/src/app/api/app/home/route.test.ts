@@ -4,6 +4,7 @@ import { FIXTURE_TODAY } from '../../../../../e2e/fixtures/home/base.ts';
 
 import {
   appRequest,
+  failApiReads,
   useStubApi,
   verifyStubToken,
 } from '../_lib/testing/appCall';
@@ -82,6 +83,7 @@ describe('GET /api/app/home', () => {
       hasAired: true,
       id: 225171,
       label: '#1 trending this week',
+      lead: false,
       line: 'Vince Gilligan’s first show since Better Call Saul',
       logo: 'https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png',
       logoRatio: 2.5,
@@ -91,6 +93,7 @@ describe('GET /api/app/home', () => {
         { icon: 'season', kind: 'seasons', text: '1 season' },
         { icon: 'tag', kind: 'genres', text: 'Sci-Fi & Fantasy' },
       ],
+      network: null,
       poster:
         'https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg',
       title: 'Pluribus',
@@ -117,19 +120,61 @@ describe('GET /api/app/home', () => {
       ],
       title: 'Sneaky Pete',
     });
-    // the countdown ("Tonight") is the app's, from the air day
+    // the lead first, whatever its day, then by day; the countdown
+    // ("Today") is the app's, from the air day
     expect(premieres.items[0]).toMatchObject({
-      airDate: '2026-11-11',
-      facts: ['Wed Nov 11', 'Full season'],
-      label: 'Season 7 premiere',
-      // the release ("Full season") is drawn with the seasons icon, as on the ticket
+      airDate: '2026-11-17',
+      label: 'Season 4 premiere',
+      lead: true,
+      logoRatio: 2.4,
       meta: [
-        { kind: 'date', text: 'Wed Nov 11' },
-        { kind: 'seasons', text: 'Full season' },
+        { icon: 'calendar', kind: 'date', text: 'Tue Nov 17' },
+        { icon: 'tag', kind: 'genres', text: 'Drama' },
       ],
+      network: {
+        name: 'HBO',
+        wordmark: { silhouette: true, src: expect.stringContaining('logo') },
+      },
+      title: 'The White Lotus',
+    });
+    expect(premieres.items[1]).toMatchObject({
+      airDate: '2026-11-11',
+      label: 'Season 7',
+      lead: false,
+      meta: [{ icon: 'calendar', kind: 'date', text: 'Wed Nov 11' }],
+      network: null,
       title: 'Mocro Maffia',
     });
+    // its service is read out; only the lead draws it
+    expect(premieres.items[2].network).toEqual({
+      name: 'Netflix',
+      wordmark: null,
+    });
     await expectContract('home', 'signed-out', body);
+  });
+
+  it('answers an all-small Premieres without a lead (the API’s older answer too)', async () => {
+    changeAnswer('/premieres', (body) => {
+      const { items, ...rest } = body as {
+        items: ReadonlyArray<Record<string, unknown>>;
+      };
+      return { ...rest, items: items.map(({ lead: _, ...item }) => item) };
+    });
+    const body = await (await home(null)).json();
+    const { items } = body.sections.at(-1);
+    expect(items.some(({ lead }: { lead: boolean }) => lead)).toBe(false);
+    const days = items.map(({ airDate }: { airDate: string }) => airDate);
+    expect(days).toEqual([...days].sort());
+    await expectContract('home', 'no-lead', body);
+  });
+
+  it('answers the lead with its service’s name when the logo can’t be read', async () => {
+    failApiReads(/^\/network\//);
+    const body = await (await home(null)).json();
+    expect(body.sections.at(-1).items[0].network).toEqual({
+      name: 'HBO',
+      wordmark: null,
+    });
   });
 
   it('answers What to binge’s walls with every word that doesn’t depend on now', async () => {

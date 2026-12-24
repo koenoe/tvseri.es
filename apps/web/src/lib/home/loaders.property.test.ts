@@ -45,11 +45,11 @@ const clockOn = (day: string) => {
   vi.setSystemTime(new Date(`${day}T12:00:00Z`));
 };
 
-const show = (id: number, backdrop = true) =>
+const show = (id: number, backdrop = true, poster = true) =>
   ({
     backdropImage: backdrop ? 'b' : undefined,
     id,
-    posterImage: 'p',
+    posterImage: poster ? 'p' : '',
     title: `Show ${id}`,
   }) as TvSeries;
 
@@ -59,16 +59,34 @@ const aPremiere = (day: string) =>
       backdrop: fc.boolean(),
       id: fc.integer({ max: 40, min: 1 }),
       offset: fc.integer({ max: 20, min: -3 }),
+      poster: fc.boolean(),
     })
     .map(
-      ({ backdrop, id, offset }): Premiere => ({
+      ({ backdrop, id, offset, poster }): Premiere => ({
         date: dayFrom(day, offset),
         daysAway: 99,
         kind: 'season-premiere',
-        release: 'weekly',
         seasonNumber: 2,
-        series: show(id, backdrop),
+        series: show(id, backdrop, poster),
       }),
+    );
+
+/** The API's list: by day, one lead at most, none in an older answer */
+const premieresArb = (day: string) =>
+  fc
+    .tuple(
+      fc.uniqueArray(aPremiere(day), {
+        maxLength: 12,
+        selector: (item) => item.series.id,
+      }),
+      fc.nat({ max: 15 }),
+    )
+    .map(([list, lead]) =>
+      [...list]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((item, index) =>
+          index === lead ? { ...item, lead: true as const } : item,
+        ),
     );
 
 /** Each day read answers for the day, stands in with the day before, or fails */
@@ -221,26 +239,34 @@ describe('Home’s shared loaders (properties)', () => {
     );
   });
 
-  it('draws only premieres with their image, counted from the page’s day, none aired (home-31)', async () => {
+  it('draws every premiere with a poster, counted from the page’s day, none aired; the lead first while it has a backdrop, the rest by day (home-31)', async () => {
     const dayAndPremieres = aDay.chain((day) =>
-      fc.tuple(
-        fc.constant(day),
-        fc.uniqueArray(aPremiere(day), {
-          maxLength: 10,
-          selector: (item) => item.series.id,
-        }),
-      ),
+      fc.tuple(fc.constant(day), premieresArb(day)),
     );
     await fc.assert(
       fc.asyncProperty(dayAndPremieres, async ([day, premieres]) => {
         setUp(day, ALL_DAY, premieres);
         const rows = await getSharedRows(day);
-        const drawn = Array.isArray(rows.premieres) ? rows.premieres : [];
+        const drawn: ReadonlyArray<Premiere> = Array.isArray(rows.premieres)
+          ? rows.premieres
+          : [];
+        const due = premieres.filter(
+          ({ date, series }) => date >= day && series.posterImage,
+        );
+        expect(drawn).toHaveLength(due.length < 3 ? 0 : due.length);
         for (const item of drawn) {
-          expect(item.series.backdropImage).toBeTruthy();
+          expect(item.series.posterImage).toBeTruthy();
           expect(item.daysAway).toBeGreaterThanOrEqual(0);
           expect(item.daysAway).toBe(daysFrom(day, item.date));
         }
+        const lead = due.find((item) => item.lead && item.series.backdropImage);
+        expect(drawn.filter((item) => item.lead)).toHaveLength(
+          lead && drawn.length > 0 ? 1 : 0,
+        );
+        const small = drawn.filter((item) => !item.lead);
+        expect(drawn.slice(drawn.length - small.length)).toEqual(small);
+        const days = small.map(({ date }) => date);
+        expect(days).toEqual([...days].sort());
       }),
       RUNS,
     );

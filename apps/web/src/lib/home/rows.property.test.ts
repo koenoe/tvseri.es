@@ -58,7 +58,6 @@ const premiereOf = (id: number): Premiere => ({
   date: '2026-11-20',
   daysAway: 8,
   kind: 'season-premiere',
-  release: 'weekly',
   seasonNumber: 2,
   series: show(id),
 });
@@ -250,43 +249,35 @@ async function chainRows(
   const row = (
     name: string,
     ids: ReadonlyArray<number>,
-    anchors: ReadonlyArray<number> = [],
-  ) => ({
-    anchors,
-    exempt: false,
-    ids,
-    name,
-  });
+    { anchors = [], exempt = false }: Partial<Drawn> = {},
+  ): Drawn => ({ anchors, exempt, ids, name });
   const out: Drawn[] = [row('spotlight', ownIds(listed(await rows.spotlight)))];
   if (viewer) {
     out.push(
-      {
-        anchors: [],
-        exempt: true,
-        ids: viewer.continueWatching,
-        name: 'continue',
-      },
-      { anchors: [], exempt: true, ids: viewer.thisWeek, name: 'this week' },
+      row('continue', viewer.continueWatching, { exempt: true }),
+      row('this week', viewer.thisWeek, { exempt: true }),
     );
   }
   out.push(
     row('top picks', ownIds(listed(await rows.topPicks))),
     row('pick', ownIds(listed(await rows.pick))),
     row('new this week', seriesIds(listed(await rows.newThisWeek))),
-    row('premieres', seriesIds(listed(await rows.premieres))),
+    row('premieres', seriesIds(listed(await rows.premieres)), {
+      exempt: true,
+    }),
   );
   // a season they're in stays on the wall, as in Continue watching: claimed,
   // whatever draws it above
   const picks = listed(await rows.bingeWall).flatMap((wall) => wall.picks);
   const idsWhere = (watching: boolean) =>
     seriesIds(picks.filter(({ own }) => (own === 'watching') === watching));
-  out.push(row('binge wall', idsWhere(false), idsWhere(true)));
+  out.push(row('binge wall', idsWhere(false), { anchors: idsWhere(true) }));
   const byw = await settle(rows.becauseYouWatched);
   if (byw !== 'failed' && byw.value) {
     out.push(
-      row('because you watched', seriesIds(byw.value.items), [
-        byw.value.source!.id,
-      ]),
+      row('because you watched', seriesIds(byw.value.items), {
+        anchors: [byw.value.source!.id],
+      }),
     );
   }
   const more = await settle(rows.moreGenre);
@@ -317,7 +308,7 @@ const SHARED_ROWS = [
 const pageArb = fc.tuple(dayArb, fc.option(viewerArb, { nil: undefined }));
 
 describe('planHome (properties)', () => {
-  it('no row draws a show a row above it draws or starts from (home-1)', async () => {
+  it('no row draws a show a row above it draws or starts from, but the viewer’s own state and Premieres (home-1)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
         const { page } = await plan(day, viewer);
@@ -427,24 +418,31 @@ describe('planHome (properties)', () => {
               (id) => startedOrDone(id) || has(library.watchlist)(id),
             ),
           ).toEqual([]);
-          // New this week and Premieres skip only what a row above draws:
-          // their library shows stay (a new season is the news)
-          for (const name of ['new this week', 'premieres'] as const) {
-            const index = page.findIndex((row) => row.name === name);
-            const raw =
-              name === 'premieres'
-                ? seriesIds(listed(day.premieres))
-                : seriesIds(listed(day.newThisWeek));
-            const above = claimedAbove(page, index);
-            const free = raw.filter((id) => !above.has(id));
-            const drawn = page[index]!.ids;
-            const limit = name === 'premieres' ? 20 : Infinity;
-            const expected =
-              free.length >= MIN_POSTERS ? free.slice(0, limit) : [];
-            expect(new Set(drawn)).toEqual(new Set(expected));
-          }
+          // New this week skips only what a row above draws: their library
+          // shows stay (a new season is the news)
+          const index = page.findIndex((row) => row.name === 'new this week');
+          const above = claimedAbove(page, index);
+          const free = seriesIds(listed(day.newThisWeek)).filter(
+            (id) => !above.has(id),
+          );
+          expect(new Set(page[index]!.ids)).toEqual(
+            new Set(free.length >= MIN_POSTERS ? free : []),
+          );
         },
       ),
+      RUNS,
+    );
+  });
+
+  it('Premieres is the same for every visitor: its own list, whatever the rows above draw and whoever is looking (home-38)', async () => {
+    await fc.assert(
+      fc.asyncProperty(pageArb, async ([day, viewer]) => {
+        const { rows } = await plan(day, viewer);
+        const read = day.premieres;
+        expect(await rows.premieres).toEqual(
+          isUnavailable(read) || read.length >= MIN_POSTERS ? read : [],
+        );
+      }),
       RUNS,
     );
   });

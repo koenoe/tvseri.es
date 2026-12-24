@@ -6,4 +6,4 @@
  * entry. Bump it whenever a day's build would come out differently for the
  * same date.
  */
-export const HOME_BUILDS_VERSION = 24;
+export const HOME_BUILDS_VERSION = 25;

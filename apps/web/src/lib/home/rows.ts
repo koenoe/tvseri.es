@@ -20,18 +20,20 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  * (the page's order is `HOME_SLOTS`, `order.ts`):
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
- * claim their shows) → Top Picks → Pick one (the seven dealt) → New this week → Premieres; then What to binge and the viewer's own
- * rows, in page order: Because you watched, More {genre}. They give way to
- * every shared row, wherever they sit, so a shared row waits only for the
- * library and Continue watching.
+ * claim their shows) → Top Picks → Pick one (the seven dealt) → New this week →
+ * Premieres (exempt too: the same dates for every visitor, so nothing above
+ * takes a series out); then What to binge and the viewer's own rows, in page
+ * order: Because you watched, More {genre}. They give way to every shared row,
+ * wherever they sit, so a shared row waits only for the library, Continue
+ * watching and This week for you.
  *
  * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
  * places and their library (`_home/data/viewer.ts`): Top Picks leaves out
  * what they finished or have on their watchlist; Pick one deals only what
  * they haven't started or finished; What to binge puts
- * theirs first (`bingeWall/compose.ts`); New this week and Premieres keep the
- * viewer's own shows (a new season of a show you watch is the news).
+ * theirs first (`bingeWall/compose.ts`); New this week keeps the viewer's own
+ * shows (a new season of a show you watch is the news).
  */
 
 const ROW_LIMIT = 20;
@@ -49,7 +51,7 @@ export type SharedSources = Readonly<{
   /** The day's rotation of the top rated list */
   pick: Read<Shows>;
   newThisWeek: Read<ReadonlyArray<NewRelease>>;
-  /** As seen on the page's day, each with a backdrop */
+  /** As seen on the page's day (`premiereDays.ts`) */
   premieres: Read<ReadonlyArray<Premiere>>;
   /** What would fill each wall, best first: more than a wall draws */
   bingeWall: Read<ReadonlyArray<BingeWall>>;
@@ -293,6 +295,7 @@ export function planHome(
   const premieres = chain.row(shared.premieres, (read, c) =>
     unless(read, c, (items) =>
       claimRow(c, items, {
+        exempt: true,
         idOf: seriesId,
         limit: ROW_LIMIT,
         min: MIN_POSTERS,

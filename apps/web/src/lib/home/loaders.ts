@@ -219,16 +219,6 @@ const mapRead = <T, U>(
 ): Promise<U | Unavailable> =>
   read.then((value) => (isUnavailable(value) ? value : map(value)));
 
-/**
- * Those with a backdrop, for a row drawn on it: the API leaves out one
- * without, a cached older answer may not
- */
-const withBackdrop = <
-  T extends Readonly<{ series: Pick<TvSeries, 'backdropImage'> }>,
->(
-  items: ReadonlyArray<T>,
-) => items.filter(({ series }) => !!series.backdropImage);
-
 /** The day's reads as they answered, for a stand-in check */
 const readsOf = (day: string) => ({
   bingeWall: getBingeWalls(day),
@@ -246,11 +236,13 @@ export function homeSources(
 ): SharedSources {
   return {
     bingeWall: mapRead(reads.bingeWall, (result) => result?.walls ?? []),
-    newThisWeek: mapRead(reads.newThisWeek, ({ items }) => withBackdrop(items)),
-    pick: pickPool(day),
-    premieres: mapRead(reads.premieres, ({ items }) =>
-      withBackdrop(onDay(items, day)),
+    // drawn on its backdrop: the API leaves out one without, a cached older
+    // answer may not
+    newThisWeek: mapRead(reads.newThisWeek, ({ items }) =>
+      items.filter(({ series }) => !!series.backdropImage),
     ),
+    pick: pickPool(day),
+    premieres: mapRead(reads.premieres, ({ items }) => onDay(items, day)),
     spotlight: getSpotlight(),
     topPicks: topPicksPool(day.slice(0, 7)),
   };

@@ -11,6 +11,7 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import type { TileWordmark } from '@/lib/discover/hubTileModel';
 import { imageRatio } from '@/lib/imageRatio';
 
 export type NetworkDetails = Readonly<{
@@ -80,3 +81,15 @@ async function readLogoRatio(url: string): Promise<number | null> {
     return null;
   }
 }
+
+/** A network's logo as its wordmark; null without one, or when the read failed */
+export const networkWordmark = (
+  details: NetworkDetails | null | Unavailable,
+): TileWordmark | null =>
+  !isUnavailable(details) && details?.logo
+    ? {
+        ratio: details.logoRatio ?? DEFAULT_LOGO_RATIO,
+        silhouette: details.logoSilhouette,
+        src: details.logo,
+      }
+    : null;

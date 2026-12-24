@@ -91,6 +91,7 @@
           "hasAired": true,
           "id": 225171,
           "label": "#1 trending this week",
+          "lead": false,
           "line": "Vince Gilligan’s first show since Better Call Saul",
           "logo": "https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png",
           "logoRatio": 2.5,
@@ -111,6 +112,7 @@
               "text": "Sci-Fi & Fantasy"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
           "title": "Pluribus"
         },
@@ -126,6 +128,7 @@
           "hasAired": true,
           "id": 250307,
           "label": "#2 trending this week",
+          "lead": false,
           "line": "Everyone in this town is hiding something.",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
           "logoRatio": 4,
@@ -146,6 +149,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "title": "Task"
         },
@@ -161,6 +165,7 @@
           "hasAired": true,
           "id": 233660,
           "label": "#3 trending this week",
+          "lead": false,
           "line": "A brilliant but troubled detective is put in charge of a new cold-case unit in the…",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
           "logoRatio": null,
@@ -181,6 +186,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
           "title": "Dept. Q"
         },
@@ -196,6 +202,7 @@
           "hasAired": true,
           "id": 250308,
           "label": "#4 trending this week",
+          "lead": false,
           "line": "Follow the staff of a Pittsburgh trauma centre through a single fifteen-hour shift, hour…",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_pitt.png",
           "logoRatio": null,
@@ -216,6 +223,7 @@
               "text": "Drama"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
           "title": "The Pitt"
         },
@@ -231,6 +239,7 @@
           "hasAired": true,
           "id": 247718,
           "label": "#5 trending this week",
+          "lead": false,
           "line": "With Tom Hardy, Helen Mirren and Pierce Brosnan",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_mobland.png",
           "logoRatio": null,
@@ -251,6 +260,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
           "title": "MobLand"
         },
@@ -266,6 +276,7 @@
           "hasAired": true,
           "id": 66732,
           "label": "#6 trending this week",
+          "lead": false,
           "line": "Ended: 5 seasons, 42 episodes",
           "logo": "",
           "logoRatio": null,
@@ -286,6 +297,7 @@
               "text": "Sci-Fi & Fantasy"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
           "title": "Stranger Things"
         },
@@ -301,6 +313,7 @@
           "hasAired": true,
           "id": 73107,
           "label": "#7 trending this week",
+          "lead": false,
           "line": "From Bill Hader and Alec Berg",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_barry.png",
           "logoRatio": null,
@@ -321,6 +334,7 @@
               "text": "Comedy"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
           "title": "Barry"
         },
@@ -336,6 +350,7 @@
           "hasAired": true,
           "id": 42009,
           "label": "#8 trending this week",
+          "lead": false,
           "line": "Every episode is a whole story.",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_blackmirror.png",
           "logoRatio": null,
@@ -356,6 +371,7 @@
               "text": "Sci-Fi & Fantasy"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
           "title": "Black Mirror"
         },
@@ -371,6 +387,7 @@
           "hasAired": true,
           "id": 111803,
           "label": "#9 trending this week",
+          "lead": false,
           "line": "Season 4 premieres Nov 17",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_whitelotus.png",
           "logoRatio": null,
@@ -391,6 +408,7 @@
               "text": "Drama"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
           "title": "The White Lotus"
         },
@@ -406,6 +424,7 @@
           "hasAired": true,
           "id": 259909,
           "label": "#10 trending this week",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_dexres.png",
           "logoRatio": null,
@@ -426,6 +445,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
           "title": "Dexter: Resurrection"
         }
@@ -446,10 +466,12 @@
           "hasAired": true,
           "id": 95396,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_severance_p.jpg",
           "title": "Severance"
         },
@@ -461,10 +483,12 @@
           "hasAired": true,
           "id": 249042,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_adolescence.jpg",
           "title": "Adolescence"
         },
@@ -476,10 +500,12 @@
           "hasAired": true,
           "id": 125988,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_silo_p.jpg",
           "title": "Silo"
         },
@@ -491,10 +517,12 @@
           "hasAired": true,
           "id": 245703,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_paradise.jpg",
           "title": "Paradise"
         },
@@ -506,10 +534,12 @@
           "hasAired": true,
           "id": 194764,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_penguin_p.jpg",
           "title": "The Penguin"
         },
@@ -521,10 +551,12 @@
           "hasAired": true,
           "id": 202555,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_daredevil.jpg",
           "title": "Daredevil: Born Again"
         },
@@ -536,10 +568,12 @@
           "hasAired": true,
           "id": 87917,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_morningshow.jpg",
           "title": "The Morning Show"
         },
@@ -551,10 +585,12 @@
           "hasAired": true,
           "id": 113988,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_monster_p.jpg",
           "title": "Monster"
         },
@@ -566,10 +602,12 @@
           "hasAired": true,
           "id": 95480,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_slowhorses_p.jpg",
           "title": "Slow Horses"
         },
@@ -581,10 +619,12 @@
           "hasAired": true,
           "id": 133956,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
           "title": "The Traitors"
         },
@@ -596,10 +636,12 @@
           "hasAired": true,
           "id": 56570,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_outlander_p.jpg",
           "title": "Outlander"
         },
@@ -611,10 +653,12 @@
           "hasAired": true,
           "id": 84958,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_loki_p.jpg",
           "title": "Loki"
         }
@@ -639,6 +683,7 @@
           "hasAired": true,
           "id": 100029,
           "label": "",
+          "lead": false,
           "line": "Ended: 4 seasons, 13 episodes",
           "logo": "https://stub.test/img/logo/Sherlock.svg",
           "logoRatio": null,
@@ -659,6 +704,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Sherlock.svg",
           "title": "Sherlock"
         },
@@ -674,6 +720,7 @@
           "hasAired": true,
           "id": 100033,
           "label": "",
+          "lead": false,
           "line": "Ended: 8 seasons, 73 episodes",
           "logo": "https://stub.test/img/logo/Game%20of%20Thrones.svg",
           "logoRatio": null,
@@ -694,6 +741,7 @@
               "text": "Sci-Fi & Fantasy"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
           "title": "Game of Thrones"
         },
@@ -709,6 +757,7 @@
           "hasAired": true,
           "id": 1396,
           "label": "",
+          "lead": false,
           "line": "Ended: 5 seasons, 62 episodes",
           "logo": "https://stub.test/img/logo/Breaking%20Bad.svg",
           "logoRatio": null,
@@ -729,6 +778,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
           "title": "Breaking Bad"
         },
@@ -744,6 +794,7 @@
           "hasAired": true,
           "id": 100099,
           "label": "",
+          "lead": false,
           "line": "2 seasons, 38 episodes",
           "logo": "https://stub.test/img/logo/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
           "logoRatio": null,
@@ -764,6 +815,7 @@
               "text": "Animation"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
           "title": "Frieren: Beyond Journey’s End"
         },
@@ -779,6 +831,7 @@
           "hasAired": true,
           "id": 100001,
           "label": "",
+          "lead": false,
           "line": "Ended: 6 seasons, 63 episodes",
           "logo": "https://stub.test/img/logo/Better%20Call%20Saul.svg",
           "logoRatio": null,
@@ -799,6 +852,7 @@
               "text": "Crime"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
           "title": "Better Call Saul"
         },
@@ -814,6 +868,7 @@
           "hasAired": true,
           "id": 100005,
           "label": "",
+          "lead": false,
           "line": "Complete: 74 episodes",
           "logo": "https://stub.test/img/logo/Monster.svg",
           "logoRatio": null,
@@ -834,6 +889,7 @@
               "text": "Animation"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Monster.svg",
           "title": "Monster"
         },
@@ -849,6 +905,7 @@
           "hasAired": true,
           "id": 100071,
           "label": "",
+          "lead": false,
           "line": "Complete: 20 episodes",
           "logo": "https://stub.test/img/logo/Reply%201988.svg",
           "logoRatio": null,
@@ -869,6 +926,7 @@
               "text": "Comedy"
             }
           ],
+          "network": null,
           "poster": "https://stub.test/img/poster/Reply%201988.svg",
           "title": "Reply 1988"
         }
@@ -893,6 +951,7 @@
           "hasAired": true,
           "id": 940001,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
           "logoRatio": null,
@@ -913,6 +972,7 @@
               "text": "All 4 out"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
           "title": "Malcolm in the Middle: Life’s Still Unfair"
         },
@@ -928,6 +988,7 @@
           "hasAired": true,
           "id": 940002,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
@@ -948,6 +1009,7 @@
               "text": "Season 3"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
           "title": "Sneaky Pete"
         },
@@ -963,6 +1025,7 @@
           "hasAired": true,
           "id": 940003,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
           "logoRatio": null,
@@ -983,6 +1046,7 @@
               "text": "Season 8"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
           "title": "Billions"
         },
@@ -998,6 +1062,7 @@
           "hasAired": true,
           "id": 940006,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
@@ -1018,6 +1083,7 @@
               "text": "2 of 8 out"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
           "title": "The Extraordinary Misadventures of the Fairweather Detective Agency"
         },
@@ -1033,6 +1099,7 @@
           "hasAired": true,
           "id": 940005,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/ep_bear_logo.png",
           "logoRatio": null,
@@ -1053,6 +1120,7 @@
               "text": "Season 5"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
           "title": "The Bear"
         },
@@ -1066,6 +1134,7 @@
           "hasAired": true,
           "id": 940004,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
@@ -1076,6 +1145,7 @@
               "text": "Drama"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
           "title": "Your Honor"
         }
@@ -1107,6 +1177,7 @@
                 "hasAired": true,
                 "id": 259909,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_dexterresurrection_logo.png",
                 "logoRatio": 3.2,
@@ -1127,6 +1198,7 @@
                     "text": "Crime"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_dexterresurrection_p.jpg",
                 "title": "Dexter: Resurrection"
               }
@@ -1149,6 +1221,7 @@
                 "hasAired": true,
                 "id": 241259,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_babyreindeer_logo.png",
                 "logoRatio": 2.1,
@@ -1169,6 +1242,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_babyreindeer_p.jpg",
                 "title": "Baby Reindeer"
               }
@@ -1191,6 +1265,7 @@
                 "hasAired": true,
                 "id": 2996,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_theoffice_logo.png",
                 "logoRatio": 3.4,
@@ -1211,6 +1286,7 @@
                     "text": "Comedy"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theoffice_p.jpg",
                 "title": "The Office"
               }
@@ -1238,6 +1314,7 @@
                 "hasAired": true,
                 "id": 87108,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_chernobyl_logo.png",
                 "logoRatio": 5.2,
@@ -1258,6 +1335,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_chernobyl_p.jpg",
                 "title": "Chernobyl"
               }
@@ -1280,6 +1358,7 @@
                 "hasAired": true,
                 "id": 87739,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_thequeensgambit_logo.png",
                 "logoRatio": 1.6,
@@ -1300,6 +1379,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_thequeensgambit_p.jpg",
                 "title": "The Queen’s Gambit"
               }
@@ -1322,6 +1402,7 @@
                 "hasAired": true,
                 "id": 46648,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_truedetective_logo.png",
                 "logoRatio": 2.8,
@@ -1342,6 +1423,7 @@
                     "text": "Crime"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_truedetective_p.jpg",
                 "title": "True Detective"
               }
@@ -1364,6 +1446,7 @@
                 "hasAired": true,
                 "id": 81239,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_bodyguard_logo.png",
                 "logoRatio": 6.1,
@@ -1384,6 +1467,7 @@
                     "text": "Crime"
                   }
                 ],
+                "network": null,
                 "poster": "",
                 "title": "Bodyguard"
               }
@@ -1411,6 +1495,7 @@
                 "hasAired": true,
                 "id": 76331,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_succession_logo.png",
                 "logoRatio": 5.1,
@@ -1431,6 +1516,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_succession_p.jpg",
                 "title": "Succession"
               }
@@ -1453,6 +1539,7 @@
                 "hasAired": true,
                 "id": 54344,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_theleftovers_logo.png",
                 "logoRatio": 3.8,
@@ -1473,6 +1560,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theleftovers_p.jpg",
                 "title": "The Leftovers"
               }
@@ -1495,6 +1583,7 @@
                 "hasAired": true,
                 "id": 62560,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_mrrobot_logo.png",
                 "logoRatio": 3.1,
@@ -1515,6 +1604,7 @@
                     "text": "Crime"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_mrrobot_p.jpg",
                 "title": "Mr. Robot"
               }
@@ -1537,6 +1627,7 @@
                 "hasAired": true,
                 "id": 1705,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_fringe_logo.png",
                 "logoRatio": 4.9,
@@ -1557,6 +1648,7 @@
                     "text": "Sci-Fi & Fantasy"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_fringe_p.jpg",
                 "title": "Fringe"
               }
@@ -1584,6 +1676,7 @@
                 "hasAired": true,
                 "id": 1438,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_thewire_logo.png",
                 "logoRatio": 3.6,
@@ -1604,6 +1697,7 @@
                     "text": "Crime"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_thewire_p.jpg",
                 "title": "The Wire"
               }
@@ -1626,6 +1720,7 @@
                 "hasAired": true,
                 "id": 1104,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_madmen_logo.png",
                 "logoRatio": 3.3,
@@ -1646,6 +1741,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_madmen_p.jpg",
                 "title": "Mad Men"
               }
@@ -1668,6 +1764,7 @@
                 "hasAired": true,
                 "id": 46533,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_theamericans_logo.png",
                 "logoRatio": 5.5,
@@ -1688,6 +1785,7 @@
                     "text": "Drama"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_theamericans_p.jpg",
                 "title": "The Americans"
               }
@@ -1710,6 +1808,7 @@
                 "hasAired": true,
                 "id": 1972,
                 "label": "",
+                "lead": false,
                 "line": "",
                 "logo": "https://image.tmdb.org/t/p/w500/bw_battlestargalactica_logo.png",
                 "logoRatio": 3.9,
@@ -1730,6 +1829,7 @@
                     "text": "Sci-Fi & Fantasy"
                   }
                 ],
+                "network": null,
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/bw_battlestargalactica_p.jpg",
                 "title": "Battlestar Galactica"
               }
@@ -1748,16 +1848,54 @@
       "failed": false,
       "items": [
         {
+          "airDate": "2026-11-17",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_whitelotus.jpg",
+          "color": "",
+          "facts": [
+            "Tue Nov 17",
+            "Drama"
+          ],
+          "hasAired": true,
+          "id": 111803,
+          "label": "Season 4 premiere",
+          "lead": true,
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_whitelotus.png",
+          "logoRatio": 2.4,
+          "meta": [
+            {
+              "icon": "calendar",
+              "kind": "date",
+              "text": "Tue Nov 17"
+            },
+            {
+              "icon": "tag",
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "network": {
+            "name": "HBO",
+            "wordmark": {
+              "ratio": 4,
+              "silhouette": true,
+              "src": "https://stub.test/img/logo/HBO.svg"
+            }
+          },
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
+          "title": "The White Lotus"
+        },
+        {
           "airDate": "2026-11-11",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_mocro.jpg",
           "color": "",
           "facts": [
-            "Wed Nov 11",
-            "Full season"
+            "Wed Nov 11"
           ],
           "hasAired": true,
           "id": 80240,
-          "label": "Season 7 premiere",
+          "label": "Season 7",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_mocro.png",
           "logoRatio": null,
@@ -1766,13 +1904,9 @@
               "icon": "calendar",
               "kind": "date",
               "text": "Wed Nov 11"
-            },
-            {
-              "icon": "season",
-              "kind": "seasons",
-              "text": "Full season"
             }
           ],
+          "network": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mocro.jpg",
           "title": "Mocro Maffia"
         },
@@ -1781,12 +1915,12 @@
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_deptq.jpg",
           "color": "",
           "facts": [
-            "Thu Nov 12",
-            "Full season"
+            "Thu Nov 12"
           ],
           "hasAired": true,
           "id": 219109,
-          "label": "Season 2 premiere",
+          "label": "Season 2",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
           "logoRatio": null,
@@ -1795,15 +1929,42 @@
               "icon": "calendar",
               "kind": "date",
               "text": "Thu Nov 12"
-            },
-            {
-              "icon": "season",
-              "kind": "seasons",
-              "text": "Full season"
             }
           ],
+          "network": {
+            "name": "Netflix",
+            "wordmark": null
+          },
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_deptq.jpg",
           "title": "Dept. Q"
+        },
+        {
+          "airDate": "2026-11-19",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_barry.jpg",
+          "color": "",
+          "facts": [
+            "Thu Nov 19"
+          ],
+          "hasAired": true,
+          "id": 73107,
+          "label": "Season 6",
+          "lead": false,
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_barry.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "calendar",
+              "kind": "date",
+              "text": "Thu Nov 19"
+            }
+          ],
+          "network": {
+            "name": "HBO Max",
+            "wordmark": null
+          },
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
+          "title": "Barry"
         },
         {
           "airDate": "2026-11-21",
@@ -1814,7 +1975,8 @@
           ],
           "hasAired": true,
           "id": 276880,
-          "label": "Season 2 premiere",
+          "label": "Season 2",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_celeb.png",
           "logoRatio": null,
@@ -1825,6 +1987,10 @@
               "text": "Sat Nov 21"
             }
           ],
+          "network": {
+            "name": "BBC iPlayer",
+            "wordmark": null
+          },
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_celeb.jpg",
           "title": "Celebrity Traitors"
         },
@@ -1833,12 +1999,12 @@
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_traitors.jpg",
           "color": "",
           "facts": [
-            "Wed Dec 2",
-            "Weekly"
+            "Wed Dec 2"
           ],
           "hasAired": true,
           "id": 135753,
-          "label": "Season 5 premiere",
+          "label": "Season 5",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_traitors.png",
           "logoRatio": null,
@@ -1847,13 +2013,12 @@
               "icon": "calendar",
               "kind": "date",
               "text": "Wed Dec 2"
-            },
-            {
-              "icon": "season",
-              "kind": "seasons",
-              "text": "Weekly"
             }
           ],
+          "network": {
+            "name": "BBC iPlayer",
+            "wordmark": null
+          },
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
           "title": "The Traitors"
         },
@@ -1862,12 +2027,12 @@
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_task.jpg",
           "color": "",
           "facts": [
-            "Tue Dec 15",
-            "Weekly"
+            "Tue Dec 15"
           ],
           "hasAired": true,
           "id": 245941,
-          "label": "Season 2 premiere",
+          "label": "Season 2",
+          "lead": false,
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
           "logoRatio": null,
@@ -1876,15 +2041,42 @@
               "icon": "calendar",
               "kind": "date",
               "text": "Tue Dec 15"
-            },
-            {
-              "icon": "season",
-              "kind": "seasons",
-              "text": "Weekly"
             }
           ],
+          "network": {
+            "name": "HBO Max",
+            "wordmark": null
+          },
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "title": "Task"
+        },
+        {
+          "airDate": "2027-01-08",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_pitt.jpg",
+          "color": "",
+          "facts": [
+            "Fri Jan 8"
+          ],
+          "hasAired": true,
+          "id": 250307,
+          "label": "Season 3",
+          "lead": false,
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_pitt.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "icon": "calendar",
+              "kind": "date",
+              "text": "Fri Jan 8"
+            }
+          ],
+          "network": {
+            "name": "HBO Max",
+            "wordmark": null
+          },
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
+          "title": "The Pitt"
         }
       ],
       "kind": "premieres",

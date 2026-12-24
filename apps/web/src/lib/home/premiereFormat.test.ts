@@ -1,31 +1,9 @@
 import type { Premiere, TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import {
-  kindLabel,
-  ticketDate,
-  ticketLabel,
-  ticketStub,
-} from './premiereFormat';
+import { countdown } from '@/components/ticket/ticketText';
 
-describe('ticketStub', () => {
-  it('says Tonight on the day', () => {
-    expect(ticketStub(0)).toEqual({ count: null, unit: 'Tonight' });
-  });
-
-  it('counts days for under two weeks', () => {
-    expect(ticketStub(1)).toEqual({ count: 1, unit: 'Day' });
-    expect(ticketStub(6)).toEqual({ count: 6, unit: 'Days' });
-    expect(ticketStub(13)).toEqual({ count: 13, unit: 'Days' });
-  });
-
-  it('counts whole weeks from two weeks (21, 34, 58 days)', () => {
-    expect(ticketStub(14)).toEqual({ count: 2, unit: 'Weeks' });
-    expect(ticketStub(21)).toEqual({ count: 3, unit: 'Weeks' });
-    expect(ticketStub(34)).toEqual({ count: 5, unit: 'Weeks' });
-    expect(ticketStub(58)).toEqual({ count: 8, unit: 'Weeks' });
-  });
-});
+import { premiereWords, ticketDate, ticketLabel } from './premiereFormat';
 
 describe('ticketDate', () => {
   it('is the weekday, day and month', () => {
@@ -34,20 +12,16 @@ describe('ticketDate', () => {
     expect(ticketDate('2027-01-08')).toBe('Fri Jan 8');
   });
 
-  it('is the date on the day too: the stub already says Tonight', () => {
-    expect(ticketDate('2026-11-29')).toBe('Sun Nov 29');
-  });
-
   // the stub counts, the body dates: they must never say the same thing
-  it('is always a date, never the stub’s words, from tonight to two months out', () => {
+  it('is always a date, never the stub’s words, from today to two months out', () => {
     const today = Date.UTC(2026, 10, 29);
     for (let daysAway = 0; daysAway <= 60; daysAway += 1) {
       const date = new Date(today + daysAway * 86_400_000)
         .toISOString()
         .slice(0, 10);
       const body = ticketDate(date);
-      const { count, unit } = ticketStub(daysAway);
-      const stub = count === null ? unit : `${count} ${unit}`;
+      const { n, unit } = countdown(daysAway);
+      const stub = `${n} ${unit}`.trim();
       expect(body).toMatch(
         /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) [A-Z][a-z]{2} \d{1,2}$/,
       );
@@ -57,18 +31,10 @@ describe('ticketDate', () => {
   });
 });
 
-describe('kindLabel', () => {
-  it('names what opens on the date', () => {
-    expect(kindLabel('season-premiere', 4)).toBe('Season 4 premiere');
-    expect(kindLabel('new-series', 1)).toBe('New series');
-  });
-});
-
 const premiere = (fields: Partial<Premiere>, network?: string): Premiere => ({
   date: '2026-11-12',
   daysAway: 1,
   kind: 'season-premiere',
-  release: 'full-season',
   seasonNumber: 2,
   series: {
     network: network ? { id: 1, logo: '', name: network } : undefined,
@@ -77,31 +43,33 @@ const premiere = (fields: Partial<Premiere>, network?: string): Premiere => ({
   ...fields,
 });
 
+describe('premiereWords', () => {
+  it('says what opens: whole on the lead, on a small one what its poster doesn’t', () => {
+    expect(premiereWords(premiere({ seasonNumber: 6 }))).toBe('Season 6');
+    expect(premiereWords(premiere({ lead: true, seasonNumber: 6 }))).toBe(
+      'Season 6 premiere',
+    );
+    const newSeries = { kind: 'new-series', seasonNumber: 1 } as const;
+    expect(premiereWords(premiere(newSeries))).toBe('New series');
+    expect(premiereWords(premiere({ ...newSeries, lead: true }))).toBe(
+      'Series premiere',
+    );
+  });
+});
+
 describe('ticketLabel', () => {
-  it('reads the ticket as one line', () => {
+  it('reads the ticket as one line: series, season, day, service', () => {
     expect(ticketLabel(premiere({}, 'Netflix'))).toBe(
-      'Dept. Q, Season 2 premiere, Thu Nov 12, full season, on Netflix',
+      'Dept. Q, Season 2, Thu Nov 12, on Netflix',
+    );
+    expect(ticketLabel(premiere({ lead: true }, 'Netflix'))).toBe(
+      'Dept. Q, Season 2 premiere, Thu Nov 12, on Netflix',
     );
   });
 
-  it('leaves out what is unknown', () => {
-    expect(
-      ticketLabel(
-        premiere({ date: '2026-11-11', daysAway: 0, seasonNumber: 7 }),
-      ),
-    ).toBe('Dept. Q, Season 7 premiere, Tonight, Wed Nov 11, full season');
-    expect(
-      ticketLabel(
-        premiere(
-          {
-            date: '2026-11-19',
-            daysAway: 8,
-            kind: 'new-series',
-            release: null,
-          },
-          'HBO Max',
-        ),
-      ),
-    ).toBe('Dept. Q, New series, Thu Nov 19, on HBO Max');
+  it('says Today on the day, and leaves out an unknown service', () => {
+    expect(ticketLabel(premiere({ daysAway: 0, kind: 'new-series' }))).toBe(
+      'Dept. Q, New series, Today, Thu Nov 12',
+    );
   });
 });

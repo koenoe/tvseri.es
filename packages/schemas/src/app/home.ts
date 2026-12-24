@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 import { BINGE_WALL_KEYS } from '../home';
 
+import { AppWordmarkSchema } from './discover';
 import { AppFactSchema } from './parts';
 
 /**
@@ -10,7 +11,7 @@ import { AppFactSchema } from './parts';
  */
 export const AppHomeTileSchema = v.strictObject({
   /**
-   * `YYYY-MM-DD`: the day a tile counts down to (a premiere's "Tonight",
+   * `YYYY-MM-DD`: the day a tile counts down to (a premiere's "Today",
    * "3 days"), which the app words by `countdownOf`
    * (`contract/rules/relative-date/`); '' for none
    */
@@ -23,13 +24,21 @@ export const AppHomeTileSchema = v.strictObject({
    * opens in); '' elsewhere
    */
   color: v.string(),
-  /** The meta line: "2026–", "1 season", "Comedy"; "Fri Dec 4", "Full season" */
+  /** The meta line: "2026–", "1 season", "Comedy"; a premiere's "Fri Dec 4" */
   facts: v.array(v.string()),
   /** Whether the series has aired yet; false hides the Seen-before prompt ghost on navigation */
   hasAired: v.boolean(),
   id: v.number(),
-  /** "#1 trending this week", "Season 9 premiere", "Series premiere"; '' for none */
+  /**
+   * "#1 trending this week"; a premiere's "Season 9", "New series", on the lead
+   * "Season 9 premiere", "Series premiere"; '' for none
+   */
   label: v.string(),
+  /**
+   * Premieres' big ticket, drawn on its backdrop, with its service: at most
+   * one, first in the row. None is a row of small ones
+   */
+  lead: v.boolean(),
   /** One line: the spotlight's hook, a pick's why; '' for none */
   line: v.string(),
   logo: v.string(),
@@ -40,6 +49,17 @@ export const AppHomeTileSchema = v.strictObject({
   logoRatio: v.nullable(v.number()),
   /** `facts` with each one's kind, for its icon */
   meta: v.array(AppFactSchema),
+  /**
+   * Where a premiere is on: read out on every ticket, drawn on the lead, whose
+   * `wordmark` is null when there is none to draw (its name then). Null in the
+   * other rows
+   */
+  network: v.nullable(
+    v.strictObject({
+      name: v.string(),
+      wordmark: v.nullable(AppWordmarkSchema),
+    }),
+  ),
   poster: v.string(),
   title: v.string(),
 });

@@ -18,7 +18,6 @@ import type {
   AppRankedItemSchema,
   AppStartPickSchema,
   AppTitleCardSchema,
-  AppWordmarkSchema,
 } from '@tvseri.es/schemas';
 import type * as v from 'valibot';
 
@@ -44,4 +43,3 @@ export type AppMetaItem = v.InferOutput<typeof AppMetaItemSchema>;
 export type AppRankedItem = v.InferOutput<typeof AppRankedItemSchema>;
 export type AppStartPick = v.InferOutput<typeof AppStartPickSchema>;
 export type AppTitleCard = v.InferOutput<typeof AppTitleCardSchema>;
-export type AppWordmark = v.InferOutput<typeof AppWordmarkSchema>;

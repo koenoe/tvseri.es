@@ -1,12 +1,8 @@
 import { UNAVAILABLE, type Unavailable } from '@/lib/cache/unavailable';
-import {
-  DEFAULT_LOGO_RATIO,
-  type NetworkDetails,
-} from '@/lib/discover/data/network';
-import type { HubTileView, TileWordmark } from '@/lib/discover/hubTileModel';
+import type { HubTileView } from '@/lib/discover/hubTileModel';
 
 import { CENTRE, focusOf, landingTarget } from './targets';
-import type { AppDiscoverShow, AppDiscoverTile, AppWordmark } from './types';
+import type { AppDiscoverShow, AppDiscoverTile } from './types';
 
 /** What every Discover answer draws of a series: poster, title, first air year */
 type ShowLike = Readonly<{
@@ -24,24 +20,6 @@ export const appShow = (show: ShowLike): AppDiscoverShow => ({
   year: show.year == null ? '' : String(show.year),
 });
 
-const appWordmark = (wordmark: TileWordmark): AppWordmark => ({
-  ratio: wordmark.ratio,
-  silhouette: wordmark.silhouette,
-  src: wordmark.src,
-});
-
-/** A network's logo as its wordmark (`NetworkLogo`); null without one */
-export const networkWordmark = (
-  details: NetworkDetails | null,
-): AppWordmark | null =>
-  details?.logo
-    ? {
-        ratio: details.logoRatio ?? DEFAULT_LOGO_RATIO,
-        silhouette: details.logoSilhouette,
-        src: details.logo,
-      }
-    : null;
-
 /** A hub tile (`HubTileView`) as the app draws it */
 export function appTile(tile: HubTileView): AppDiscoverTile {
   const { look } = tile;
@@ -56,7 +34,7 @@ export function appTile(tile: HubTileView): AppDiscoverTile {
     posters:
       look.kind === 'deck' ? look.posters.map((poster) => poster ?? '') : [],
     target: landingTarget(tile.href),
-    wordmark: tile.wordmark ? appWordmark(tile.wordmark) : null,
+    wordmark: tile.wordmark ?? null,
   };
 }
 

@@ -1,7 +1,7 @@
 /**
  * "No show twice on Home": the page's rows run top to bottom and each one
- * claims the shows it draws; a row below skips what is claimed and draws
- * further down its own list to keep its count. The order lives in one place
+ * claims the shows it draws; a row below skips what is claimed (unless it is
+ * `exempt`) and draws further down its own list to keep its count. The order lives in one place
  * (`rows.ts`); this is the fold it runs.
  */
 
@@ -14,7 +14,10 @@ export type RowRule<T> = Readonly<{
   limit?: number;
   /** Fewer than this: the row steps aside, drawing and claiming nothing */
   min?: number;
-  /** Your own state in your order (Continue watching): never skips, still claims */
+  /**
+   * Never skips, still claims: your own state in your order (Continue
+   * watching), or a list that is the same for everyone (Premieres)
+   */
   exempt?: boolean;
   /**
    * The shows a row starts from (Because you watched X): claimed when the row draws, never a reason to skip

@@ -4,7 +4,10 @@ import { DURATION_TILES, hasEnoughPosters } from '@tvseri.es/constants';
 import type { AppDiscover } from '@tvseri.es/schemas';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type GoDeeperView, getGoDeeper } from '@/lib/discover/data/goDeeper';
-import { getNetworkDetails } from '@/lib/discover/data/network';
+import {
+  getNetworkDetails,
+  networkWordmark,
+} from '@/lib/discover/data/network';
 import {
   DECADE_AXIS,
   DECADE_ERAS,
@@ -44,13 +47,7 @@ import { regionLine } from '@/lib/region/regionLine';
 import landingPath from '@/lib/routing/landingPath';
 
 import { degradedIf } from '../appRoute';
-import {
-  appShow,
-  appTile,
-  missesACount,
-  networkWordmark,
-  settled,
-} from './parts';
+import { appShow, appTile, missesACount, settled } from './parts';
 import { landingTarget } from './targets';
 import type {
   AppGoDeeperCard,
@@ -275,7 +272,7 @@ async function essentialsOf(
     value: {
       all: essentialsAllNamed(total, network.name),
       kicker: ESSENTIALS_KICKER,
-      logo: networkWordmark(isUnavailable(details) ? null : details),
+      logo: networkWordmark(details),
       name: network.name,
       pill: essentialsAll(total),
       shows: essentials.items.map((show) => appShow(withYear(show))),

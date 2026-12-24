@@ -5,13 +5,17 @@ import { airedEpisodesAt, isServiceNetwork } from '@tvseri.es/utils';
 export const isDrawable = (series: TvSeries) =>
   !!series.backdropImage && !!series.posterImage;
 
-/** The `limit` most popular that can be drawn: the others go before the cut */
+/**
+ * The `limit` most popular that can be drawn, by what the row draws (`canDraw`):
+ * the others go before the cut
+ */
 export const mostPopularDrawable = <T extends Readonly<{ series: TvSeries }>>(
   drafts: ReadonlyArray<T>,
   limit: number,
+  canDraw: (series: TvSeries) => boolean = isDrawable,
 ): ReadonlyArray<T> =>
   drafts
-    .filter(({ series }) => isDrawable(series))
+    .filter(({ series }) => canDraw(series))
     .sort((a, b) => b.series.popularity - a.series.popularity)
     .slice(0, limit);
 

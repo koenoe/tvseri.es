@@ -1,10 +1,5 @@
 import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
-import type {
-  Premiere,
-  PremiereKind,
-  Premieres,
-  TvSeries,
-} from '@tvseri.es/schemas';
+import type { PremiereKind, Premieres, TvSeries } from '@tvseri.es/schemas';
 import {
   addDaysUtc,
   daysBetweenUtc,
@@ -13,31 +8,13 @@ import {
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
 import { readDayBuild } from '@/lib/db/cache/readThroughDay';
-import { fetchTvSeriesSeason } from '@/lib/tmdb/seasons';
+import { STORIES_ONLY } from '@/lib/duration/buckets';
 import { mapSettledPartial } from '@/utils/limit';
-import { withTitleTreatment } from './artwork';
 import { discoverWindow } from './discoverWindow';
+import { choosePremieres } from './premiereChoice';
 
 const WINDOW_DAYS = 60;
 const MAX_DETAILS = 30;
-const MAX_ITEMS = 20;
-
-/** Every episode on one day is a binge drop; spread over days is weekly */
-const releasePattern = async (
-  seriesId: number,
-  seasonNumber: number,
-): Promise<Premiere['release']> => {
-  const season = await fetchTvSeriesSeason(seriesId, seasonNumber);
-  const dates = new Set(
-    (season?.episodes ?? [])
-      .map((episode) => episode.airDate.slice(0, 10))
-      .filter(Boolean),
-  );
-  if ((season?.episodes.length ?? 0) < 2 || dates.size === 0) {
-    return null;
-  }
-  return dates.size === 1 ? 'full-season' : 'weekly';
-};
 
 type Draft = Readonly<{
   date: string;
@@ -55,6 +32,7 @@ const compute = async (
   const discovered = await discoverWindow({
     airingPages: 2,
     end,
+    only: STORIES_ONLY,
     start: today,
   });
   let failed = discovered.failed;
@@ -92,28 +70,27 @@ const compute = async (
   });
 
   failed += details.failed;
-  const drafts = [...discovered.newSeries, ...details.values]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, MAX_ITEMS);
+  const chosen = choosePremieres<Draft>([
+    ...discovered.newSeries,
+    ...details.values,
+  ]);
 
-  // The logo and the release pattern for what's left; both are optional
-  const enriched = await mapSettledPartial(drafts, async (draft) => {
-    const [series, release] = await Promise.all([
-      withTitleTreatment(draft.series),
-      releasePattern(draft.series.id, draft.seasonNumber).catch(() => null),
-    ]);
-    return {
-      date: draft.date,
-      daysAway: daysBetweenUtc(today, draft.date),
-      kind: draft.kind,
-      release,
-      seasonNumber: draft.seasonNumber,
-      series,
-    } satisfies Premiere;
-  });
+  // Discover names no service, so a new series' details are read too, and the
+  // lead's with the artwork it is drawn on. A failed read costs the ticket
+  // those facts, never the ticket
+  const enriched = await mapSettledPartial(
+    chosen.filter(({ kind, lead }) => lead || kind === 'new-series'),
+    ({ lead, series }) => getShow(series.id, { artwork: lead }),
+  );
   failed += enriched.failed;
-  // A premiere is drawn on its backdrop, so one without it is left out
-  const items = enriched.values.filter(({ series }) => !!series.backdropImage);
+  const detailed = new Map(
+    enriched.values.map((series) => [series.id, series] as const),
+  );
+  const items = chosen.map((draft) => ({
+    ...draft,
+    daysAway: daysBetweenUtc(today, draft.date),
+    series: detailed.get(draft.series.id) ?? draft.series,
+  }));
 
   return { failed, premieres: { date: today, items } };
 };

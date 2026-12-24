@@ -9,8 +9,8 @@ import {
 } from '@/lib/discover/data/discover';
 import { getDurationTiles } from '@/lib/discover/data/duration';
 import {
-  DEFAULT_LOGO_RATIO,
   getNetworkDetails,
+  networkWordmark,
 } from '@/lib/discover/data/network';
 import {
   buildDecadeTiles,
@@ -19,7 +19,6 @@ import {
   countKey,
   type DurationHubTile,
   type HubTileView,
-  type TileWordmark,
   wordmarkNetwork,
 } from '@/lib/discover/hubTileModel';
 import {
@@ -91,19 +90,9 @@ async function loadWordmarks(entries: ReadonlyArray<LinkTileEntry>) {
     entries.map(async (entry) => {
       const slug = wordmarkNetwork(entry);
       const network = slug ? networkBySlug(slug) : undefined;
-      if (!network) {
-        return null;
-      }
-      const details = orNull(await getNetworkDetails(network.id));
-      if (!details?.logo) {
-        return null;
-      }
-      const wordmark: TileWordmark = {
-        ratio: details.logoRatio ?? DEFAULT_LOGO_RATIO,
-        silhouette: details.logoSilhouette,
-        src: details.logo,
-      };
-      return [entry.href, wordmark] as const;
+      const wordmark =
+        network && networkWordmark(await getNetworkDetails(network.id));
+      return wordmark ? ([entry.href, wordmark] as const) : null;
     }),
   );
   return new Map(found.filter((item) => item !== null));

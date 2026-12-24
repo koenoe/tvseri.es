@@ -25,25 +25,30 @@ const inWindow = (date: string, start: string, end: string) =>
  * days, inclusive), most popular first: series that first aired in it, and
  * `airingPages` pages of shows with an episode in it. Throws when neither
  * the first list nor the first airing page answered; any other failed read
- * is counted in `failed` and leaves its list empty.
+ * is counted in `failed` and leaves its list empty. `only` narrows every read
+ * (`STORIES_ONLY`).
  */
 export const discoverWindow = async ({
   airingPages,
   end,
+  only,
   start,
 }: Readonly<{
   airingPages: number;
   end: string;
+  only?: Readonly<{ without_genres: string }>;
   start: string;
 }>): Promise<DiscoveredWindow> => {
   const discovered = await Promise.allSettled([
     fetchDiscoverTvSeries({
+      ...only,
       'first_air_date.gte': start,
       'first_air_date.lte': end,
       sort_by: 'popularity.desc',
     }),
     ...Array.from({ length: airingPages }, (_, index) =>
       fetchDiscoverTvSeries({
+        ...only,
         'air_date.gte': start,
         'air_date.lte': end,
         ...(index > 0 && { page: index + 1 }),

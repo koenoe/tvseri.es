@@ -6,13 +6,14 @@ import type {
   TvSeries,
 } from '@tvseri.es/schemas';
 import { knownColorOrEmpty } from '@tvseri.es/utils';
-import { releaseLabel } from '@/components/ticket/ticketText';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import type { TileWordmark } from '@/lib/discover/hubTileModel';
 import { firstGenre } from '@/lib/home/genres';
 import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
 import type { HomeSection } from '@/lib/home/order';
 import { pickMeta, pickWhy } from '@/lib/home/pickWhy';
-import { kindLabel, ticketDate } from '@/lib/home/premiereFormat';
+import { premiereWords, ticketDate } from '@/lib/home/premiereFormat';
+import { leadWordmark } from '@/lib/home/premiereWordmark';
 import { releaseOut } from '@/lib/home/releaseOut';
 import { toSlide } from '@/lib/home/slide';
 
@@ -71,16 +72,25 @@ const newThisWeekTile = (release: NewRelease): AppHomeTile =>
     ),
   });
 
-/** Its countdown ("Tonight", "3 weeks") is the app's, from the air day */
-const premiereTile = (premiere: Premiere): AppHomeTile =>
-  tile(premiere.series, {
-    airDate: premiere.date,
+/** Its countdown ("Today", "3 weeks") is the app's, from the air day */
+const premiereTile = (
+  premiere: Premiere,
+  wordmark: TileWordmark | null,
+): AppHomeTile => {
+  const { date, lead = false, series } = premiere;
+  return tile(series, {
+    airDate: date,
     ...factsOf(
-      ['date', ticketDate(premiere.date)],
-      ['seasons', releaseLabel(premiere.release)],
+      ['date', ticketDate(date)],
+      ['genres', lead ? firstGenre(series) : null],
     ),
-    label: kindLabel(premiere.kind, premiere.seasonNumber),
+    label: premiereWords(premiere),
+    lead,
+    network: series.network
+      ? { name: series.network.name, wordmark: lead ? wordmark : null }
+      : null,
   });
+};
 
 const titleOf = (kind: Kind, day: string) =>
   kind === 'top-picks' ? topPicksTitle(day) : HOME_TITLE[kind];
@@ -119,10 +129,10 @@ const ready = <T>(
  * What fills a section the app draws: null for a failed read, undefined
  * for a kind it doesn't draw (yet)
  */
-function fillingOf(
+async function fillingOf(
   section: HomeSection,
   day: string,
-): Filling | null | undefined {
+): Promise<Filling | null | undefined> {
   switch (section.kind) {
     case 'spotlight':
       return ready(section.data, (shows) =>
@@ -142,8 +152,15 @@ function fillingOf(
         : { bingeWalls: section.data.map(appBingeWall) };
     case 'new-this-week':
       return ready(section.data, (releases) => releases.map(newThisWeekTile));
-    case 'premieres':
-      return ready(section.data, (premieres) => premieres.map(premiereTile));
+    case 'premieres': {
+      if (isUnavailable(section.data)) {
+        return null;
+      }
+      const wordmark = await leadWordmark(section.data);
+      return {
+        items: section.data.map((each) => premiereTile(each, wordmark)),
+      };
+    }
     default:
       // the viewer's own rows: `/home/me`'s
       return undefined;
@@ -153,14 +170,17 @@ function fillingOf(
 /**
  * The kinds the app's answer carries, in the page's order
  */
-export function appSections(
+export async function appSections(
   sections: ReadonlyArray<HomeSection>,
   day: string,
-): ReadonlyArray<AppHomeSection> {
-  return sections.flatMap((section) => {
-    const filling = fillingOf(section, day);
-    return filling === undefined
-      ? []
-      : [sectionOf(section.kind as Kind, day, filling)];
-  });
+): Promise<AppHomeSection[]> {
+  const drawn = await Promise.all(
+    sections.map(async (section) => {
+      const filling = await fillingOf(section, day);
+      return filling === undefined
+        ? []
+        : [sectionOf(section.kind as Kind, day, filling)];
+    }),
+  );
+  return drawn.flat();
 }

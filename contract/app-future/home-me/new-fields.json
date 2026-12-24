@@ -19,10 +19,12 @@
           "hasAired": true,
           "id": 249042,
           "label": "",
+          "lead": false,
           "line": "",
           "logo": "",
           "logoRatio": null,
           "meta": [],
+          "network": null,
           "poster": "https://assets.test/img/adolescence.jpg",
           "title": "Adolescence"
         }

@@ -39,7 +39,6 @@ const premiere = (id: number): Premiere => ({
   date: '2026-11-20',
   daysAway: 8,
   kind: 'season-premiere',
-  release: 'weekly',
   seasonNumber: 2,
   series: show(id),
 });
@@ -55,8 +54,8 @@ const picks = (source: number, ...ids: ReadonlyArray<number>) =>
 
 /**
  * A fixture day with every repeat seen on Home: the spotlight's trending
- * shows again in Top Picks and New this week, the deck's top rated and
- * Premieres again on What to binge.
+ * shows again in Top Picks and New this week, one of that row's in Premieres
+ * too, the deck's top rated and Premieres again on What to binge.
  */
 const DAY = {
   // 1 is the spotlight's, 31 the deck's, 61 and 71 in the rows below
@@ -147,9 +146,10 @@ const repeats = (ids: ReadonlyArray<number>) =>
   ids.filter((id, index) => ids.indexOf(id) !== index);
 
 describe('planHome, signed out (the shared rows)', () => {
-  it('draws no show twice on the page', async () => {
+  it('draws no show twice on the page, but in Premieres, which is the same for everyone', async () => {
     const rows = planHome(sharedSources());
-    expect(repeats(await pageShows(rows))).toEqual([]);
+    expect(repeats(await pageShows(rows))).toEqual([61]);
+    expect(seriesIds(listed(await rows.premieres))).toEqual([61, 71, 72, 73]);
   });
 
   it('each row keeps its count by drawing further down its own list', async () => {
@@ -162,9 +162,11 @@ describe('planHome, signed out (the shared rows)', () => {
   });
 
   it('a row under its minimum steps aside and leaves its shows to the rows below', async () => {
-    const rows = planHome(sharedSources({ newThisWeek: [1, 71].map(release) }));
+    const rows = planHome(
+      sharedSources({ newThisWeek: [1, 201].map(release) }),
+    );
     expect(listed(await rows.newThisWeek)).toEqual([]);
-    expect(seriesIds(listed(await rows.premieres))).toEqual([61, 71, 72, 73]);
+    expect((await wallsOf(rows)).tonight).toEqual([201, 202, 203]);
   });
 
   it('an unavailable row draws its failed state and claims nothing', async () => {
@@ -233,7 +235,6 @@ describe('What to binge', () => {
       401,
     ]);
     expect(idsOf((await rows.moreGenre)?.items ?? [])).toEqual([403]);
-    expect(repeats(await pageShows(rows))).toEqual([]);
   });
 
   it('is everyone’s when the viewer’s own read fails, and failed only when nothing is left of it', async () => {
@@ -267,7 +268,7 @@ describe('What to binge', () => {
 });
 
 describe('planHome, signed in', () => {
-  it('draws no show twice, the viewer’s own rows in their places', async () => {
+  it('draws no show twice but in Premieres, the viewer’s own rows in their places', async () => {
     const rows = planHome(
       sharedSources(),
       viewerSources({
@@ -281,10 +282,12 @@ describe('planHome, signed in', () => {
       }),
     );
     const page = await pageShows(rows);
+    // Continue watching's shows are drawn nowhere below it but in Premieres
+    // (New this week would have drawn 61 too)
     expect(repeats(page)).toEqual([]);
-    // Continue watching's shows are drawn nowhere below it
     expect(page).not.toContain(12);
-    expect(page).not.toContain(61);
+    expect(seriesIds(listed(await rows.newThisWeek))).toEqual([]);
+    expect(seriesIds(listed(await rows.premieres))).toContain(61);
     // the viewer's own rows give way to every shared row, above or below
     // them: Because you watched leaves out Top Picks' and
     // the deck's shows
@@ -294,7 +297,7 @@ describe('planHome, signed in', () => {
     expect(idsOf((await rows.moreGenre)?.items ?? [])).toEqual([102, 103]);
   });
 
-  it('This week for you keeps the viewer’s airings (the spotlight’s too), and no row below repeats them', async () => {
+  it('This week for you keeps the viewer’s airings (the spotlight’s too), and no row below but Premieres repeats them', async () => {
     const rows = planHome(
       sharedSources(),
       viewerSources({ thisWeek: [1, 71, 13] }),
@@ -302,10 +305,8 @@ describe('planHome, signed in', () => {
     const page = await pageShows(rows);
     // the spotlight's first show airs this week: both draw it, as Continue watching would
     expect(page).toContain(1);
-    expect(page).not.toContain(71);
     expect(page).not.toContain(13);
-    // Premieres keeps 72 and 73: under its three it steps aside
-    expect(listed(await rows.premieres)).toEqual([]);
+    expect(seriesIds(listed(await rows.premieres))).toEqual([61, 71, 72, 73]);
   });
 
   it('leaves out of the shared rows what the viewer finished or has on their watchlist, drawing the next ones', async () => {
@@ -379,7 +380,7 @@ describe('planHome, signed in', () => {
       moreGenre: never,
     });
     expect(listed(await rows.topPicks)).toHaveLength(20);
-    expect(listed(await rows.premieres)).toHaveLength(3);
+    expect(listed(await rows.premieres)).toHaveLength(4);
   });
 
   it('an unreadable library leaves nothing out', async () => {

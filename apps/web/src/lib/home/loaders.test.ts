@@ -51,7 +51,6 @@ const premiere = (id: number, date: string): Premiere => ({
   date,
   daysAway: 99,
   kind: 'season-premiere',
-  release: 'weekly',
   seasonNumber: 2,
   series: show(id),
 });
@@ -258,25 +257,5 @@ describe('New this week', () => {
     replies['/home/new-this-week'] = new ApiError(503);
     const { newThisWeek } = await getSharedRows(DAY);
     expect(newThisWeek).toEqual({ unavailable: true });
-  });
-
-  it('is the row Premieres gives way to', async () => {
-    replies['/home/new-this-week'] = {
-      date: DAY,
-      items: [release(11), release(12), release(14)],
-    };
-    replies['/premieres'] = {
-      ...(replies['/premieres'] as object),
-      items: [
-        premiere(12, '2026-11-13'),
-        premiere(16, '2026-11-20'),
-        premiere(17, '2026-11-20'),
-        premiere(18, '2026-11-21'),
-      ],
-    };
-    const { premieres } = await getSharedRows(DAY);
-    expect(
-      Array.isArray(premieres) && premieres.map((item) => item.series.id),
-    ).toEqual([16, 17, 18]);
   });
 });

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readAnswer } from './answer';
 import { freshHoursLeft } from './cacheRows';
 import { db } from './db';
-import { onTmdb } from './fakeHttp';
+import { onTmdb, requestedUrls } from './fakeHttp';
 import { request } from './request';
 
 const episode = (season: number, number: number, airDate: string) => ({
@@ -29,14 +29,6 @@ const show = (id: number, extra: Record<string, unknown> = {}) => ({
 const season = (n: number, count: number) => ({
   air_date: '2026-01-01',
   episode_count: count,
-  id: n,
-  name: `Season ${n}`,
-  season_number: n,
-});
-
-const seasonEpisodes = (n: number, dates: ReadonlyArray<string>) => ({
-  air_date: dates[0],
-  episodes: dates.map((date, i) => episode(n, i + 1, date)),
   id: n,
   name: `Season ${n}`,
   season_number: n,
@@ -79,17 +71,13 @@ beforeEach(() => {
     { query: { 'air_date.gte': '2026-11-12', page: '2' } },
   );
 
-  // 2: season 4 premiere in 5 days, weekly, a popular returning show
+  // 2: season 4 premiere in 5 days, a popular returning show
   onTmdb('/tv/2', {
     ...show(2, { vote_count: 9000 }),
     networks: [{ id: 49, logo_path: '/hbo.png', name: 'HBO' }],
     next_episode_to_air: episode(4, 1, '2026-11-17'),
     seasons: [season(4, 8)],
   });
-  onTmdb(
-    '/tv/2/season/4',
-    seasonEpisodes(4, ['2026-11-17', '2026-11-24', '2026-12-01']),
-  );
   // 3: mid-season episode, not a premiere
   onTmdb('/tv/3', {
     ...show(3),
@@ -114,15 +102,11 @@ beforeEach(() => {
     next_episode_to_air: episode(0, 1, '2026-11-15'),
     seasons: [season(0, 4), season(1, 8)],
   });
-  // 1: new series tonight, the whole season at once
+  // 1: new series today
   onTmdb('/tv/1', {
     ...show(1, { first_air_date: '2026-11-12', popularity: 400 }),
     seasons: [season(1, 3)],
   });
-  onTmdb(
-    '/tv/1/season/1',
-    seasonEpisodes(1, ['2026-11-12', '2026-11-12', '2026-11-12']),
-  );
   onTmdb('/tv/9', {
     ...show(9, { first_air_date: '2026-12-20', popularity: 5 }),
     seasons: [season(1, 2)],
@@ -134,17 +118,11 @@ describe('GET /premieres', () => {
     const { body, cacheControl } = await fetchPremieres();
 
     expect(
-      body.items.map((i) => [
-        i.series.id,
-        i.kind,
-        i.date,
-        i.daysAway,
-        i.release,
-      ]),
+      body.items.map((i) => [i.series.id, i.kind, i.date, i.daysAway]),
     ).toEqual([
-      [1, 'new-series', '2026-11-12', 0, 'full-season'],
-      [2, 'season-premiere', '2026-11-17', 5, 'weekly'],
-      [9, 'new-series', '2026-12-20', 38, null],
+      [1, 'new-series', '2026-11-12', 0],
+      [2, 'season-premiere', '2026-11-17', 5],
+      [9, 'new-series', '2026-12-20', 38],
     ]);
     expect(body.items[1]?.seasonNumber).toBe(4);
     expect(body.items[1]?.series.network?.name).toBe('HBO');
@@ -203,16 +181,86 @@ describe('GET /premieres', () => {
     ]);
   });
 
-  it('leaves out a premiere without a backdrop to draw it on', async () => {
+  it('leaves out a premiere without a poster, and leads with one that has a backdrop', async () => {
     onTmdb('/tv/2', {
-      ...show(2, { backdrop_path: null }),
+      ...show(2, { poster_path: null, vote_count: 9000 }),
       next_episode_to_air: episode(4, 1, '2026-11-17'),
       seasons: [season(4, 8)],
     });
+    onTmdb(
+      '/discover/tv',
+      {
+        results: [
+          show(1, {
+            backdrop_path: null,
+            first_air_date: '2026-11-12',
+            popularity: 400,
+          }),
+          show(9, { first_air_date: '2026-12-20', popularity: 200 }),
+        ],
+      },
+      { query: { 'first_air_date.gte': '2026-11-12' } },
+    );
 
     const { body } = await fetchPremieres();
 
-    expect(body.items.map((i) => i.series.id)).toEqual([1, 9]);
+    expect(body.items.map((i) => [i.series.id, i.lead])).toEqual([
+      [1, undefined],
+      [9, true],
+    ]);
+  });
+
+  it('keeps the most popular of the window, not its first days', async () => {
+    const soon = Array.from({ length: 25 }, (_, i) =>
+      show(200 + i, { first_air_date: '2026-11-13', popularity: 10 + i }),
+    );
+    onTmdb(
+      '/discover/tv',
+      {
+        results: [
+          ...soon,
+          show(9, { first_air_date: '2027-01-10', popularity: 90 }),
+        ],
+      },
+      { query: { 'first_air_date.gte': '2026-11-12' } },
+    );
+
+    const { body } = await fetchPremieres();
+    expect(body.items).toHaveLength(20);
+    expect(body.items.at(-1)?.series.id).toBe(9);
+    expect(body.items.some((i) => i.series.id === 200)).toBe(false);
+  });
+
+  it('asks for stories only: no news, no talk shows', async () => {
+    await fetchPremieres();
+    const discovers = requestedUrls().filter((url) =>
+      url.pathname.endsWith('/discover/tv'),
+    );
+    expect(discovers).toHaveLength(3);
+    for (const url of discovers) {
+      expect(url.searchParams.get('without_genres')?.split(',')).toEqual(
+        expect.arrayContaining(['10763', '10767']),
+      );
+    }
+  });
+
+  it('names the service of a new series too, and still lists it when its details can’t be read', async () => {
+    onTmdb('/tv/9', {
+      ...show(9, { first_air_date: '2026-12-20', popularity: 5 }),
+      networks: [{ id: 213, logo_path: '/netflix.png', name: 'Netflix' }],
+      seasons: [season(1, 2)],
+    });
+    onTmdb('/tv/1', { status_message: 'boom' }, { status: 500 });
+
+    const { body, cacheControl } = await fetchPremieres();
+    expect(
+      body.items.map((i) => [i.series.id, i.series.network?.name]),
+    ).toEqual([
+      [1, undefined],
+      [2, 'HBO'],
+      [9, 'Netflix'],
+    ]);
+    expect(cacheControl).toBe('public, max-age=300, s-maxage=3600');
   });
 
   it('is computed once a day and cached as premieres:v<version>:<date>', async () => {
@@ -251,25 +299,27 @@ describe('GET /premieres', () => {
     ).toBe(1);
   });
 
-  it('takes the logo from a plain images call', async () => {
-    onTmdb('/tv/1/images', {
-      logos: [{ file_path: '/logo.png', vote_average: 5 }],
-    });
+  it('reads the artwork of the lead alone: its logo, sized', async () => {
+    for (const id of [1, 2, 9]) {
+      onTmdb(`/tv/${id}/images`, {
+        backdrops: [{ file_path: `/clean${id}.jpg`, iso_639_1: null }],
+        logos: [
+          { aspect_ratio: 2.5, file_path: `/logo${id}.png`, iso_639_1: 'en' },
+        ],
+        posters: [],
+      });
+    }
 
     const { body } = await fetchPremieres();
 
-    expect(body.items[0]?.series.titleTreatmentImage).toContain('/logo.png');
-  });
-
-  it("gives the logo its aspect ratio from the logo's size", async () => {
-    onTmdb('/tv/1/images', {
-      logos: [
-        { file_path: '/logo.png', height: 400, vote_average: 5, width: 1000 },
-      ],
-    });
-
-    const { body } = await fetchPremieres();
-
-    expect(body.items[0]?.series.titleTreatmentAspectRatio).toBe(2.5);
+    const [lead, ...small] = body.items;
+    expect(lead?.lead).toBe(true);
+    expect(lead?.series.backdropImage).toContain('/clean1.jpg');
+    expect(lead?.series.titleTreatmentImage).toContain('/logo1.png');
+    expect(lead?.series.titleTreatmentAspectRatio).toBe(2.5);
+    expect(small.every((i) => !i.series.titleTreatmentImage)).toBe(true);
+    expect(
+      requestedUrls().filter((url) => url.pathname.endsWith('/images')),
+    ).toHaveLength(1);
   });
 });

@@ -8,6 +8,8 @@ import { ok, type StubRoute } from './routes.ts';
  * The Premieres row (Wed 11 Nov), with the sample shows, images and services.
  */
 
+// an id the stub has a network for (`/network/49`): its wordmark is the lead's
+const HBO = { id: 49, logo: 'set_prov_hbo.png', name: 'HBO' };
 const HBO_MAX = { id: 3186, logo: 'set_prov_hbomax.png', name: 'HBO Max' };
 const IPLAYER = { id: 4, logo: 'st_prov_iplayer.png', name: 'BBC iPlayer' };
 const NETFLIX = { id: 213, logo: 'st_prov_netflix.png', name: 'Netflix' };
@@ -32,13 +34,11 @@ const show = (
 
 const MOCRO = show(80240, 'Mocro Maffia', 'mocro', '2018');
 const DEPT_Q = show(219109, 'Dept. Q', 'deptq', '2025', NETFLIX);
-const WHITE_LOTUS = show(
-  111803,
-  'The White Lotus',
-  'whitelotus',
-  '2021',
-  HBO_MAX,
-);
+/** The lead: the one whose logo is drawn, so its shape is known */
+const WHITE_LOTUS: TvSeries = {
+  ...show(111803, 'The White Lotus', 'whitelotus', '2021', HBO),
+  titleTreatmentAspectRatio: 2.4,
+};
 const BARRY = show(73107, 'Barry', 'barry', '2018', HBO_MAX);
 const CELEBRITY_TRAITORS = show(
   276880,
@@ -60,30 +60,20 @@ const premiere = (
   date,
   daysAway,
   kind: 'season-premiere',
-  release: 'weekly',
   seasonNumber: 1,
   series,
   ...fields,
 });
 
-/** `GET /premieres` on Wed 11 Nov: the row's tickets, in date order */
+/** `GET /premieres` on Wed 11 Nov: the row's tickets by day, one of them its lead */
 const PREMIERES: Premieres = {
   date: FIXTURE_TODAY,
   items: [
-    premiere(MOCRO, '2026-11-11', 0, {
-      release: 'full-season',
-      seasonNumber: 7,
-    }),
-    premiere(DEPT_Q, '2026-11-12', 1, {
-      release: 'full-season',
-      seasonNumber: 2,
-    }),
-    premiere(WHITE_LOTUS, '2026-11-17', 6, { seasonNumber: 4 }),
-    premiere(BARRY, '2026-11-19', 8, { release: null, seasonNumber: 6 }),
-    premiere(CELEBRITY_TRAITORS, '2026-11-21', 10, {
-      release: null,
-      seasonNumber: 2,
-    }),
+    premiere(MOCRO, '2026-11-11', 0, { seasonNumber: 7 }),
+    premiere(DEPT_Q, '2026-11-12', 1, { seasonNumber: 2 }),
+    premiere(WHITE_LOTUS, '2026-11-17', 6, { lead: true, seasonNumber: 4 }),
+    premiere(BARRY, '2026-11-19', 8, { seasonNumber: 6 }),
+    premiere(CELEBRITY_TRAITORS, '2026-11-21', 10, { seasonNumber: 2 }),
     premiere(TRAITORS, '2026-12-02', 21, { seasonNumber: 5 }),
     premiere(TASK, '2026-12-15', 34, { seasonNumber: 2 }),
     premiere(PITT, '2027-01-08', 58, { seasonNumber: 3 }),

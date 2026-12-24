@@ -198,11 +198,11 @@ export async function answerHomeMe(
     thisWeek: Promise.resolve(thisWeek.map((item) => item.seriesId)),
   });
 
-  const [plannedBecause, plannedMoreGenre, planned] = await Promise.all([
+  const [plannedBecause, plannedMoreGenre, sections] = await Promise.all([
     plan.becauseYouWatched.catch(() => null),
     plan.moreGenre.catch(() => null),
     // the shared rows as this viewer's plan draws them, as `/home` words them
-    resolveHome(plan),
+    resolveHome(plan).then((planned) => appSections(planned, day)),
   ]);
 
   const becauseYouWatched: AppHomeMe['becauseYouWatched'] =
@@ -296,7 +296,7 @@ export async function answerHomeMe(
     hiddenIds: [...hiddenSet],
     inProgressIds,
     moreGenre,
-    sections: [...appSections(planned, day)],
+    sections,
     setup,
     spotlightLines,
     startedIds,

@@ -21,7 +21,5 @@ export function thisWeekOf(
   if (new Set(week.map((item) => item.seriesId)).size < MIN_POSTERS) {
     return [];
   }
-  return week
-    .sort((a, b) => a.daysToGo - b.daysToGo)
-    .slice(0, THIS_WEEK_LIMIT);
+  return week.sort((a, b) => a.daysToGo - b.daysToGo).slice(0, THIS_WEEK_LIMIT);
 }

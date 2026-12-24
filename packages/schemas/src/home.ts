@@ -56,18 +56,21 @@ export type PremiereKind = v.InferOutput<typeof PremiereKindSchema>;
 const PremiereSchema = readonlyObject({
   /** `YYYY-MM-DD` */
   date: v.string(),
-  /** Whole days from the day the list was built (0 = tonight) */
+  /** Whole days from the day the list was built (0 = today) */
   daysAway: v.number(),
   kind: PremiereKindSchema,
-  /** All episodes on one day, or spread over weeks; null when TMDB can't tell */
-  release: v.nullable(v.picklist(['full-season', 'weekly'])),
+  /**
+   * The row's big ticket, drawn on its backdrop: one at most. A mark and not
+   * the first place, as the list is drawn for days and its first ones air
+   */
+  lead: v.optional(v.literal(true)),
   seasonNumber: v.number(),
   series: TvSeriesSchema,
 });
 
 export type Premiere = v.InferOutput<typeof PremiereSchema>;
 
-/** `GET /premieres`: new shows and season premieres in the next 60 days */
+/** `GET /premieres`: new series and season premieres in the next 60 days, by day */
 export const PremieresSchema = readonlyObject({
   /** `YYYY-MM-DD` the list was computed for */
   date: v.string(),

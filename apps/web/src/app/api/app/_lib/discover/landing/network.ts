@@ -3,7 +3,10 @@ import 'server-only';
 import { networkBySlug } from '@tvseri.es/constants';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getLandingFacts } from '@/lib/discover/data/facts';
-import { getNetworkDetails } from '@/lib/discover/data/network';
+import {
+  getNetworkDetails,
+  networkWordmark,
+} from '@/lib/discover/data/network';
 import { formatShows } from '@/lib/discover/format';
 import { bestOf } from '@/lib/discover/network/bestOf';
 import { networkLook, networkWash } from '@/lib/discover/network/look';
@@ -26,7 +29,7 @@ import {
   switchSection,
   wideOnly,
 } from '../landingParts';
-import { networkWordmark, settled } from '../parts';
+import { settled } from '../parts';
 import type { LandingParts } from './types';
 
 type Network = NonNullable<ReturnType<typeof networkBySlug>>;

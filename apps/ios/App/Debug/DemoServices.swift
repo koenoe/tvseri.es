@@ -86,7 +86,7 @@ enum DemoServices {
             configuration: configuration,
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: kept),
-            traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
+            urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0),
             transport: DemoTransport(
                 update: mode == .update,
                 hangs: mode == .loading,
@@ -143,10 +143,6 @@ actor DemoGate {
     func close() {
         isOpen = false
     }
-}
-
-private struct NoNotifications: NotificationClearing {
-    func removeAll() async {}
 }
 
 /// The API as the contract's member sees it; 426 for every request in

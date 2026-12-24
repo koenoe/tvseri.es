@@ -7,7 +7,6 @@ struct AppConfigurationTests {
         "TVSAPIHost": "www.tvseri.es",
         "TVSAuthHost": "auth.tvseri.es",
         "TVSKeychainGroup": "DKH28E327P.es.tvseri.app",
-        "TVSInternalConsole": "NO",
         "CFBundleVersion": "7",
     ]
 
@@ -18,7 +17,6 @@ struct AppConfigurationTests {
         #expect(configuration.authHost == "auth.tvseri.es")
         #expect(configuration.keychainGroup == "DKH28E327P.es.tvseri.app")
         #expect(configuration.client == ClientInfo(version: "7"))
-        #expect(!configuration.startsInternalConsole)
     }
 
     @Test(arguments: ["TVSAPIHost", "TVSAuthHost", "TVSKeychainGroup", "CFBundleVersion"])

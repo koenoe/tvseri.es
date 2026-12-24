@@ -12,14 +12,12 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/square/Valet.git", exact: "5.1.1"),
-        .package(url: "https://github.com/kean/Pulse.git", exact: "5.2.3"),
     ],
     targets: [
         .target(
             name: "Core",
             dependencies: [
                 .product(name: "Valet", package: "Valet"),
-                .product(name: "Pulse", package: "Pulse"),
             ],
             resources: [.copy("Resources/scenes.json")],
             swiftSettings: swiftSettings

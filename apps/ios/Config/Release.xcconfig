@@ -3,9 +3,6 @@
 // App Attest's production keys (TestFlight, App Store; Profile inherits).
 TVS_APP_ATTEST_ENV = production
 
-// The App Store configuration: the internal console never starts.
-TVS_INTERNAL_CONSOLE = NO
-
 DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
 ENABLE_NS_ASSERTIONS = NO
 SWIFT_COMPILATION_MODE = wholemodule

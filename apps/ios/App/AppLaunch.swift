@@ -21,7 +21,7 @@ final class AppLaunch {
             return AppModel(services: demo)
         }
         #endif
-        guard let services = AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground()) else {
+        guard let services = AppServices.live(background: UIKitBackground()) else {
             return nil
         }
         services.clearStaleSessionOnFirstLaunch()

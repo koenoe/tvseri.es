@@ -1,5 +1,4 @@
 import Foundation
-import Pulse
 import Synchronization
 
 /// The app's client stack, built once at launch: one transport, one session,
@@ -21,7 +20,9 @@ public final class AppServices: Sendable {
 
     let tokens: any TokenStore
     private let integrityKeys: (any IntegrityKeyStore)?
-    private let traces: SessionTraces
+    /// Our transport keeps no URL cache; this is whatever else used one, for
+    /// `endSession()` to clear.
+    private let urlCache: URLCache
     private let background: any BackgroundActivity
     /// The clock the session and caches read (a test's hand-moved one).
     let now: @Sendable () -> Date
@@ -31,7 +32,7 @@ public final class AppServices: Sendable {
         configuration: AppConfiguration,
         tokens: any TokenStore,
         snapshots: any SnapshotStore,
-        traces: SessionTraces,
+        urlCache: URLCache,
         transport: any HTTPTransport,
         background: any BackgroundActivity = ForegroundOnly(),
         attest: (any AppAttesting)? = nil,
@@ -63,7 +64,7 @@ public final class AppServices: Sendable {
         screens = ScreenLoader(client: client, store: snapshots, now: now)
         callbackHost = configuration.apiHost
         self.tokens = tokens
-        self.traces = traces
+        self.urlCache = urlCache
         self.background = background
         self.now = now
         (ended, endedSink) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
@@ -103,8 +104,7 @@ public final class AppServices: Sendable {
     }
 
     /// Ends the session and leaves nothing of it on the device: the pair in
-    /// the Keychain, the screens' snapshots, any cached answer, scheduled and
-    /// delivered notifications, and the internal console's log. Sign-out,
+    /// the Keychain, the screens' snapshots and any cached answer. Sign-out,
     /// account deletion, `AccountGone` and `invalid_grant` all end here.
     public func endSession() async {
         // The screens go after the pair, with nothing awaited between: a
@@ -112,9 +112,7 @@ public final class AppServices: Sendable {
         // already emptied, and Home's key names no member.
         await session.end()
         screens.endSession()
-        traces.urlCache.removeAllCachedResponses()
-        await traces.notifications.removeAll()
-        traces.consoleLog?.removeAll()
+        urlCache.removeAllCachedResponses()
         endedSink.yield()
     }
 
@@ -150,26 +148,23 @@ public final class AppServices: Sendable {
 }
 
 extension AppServices {
-    /// The running app's stack: the Keychain, the Caches directory, the shared
-    /// URL cache and, in Debug, the internal console. `nil` for a
-    /// misconfigured build (a missing setting or Keychain group).
+    /// The running app's stack: the Keychain, the Caches directory and the
+    /// shared URL cache. `nil` for a misconfigured build (a missing setting
+    /// or Keychain group).
     public static func live(
         info: [String: Any]? = Bundle.main.infoDictionary,
-        notifications: any NotificationClearing,
         background: any BackgroundActivity
     ) -> AppServices? {
         guard let configuration = AppConfiguration(info),
               let tokens = ValetTokenStore(accessGroup: configuration.keychainGroup),
               let integrityKeys = ValetIntegrityKeyStore(accessGroup: configuration.keychainGroup)
         else { return nil }
-        let console = configuration.startsInternalConsole ? LoggerStore.shared : nil
-        let logger = console.map { InternalConsole.networkLogger(store: $0, authHost: configuration.authHost) }
         return AppServices(
             configuration: configuration,
             tokens: tokens,
             snapshots: FileSnapshotStore.app(),
-            traces: SessionTraces(urlCache: .shared, notifications: notifications, consoleLog: console),
-            transport: URLSessionTransport(logger: logger),
+            urlCache: .shared,
+            transport: URLSessionTransport(),
             background: background,
             attest: DeviceAppAttest(),
             integrityKeys: integrityKeys

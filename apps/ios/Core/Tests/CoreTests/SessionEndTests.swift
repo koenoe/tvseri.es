@@ -1,12 +1,11 @@
 @testable import Core
 import Foundation
-import Pulse
 import Synchronization
 import Testing
 
 /// One `endSession()` for sign-out, deletion, `AccountGone` and
-/// `invalid_grant`: it leaves no token, snapshot, cached body, pending
-/// notification or console log behind.
+/// `invalid_grant`: it leaves no token, snapshot or cached body
+/// behind.
 @MainActor
 struct SessionEndTests {
     private let request = URLRequest(url: URL(string: "https://\(FakeServer.apiHost)/api/app/me")!)
@@ -28,8 +27,6 @@ struct SessionEndTests {
             ),
             for: request
         )
-        h.notifications.schedule("premiere-1399")
-        h.console.storeMessage(label: "auth", level: .info, message: "signed in")
         HomeSlotHint(topSlot: .continueWatching).save(to: h.defaults)
         let search = SearchSession(defaults: h.defaults)
         search.syncAuthScope(signedIn: true)
@@ -45,8 +42,6 @@ struct SessionEndTests {
         #expect(try h.store.read() == nil)
         #expect(h.snapshots.read("me") == nil)
         #expect(h.urlCache.cachedResponse(for: request) == nil)
-        #expect(h.notifications.identifiers.isEmpty)
-        #expect(try h.console.messages().isEmpty)
         for key in Self.memberDefaults { #expect(h.defaults.data(forKey: key) == nil, "\(key)") }
         #expect(model.phase == .signedOut)
         #expect(model.me == nil)
@@ -122,7 +117,6 @@ struct SessionEndTests {
         #expect(model.me != nil)
         #expect(try h.store.read() != nil)
         #expect(h.snapshots.read("me") != nil)
-        #expect(h.notifications.identifiers == ["premiere-1399"])
     }
 
     @Test func aNewerPairSavedMeanwhileKeepsTheSessionWithoutEndingIt() async throws {

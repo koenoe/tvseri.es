@@ -4,10 +4,6 @@
 // keys, which the server accepts but marks (`env`).
 TVS_APP_ATTEST_ENV = development
 
-// The internal console (Pulse) starts only in Debug. TestFlight and the App
-// Store share one Release binary, so Release never starts it.
-TVS_INTERNAL_CONSOLE = YES
-
 ONLY_ACTIVE_ARCH = YES
 DEBUG_INFORMATION_FORMAT = dwarf
 ENABLE_TESTABILITY = YES

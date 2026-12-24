@@ -22,8 +22,6 @@
 	<string>$(TVS_APP_STORE_ID)</string>
 	<key>TVSAuthHost</key>
 	<string>$(TVS_AUTH_HOST)</string>
-	<key>TVSInternalConsole</key>
-	<string>$(TVS_INTERNAL_CONSOLE)</string>
 	<key>TVSKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)$(TVS_KEYCHAIN_GROUP)</string>
 </dict>

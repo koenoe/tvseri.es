@@ -1,21 +1,12 @@
 import Foundation
-import Pulse
 
 /// `HTTPTransport` over `URLSession`, with no URL cache: the app keeps exactly
 /// one cache, the last answer per screen with its ETag (`ScreenLoader`).
 public final class URLSessionTransport: HTTPTransport {
-    private let session: any URLSessionProtocol
+    private let session: URLSession
 
-    /// - Parameter logger: the internal console's network logger, set only
-    ///   when the console runs (`InternalConsole`).
-    public init(configuration: URLSessionConfiguration = URLSessionTransport.configuration(), logger: NetworkLogger? = nil) {
-        if let logger {
-            var options = URLSessionProxy.Options()
-            options.isMockingEnabled = false
-            session = URLSessionProxy(configuration: configuration, logger: logger, options: options)
-        } else {
-            session = URLSession(configuration: configuration)
-        }
+    public init(configuration: URLSessionConfiguration = URLSessionTransport.configuration()) {
+        session = URLSession(configuration: configuration)
     }
 
     /// Ephemeral, no URL cache, and a request never answered from one.
@@ -29,7 +20,7 @@ public final class URLSessionTransport: HTTPTransport {
     }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await session.data(for: request, delegate: nil)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }

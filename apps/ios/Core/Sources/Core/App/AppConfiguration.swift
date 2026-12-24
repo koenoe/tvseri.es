@@ -7,7 +7,6 @@ public struct AppConfiguration: Sendable, Equatable {
     /// `<Team ID>.<group>`, as in the entitlements.
     public var keychainGroup: String
     public var client: ClientInfo
-    public var startsInternalConsole: Bool
 
     /// `nil` when a setting is missing or wasn't expanded: a misconfigured
     /// build, caught by the app's tests rather than at a member's launch.
@@ -25,6 +24,5 @@ public struct AppConfiguration: Sendable, Equatable {
         self.authHost = authHost
         self.keychainGroup = keychainGroup
         client = ClientInfo(version: build)
-        startsInternalConsole = InternalConsole.isEnabled(info)
     }
 }

@@ -1,21 +1,18 @@
 import Core
 import Foundation
-import Pulse
 
 /// The client stack wired to a fake server, an in-memory token store, a
-/// hand-moved clock, and real snapshot, URL cache and console stores in
-/// temporary places.
+/// hand-moved clock, and a real snapshot store and URL cache in temporary
+/// places.
 struct Harness {
     let server = FakeServer()
     let store = InMemoryTokenStore()
     /// The install's App Attest key (no App Attest runs: the app sends no token)
     let integrityKeys = InMemoryIntegrityKeyStore()
     let clock = TestClock()
-    let notifications = FakeNotifications()
     let background = RecordingBackground()
     let snapshots = FileSnapshotStore(directory: FileManager.default.temporaryDirectory.appending(path: "snapshots-\(UUID().uuidString)"))
     let urlCache = URLCache(memoryCapacity: 1 << 20, diskCapacity: 0, directory: nil)
-    let console: LoggerStore
     let defaults = MemoryDefaults()
     let services: AppServices
 
@@ -25,12 +22,6 @@ struct Harness {
     /// `tokens`: a store of the test's own in place of `store`.
     init(tokens: (any TokenStore)? = nil) {
         let clock = clock
-        // On disk: an in-memory store can't run the batch deletes its
-        // `removeAll()` uses.
-        console = try! LoggerStore(
-            storeURL: FileManager.default.temporaryDirectory.appending(path: "console-\(UUID().uuidString).pulse"),
-            options: [.create, .synchronous]
-        )
         let configuration = AppConfiguration([
             "TVSAPIHost": FakeServer.apiHost,
             "TVSAuthHost": FakeServer.authHost,
@@ -41,7 +32,7 @@ struct Harness {
             configuration: configuration,
             tokens: tokens ?? store,
             snapshots: snapshots,
-            traces: SessionTraces(urlCache: urlCache, notifications: notifications, consoleLog: console),
+            urlCache: urlCache,
             transport: server,
             background: background,
             integrityKeys: integrityKeys,

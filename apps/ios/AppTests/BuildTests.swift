@@ -20,10 +20,8 @@ struct BuildTests {
             (api["NSPrivacyAccessedAPIType"] as? String).map { ($0, api["NSPrivacyAccessedAPITypeReasons"] as? [String] ?? []) }
         })
         #expect(reasons == [
-            // @AppStorage and Pulse's settings
+            // @AppStorage; Kingfisher ships its own manifest
             "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
-            // Pulse's log sweep (its own manifest isn't shipped by SwiftPM)
-            "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
         ])
 
         // The same answers as App Store Connect's privacy questions: linked to
@@ -89,6 +87,6 @@ struct BuildTests {
         let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
         #expect(configuration.apiHost == "www.tvseri.es")
         #expect(configuration.keychainGroup.hasSuffix(".es.tvseri.app"))
-        #expect(AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground()) != nil)
+        #expect(AppServices.live(background: UIKitBackground()) != nil)
     }
 }

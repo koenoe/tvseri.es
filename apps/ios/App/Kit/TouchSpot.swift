@@ -14,7 +14,7 @@ import UIKit
 /// a scroll can tell a press from a scroll (`SeasonLineGesture`).
 @MainActor
 enum TouchSpot {
-    private static var last: (point: CGPoint, taps: Int, at: TimeInterval)?
+    private static var last: (point: CGPoint, taps: Int, at: ContinuousClock.Instant)?
     private static var scrolls: (views: [Weak], offsets: [CGPoint], moving: Bool)?
 
     private struct Weak {
@@ -23,13 +23,13 @@ enum TouchSpot {
 
     /// Longer than a press, shorter than the next deliberate one: a touch
     /// older than this didn't press the control acting now.
-    private static let reach: TimeInterval = 1
+    private static let reach: Duration = .seconds(1)
 
     /// The touch pressing the control whose action runs now, in window points.
     static var info: PressGate.Info? {
         guard !UIAccessibility.isVoiceOverRunning,
               let last,
-              ProcessInfo.processInfo.systemUptime - last.at < reach
+              ContinuousClock.now - last.at < reach
         else { return nil }
         return PressGate.Info(x: last.point.x, y: last.point.y, taps: last.taps)
     }
@@ -45,7 +45,7 @@ enum TouchSpot {
     }
 
     fileprivate static func note(_ touch: UITouch) {
-        last = (touch.location(in: nil), touch.tapCount, touch.timestamp)
+        last = (touch.location(in: nil), touch.tapCount, .now)
         // The window's recogniser sees the touch before the scrolls do, so
         // a glide it stops still reads as moving here.
         var views: [UIScrollView] = []

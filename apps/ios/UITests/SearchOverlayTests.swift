@@ -1,8 +1,8 @@
 import XCTest
 
 /// Search in the app's window (DESIGN.md, Search): the hardware keyboard's
-/// ⌘K and ⌘F open and close it, and a signed-in member's `@handle` finds
-/// members and opens their profile.
+/// ⌘K and ⌘F open and close it. What a result or an `@handle` opens is
+/// `SearchPushTests`.
 final class SearchOverlayTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -18,10 +18,7 @@ final class SearchOverlayTests: XCTestCase {
     func testCommandKAndCommandFOpenAndCloseSearch() {
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedOut, tab: "Home")
         let field = app.textFields["Search series and people"]
 
         // An unbound ⌘J with the software keyboard up, where it does nothing.
@@ -45,23 +42,5 @@ final class SearchOverlayTests: XCTestCase {
             XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(name) didn't close the Search it opened")
             closeIfOpen(field, in: app)
         }
-    }
-
-    @MainActor
-    func testAMembersHandleFindsThemAndOpensTheirProfile() {
-        XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
-
-        let field = openSearch(in: app)
-        field.typeText("@nina")
-        let member = app.buttons.matching(NSPredicate(format: "label CONTAINS '@nina'")).firstMatch
-        XCTAssertTrue(member.waitForExistence(timeout: 10), "no member for @nina")
-        member.tap()
-
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Search stayed up over the profile")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'nina'")).firstMatch.waitForExistence(timeout: 10), "nina's profile didn't open")
     }
 }

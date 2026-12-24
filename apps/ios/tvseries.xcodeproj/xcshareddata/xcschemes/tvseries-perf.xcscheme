@@ -31,7 +31,8 @@
       <Testables>
          <TestableReference
             skipped = "NO"
-            parallelizable = "NO">
+            parallelizable = "NO"
+            useTestSelectionWhitelist = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000103"
@@ -39,6 +40,11 @@
                BlueprintName = "UITests"
                ReferencedContainer = "container:tvseries.xcodeproj">
             </BuildableReference>
+            <SelectedTests>
+               <Test
+                  Identifier = "SmoothnessBaselineTests">
+               </Test>
+            </SelectedTests>
          </TestableReference>
       </Testables>
    </TestAction>

@@ -19,24 +19,23 @@ final class EpisodeCreditsTests: XCTestCase {
 
     /// Closed (the outer display held upright): the still scroller.
     @MainActor
-    func testAFingerScrollsTheCreditsToTheLastPersonClosed() {
-        XCUIDevice.shared.orientation = .portrait
-        scrollToTheLastPerson(pose: "closed")
+    func testAFingerScrollsTheCreditsToTheLastPersonClosed() throws {
+        try scrollToTheLastPerson(wide: false)
     }
 
     /// The wide pose (the closed display on its side lays out wide): the
     /// roll, which the first touch stops.
     @MainActor
-    func testAFingerScrollsTheCreditsToTheLastPersonWide() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        scrollToTheLastPerson(pose: "wide")
+    func testAFingerScrollsTheCreditsToTheLastPersonWide() throws {
+        try scrollToTheLastPerson(wide: true)
     }
 
     @MainActor
-    private func scrollToTheLastPerson(pose: String) {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut", "-TVSOpenSeries", "153312", "-TVSOpenEpisode", "4:1"]
-        app.launch()
+    private func scrollToTheLastPerson(wide: Bool) throws {
+        let pose = wide ? "wide" : "closed"
+        XCUIDevice.shared.orientation = wide ? .landscapeLeft : .portrait
+        let app = launchDemo(.signedOut, ["-TVSOpenSeries", "153312", "-TVSOpenEpisode", "4:1"])
+        if wide { try turnWide(app) }
 
         let credits = app.descendants(matching: .any)["episode-credits"].firstMatch
         XCTAssertTrue(credits.waitForExistence(timeout: 15), "the episode sheet never showed its credits")
@@ -54,11 +53,11 @@ final class EpisodeCreditsTests: XCTestCase {
         // drag's screen goes to the snapshot folder, and the first face's
         // travel into the failure, so a stuck list shows why.
         var travel: [Int] = [Int(first.frame.minY)]
-        shoot(pose, 0)
+        shoot("credits-\(pose)-0")
         for step in 1...40 where !(last.exists && credits.frame.contains(last.frame)) {
             drag(credits)
             travel.append(Int(first.frame.minY))
-            if step % 5 == 0 { shoot(pose, step) }
+            if step % 5 == 0 { shoot("credits-\(pose)-\(step)") }
         }
         XCTAssertTrue(
             last.exists && credits.frame.contains(last.frame),
@@ -67,14 +66,6 @@ final class EpisodeCreditsTests: XCTestCase {
         let resting = settledFrame(of: last)
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(last.frame.minY, resting.minY, accuracy: 1, "the credits moved after the last drag")
-    }
-
-    /// The screen after a drag, into the runner's snapshot folder.
-    @MainActor
-    private func shoot(_ pose: String, _ step: Int) {
-        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-        let url = URL(filePath: folder).appending(path: "credits-\(pose)-\(step).png")
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url)
     }
 
     /// A slow drag up over the middle of the box, held at the end so it

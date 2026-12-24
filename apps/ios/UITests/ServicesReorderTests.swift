@@ -39,11 +39,8 @@ final class ServicesReorderTests: XCTestCase {
     @MainActor
     private func dragThreeAboveOne(wide: Bool, from start: Start) throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn)
         if wide { try turnWide(app) }
-        defer { XCUIDevice.shared.orientation = .portrait }
         openServices(app)
         // The demo member's services: Netflix, Apple TV, BBC iPlayer.
         expectOrder(["Netflix", "Apple TV", "BBC iPlayer"], in: app, "before the drag")
@@ -64,7 +61,7 @@ final class ServicesReorderTests: XCTestCase {
         expectOrder(["BBC iPlayer", "Netflix", "Apple TV"], in: app, "after the drag from the \(start.rawValue)")
         // A reorder saves without a toast, as the web's.
         XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 1), "a reorder showed a toast")
-        try save(app, as: "services-reorder-\(start.rawValue)-\(wide ? "wide" : "closed")")
+        shoot("services-reorder-\(start.rawValue)-\(wide ? "wide" : "closed")")
     }
 
     /// A slow drag from the grip lands one place up, without the row's own
@@ -72,9 +69,7 @@ final class ServicesReorderTests: XCTestCase {
     @MainActor
     func testOnePlaceTheMoveMenuAndRemove() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn)
         openServices(app)
         clear(row(3, "BBC iPlayer", in: app), in: app)
         // The drop lands well inside the page: a finger resting within 64
@@ -103,9 +98,7 @@ final class ServicesReorderTests: XCTestCase {
     @MainActor
     func testASwipeOverTheRowsStillScrolls() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn)
         openServices(app)
         clear(row(3, "BBC iPlayer", in: app), in: app)
         let first = row(1, "Netflix", in: app)
@@ -122,9 +115,7 @@ final class ServicesReorderTests: XCTestCase {
     @MainActor
     func testAHeldRowScrollsTheListAtItsEdge() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn)
         openServices(app)
         let added = ["Amazon Prime Video", "Disney Plus", "ITVX", "Channel 4", "NOW", "Sky Go", "Paramount Plus"]
         for name in added {
@@ -225,18 +216,6 @@ final class ServicesReorderTests: XCTestCase {
             XCTAssertTrue(element.waitForExistence(timeout: 5), "\(moment): no row “\(index + 1). \(name)” in \(shown())", file: file, line: line)
             XCTAssertGreaterThan(element.frame.midY, lastY, "\(moment): “\(name)” isn't below the row before it", file: file, line: line)
             lastY = element.frame.midY
-        }
-    }
-
-    @MainActor
-    private func save(_ app: XCUIApplication, as name: String) throws {
-        let shot = XCUIScreen.main.screenshot()
-        let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-            try shot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
         }
     }
 }

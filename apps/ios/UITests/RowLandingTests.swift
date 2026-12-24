@@ -12,9 +12,7 @@ final class RowLandingTests: XCTestCase {
     @MainActor
     func testAHardFlickLandsOnATile() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
+        let app = launchDemo(.signedOut)
         defer { app.terminate() }
 
         // Twenty numbered posters, the last eleven in wider tiles.

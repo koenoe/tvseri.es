@@ -50,6 +50,11 @@
                BlueprintName = "UITests"
                ReferencedContainer = "container:tvseries.xcodeproj">
             </BuildableReference>
+            <SkippedTests>
+               <Test
+                  Identifier = "SmoothnessBaselineTests">
+               </Test>
+            </SkippedTests>
          </TestableReference>
       </Testables>
    </TestAction>

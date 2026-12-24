@@ -11,10 +11,7 @@ final class EditProfileTests: XCTestCase {
     @MainActor
     func testTheMenusGearOpensSettingsWithYourProfile() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedIn, tab: "Library")
         app.buttons["Library"].tap()
 
         XCTAssertFalse(app.buttons["Edit profile"].exists, "an Edit profile button besides Settings")
@@ -31,20 +28,14 @@ final class EditProfileTests: XCTestCase {
         app.textFields["Name"].firstMatch.tap()
         app.textFields["Name"].firstMatch.typeText("s")
         XCTAssertTrue(save.waitForExistence(timeout: 5), "no Save for a change")
-        try shoot("save")
+        shoot("edit-profile-save")
         // A swipe from the edge never throws a change away
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.3))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)), withVelocity: .fast, thenHoldForDuration: 0)
         XCTAssertTrue(save.waitForExistence(timeout: 3) && app.textFields["Name"].firstMatch.isHittable, "the swipe left a changed form")
         save.tap()
         XCTAssertTrue(app.staticTexts["Profile saved"].firstMatch.waitForExistence(timeout: 5), "nothing says it saved")
-        try shoot("saved")
+        shoot("edit-profile-saved")
         XCTAssertTrue(save.waitForNonExistence(timeout: 5), "Save stayed with nothing to save")
-    }
-
-    @MainActor
-    private func shoot(_ name: String) throws {
-        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-        try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "edit-profile-\(name).png"))
     }
 }

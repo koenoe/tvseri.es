@@ -3,7 +3,6 @@ import XCTest
 /// Settings as a page: the gear pushes it, a section comes in over its list,
 /// Back and a swipe from the edge go one step at a time (a pass, its
 /// section, the list, then out of Settings), and a tap on its tab leaves it.
-/// Writes PNGs to `SNAPSHOT_DIR` when the runner sets it.
 final class SettingsPageTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -13,16 +12,13 @@ final class SettingsPageTests: XCTestCase {
     /// in the page's bar over it: a finger on the one reaches the other
     @MainActor
     func testTheSidebarsGearOpensSettings() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn, tab: "Library")
         try turnWide(app)
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
         app.buttons["Library"].tap()
         let gear = app.buttons["library-settings"].firstMatch
         XCTAssertTrue(gear.waitForExistence(timeout: 10), "no gear")
         sleep(1)
-        try shoot("gear-wide")
+        shootAtRest("gear-wide")
         gear.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(row("Your data", in: app).waitForExistence(timeout: 10), "the gear opened no Settings")
     }
@@ -30,41 +26,37 @@ final class SettingsPageTests: XCTestCase {
     @MainActor
     func testBackGoesOneStepAtATimeAndTheTabLeaves() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
         let contract = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../contract/app").standardized
-        app.launchArguments = [
-            "-TVSDemo", "signedIn",
+        let app = launchDemo(.signedIn, [
             "-TVSDemoAnswer", "/api/app/me/connections", contract.appending(path: "connections/linked.json").path,
             "-TVSDemoAnswer", "/api/app/me/connections/netflix", contract.appending(path: "connection-detail/live.json").path,
-        ]
-        app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+        ], tab: "Library")
         app.buttons["Library"].tap()
         app.openLibrarySettings()
         let data = row("Your data", in: app), apps = row("Connected apps", in: app)
         XCTAssertTrue(data.waitForExistence(timeout: 10), "the gear opened no Settings")
-        try shoot("list")
+        shootAtRest("list")
 
         data.tap()
         let delete = app.buttons["Delete account"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
-        try shoot("section")
+        shootAtRest("section")
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(data.waitForHittable(), "Back from a section isn't the list")
 
         data.tap()
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
         swipeFromTheEdge(app)
-        try shoot("swiped")
+        shootAtRest("swiped")
         XCTAssertTrue(data.waitForHittable(), "the swipe from a section isn't the list")
 
         apps.tap()
         let works = row("How it works", in: app), disconnect = row("Disconnect", in: app)
         XCTAssertTrue(works.waitForHittable())
-        try shoot("apps")
+        shootAtRest("apps")
         works.tap()
         XCTAssertTrue(works.waitForNonHittable())
-        try shoot("how-it-works")
+        shootAtRest("how-it-works")
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(works.waitForHittable(), "Close leaves How it works' sheet up")
 
@@ -76,7 +68,7 @@ final class SettingsPageTests: XCTestCase {
             sleep(1)
             switch way {
             case "back":
-                try shoot("pass")
+                shootAtRest("pass")
                 app.buttons["Back"].firstMatch.tap()
             case "pull":
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.25))
@@ -92,7 +84,7 @@ final class SettingsPageTests: XCTestCase {
         // Out of Settings, and in again: at its list, left by its tab
         swipeFromTheEdge(app)
         XCTAssertTrue(data.waitForNonExistence(timeout: 5), "Settings stayed after the swipe from its list")
-        try shoot("left")
+        shootAtRest("left")
         app.openLibrarySettings()
         XCTAssertTrue(data.waitForHittable())
         data.tap()
@@ -112,11 +104,12 @@ final class SettingsPageTests: XCTestCase {
         edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .fast, thenHoldForDuration: 0)
     }
 
+    /// The screen once the page has come to rest.
     @MainActor
-    private func shoot(_ name: String) throws {
-        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+    private func shootAtRest(_ name: String) {
+        guard ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] != nil else { return }
         sleep(1)
-        try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "settings-page-\(name).png"))
+        shoot("settings-page-\(name)")
     }
 }
 

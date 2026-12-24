@@ -4,8 +4,7 @@ import XCTest
 /// Read more went back to Home instead of opening Synopsis, and Home then
 /// took no taps. From the Spotlight's slide, a Top Picks poster and the
 /// Pick card, upright and on its side: Read more opens Synopsis, Close and
-/// Back return to Home, and a poster there still opens its series. Each step
-/// is shot into `SNAPSHOT_DIR` when the runner sets it.
+/// Back return to Home, and a poster there still opens its series.
 final class ReadMoreTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
@@ -13,22 +12,21 @@ final class ReadMoreTests: XCTestCase {
 
     @MainActor
     func testReadMoreOpensSynopsisAndHomeStillTakesTaps() throws {
-        for (pose, orientation) in [("closed", UIDeviceOrientation.portrait), ("wide", .landscapeLeft)] {
-            for entrance in ["spotlight", "poster", "pick"] {
-                try run(entrance: entrance, pose: pose, orientation: orientation)
-            }
-        }
+        for entrance in ["spotlight", "poster", "pick"] { try run(entrance: entrance, wide: false) }
     }
 
     @MainActor
-    private func run(entrance: String, pose: String, orientation: UIDeviceOrientation) throws {
-        let name = "readmore-\(entrance)-\(pose)"
+    func testReadMoreOpensSynopsisAndHomeStillTakesTapsOpenWide() throws {
+        for entrance in ["spotlight", "poster", "pick"] { try run(entrance: entrance, wide: true) }
+    }
+
+    @MainActor
+    private func run(entrance: String, wide: Bool) throws {
+        let name = "readmore-\(entrance)-\(wide ? "wide" : "closed")"
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
+        let app = launchDemo(.signedOut)
         defer { app.terminate() }
-        if orientation == .landscapeLeft { try turnWide(app) }
+        if wide { try turnWide(app) }
         guard app.buttons["Home"].waitForExistence(timeout: 30) else {
             return XCTFail("\(name): Home never showed")
         }
@@ -76,8 +74,7 @@ final class ReadMoreTests: XCTestCase {
             sleep(1)
         }
         if page.exists {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+            swipeBack(app)
         }
         sleep(2)
         shoot("\(name)-3-home")
@@ -89,17 +86,5 @@ final class ReadMoreTests: XCTestCase {
         let reopened = page.waitForExistence(timeout: 10)
         shoot("\(name)-4-poster-after")
         XCTAssertTrue(reopened, "\(name): Home took no taps after Read more")
-    }
-
-    @MainActor
-    private func shoot(_ name: String) {
-        let shot = XCUIScreen.main.screenshot()
-        let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-            try? shot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
     }
 }

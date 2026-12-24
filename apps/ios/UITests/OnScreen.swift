@@ -68,16 +68,16 @@ extension XCTestCase {
     /// Turns the closed display on its side and waits for the wide pose
     /// (wider than tall). A simulator that keeps the window upright can't
     /// test the wide pose: the test is skipped, never run closed again as if
-    /// it were wide.
+    /// it were wide. Upright again after the test, for the next one.
     @MainActor
     func turnWide(_ app: XCUIApplication) throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .landscapeLeft
         let window = app.windows.firstMatch
         for _ in 0..<10 where window.frame.width <= window.frame.height {
             usleep(500_000)
         }
         guard window.frame.width > window.frame.height else {
-            XCUIDevice.shared.orientation = .portrait
             throw XCTSkip("this simulator keeps the window upright on its side (\(window.frame.size))")
         }
     }

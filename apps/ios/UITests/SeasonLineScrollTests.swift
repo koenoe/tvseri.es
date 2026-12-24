@@ -17,9 +17,7 @@ final class SeasonLineScrollTests: XCTestCase {
     @MainActor
     func testScrollsThatStartOnTheLineNeverMarkAndTapsAndPaintsStillDo() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "900093"]
-        app.launch()
+        let app = launchDemo(.signedIn, ["-TVSOpenSeries", "900093"])
         let first = segments(in: app).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 15), "The Bear's season line never came")
 

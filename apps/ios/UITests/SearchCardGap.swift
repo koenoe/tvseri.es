@@ -4,7 +4,7 @@ import XCTest
 extension XCTestCase {
     /// Search's card foot sits 8 pt above the keyboard (DESIGN.md, Search):
     /// read from the screenshot, as XCUI's keyboard frame starts at the keys,
-    /// below the suggestion bar. Writes `name`.png to `SNAPSHOT_DIR` when set.
+    /// below the suggestion bar.
     @MainActor
     func expectSearchCardGap(in app: XCUIApplication, name: String) throws {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard (\(name))")
@@ -13,14 +13,7 @@ extension XCTestCase {
         // The circle, not the dim behind the card (also "Close search").
         let close = app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }
         guard let close else { return XCTFail("no Close circle (\(name))") }
-        let shot = XCUIScreen.main.screenshot()
-        let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-            try shot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
+        let shot = shoot(name)
         let column = try XCTUnwrap(BrightnessColumn(shot.image, x: close.frame.midX))
         // Below the circle: the card's white foot (the bar's 10 pt padding),
         // then the dark dim, then the light keyboard.

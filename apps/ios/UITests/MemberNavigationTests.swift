@@ -25,8 +25,11 @@ final class MemberNavigationTests: XCTestCase {
     @MainActor
     func testTheEdgeSwipeLeavesAMemberForYourCircleAsItWas() {
         for orientation in orientations {
-            guard let (app, before) = openMaraFromYourCircle(orientation) else { continue }
+            guard let app = launch(orientation) else { continue }
+            let before = openMara(in: app)
+            sleep(1)
             swipeBack(app)
+            sleep(1)
             XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 5), "the edge swipe didn't return to your Circle (\(orientation.rawValue))")
             XCTAssertFalse(maraShown(app), "mara's Library stayed (\(orientation.rawValue))")
             XCTAssertEqual(circleRowFrame(in: app), before, "your Circle moved (\(orientation.rawValue))")
@@ -82,7 +85,7 @@ final class MemberNavigationTests: XCTestCase {
 
             // Home's stack goes to its root, from under a member from Search.
             app.buttons["Home"].firstMatch.tap()
-            openFromSearch("@nina", in: app)
+            openNinaFromSearch(in: app)
             app.buttons["Home"].firstMatch.tap()
             XCTAssertTrue(app.staticTexts["Continue watching"].waitForExistence(timeout: 5), "the reselected Home kept nina's Library (\(orientation.rawValue))")
             XCTAssertFalse(memberBack(in: app).exists, "nina's Library stayed")
@@ -100,9 +103,10 @@ final class MemberNavigationTests: XCTestCase {
             XCTAssertTrue(header.waitForExistence(timeout: 20))
             header.scrollOnScreen(in: app)
             let before = header.frame
-            let field = openFromSearch("@nina", in: app)
+            let field = openNinaFromSearch(in: app)
             XCTAssertFalse(app.staticTexts["Continue watching"].exists, "Home is reachable under nina's Library (\(orientation.rawValue))")
             swipeBack(app)
+            sleep(1)
             XCTAssertTrue(field.waitForExistence(timeout: 5), "Back didn't bring Search back (\(orientation.rawValue))")
             XCTAssertEqual(field.value as? String, "@nina", "Search lost its query (\(orientation.rawValue))")
             XCTAssertEqual(header.frame, before, "Home moved under Search (\(orientation.rawValue))")
@@ -117,10 +121,7 @@ final class MemberNavigationTests: XCTestCase {
     @MainActor
     private func launch(_ orientation: UIDeviceOrientation) -> XCUIApplication? {
         XCUIDevice.shared.orientation = orientation
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedIn, tab: "Library")
         let window = app.windows.firstMatch
         let sideways = orientation.isLandscape
         for _ in 0..<10 where sideways != (window.frame.width > window.frame.height) {
@@ -137,52 +138,23 @@ final class MemberNavigationTests: XCTestCase {
     /// Signed in as alex, from your Library's Circle to mara's Library.
     @MainActor
     private func openMara(_ orientation: UIDeviceOrientation) -> XCUIApplication? {
-        openMaraFromYourCircle(orientation)?.app
-    }
-
-    /// The same, with where mara's row sat in your Circle.
-    @MainActor
-    private func openMaraFromYourCircle(_ orientation: UIDeviceOrientation) -> (app: XCUIApplication, row: CGRect)? {
         guard let app = launch(orientation) else { return nil }
-        let library = app.buttons["Library"].firstMatch
-        // A tap while launch settles can be lost: tap until it's chosen.
-        for _ in 0..<3 where !library.isSelected {
-            library.tap()
-            let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: library)
-            _ = XCTWaiter.wait(for: [chosen], timeout: 3)
-        }
-        app.openLibraryRow("Circle")
-        XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 10), "your Circle didn't open")
-        let mara = maraRow(in: app)
-        XCTAssertTrue(mara.waitForExistence(timeout: 10))
-        let row = mara.frame
-        mara.tap()
-        XCTAssertTrue(memberBack(in: app).waitForExistence(timeout: 10), "mara's Library didn't open")
+        openMara(in: app)
         sleep(1)
-        return (app, row)
+        return app
     }
 
     @MainActor
     @discardableResult
-    private func openFromSearch(_ handle: String, in app: XCUIApplication) -> XCUIElement {
-        let circle = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.first { $0.frame.height >= 40 }
-        XCTAssertNotNil(circle, "no Search circle in the tab bar")
-        circle?.tap()
-        let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
-        field.typeText(handle)
-        let member = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", handle)).firstMatch
-        XCTAssertTrue(member.waitForExistence(timeout: 10), "no member for \(handle)")
+    private func openNinaFromSearch(in app: XCUIApplication) -> XCUIElement {
+        let field = openSearch(in: app)
+        field.typeText("@nina")
+        let member = app.buttons.matching(NSPredicate(format: "label CONTAINS '@nina'")).firstMatch
+        XCTAssertTrue(member.waitForExistence(timeout: 10), "no member for @nina")
         member.tap()
-        let name = handle.dropFirst()
-        XCTAssertTrue(memberBack(in: app).waitForExistence(timeout: 10), "\(name)'s Library didn't open")
+        XCTAssertTrue(memberBack(in: app).waitForExistence(timeout: 10), "nina's Library didn't open")
         sleep(1)
         return field
-    }
-
-    @MainActor
-    private func maraRow(in app: XCUIApplication) -> XCUIElement {
-        app.buttons.containing(NSPredicate(format: "label CONTAINS[c] 'mara'")).firstMatch
     }
 
     @MainActor
@@ -201,14 +173,6 @@ final class MemberNavigationTests: XCTestCase {
     @MainActor
     private func memberBack(in app: XCUIApplication) -> XCUIElement {
         app.buttons["BackButton"].firstMatch
-    }
-
-    /// The system's Back swipe from the leading edge, finished.
-    @MainActor
-    private func swipeBack(_ app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-        sleep(1)
     }
 
     /// Your Circle's page title: the page has no bar action of its own to

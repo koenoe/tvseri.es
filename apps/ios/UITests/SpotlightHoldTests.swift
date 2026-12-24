@@ -11,9 +11,7 @@ final class SpotlightHoldTests: XCTestCase {
     @MainActor
     func testTheDeckHoldsDuringAPushAndMovesOnAfterBack() {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
+        let app = launchDemo(.signedOut)
         let dots = app.pageIndicators.firstMatch
         XCTAssertTrue(dots.waitForExistence(timeout: 20), "no page control on the Spotlight")
 
@@ -24,8 +22,7 @@ final class SpotlightHoldTests: XCTestCase {
         XCTAssertTrue(series.waitForExistence(timeout: 20), "the slide didn't open its series")
         // Longer than the deck's 7 s: it must not move underneath.
         sleep(9)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        swipeBack(app)
         XCTAssertTrue(dots.waitForExistence(timeout: 10))
         let back = page(of: dots)
         XCTAssertEqual(back, before, "the deck moved while the series was open")

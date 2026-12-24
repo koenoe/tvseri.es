@@ -2,9 +2,9 @@ import XCTest
 
 /// Measurement only: the smoothness baseline on the owner's Duo, on the demo
 /// stack (`-TVSDemo`: stub API, real TMDB art). Run it through the
-/// `tvseries-perf` scheme (`-only-testing:UITests/SmoothnessBaselineTests`),
-/// whose Profile configuration is Release's optimised build with the demo
-/// stack and none of Debug's recorders or console. Every
+/// `tvseries-perf` scheme, which runs only this suite (the `tvseries` scheme
+/// skips it), and whose Profile configuration is Release's optimised build
+/// with the demo stack and none of Debug's recorders or console. Every
 /// scenario measures hitches (`XCTHitchMetric`) for 3 iterations, plus the
 /// system signposts where they apply and the app's own (`PerfSignposts`: a
 /// mark, a series page's content). Each logs the pose (window size) and the
@@ -106,7 +106,7 @@ final class SmoothnessBaselineTests: XCTestCase {
             sleep(1)
             for _ in 0..<3 { app.windows.firstMatch.swipeUp(velocity: .fast) }
             for _ in 0..<3 { app.windows.firstMatch.swipeDown(velocity: .fast) }
-            edgeSwipeBack(app)
+            swipeBack(app)
             XCTAssertTrue(page.waitForNonExistence(timeout: 5))
             sleep(1)
             stopMeasuring()
@@ -126,7 +126,7 @@ final class SmoothnessBaselineTests: XCTestCase {
             press(tile)
             XCTAssertTrue(page.waitForExistence(timeout: 10))
             sleep(1)
-            edgeSwipeBack(app)
+            swipeBack(app)
             XCTAssertTrue(page.waitForNonExistence(timeout: 5))
             sleep(1)
             stopMeasuring()
@@ -151,7 +151,7 @@ final class SmoothnessBaselineTests: XCTestCase {
             XCTAssertTrue(page.waitForExistence(timeout: 10))
             sleep(1)
             stopMeasuring()
-            edgeSwipeBack(app)
+            swipeBack(app)
             XCTAssertTrue(page.waitForNonExistence(timeout: 5))
             sleep(1)
         }
@@ -164,10 +164,7 @@ final class SmoothnessBaselineTests: XCTestCase {
     /// taken back, so every iteration marks the same episode.
     @MainActor
     func testH1MarkOnTheWall() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedIn, tab: "Home")
         sleep(4)
         logDevice("h1-mark", app: app)
         let tile = app.buttons["VisionQuest"]
@@ -256,10 +253,7 @@ final class SmoothnessBaselineTests: XCTestCase {
 
     @MainActor
     func testG1StatsFlicks() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedIn, tab: "Library")
         app.buttons["Library"].tap()
         app.openLibraryRow("Your year")
         sleep(4)
@@ -335,9 +329,7 @@ final class SmoothnessBaselineTests: XCTestCase {
 
     @MainActor
     private func launchHome(_ label: String) -> XCUIApplication {
-        let app = demoApp()
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedOut, tab: "Home")
         // Let the first art arrive and decode before anything is measured.
         sleep(4)
         logDevice(label, app: app)
@@ -380,13 +372,6 @@ final class SmoothnessBaselineTests: XCTestCase {
     @MainActor
     private func press(_ element: XCUIElement) {
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-    }
-
-    /// Back as the edge swipe: the vertical bar's Back has no stable label.
-    @MainActor
-    private func edgeSwipeBack(_ app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
     }
 
     @MainActor

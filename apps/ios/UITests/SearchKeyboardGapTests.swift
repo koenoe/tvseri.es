@@ -6,8 +6,7 @@ import XCTest
 /// floated about 140 pt above the keyboard (the owner's Duo held tall; the
 /// closed simulator shows it too). XCUI's keyboard frame starts at the keys,
 /// below the suggestion bar, so the gap is read from the screenshot: the
-/// card's white foot, then the dim, then the keyboard. Writes PNGs to
-/// `SNAPSHOT_DIR` when the runner sets it.
+/// card's white foot, then the dim, then the keyboard.
 final class SearchKeyboardGapTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -16,10 +15,7 @@ final class SearchKeyboardGapTests: XCTestCase {
     @MainActor
     func testCardSitsEightPointsAboveTheKeyboard() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+        let app = launchDemo(.signedOut, tab: "Home")
 
         let field = openSearch(in: app)
         field.typeText("bear")

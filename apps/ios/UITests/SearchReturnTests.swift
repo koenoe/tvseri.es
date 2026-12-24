@@ -18,10 +18,7 @@ final class SearchReturnTests: XCTestCase {
     @MainActor
     private func openAResultFromSearch(on start: Start = .home) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", start == .library ? "signedIn" : "signedOut"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+        let app = launchDemo(start == .library ? .signedIn : .signedOut, tab: "Home")
         switch start {
         case .home:
             break
@@ -33,13 +30,7 @@ final class SearchReturnTests: XCTestCase {
             XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 10), "the Watching page didn't open")
         }
 
-        // The tab bar's circle, not ShellView's invisible ⌘K / ⌘F buttons of
-        // the same name (a one-line label, about 53 × 20, not hittable).
-        let circle = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.first { $0.frame.height >= 40 }
-        XCTAssertNotNil(circle, "no Search circle in the tab bar")
-        circle?.tap()
-        let field = app.textFields["Search series and people"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
+        let field = openSearch(in: app)
         field.typeText("bear")
 
         let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear'")).firstMatch
@@ -83,9 +74,7 @@ final class SearchReturnTests: XCTestCase {
     private func expectSearchBack(from start: Start) throws {
         let app = openAResultFromSearch(on: start)
 
-        // Back as the edge swipe: the vertical bar's Back has no stable label.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        swipeBack(app)
 
         let name = "search-back-\(start.rawValue)"
         let field = app.textFields["Search series and people"]

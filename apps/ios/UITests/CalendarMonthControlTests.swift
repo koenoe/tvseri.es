@@ -13,7 +13,8 @@ final class CalendarMonthControlTests: XCTestCase {
     /// in the bar; the month's name is a heading, not a button.
     @MainActor
     func testClosedFilterOpensTheMonths() {
-        let app = openCalendar()
+        let app = launchDemo(.signedIn, tab: "Library")
+        openCalendar(in: app)
         let months = Self.months(in: app)
         XCTAssertFalse(months.exists, "the months are out before anything opened them")
 
@@ -35,7 +36,8 @@ final class CalendarMonthControlTests: XCTestCase {
     /// (owner on the Duo, 11 Dec: a tap seemed to do nothing).
     @MainActor
     func testClosedADayTapBringsItsListIntoView() {
-        let app = openCalendar()
+        let app = launchDemo(.signedIn, tab: "Library")
+        openCalendar(in: app)
         let heading = app.staticTexts["calendar-day-heading"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "the Calendar has no picked day")
         let window = app.windows.firstMatch.frame
@@ -67,9 +69,7 @@ final class CalendarMonthControlTests: XCTestCase {
     /// its › does; Filter opens the same months sheet as closed.
     @MainActor
     func testOpenWideTheMonthChangesInOnePlace() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn, tab: "Library")
         try turnWide(app)
         openCalendar(in: app)
 
@@ -118,7 +118,8 @@ final class CalendarMonthControlTests: XCTestCase {
     /// Back returns to the Calendar.
     @MainActor
     func testADaysTicketOpensItsSeries() {
-        let app = openCalendar()
+        let app = launchDemo(.signedIn, tab: "Library")
+        openCalendar(in: app)
         let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-2'")).firstMatch
         XCTAssertTrue(day.waitForExistence(timeout: 10), "no day with episodes in the month")
         day.tap()
@@ -135,18 +136,8 @@ final class CalendarMonthControlTests: XCTestCase {
     }
 
     @MainActor
-    @discardableResult
-    private func openCalendar(in launched: XCUIApplication? = nil) -> XCUIApplication {
-        let app = launched ?? {
-            let app = XCUIApplication()
-            app.launchArguments = ["-TVSDemo", "signedIn"]
-            app.launch()
-            return app
-        }()
-        let library = app.buttons["Library"]
-        XCTAssertTrue(library.waitForExistence(timeout: 10))
-        library.tap()
+    private func openCalendar(in app: XCUIApplication) {
+        app.buttons["Library"].tap()
         app.openLibraryRow("Calendar")
-        return app
     }
 }

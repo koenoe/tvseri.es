@@ -22,7 +22,8 @@ final class MemberLinksTests: XCTestCase {
 
     @MainActor
     func testEveryLinkOnAMembersOverviewOpensTheirPage() throws {
-        let app = openMara()
+        let app = launchDemo(.signedIn, tab: "Library")
+        openMara(in: app)
 
         for link in links {
             app.openLibraryLanding()
@@ -65,7 +66,8 @@ final class MemberLinksTests: XCTestCase {
     /// member's profile action, and no profile has Share.
     @MainActor
     func testAMembersLibraryHasNoneOfYourActions() throws {
-        let app = openMara()
+        let app = launchDemo(.signedIn, tab: "Library")
+        openMara(in: app)
 
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label IN %@", ["Follow", "Following"])).firstMatch.waitForExistence(timeout: 5), "no Follow on their page")
         XCTAssertFalse(app.buttons["Share @mara’s profile"].exists, "Share on their page")
@@ -79,33 +81,6 @@ final class MemberLinksTests: XCTestCase {
 
         app.openLibraryRow("Circle")
         XCTAssertTrue(pageShown("mara’s circle", in: app))
-    }
-
-    /// Signed in as alex, from your Library's Circle to mara's list.
-    @MainActor
-    private func openMara() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        let library = app.buttons["Library"]
-        XCTAssertTrue(library.waitForExistence(timeout: 30))
-        // A tap while launch settles can be lost: tap until it's chosen.
-        for _ in 0..<3 where !library.isSelected {
-            library.tap()
-            let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: library)
-            _ = XCTWaiter.wait(for: [chosen], timeout: 3)
-        }
-        app.openLibraryRow("Circle")
-        let mara = maraRow(in: app)
-        XCTAssertTrue(mara.waitForExistence(timeout: 10))
-        mara.tap()
-        XCTAssertTrue(app.buttons["BackButton"].firstMatch.waitForExistence(timeout: 10), "mara's Library didn't open")
-        return app
-    }
-
-    @MainActor
-    private func maraRow(in app: XCUIApplication) -> XCUIElement {
-        app.buttons.containing(NSPredicate(format: "label CONTAINS[c] 'mara'")).firstMatch
     }
 
     /// The page's own title (the Library's pages draw it); Stats draws

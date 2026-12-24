@@ -11,11 +11,8 @@ final class WidePushTests: XCTestCase {
 
     @MainActor
     func testAPosterInARowOpensItsSeriesInTheWidePose() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
+        let app = launchDemo(.signedOut, tab: "Home")
         try turnWide(app)
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
         let tile = app.buttons["VisionQuest"]
         XCTAssertTrue(tile.scrollOnScreen(in: app), "the Top Picks poster never came into view: \(tile.placement(in: app))")
 
@@ -29,11 +26,8 @@ final class WidePushTests: XCTestCase {
     /// sidebar beside the same page.
     @MainActor
     func testASeriesFromTheLibraryOpensFullWidthAndBackRestoresIt() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn, tab: "Library")
         try turnWide(app)
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
         app.buttons["Library"].tap()
         app.openLibraryRow("Watching")
         let identity = app.buttons["library-landing"].firstMatch

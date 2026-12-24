@@ -31,9 +31,7 @@ final class PersonJourneyTests: XCTestCase {
     /// The cast card opened by a tap on the page, not Debug's start.
     @MainActor
     func testTheEdgeSwipeLeavesAPersonOpenedFromATappedCastCard() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "153312"]
-        app.launch()
+        let app = launchDemo(.signedIn, ["-TVSOpenSeries", "153312"])
         let cast = app.buttons["All cast and crew, 399 people"].firstMatch
         XCTAssertTrue(cast.waitForExistence(timeout: 20), "no cast on the series page")
         cast.tap()
@@ -49,9 +47,7 @@ final class PersonJourneyTests: XCTestCase {
     /// A face's "Open person": a push with no overlay up.
     @MainActor
     func testTheEdgeSwipeLeavesAPersonOpenedFromAFacesMenu() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "153312"]
-        app.launch()
+        let app = launchDemo(.signedIn, ["-TVSOpenSeries", "153312"])
         let cast = app.buttons["All cast and crew, 399 people"].firstMatch
         XCTAssertTrue(cast.waitForExistence(timeout: 20), "no cast on the series page")
         // A press at a coordinate doesn't scroll, so bring the faces into the window first.
@@ -135,9 +131,7 @@ final class PersonJourneyTests: XCTestCase {
 
     @MainActor
     func testAFamilyNameOpensTheirPageFromDiscover() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
+        let app = launchDemo(.signedIn)
         let tab = app.buttons["Discover"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "no Discover tab")
         tab.tap()
@@ -159,10 +153,7 @@ final class PersonJourneyTests: XCTestCase {
 
     @MainActor
     func testAFamilyNameOpensTheirPageFromTheLibrary() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        let app = launchDemo(.signedIn, tab: "Library")
         app.buttons["Library"].tap()
         app.openLibraryRow("Watching")
         let opened = app.openFirstLibraryTile()
@@ -225,18 +216,9 @@ final class PersonJourneyTests: XCTestCase {
         button.tap()
     }
 
-    /// Back as the edge swipe: the vertical bar's Back has no stable label.
-    @MainActor
-    private func swipeBack(_ app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-    }
-
     @MainActor
     private func openPersonFromCast() -> (XCUIApplication, XCUIElement) {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "153312", "-TVSOpenSheet", "credits"]
-        app.launch()
+        let app = launchDemo(.signedIn, ["-TVSOpenSeries", "153312", "-TVSOpenSheet", "credits"])
 
         // Sylvester Stallone's row in the sheet, not his face on the page.
         let row = app.buttons["cast-person-16483"].firstMatch
@@ -257,10 +239,7 @@ final class PersonJourneyTests: XCTestCase {
     /// append to the stack's path, the Library's too).
     @MainActor
     func testFromTheLibraryAKnownForSeriesStaysAndBackWalksBackOneAtATime() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        let app = launchDemo(.signedIn, tab: "Library")
         app.buttons["Library"].tap()
         app.openLibraryRow("Watching")
         let opened = app.openFirstLibraryTile()

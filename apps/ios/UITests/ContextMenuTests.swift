@@ -4,9 +4,7 @@ import XCTest
 /// (Overlays · Context menu board; the lists are `SeriesMenu`'s, owner
 /// 12 Dec). Signed out a discovery tile offers Sign in to track and Share;
 /// Up next leads with its step and Open Remote, and no title wraps at the
-/// default type size. The open menus are saved for the board pair:
-/// as attachments, and as PNGs in `SNAPSHOT_DIR` (`TEST_RUNNER_SNAPSHOT_DIR`)
-/// when the runner sets it.
+/// default type size.
 final class ContextMenuTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -15,10 +13,7 @@ final class ContextMenuTests: XCTestCase {
     @MainActor
     func testALongPressOnAPosterListsTheSignedOutKeys() throws {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedOut"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        let app = launchDemo(.signedOut, tab: "Home")
         let tile = app.buttons["VisionQuest"]
         XCTAssertTrue(tile.scrollOnScreen(in: app), "the Top Picks poster never came into view: \(tile.placement(in: app))")
 
@@ -27,7 +22,7 @@ final class ContextMenuTests: XCTestCase {
         for key in ["Sign in to track", "Share"] {
             XCTAssertTrue(app.buttons[key].waitForExistence(timeout: 3), "the menu has no “\(key)”")
         }
-        try save(XCUIScreen.main.screenshot(), as: "context-menu-signed-out-poster")
+        shoot("context-menu-signed-out-poster")
     }
 
     /// Up next's menu: its step, Open Remote and Share, none of the
@@ -41,7 +36,7 @@ final class ContextMenuTests: XCTestCase {
         for gone in ["Edit watch history", "Stop watching", "Snooze 3 months"] {
             XCTAssertFalse(app.buttons[gone].exists, "the card's menu still has “\(gone)”")
         }
-        try save(XCUIScreen.main.screenshot(), as: "context-menu-up-next")
+        shoot("context-menu-up-next")
 
         app.buttons["Open Remote"].tap()
         // The Remote's own key, which the menu no longer has.
@@ -82,9 +77,7 @@ final class ContextMenuTests: XCTestCase {
     @MainActor
     private func longPressUpNext(arguments: [String] = []) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn"] + arguments
-        app.launch()
+        let app = launchDemo(.signedIn, arguments)
         XCTAssertTrue(app.staticTexts["Continue watching"].waitForExistence(timeout: 10), "Home has no Continue watching")
         let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More actions for '")).firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: 10), "Continue watching has no card")
@@ -93,16 +86,5 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertTrue(card.scrollOnScreen(in: app), "the \(series) card never came into view: \(card.placement(in: app))")
         card.press(forDuration: 1.2)
         return app
-    }
-
-    @MainActor
-    private func save(_ screenshot: XCUIScreenshot, as name: String) throws {
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-            try screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
     }
 }

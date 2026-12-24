@@ -15,51 +15,65 @@ final class SearchPushTests: XCTestCase {
     }
 
     @MainActor
-    func testAResultOpensItsSeriesPageOnEveryTabSignedOut() {
-        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            for tab in ["Home", "Discover", "Library"] {
-                let app = launch(signedIn: false, orientation: orientation, tab: tab)
-                openSeries(in: app, label: "\(tab), signed out, \(orientation.rawValue)")
-                app.terminate()
-            }
+    func testAResultOpensItsSeriesPageOnEveryTabSignedOut() throws {
+        try openAResultOnEveryTab(wide: false)
+    }
+
+    @MainActor
+    func testAResultOpensItsSeriesPageOnEveryTabSignedOutOpenWide() throws {
+        try openAResultOnEveryTab(wide: true)
+    }
+
+    @MainActor
+    func testAResultAndAMemberOpenOnEveryTabSignedIn() throws {
+        try openAResultAndAMemberOnEveryTab(wide: false)
+    }
+
+    @MainActor
+    func testAResultAndAMemberOpenOnEveryTabSignedInOpenWide() throws {
+        try openAResultAndAMemberOnEveryTab(wide: true)
+    }
+
+    private let tabs = ["Home", "Discover", "Library"]
+
+    @MainActor
+    private func openAResultOnEveryTab(wide: Bool) throws {
+        for tab in tabs {
+            let app = try launch(.signedOut, wide: wide, tab: tab)
+            openSeries(in: app, label: "\(tab), signed out")
+            app.terminate()
         }
     }
 
     @MainActor
-    func testAResultAndAMemberOpenOnEveryTabSignedIn() {
-        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            for tab in ["Home", "Discover", "Library"] {
-                let label = "\(tab), signed in, \(orientation.rawValue)"
-                var app = launch(signedIn: true, orientation: orientation, tab: tab)
-                openSeries(in: app, label: label)
-                app.terminate()
+    private func openAResultAndAMemberOnEveryTab(wide: Bool) throws {
+        for tab in tabs {
+            let label = "\(tab), signed in"
+            var app = try launch(.signedIn, wide: wide, tab: tab)
+            openSeries(in: app, label: label)
+            app.terminate()
 
-                app = launch(signedIn: true, orientation: orientation, tab: tab)
-                let field = openSearch(in: app, label: label)
-                field.typeText("@nina")
-                let member = app.buttons.matching(NSPredicate(format: "label CONTAINS '@nina'")).firstMatch
-                XCTAssertTrue(member.waitForExistence(timeout: 10), "no member for @nina (\(label))")
-                member.tap()
-                XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Search stayed up over the profile (\(label))")
-                XCTAssertTrue(
-                    app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'nina'")).firstMatch.waitForExistence(timeout: 10),
-                    "nina's profile didn't open (\(label))"
-                )
-                app.terminate()
-            }
+            app = try launch(.signedIn, wide: wide, tab: tab)
+            let field = openSearch(in: app, label: label)
+            field.typeText("@nina")
+            let member = app.buttons.matching(NSPredicate(format: "label CONTAINS '@nina'")).firstMatch
+            XCTAssertTrue(member.waitForExistence(timeout: 10), "no member for @nina (\(label))")
+            member.tap()
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Search stayed up over the profile (\(label))")
+            XCTAssertTrue(
+                app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'nina'")).firstMatch.waitForExistence(timeout: 10),
+                "nina's profile didn't open (\(label))"
+            )
+            app.terminate()
         }
     }
 
     @MainActor
-    private func launch(signedIn: Bool, orientation: UIDeviceOrientation, tab: String) -> XCUIApplication {
-        XCUIDevice.shared.orientation = orientation
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", signedIn ? "signedIn" : "signedOut"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
-        if tab != "Home" {
-            app.buttons[tab].firstMatch.tap()
-        }
+    private func launch(_ start: DemoStart, wide: Bool, tab: String) throws -> XCUIApplication {
+        XCUIDevice.shared.orientation = wide ? .landscapeLeft : .portrait
+        let app = launchDemo(start, tab: "Home")
+        if wide { try turnWide(app) }
+        if tab != "Home" { app.buttons[tab].firstMatch.tap() }
         return app
     }
 

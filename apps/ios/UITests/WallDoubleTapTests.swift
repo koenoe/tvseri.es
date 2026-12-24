@@ -35,9 +35,7 @@ final class WallDoubleTapTests: XCTestCase {
     @MainActor
     private func openNextUp() throws -> (XCUIApplication, XCUIElement) {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "900093"]
-        app.launch()
+        let app = launchDemo(.signedIn, ["-TVSOpenSeries", "900093"])
         let pill = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark S03E05 watched")).firstMatch
         // `DemoOutage.lateMarkFailure`: The Bear with Next up on S03E05.
         XCTAssertTrue(pill.waitForExistence(timeout: 15), "The Bear's Next up pill never came")

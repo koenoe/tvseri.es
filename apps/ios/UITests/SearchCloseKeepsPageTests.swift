@@ -15,33 +15,37 @@ final class SearchCloseKeepsPageTests: XCTestCase {
     }
 
     @MainActor
-    func testClosingSearchGivesTheSeriesPageBack() {
-        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            let label = "orientation \(orientation.rawValue)"
-            XCUIDevice.shared.orientation = orientation
-            let app = XCUIApplication()
-            app.launchArguments = ["-TVSDemo", "signedIn"]
-            app.launch()
-            XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+    func testClosingSearchGivesTheSeriesPageBack() throws {
+        try closeSearchOverASeries(wide: false)
+    }
 
-            var field = openSearch(in: app, label: label)
-            field.typeText("bear")
-            let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear'")).firstMatch
-            XCTAssertTrue(result.waitForExistence(timeout: 5), "no result for bear (\(label))")
-            result.tap()
-            let actions = app.buttons["More actions for The Bear"]
-            XCTAssertTrue(actions.waitForExistence(timeout: 10), "the series page didn't open (\(label))")
+    @MainActor
+    func testClosingSearchGivesTheSeriesPageBackOpenWide() throws {
+        try closeSearchOverASeries(wide: true)
+    }
 
-            for round in 1...2 {
-                field = openSearch(in: app, label: label)
-                let homeTab = app.tabBars.firstMatch.exists ? app.tabBars.buttons["Home"].firstMatch : app.buttons["Home"].firstMatch
-                XCTAssertTrue(homeTab.isSelected, "round \(round): under Search the tab bar shows Search's tab, not Home (\(label))")
-                closeIfOpen(field, in: app)
-                XCTAssertTrue(homeTab.isSelected, "round \(round): after Search the tab bar shows Search's tab, not Home (\(label))")
-                XCTAssertTrue(actions.waitForExistence(timeout: 3), "round \(round): the series page is gone after Search closed (\(label))")
-                XCTAssertTrue(actions.isHittable, "round \(round): the series page isn't on screen after Search closed (\(label))")
-            }
-            app.terminate()
+    @MainActor
+    private func closeSearchOverASeries(wide: Bool) throws {
+        XCUIDevice.shared.orientation = wide ? .landscapeLeft : .portrait
+        let app = launchDemo(.signedIn, tab: "Home")
+        if wide { try turnWide(app) }
+
+        var field = openSearch(in: app)
+        field.typeText("bear")
+        let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear'")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5), "no result for bear")
+        result.tap()
+        let actions = app.buttons["More actions for The Bear"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 10), "the series page didn't open")
+
+        for round in 1...2 {
+            field = openSearch(in: app, label: "round \(round)")
+            let homeTab = app.tabBars.firstMatch.exists ? app.tabBars.buttons["Home"].firstMatch : app.buttons["Home"].firstMatch
+            XCTAssertTrue(homeTab.isSelected, "round \(round): under Search the tab bar shows Search's tab, not Home")
+            closeIfOpen(field, in: app)
+            XCTAssertTrue(homeTab.isSelected, "round \(round): after Search the tab bar shows Search's tab, not Home")
+            XCTAssertTrue(actions.waitForExistence(timeout: 3), "round \(round): the series page is gone after Search closed")
+            XCTAssertTrue(actions.isHittable, "round \(round): the series page isn't on screen after Search closed")
         }
     }
 }

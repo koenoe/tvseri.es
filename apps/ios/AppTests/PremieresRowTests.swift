@@ -41,6 +41,15 @@ extension WindowSuites {
         }
 
         /// The website's `@max-[301px]:hidden`: 300 or narrower has none.
+        /// HBO's short, heavy wordmark stood 19 tall beside words of 12.
+        @Test(arguments: [false, true])
+        func everyWordmarkWeighsTheSame(isOpen: Bool) {
+            let areas = [1.5, 2.42, 3.7, 6].map { pow(PremiereService.height(ratio: $0, isOpen: isOpen), 2) * $0 }
+            #expect(areas.allSatisfy { abs($0 - areas[0]) < 0.01 })
+            #expect(PremiereService.height(ratio: 2.42, isOpen: false) < 14)
+            #expect(PremiereService.height(ratio: 1, isOpen: isOpen) == PremiereService.height(ratio: 1.5, isOpen: isOpen))
+        }
+
         @Test func aNarrowLeadLeavesItsServiceOut() {
             #expect(!PremiereTicketLayout(row: 340, pose: .closed, typeSize: .large).hasService)
             #expect(PremiereTicketLayout(row: 341, pose: .closed, typeSize: .large).hasService)

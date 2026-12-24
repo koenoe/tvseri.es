@@ -11,13 +11,13 @@ struct PremiereService: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let height: CGFloat = isOpen ? 22 : 19
         // What the web's 84 and 104 leave beside the icon.
         let widest: CGFloat = isOpen ? 80 : 63
         IconLine(.network13, size: 15, gap: isOpen ? 9 : 7) {
             Group {
                 if let mark = network.wordmark {
                     let inset: CGFloat = mark.silhouette ? 0 : Spacing.s2
+                    let height = Self.height(ratio: mark.ratio, isOpen: isOpen) + inset * 2
                     let box = NetworkWordmark.box(ratio: mark.ratio, height: height, widest: widest, inset: inset)
                     NetworkWordmark(
                         url: mark.src,
@@ -29,8 +29,6 @@ struct PremiereService: View {
                         font: .meta
                     )
                     .frame(width: box.width, height: box.height)
-                    // Two down: a wordmark stands on the words' baseline.
-                    .offset(y: 2)
                 } else {
                     Text(verbatim: network.name)
                         .kitFont(.meta)
@@ -46,5 +44,12 @@ struct PremiereService: View {
         .foregroundStyle(.white)
         .opacity(0.8)
         .offset(y: -1)
+    }
+
+    /// Every wordmark covers the same area, as the web's: at one height a
+    /// short, heavy one (HBO) outweighed the words beside it. A square one
+    /// stops at 17 (20 open wide).
+    static func height(ratio: Double, isOpen: Bool) -> CGFloat {
+        (isOpen ? 24 : 21) / max(ratio, 1.5).squareRoot()
     }
 }

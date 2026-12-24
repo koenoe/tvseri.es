@@ -37,8 +37,7 @@ struct DesignSystemGuardrailTests {
             "Series/WatchHistory/HistoryScopeLabels.swift": 1,
             "Settings/RegionCard.swift": 1,
             "Home/Personal/ContinueSyncNote.swift": 1,
-            "Discover/EssentialsCard.swift": 1,
-            "Discover/WherePair.swift": 1,
+            "Discover/HubSectionHead.swift": 1, // a section's "All" row
             "Kit/TryAgainButton.swift": 1,
             "Search/SearchOverlay.swift": 1,
             "Profile/Calendar/ProfileCalendarDayContent.swift": 1,

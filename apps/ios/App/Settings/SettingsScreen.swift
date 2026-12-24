@@ -201,7 +201,7 @@ struct SettingsColumns: View {
             loadedIdentity = try await model.load(.profileOverview(username: username)).identity
             identityFailed = false
         } catch {
-            identityFailed = identity == nil
+            if !Task.isCancelled { identityFailed = identity == nil }
         }
     }
 

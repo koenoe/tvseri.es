@@ -298,7 +298,8 @@ extension SettingsData {
             welcomeHistoryFailed = false
             if history != welcomeHistory { welcomeHistory = history }
         } catch {
-            welcomeHistoryFailed = welcomeHistory == nil
+            // Called off (the step before moved on) isn't failed
+            if !Task.isCancelled { welcomeHistoryFailed = welcomeHistory == nil }
         }
     }
 

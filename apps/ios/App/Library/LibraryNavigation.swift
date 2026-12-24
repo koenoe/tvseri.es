@@ -210,6 +210,14 @@ final class LibraryNavigation {
 
     private(set) var historyRequest: HistoryRequest?
 
+    /// The request, once: applied again with the tab's next appearance it
+    /// would undo the source picked in History since.
+    func takeHistoryRequest(for owner: ProfileSession) -> HistoryRequest? {
+        guard !owner.isUnnamed, let request = historyRequest else { return nil }
+        historyRequest = nil
+        return request
+    }
+
     /// History, filtered by `source` (nil: everything).
     func showHistory(from source: ProfileWatchSource?) {
         select(.history)
@@ -220,6 +228,7 @@ final class LibraryNavigation {
     /// first page, with the menu put away.
     func popToRoot() {
         path = NavigationPath()
+        historyRequest = nil
         guard layout == .collapsed else { return }
         selection = nil
         if menuOverPage { menuOverPage = false }

@@ -37,6 +37,22 @@ struct LibraryNavigationTests {
         #expect(navigation.historyRequest?.source == nil)
     }
 
+    /// Applied once, on the named owner: with the tab shown again it would
+    /// put back a source the viewer has cleared in History since.
+    @Test func aHistoryRequestIsTakenOnce() {
+        let navigation = LibraryNavigation()
+        let owner = ProfileSession(username: "alex", region: "GB")
+        navigation.showHistory(from: .bbcSync)
+
+        #expect(navigation.takeHistoryRequest(for: ProfileSession(username: "", region: "GB")) == nil)
+        #expect(navigation.takeHistoryRequest(for: owner)?.source == .bbcSync)
+        #expect(navigation.takeHistoryRequest(for: owner) == nil)
+
+        navigation.showHistory(from: .bbcSync)
+        navigation.popToRoot()
+        #expect(navigation.takeHistoryRequest(for: owner) == nil, "signed out: the next member asked for nothing")
+    }
+
     /// Closed the menu lies over the whole stack: any push puts it away
     /// (one append, the navigator's, a link's or a member's Library's), so
     /// Back doesn't bring it back over the page. Open wide a push covers

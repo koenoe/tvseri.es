@@ -39,12 +39,13 @@ struct LibraryRoot: View {
             }
         }
         .ignoresSafeArea(.keyboard)
-        // History asked for from Home's sync note: its source's diary. Keyed
-        // on the owner's session too: one still unnamed reads nothing, so
+        // History asked for from Home's sync note: its source's diary. The
+        // owner's session is watched too: one still unnamed reads nothing, so
         // the request waits for the named one.
-        .task(id: HistoryTask(request: navigation.historyRequest, owner: model.ownerProfile.username)) {
-            guard let request = navigation.historyRequest else { return }
-            await model.ownerProfile.showHistory(from: request.source, model: model)
+        .onChange(of: HistoryTask(request: navigation.historyRequest, owner: model.ownerProfile.username), initial: true) {
+            let owner = model.ownerProfile
+            guard let request = navigation.takeHistoryRequest(for: owner) else { return }
+            Task { await owner.showHistory(from: request.source, model: model) }
         }
     }
 

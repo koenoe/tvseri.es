@@ -14,8 +14,7 @@ struct WelcomeWindow {
     /// Every request the app sent.
     let log = RequestLog()
 
-    /// - Parameter still: holds the card's page swap at this point.
-    init(at part: SetupPart?, in pose: SnapshotWindow.Pose, still: Double? = nil, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws {
+    init(at part: SetupPart?, in pose: SnapshotWindow.Pose, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws {
         AccessibilityTree.enable()
         let model = AppModel(services: DemoServices.services(.signedIn, log: log, gates: gates, answers: answers))
         await model.refresh()
@@ -23,7 +22,6 @@ struct WelcomeWindow {
         self.run = run
         window = try SnapshotWindow.show(
             WelcomeCover(run: run, onClose: {})
-                .environment(\.welcomeCardSwapStill, still)
                 .environment(model),
             in: pose
         )

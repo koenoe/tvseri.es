@@ -45,7 +45,8 @@ extension WindowSuites {
             await model.refresh()
             await model.homeViewer.load(model: model)
             let seriesID = onWatchlist ? try #require(model.homeViewer.watchlistIds.first) : -999_999
-            let pair = EqualSizeButtons(axis: .horizontal, spacing: Spacing.s8) {
+            // As `PickResult` draws them: at their ideal width, not the offered one.
+            let pair = EqualColumns(spacing: Spacing.s8) {
                 WatchlistCapsule(seriesID: seriesID, title: "Test", fullWidth: true)
                     .recordsSnapshotFrame("pick-watchlist")
                 Button {} label: {
@@ -54,6 +55,7 @@ extension WindowSuites {
                 .buttonStyle(.borderedCapsule(minWidth: WatchlistCapsule.smMinWidth, fullWidth: true))
                 .recordsSnapshotFrame("pick-again")
             }
+            .fixedSize()
             .environment(model)
 
             let window = try SnapshotWindow.show(pair, in: SnapshotWindow.closed)

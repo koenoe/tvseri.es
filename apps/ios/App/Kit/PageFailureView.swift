@@ -158,22 +158,7 @@ struct PageFailureView: View {
             .frame(maxWidth: .infinity, maxHeight: pose == .wide ? .infinity : nil)
             .clipped()
             .overlay {
-                LinearGradient(
-                    stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .black.opacity(0), location: 0.2)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                LinearGradient(
-                    stops: [
-                        .init(color: s.ground.opacity(0.95), location: 0),
-                        .init(color: s.ground.opacity(0.86), location: 0.32),
-                        .init(color: s.ground.opacity(0), location: 0.64),
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .opacity(pose == .wide ? 1 : 0)
-                LinearGradient(stops: footScrim(ground: s.ground), startPoint: .bottom, endPoint: .top)
+                StillScrim(ground: s.ground, showsLeading: pose == .wide, foot: footScrim(ground: s.ground))
             }
             .ignoresSafeArea()
             .accessibilityHidden(true)

@@ -17,29 +17,7 @@ struct WelcomeIntroBackdrop: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
             }
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.5), location: 0),
-                    .init(color: .black.opacity(0), location: 0.22),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            LinearGradient(
-                stops: [
-                    .init(color: ground.opacity(0.95), location: 0),
-                    .init(color: ground.opacity(0.86), location: 0.32),
-                    .init(color: ground.opacity(0), location: 0.64),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .opacity(pose == .wide ? 1 : 0)
-            LinearGradient(
-                stops: footScrim,
-                startPoint: .bottom,
-                endPoint: .top
-            )
+            StillScrim(ground: ground, topEnd: 0.22, showsLeading: pose == .wide, foot: footScrim)
         }
     }
 

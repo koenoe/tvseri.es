@@ -4,25 +4,46 @@ import SwiftUI
 /// an equal share of the width. Its ideal width is what the widest item
 /// needs in every column, so `ViewThatFits` moves on to its next layout
 /// as soon as one label would no longer fit its share.
+///
+/// `.vertical`: one under the other, each as wide as the widest needs and as
+/// tall as the tallest.
 struct EqualColumns: Layout {
+    var axis = Axis.horizontal
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
-        let gaps = spacing * CGFloat(subviews.count - 1)
+        let count = CGFloat(subviews.count)
+        let gaps = spacing * (count - 1)
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
-        let width = proposal.width ?? (ideals.map(\.width).max() ?? 0) * CGFloat(subviews.count) + gaps
-        let column = (width - gaps) / CGFloat(subviews.count)
-        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
-        return CGSize(width: width, height: height)
+        let widest = ideals.map(\.width).max() ?? 0
+        switch axis {
+        case .horizontal:
+            let width = proposal.width ?? widest * count + gaps
+            let column = (width - gaps) / count
+            let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+            return CGSize(width: width, height: height)
+        case .vertical:
+            let tallest = ideals.map(\.height).max() ?? 0
+            return CGSize(width: min(widest, proposal.width ?? widest), height: tallest * count + gaps)
+        }
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard !subviews.isEmpty else { return }
-        let column = (bounds.width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
+        let count = CGFloat(subviews.count)
+        let gaps = spacing * (count - 1)
+        let cell = switch axis {
+        case .horizontal: CGSize(width: (bounds.width - gaps) / count, height: bounds.height)
+        case .vertical: CGSize(width: bounds.width, height: (bounds.height - gaps) / count)
+        }
         for (index, subview) in subviews.enumerated() {
-            let x = bounds.minX + CGFloat(index) * (column + spacing)
-            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: column, height: bounds.height))
+            let along = CGFloat(index)
+            let origin = switch axis {
+            case .horizontal: CGPoint(x: bounds.minX + along * (cell.width + spacing), y: bounds.minY)
+            case .vertical: CGPoint(x: bounds.minX, y: bounds.minY + along * (cell.height + spacing))
+            }
+            subview.place(at: CGPoint(x: origin.x, y: origin.y + cell.height / 2), anchor: .leading, proposal: ProposedViewSize(cell))
         }
     }
 }

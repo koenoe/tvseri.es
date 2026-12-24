@@ -22,6 +22,7 @@ import type { RemoteEpisode } from '@/components/remote/types';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { sharedSeries } from '@/lib/circle/levels';
 import { estimateNote } from '@/lib/format/returnEstimate';
+import { resolveRegionFromParam } from '@/lib/geo';
 import { shouldAskFirstTracking } from '@/lib/marking/firstTracking';
 import { nextEpisode, progressOf } from '@/lib/marking/progress';
 import { placeToStop, stoppedPlace } from '@/lib/marking/stop';
@@ -290,7 +291,7 @@ function toAppSeriesMe(
 export async function answerSeriesMe(
   viewer: ViewerContext,
   series: SeriesDetails,
-  fallbackRegion = 'US',
+  regionParam: string | null,
   view: Promise<SeriesBase> = viewerViewOf(viewer, series),
 ): Promise<AppSeriesMe> {
   const [marks, facts, circle, user] = await Promise.all([
@@ -299,7 +300,7 @@ export async function answerSeriesMe(
     circleFor(viewer, series.id),
     optionalRead(viewer.user()),
   ]);
-  const region = user?.country || fallbackRegion;
+  const region = resolveRegionFromParam(user, regionParam);
   const services = user?.watchProviders ?? [];
   const nextUp = nextEpisode(marks);
   const [season, whereResult] = await Promise.all([

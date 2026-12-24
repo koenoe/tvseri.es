@@ -86,7 +86,7 @@ type Written = Readonly<{
   prior: SeriesBase;
   /** What `mark-next` marked (null: nothing was left) */
   marked: EpisodeRef | null;
-  fallbackRegion: string;
+  regionParam: string | null;
   timeZone: string;
 }>;
 
@@ -97,7 +97,7 @@ type Written = Readonly<{
  * come from the marks before and after it.
  */
 export async function answerMark({
-  fallbackRegion,
+  regionParam,
   input,
   marked,
   prior,
@@ -116,7 +116,7 @@ export async function answerMark({
   touched.catch(() => undefined);
   const [after, me, binge, seasons, { state }] = await Promise.all([
     view,
-    answerSeriesMe(viewer, series, fallbackRegion, view),
+    answerSeriesMe(viewer, series, regionParam, view),
     loadAiringBingeOrNull(series.id),
     touched,
     status,

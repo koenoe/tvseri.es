@@ -7,6 +7,7 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { resolveRegionFromParam } from '@/lib/geo';
 import { getHomeConnections } from '@/lib/home/homeConnections';
 
 import {
@@ -59,7 +60,7 @@ import { continueItemOf, thisWeekItemOf } from './itemMappers';
  */
 export async function answerHomeMe(
   viewer: ViewerContext,
-  fallbackRegion: string,
+  regionParam: string | null,
 ): Promise<AppHomeMe> {
   const { accessToken } = viewer;
   // One read: the sync note draws it, and Finish setting up asks the API
@@ -84,7 +85,7 @@ export async function answerHomeMe(
   const day = await getHomeDay();
   const now = Date.now();
   const user = await viewer.user();
-  const region = user?.country || fallbackRegion;
+  const region = resolveRegionFromParam(user, regionParam);
   // Shown with Continue watching or in its place: a first sync's own edge,
   // read beside the rest once the links are in
   const syncStripRead = connectionsRead.then((connections) =>

@@ -1,7 +1,5 @@
 import type { AppProfileCalendar } from '@tvseri.es/schemas';
 
-import { regionFromParam } from '@/lib/geo';
-
 import { appRoute } from '../../../_lib/appRoute';
 import { answerProfileCalendar } from '../../../_lib/profile/calendarAnswer';
 
@@ -15,6 +13,6 @@ export const GET = appRoute(
     answerProfileCalendar(
       viewer,
       (await params).username,
-      regionFromParam(req.nextUrl.searchParams.get('region')),
+      req.nextUrl.searchParams.get('region'),
     ),
 );

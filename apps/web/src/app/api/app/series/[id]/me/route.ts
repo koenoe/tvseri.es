@@ -1,6 +1,5 @@
 import type { AppSeriesMe } from '@tvseri.es/schemas';
 
-import { regionFromParam } from '@/lib/geo';
 import { appRoute } from '../../../_lib/appRoute';
 import { seriesFor } from '../../../_lib/series/seriesFor';
 import { answerSeriesMe } from '../../../_lib/series/viewerParts';
@@ -17,6 +16,6 @@ export const GET = appRoute(
     answerSeriesMe(
       viewer,
       await seriesFor((await params).id),
-      regionFromParam(req.nextUrl.searchParams.get('region')),
+      req.nextUrl.searchParams.get('region'),
     ),
 );

@@ -1,6 +1,5 @@
 import type { AppHomeMe } from '@tvseri.es/schemas';
 
-import { regionFromParam } from '@/lib/geo';
 import { appRoute } from '../../_lib/appRoute';
 import { answerHomeMe } from '../../_lib/home/homeMeAnswer';
 
@@ -11,8 +10,5 @@ import { answerHomeMe } from '../../_lib/home/homeMeAnswer';
  */
 export const GET = appRoute(
   async (viewer, req): Promise<AppHomeMe> =>
-    answerHomeMe(
-      viewer,
-      regionFromParam(req.nextUrl.searchParams.get('region')),
-    ),
+    answerHomeMe(viewer, req.nextUrl.searchParams.get('region')),
 );

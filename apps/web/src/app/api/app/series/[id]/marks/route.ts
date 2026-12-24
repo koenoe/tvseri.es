@@ -9,7 +9,7 @@ import * as v from 'valibot';
 
 import { isAccountGone } from '@/auth/me';
 import { isNoProfile } from '@/lib/actions/noProfile';
-import { regionFromParam } from '@/lib/geo';
+import { resolveRegionFromParam } from '@/lib/geo';
 import { nextEpisode } from '@/lib/marking/progress';
 import { writeMarks } from '@/lib/marking/server/write';
 import type { SeriesBase } from '@/lib/marking/types';
@@ -133,7 +133,7 @@ export const POST = appRoute(
       return appError('InvalidRequest', 400);
     }
     const query = req.nextUrl.searchParams;
-    const fallbackRegion = regionFromParam(query.get('region'));
+    const regionParam = query.get('region');
     // a failed read refuses the write, as the web refuses a show whose
     // marks didn't load: an Undo is only as good as what it read
     const prior = await viewerViewOf(viewer, series);
@@ -141,7 +141,7 @@ export const POST = appRoute(
     const command = toCommand(series.id, parsed.output, marked);
     if (command) {
       const result = await writeMarks(viewer, command, {
-        region: async (user) => user.country || fallbackRegion,
+        region: async (user) => resolveRegionFromParam(user, regionParam),
         series: Promise.resolve(series),
       });
       if (isNoProfile(result)) {
@@ -152,10 +152,10 @@ export const POST = appRoute(
       }
     }
     const answer = answerMark({
-      fallbackRegion,
       input: parsed.output,
       marked,
       prior,
+      regionParam,
       series,
       timeZone: timeZoneOf(query.get('tz')),
       viewer,

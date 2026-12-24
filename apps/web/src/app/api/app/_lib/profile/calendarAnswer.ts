@@ -13,6 +13,7 @@ import { apiFetch } from '@/lib/api/client';
 import { formatMonthYear } from '@/lib/format/date';
 import { MONTH_NAMES } from '@/lib/format/months';
 import { estimateLine } from '@/lib/format/returnEstimate';
+import { resolveRegionFromParam } from '@/lib/geo';
 import { ticketDate } from '@/lib/home/premiereFormat';
 import { buildCalendar } from '@/lib/profile/calendarModel';
 
@@ -48,12 +49,14 @@ function mapNoDateItem(
 export async function answerProfileCalendar(
   viewer: ViewerContext,
   username: string,
-  fallbackRegion: string,
+  regionParam: string | null,
 ): Promise<AppProfileCalendar> {
   const resolved = await requireAppProfile(viewer, username);
   const { isOwner, user } = resolved;
-  const region =
-    (isOwner ? (await viewer.user())?.country : null) || fallbackRegion;
+  const region = resolveRegionFromParam(
+    isOwner ? await viewer.user() : null,
+    regionParam,
+  );
 
   const raw = isOwner
     ? await apiFetch<Calendar>('/me/calendar', {

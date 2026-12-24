@@ -7,21 +7,10 @@ import Testing
 @MainActor
 struct SeriesPageTests {
     private func answerContract(_ h: Harness) async throws {
-        let series = try Contract.data("app/series/the-bear.json")
-        let seriesMe = try Contract.data("app/series-me/partway.json")
-        let season = try Contract.data("app/season/signed-out.json")
-        let nextUp = try Contract.data("app/season/next-up.json")
-        let marked = try Contract.data("app/series-marks/mark-episodes.json")
-        await h.server.answerAPI { request in
-            switch request.url?.path() ?? "" {
-            case "/api/app/series/136315": (200, ["ETag": #""s1""#], series)
-            case "/api/app/series/136315/me": (200, [:], seriesMe)
-            case "/api/app/series/136315/marks": (200, [:], marked)
-            case "/api/app/series/136315/seasons/1", "/api/app/series/136315/seasons/2": (200, [:], season)
-            case "/api/app/series/136315/seasons/1/me", "/api/app/series/136315/seasons/3/me": (200, [:], nextUp)
-            default: (404, [:], Data(#"{"error":"NotFound"}"#.utf8))
-            }
-        }
+        try await h.answerTheBear(extra: [
+            "/api/app/series/136315/seasons/1": Contract.data("app/season/signed-out.json"),
+            "/api/app/series/136315/seasons/1/me": Contract.data("app/season/next-up.json"),
+        ])
     }
 
     /// An outage's degraded answer (`series/sections-outage`) never replaces
@@ -219,32 +208,10 @@ struct SeriesPageTests {
 
     // MARK: Marking
 
-    private func answerMember(_ h: Harness, holdMarks: ManualGate? = nil) async throws {
-        let series = try Contract.data("app/series/the-bear.json")
-        let seriesMe = try Contract.data("app/series-me/partway.json")
-        let nextUp = try Contract.data("app/season/next-up.json")
-        let history = try Contract.data("app/series-history/partway.json")
-        let marked = try Contract.data("app/series-marks/mark-episodes.json")
-        await h.server.answerAPI { request in
-            switch request.url?.path() ?? "" {
-            case "/api/app/series/136315": (200, [:], series)
-            case "/api/app/series/136315/me": (200, [:], seriesMe)
-            case "/api/app/series/136315/marks": (200, [:], marked)
-            case "/api/app/series/136315/history": (200, [:], history)
-            default: (200, [:], nextUp)
-            }
-        }
-        if let holdMarks {
-            await h.server.onAPIPath { path in
-                if path.hasSuffix("/marks") { await holdMarks.wait() }
-            }
-        }
-    }
-
     @Test func aMarkIsDrawnOnTheHistoryWithoutReadingItAgain() async throws {
         let h = Harness()
         try await h.signIn()
-        try await answerMember(h)
+        try await h.answerTheBear()
         let page = SeriesPage(id: 136315, region: "GB", model: h.model())
         await page.load()
         let s3e5 = Episode.Ref(seasonNumber: 3, episodeNumber: 5)
@@ -261,7 +228,10 @@ struct SeriesPageTests {
         let h = Harness()
         try await h.signIn()
         let gate = ManualGate()
-        try await answerMember(h, holdMarks: gate)
+        try await h.answerTheBear()
+        await h.server.onAPIPath { path in
+            if path.hasSuffix("/marks") { await gate.wait() }
+        }
         let page = SeriesPage(id: 136315, region: "GB", model: h.model())
         await page.load()
         let plan = MarkPlan.toggle(.open(Episode.Ref(seasonNumber: 3, episodeNumber: 5)))
@@ -282,25 +252,12 @@ struct SeriesPageTests {
     @Test func aHistoryReadThatStartedBeforeAWriteNeverReplacesWhatTheWriteDrew() async throws {
         let h = Harness()
         try await h.signIn()
-        let stale = try Contract.data("app/series-history/partway.json")
-        let me = try Contract.data("app/series-me/partway.json")
-        let next = try Contract.data("app/season/next-up.json")
-        let seriesBody = try Contract.data("app/series/the-bear.json")
-        let marked = try Contract.data("app/series-marks/mark-episodes.json")
+        try await h.answerTheBear()
         let held = ManualGate()
         let reads = CallCounter()
         await h.server.onAPIPath { path in
             // The second history read (the one in flight) waits for the test.
             if path.hasSuffix("/history"), reads.next() == 2 { await held.wait() }
-        }
-        await h.server.answerAPI { request in
-            switch request.url?.path() ?? "" {
-            case "/api/app/series/136315": (200, [:], seriesBody)
-            case "/api/app/series/136315/me": (200, [:], me)
-            case "/api/app/series/136315/marks": (200, [:], marked)
-            case "/api/app/series/136315/history": (200, [:], stale)
-            default: (200, [:], next)
-            }
         }
         let page = SeriesPage(id: 136315, region: "GB", model: h.model())
         await page.load()

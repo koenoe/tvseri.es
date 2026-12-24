@@ -65,6 +65,25 @@ struct Harness {
         await server.answerAPI { _ in (200, ["ETag": #"W/"me-1""#], body) }
     }
 
+    /// The API answers The Bear as the contract's member sees it, part way
+    /// through season 3, and `extra` (body by path) before that; nothing else
+    /// is there.
+    func answerTheBear(extra: [String: Data] = [:]) async throws {
+        let bear = "/api/app/series/136315"
+        let bodies = try [
+            bear: Contract.data("app/series/the-bear.json"),
+            "\(bear)/history": Contract.data("app/series-history/partway.json"),
+            "\(bear)/marks": Contract.data("app/series-marks/mark-episodes.json"),
+            "\(bear)/me": Contract.data("app/series-me/partway.json"),
+            "\(bear)/seasons/2": Contract.data("app/season/signed-out.json"),
+            "\(bear)/seasons/3/me": Contract.data("app/season/next-up.json"),
+        ].merging(extra) { $1 }
+        await server.answerAPI { request in
+            guard let body = bodies[request.url?.path() ?? ""] else { return (404, [:], Data(#"{"error":"NotFound"}"#.utf8)) }
+            return (200, [:], body)
+        }
+    }
+
     /// A member signed in, their `/me` read.
     @MainActor
     static func signedIn() async throws -> (Harness, AppModel) {

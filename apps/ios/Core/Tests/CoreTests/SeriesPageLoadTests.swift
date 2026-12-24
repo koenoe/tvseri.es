@@ -1,6 +1,5 @@
 @testable import Core
 import Foundation
-import Synchronization
 import Testing
 
 /// How a series page reaches its wall: everything it can ask at once goes at
@@ -10,24 +9,6 @@ import Testing
 struct SeriesPageLoadTests {
     private static let bear = 136_315
     private static let seriesPath = "/api/app/series/136315"
-
-    private func answer(_ h: Harness) async throws {
-        let series = try Contract.data("app/series/the-bear.json")
-        let seriesMe = try Contract.data("app/series-me/partway.json")
-        let season = try Contract.data("app/season/signed-out.json")
-        let nextUp = try Contract.data("app/season/next-up.json")
-        let history = try Contract.data("app/series-history/partway.json")
-        await h.server.answerAPI { request in
-            switch request.url?.path() ?? "" {
-            case Self.seriesPath: (200, ["ETag": #""s1""#], series)
-            case "/api/app/series/136315/me": (200, [:], seriesMe)
-            case "/api/app/series/136315/history": (200, [:], history)
-            case "/api/app/series/136315/seasons/2": (200, [:], season)
-            case "/api/app/series/136315/seasons/3/me": (200, [:], nextUp)
-            default: (404, [:], Data(#"{"error":"NotFound"}"#.utf8))
-            }
-        }
-    }
 
     /// Holds the answers to `paths` until `release()`.
     private func hold(_ paths: Set<String>, on h: Harness) async -> ManualGate {
@@ -58,7 +39,7 @@ struct SeriesPageLoadTests {
     @Test func aLoadCalledOffIsNeitherUnavailableNorMarksOff() async throws {
         let h = Harness()
         try await h.signIn()
-        try await answer(h)
+        try await h.answerTheBear()
         let gate = await hold([Self.seriesPath, "/api/app/series/136315/me"], on: h)
         let page = SeriesPage(id: Self.bear, region: "GB", model: h.model())
 
@@ -78,7 +59,7 @@ struct SeriesPageLoadTests {
     @Test func aMemberWithUpNextKeptAsksTheSeasonAndHistoryWhileTheSeriesIsOnItsWay() async throws {
         let h = Harness()
         try await h.signIn()
-        try await answer(h)
+        try await h.answerTheBear()
         let kept = try Contract.data("app/series-me/partway.json")
         h.snapshots.write(Snapshot(body: kept, etag: nil), for: Screen<SeriesMe>.seriesMe(Self.bear, region: "GB").key)
         let gate = await hold([Self.seriesPath, "/api/app/series/136315/me"], on: h)
@@ -96,7 +77,7 @@ struct SeriesPageLoadTests {
 
     @Test func theOpeningTilesSeasonIsAskedWhileTheSeriesIsOnItsWay() async throws {
         let h = Harness()
-        try await answer(h)
+        try await h.answerTheBear()
         let gate = await hold([Self.seriesPath], on: h)
         let page = SeriesPage(id: Self.bear, region: "GB", model: h.model(), season: 2)
 
@@ -113,7 +94,7 @@ struct SeriesPageLoadTests {
 
     @Test func aPressThenThePageAsksForTheSeriesOnce() async throws {
         let h = Harness()
-        try await answer(h)
+        try await h.answerTheBear()
         let gate = await hold([Self.seriesPath], on: h)
         let model = h.model()
 
@@ -134,7 +115,7 @@ struct SeriesPageLoadTests {
 
     @Test func aPressThatFinishedBeforeThePushIsNotAskedAgain() async throws {
         let h = Harness()
-        try await answer(h)
+        try await h.answerTheBear()
         let model = h.model()
 
         await SeriesPage.prefetch(Self.bear, region: "GB", model: model)
@@ -147,7 +128,7 @@ struct SeriesPageLoadTests {
 
     @Test func anAbandonedPressKeepsNothingOfItsRead() async throws {
         let h = Harness()
-        try await answer(h)
+        try await h.answerTheBear()
         let gate = await hold([Self.seriesPath], on: h)
         let model = h.model()
 
@@ -170,7 +151,7 @@ struct SeriesPageLoadTests {
 
     @Test func theFirstFrameReadsNoDiskAndAPressRestoresIt() async throws {
         let h = Harness()
-        try await answer(h)
+        try await h.answerTheBear()
         let kept = try Contract.data("app/series/the-bear.json")
         h.snapshots.write(Snapshot(body: kept, etag: #""s1""#), for: Screen<Series>.series(Self.bear, region: "GB").key)
         await h.server.failAPI(with: URLError(.notConnectedToInternet))
@@ -183,7 +164,7 @@ struct SeriesPageLoadTests {
 
     @Test func aPageOpenedWithoutAPressPaintsTheDisksCopyBeforeTheServerAnswers() async throws {
         let h = Harness()
-        try await answer(h)
+        try await h.answerTheBear()
         let kept = try Contract.data("app/series/the-bear.json")
         h.snapshots.write(Snapshot(body: kept, etag: #""s1""#), for: Screen<Series>.series(Self.bear, region: "GB").key)
         let gate = await hold([Self.seriesPath], on: h)

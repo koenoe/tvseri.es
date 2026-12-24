@@ -49,21 +49,7 @@ struct HomeViewerObservationTests {
     /// A member's model with The Bear's page loaded and Home answered.
     private func memberOnTheBear(_ h: Harness) async throws -> (AppModel, SeriesPage) {
         try await h.signIn()
-        let series = try Contract.data("app/series/the-bear.json")
-        let seriesMe = try Contract.data("app/series-me/partway.json")
-        let nextUp = try Contract.data("app/season/next-up.json")
-        let marked = try Contract.data("app/series-marks/mark-episodes.json")
-        let home = try Contract.data("app/home-me/member.json")
-        await h.server.answerAPI { request in
-            switch request.url?.path() ?? "" {
-            case "/api/app/series/136315": (200, [:], series)
-            case "/api/app/series/136315/me": (200, [:], seriesMe)
-            case "/api/app/series/136315/seasons/3/me": (200, [:], nextUp)
-            case "/api/app/series/136315/marks": (200, [:], marked)
-            case "/api/app/home/me": (200, [:], home)
-            default: (404, [:], Data(#"{"error":"NotFound"}"#.utf8))
-            }
-        }
+        try await h.answerTheBear(extra: ["/api/app/home/me": Contract.data("app/home-me/member.json")])
         let model = h.model()
         // A reload a mark's answer schedules stays out of the measured window.
         model.homeViewer.writeReloadDelay = .seconds(60)

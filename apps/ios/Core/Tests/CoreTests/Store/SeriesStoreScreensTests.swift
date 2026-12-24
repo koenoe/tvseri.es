@@ -13,11 +13,6 @@ struct SeriesStoreScreensTests {
     @Test func aMarkOnHomeShowsTheSameOnTheSeriesPageHomeAndAProfileLane() async throws {
         let h = Harness()
         try await h.signIn()
-        let series = try Contract.data("app/series/the-bear.json")
-        let me = try Contract.data("app/series-me/partway.json")
-        let season = try Contract.data("app/season/next-up.json")
-        let history = try Contract.data("app/series-history/partway.json")
-        let marked = try Contract.data("app/series-marks/mark-episodes.json")
         let home = try Fixture.data("app/home-me/member.json") { object in
             var lane = object["continueWatching"] as? [String: Any] ?? [:]
             var items = lane["items"] as? [[String: Any]] ?? []
@@ -34,16 +29,7 @@ struct SeriesStoreScreensTests {
         await h.server.onAPIPath { path in
             if path.hasSuffix("/marks") { await gate.wait() }
         }
-        await h.server.answerAPI { request in
-            switch request.url?.path() ?? "" {
-            case "/api/app/home/me": (200, [:], home)
-            case "/api/app/series/136315": (200, [:], series)
-            case "/api/app/series/136315/me": (200, [:], me)
-            case "/api/app/series/136315/history": (200, [:], history)
-            case "/api/app/series/136315/marks": (200, [:], marked)
-            default: (200, [:], season)
-            }
-        }
+        try await h.answerTheBear(extra: ["/api/app/home/me": home])
         let model = h.model()
         await model.homeViewer.load(model: model, region: "GB")
         let page = SeriesPage(id: bear, region: "GB", model: model)

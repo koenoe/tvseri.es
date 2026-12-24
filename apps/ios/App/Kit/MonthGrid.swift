@@ -27,34 +27,8 @@ struct MonthGrid: View {
                     .foregroundStyle(.white)
                 Spacer(minLength: 0)
                 HStack(spacing: Spacing.s4) {
-                    Button {
-                        if let prev = calendar.date(byAdding: .month, value: -1, to: displayedMonth) {
-                            displayedMonth = prev
-                        }
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.8))
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Previous month")
-
-                    Button {
-                        if canGoNext, let next = calendar.date(byAdding: .month, value: 1, to: displayedMonth) {
-                            displayedMonth = next
-                        }
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white.opacity(canGoNext ? 0.8 : 0.25))
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canGoNext)
-                    .accessibilityLabel("Next month")
+                    arrow("chevron.left", "Previous month", by: -1)
+                    arrow("chevron.right", "Next month", by: 1, isOn: canGoNext)
                 }
             }
 
@@ -77,6 +51,23 @@ struct MonthGrid: View {
         }
         .padding(Spacing.s12)
         .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func arrow(_ symbol: String, _ label: LocalizedStringKey, by months: Int, isOn: Bool = true) -> some View {
+        Button {
+            if let month = calendar.date(byAdding: .month, value: months, to: displayedMonth) {
+                displayedMonth = month
+            }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white.opacity(isOn ? 0.8 : 0.25))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isOn)
+        .accessibilityLabel(label)
     }
 
     private func dayButton(_ day: Date) -> some View {

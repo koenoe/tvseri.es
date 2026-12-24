@@ -172,21 +172,13 @@ struct Picture: View {
 
     /// What stands in for a missing or failed picture.
     @ViewBuilder private var fallback: some View {
-        if redactionReasons.isGhost {
-            switch kind {
-            // The kind's frame clips it to the picture's shape.
-            case .poster, .tile, .still: Ghost(shape: Rectangle())
-            case .hero, .ambient, .logo: Color.clear
-            case .face: Circle().fill(.white.opacity(0.1))
-            }
-        } else {
-            switch kind {
-            case .poster: ArtPlaceholder(title: title, radius: radius)
-            case .tile: Color.white.opacity(0.05)
-            case .still: ArtPlaceholder(title: "", radius: 12)
-            case .hero, .ambient, .logo: Color.clear
-            case .face: Circle().fill(.white.opacity(0.1))
-            }
+        let isGhost = redactionReasons.isGhost
+        switch kind {
+        // The kind's frame clips it to the picture's shape.
+        case .poster where isGhost, .tile where isGhost, .still where isGhost: Ghost(shape: Rectangle())
+        case .poster: ArtPlaceholder(title: title, radius: radius)
+        case .still: ArtPlaceholder(title: "", radius: 12)
+        case .tile, .hero, .ambient, .logo, .face: loadingFrame
         }
     }
 

@@ -100,31 +100,15 @@ final class LockController: UIViewController {
 
     private func disablePopGestures() {
         guard let nav = navigationController else { return }
-        var targets: [UIGestureRecognizer] = []
-        if let edge = nav.interactivePopGestureRecognizer {
-            targets.append(edge)
-        }
-        if let content = nav.interactiveContentPopGestureRecognizer {
-            targets.append(content)
-        }
         // `.navigationTransition(.zoom)` installs UIPanGestureRecognizer(s) for
         // interactive zoom-dismiss on the navigation controller / pushed VC's
-        // root view (distinct from SwiftUI's own gesture recognizer and any
-        // `UIScrollView`'s pan gesture).
-        let hostViews = zooms ? [nav.view, nav.topViewController?.view].compactMap { $0 } : []
-        for hostView in hostViews {
-            for gesture in hostView.gestureRecognizers ?? []
-            where gesture is UIPanGestureRecognizer && !(gesture.view is UIScrollView) {
-                if !targets.contains(where: { $0 === gesture }) {
-                    targets.append(gesture)
-                }
-            }
-        }
-        for gesture in targets where gesture.isEnabled {
+        // root view (distinct from SwiftUI's own gesture recognizer).
+        let hosts = zooms ? [nav.view, nav.topViewController?.view] : []
+        let pans = hosts.flatMap { $0?.gestureRecognizers ?? [] }.filter { $0 is UIPanGestureRecognizer }
+        let pops = [nav.interactivePopGestureRecognizer, nav.interactiveContentPopGestureRecognizer].compactMap { $0 }
+        for gesture in pops + pans where gesture.isEnabled {
             gesture.isEnabled = false
-            if !disabledGestures.contains(where: { $0 === gesture }) {
-                disabledGestures.append(gesture)
-            }
+            disabledGestures.append(gesture)
         }
     }
 

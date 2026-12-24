@@ -294,7 +294,7 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
 extension Series {
     private enum CodingKeys: String, CodingKey {
-        case art, cast, castFailed, contentRating, creators, degraded, description, facts, genres, id, imdb,
+        case art, cast, castFailed, contentRating, creators, degraded, description, genres, id, imdb,
              information, keywords, meta, network, nextSeason, progress, prompt, provider, recommendations,
              recommendationsFailed, seasons, slug, title, wait, website
     }

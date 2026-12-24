@@ -3,8 +3,7 @@ import Foundation
 /// Words the web links to a Discover landing (a series' genre, keyword,
 /// country, language or network): `target` is the landing, nil for plain
 /// words. Decoded lossily: a target this build can't read or open leaves the
-/// words plain, and a bare string (an answer from before the links, a
-/// keyword kept on the device) is plain words.
+/// words plain.
 public struct LandingLink: Decodable, Sendable, Hashable {
     public var text: String
     /// The landing the words open; nil where the web has none or this build
@@ -21,10 +20,6 @@ public struct LandingLink: Decodable, Sendable, Hashable {
     }
 
     public init(from decoder: any Decoder) throws {
-        if let words = try? decoder.singleValueContainer().decode(String.self) {
-            self.init(text: words)
-            return
-        }
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             text: try c.decode(String.self, forKey: .text),

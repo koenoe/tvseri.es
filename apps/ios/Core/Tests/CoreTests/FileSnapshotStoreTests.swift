@@ -19,18 +19,16 @@ struct FileSnapshotStoreTests {
         #expect(try lasting.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
     }
 
-    /// One kept by a build before still reads, and sign-out leaves neither
-    @Test func theOldPlaceIsReadAndClearedWithTheNew() {
-        FileSnapshotStore(directory: caches).write(snapshot, for: "home")
+    /// Sign-out leaves nothing in either place.
+    @Test func removeAndRemoveAllClearBothPlaces() {
         let store = FileSnapshotStore(directory: caches, lasting: lasting)
-        #expect(store.read("home") != nil)
-
-        store.write(snapshot, for: "home")
-        store.remove("home")
-        #expect(store.read("home") == nil)
-
-        store.write(snapshot, for: "me")
+        for key in ["me", "series-1399-GB"] {
+            store.write(snapshot, for: key)
+            store.remove(key)
+            #expect(store.read(key) == nil)
+            store.write(snapshot, for: key)
+        }
         store.removeAll()
-        #expect(store.read("me") == nil)
+        for place in [caches, lasting] { #expect(!FileManager.default.fileExists(atPath: place.path())) }
     }
 }

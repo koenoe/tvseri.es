@@ -60,7 +60,6 @@ struct LandingLinkContractTests {
             ["text": "Drama", "target": 5],
             ["text": "Comedy", "target": ["kind": "genre"]],
             ["target": ["kind": "genre", "slug": "crime"]],
-            "Thriller",
         ]
         answer["keywords"] = [
             ["text": "workplace", "target": "theme/workplace"],
@@ -76,7 +75,6 @@ struct LandingLinkContractTests {
         #expect(series.genres == [
             LandingLink(text: "Drama", target: nil),
             LandingLink(text: "Comedy", target: nil),
-            LandingLink(text: "Thriller", target: nil),
         ])
         #expect(series.keywords == [
             LandingLink(text: "workplace", target: nil),
@@ -85,18 +83,9 @@ struct LandingLinkContractTests {
         #expect(series.information[0].parts == [LandingLink(text: "The Bear", target: nil)])
     }
 
-    @Test func anAnswerFromBeforeTheLinksKeepsItsWords() throws {
-        var answer = try fixture("app/series/the-bear.json")
-        answer["genres"] = nil
-        answer["keywords"] = ["restaurant", "chef"]
-        var information = try #require(answer["information"] as? [[String: Any]])
-        for index in information.indices { information[index]["parts"] = nil }
-        answer["information"] = information
-
-        let series = try decode(Series.self, answer)
-
-        #expect(series.genres.isEmpty)
-        #expect(series.keywords == [LandingLink(text: "restaurant", target: nil), LandingLink(text: "chef", target: nil)])
-        #expect(series.information.first?.parts == [LandingLink(text: "The Bear", target: nil)])
+    /// The list is read lossily, so words the ghost's own answer got wrong
+    /// would leave Storyline without its chips rather than fail.
+    @Test func theLoadingPageHasItsKeywordChips() {
+        #expect(Series.placeholder.keywords.count == 16)
     }
 }

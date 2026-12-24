@@ -28,8 +28,7 @@ public final class FileSnapshotStore: SnapshotStore {
     }
 
     public func read(_ key: String) -> Snapshot? {
-        // One kept before there was a lasting place is still in Caches
-        guard let data = (try? Data(contentsOf: file(key))) ?? (try? Data(contentsOf: file(key, in: directory))) else { return nil }
+        guard let data = try? Data(contentsOf: file(key)) else { return nil }
         return try? PropertyListDecoder().decode(Snapshot.self, from: data)
     }
 
@@ -44,14 +43,12 @@ public final class FileSnapshotStore: SnapshotStore {
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             try? place.setResourceValues(values)
-            try? FileManager.default.removeItem(at: file(key, in: directory))
         }
         try? data.write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
     public func remove(_ key: String) {
         try? FileManager.default.removeItem(at: file(key))
-        if lasting != nil { try? FileManager.default.removeItem(at: file(key, in: directory)) }
     }
 
     public func removeAll() {
@@ -64,11 +61,9 @@ public final class FileSnapshotStore: SnapshotStore {
         return lasting
     }
 
-    private func file(_ key: String) -> URL { file(key, in: place(of: key)) }
-
-    private func file(_ key: String, in directory: URL) -> URL {
+    private func file(_ key: String) -> URL {
         // Keys are ours ("me", "series-1399"); anything else is made safe.
         let safe = key.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "_" }
-        return directory.appending(path: "\(String(safe)).plist")
+        return place(of: key).appending(path: "\(String(safe)).plist")
     }
 }

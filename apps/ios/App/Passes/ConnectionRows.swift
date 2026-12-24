@@ -85,7 +85,7 @@ struct PassRow: Identifiable {
     }
 
     init(plex: PlexCard, now: Date, action: @escaping () -> Void) {
-        id = "plex"
+        id = PassFace.plex
         name = plex.name
         logo = .mark(.plex)
         line = plex.status.line(now: now)
@@ -102,7 +102,7 @@ struct PassRowLabel: View {
 
     var body: some View {
         HStack(spacing: Spacing.s16) {
-            logo
+            ServiceLogo(row.logo, name: row.name, size: 40, cornerRadius: 10)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Spacing.s8) {
                     Text(verbatim: row.name)
@@ -138,14 +138,6 @@ struct PassRowLabel: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private var logo: some View {
-        switch row.logo {
-        case let .url(url): ServiceLogo(logo: url, name: row.name, size: 40, cornerRadius: 10)
-        case let .mark(mark): ServiceLogo(mark: mark, size: 40, cornerRadius: 10)
-        }
     }
 }
 

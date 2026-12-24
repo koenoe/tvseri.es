@@ -139,10 +139,7 @@ private struct PassLogoTile: View {
         if redaction.isGhost {
             RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.1)).frame(width: 44, height: 44)
         } else {
-            switch logo {
-            case let .url(url): ServiceLogo(logo: url, name: name, size: 44, cornerRadius: 12)
-            case let .mark(mark): ServiceLogo(mark: mark, size: 44, cornerRadius: 12)
-            }
+            ServiceLogo(logo, name: name, size: 44, cornerRadius: 12)
         }
     }
 }

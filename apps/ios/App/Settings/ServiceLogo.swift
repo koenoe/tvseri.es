@@ -28,10 +28,16 @@ struct ServiceLogo: View {
         self.cornerRadius = cornerRadius
     }
 
-    /// A brand with no logo in the answer, drawn from the web's own mark
-    init(mark: BrandMark, size: CGFloat, cornerRadius: CGFloat? = nil) {
-        self.init(logo: "", name: "", size: size, cornerRadius: cornerRadius)
-        self.mark = mark
+    /// A pass's: its service's, or for a brand with no logo in the answer
+    /// the web's own mark
+    init(_ logo: PassLogo, name: String, size: CGFloat, cornerRadius: CGFloat) {
+        switch logo {
+        case let .url(url):
+            self.init(logo: url, name: name, size: size, cornerRadius: cornerRadius)
+        case let .mark(mark):
+            self.init(logo: "", name: "", size: size, cornerRadius: cornerRadius)
+            self.mark = mark
+        }
     }
 
     var body: some View {

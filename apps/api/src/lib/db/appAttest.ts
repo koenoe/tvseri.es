@@ -7,7 +7,6 @@ import {
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
   APP_ATTEST_CHALLENGE_LIFETIME_S,
-  type AppAttestEnv,
   AppAttestEnvSchema,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
@@ -95,11 +94,7 @@ const KeyItemSchema = v.object({
   publicKey: v.string(),
 });
 
-export type AttestedKey = Readonly<{
-  counter: number;
-  env: AppAttestEnv;
-  publicKey: string;
-}>;
+export type AttestedKey = Readonly<v.InferOutput<typeof KeyItemSchema>>;
 
 /** The kept key, or null for one never attested (or dropped) */
 export const readKey = async (keyId: string): Promise<AttestedKey | null> => {

@@ -127,7 +127,7 @@ const slugifyGenre = (name: string) =>
 
 /**
  * `GET /api/app/u/[username]/stats/[year]`: public (works signed out!),
- * viewer-blind, CDN-cached per `CACHE_HEADERS.stats` / `statsCurrent`; an
+ * viewer-blind, kept by the CDN for the route's `STATS_CACHE` life; an
  * answer with a section that didn't load is marked degraded, so the CDN
  * keeps it only for the outage life.
  */

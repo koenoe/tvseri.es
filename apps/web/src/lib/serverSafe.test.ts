@@ -16,6 +16,9 @@ const MODULES = {
   'components/extension/howItWorksWords': () =>
     import('@/components/extension/howItWorksWords'),
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'components/ui/meta/factIcon': () => import('@/components/ui/meta/factIcon'),
+  'components/up-next/upNextCopy': () =>
+    import('@/components/up-next/upNextCopy'),
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
   'lib/connections/appAsked': () => import('@/lib/connections/appAsked'),
   'lib/connections/broughtInDays': () =>

@@ -80,6 +80,12 @@ extension SeriesMutations {
                     me.remote.wait?.label = "Wait to binge"
                 }
             }
+            // The line waits for the answer, which knows where it was skipped.
+            if let skip = patch.skip, !skip.isEmpty {
+                let open = me.progress.runs.reduce(0) { $1.state == .open ? $0 + $1.count : $0 }
+                if me.watchedCount > 0, skip.count >= open { me.allWatched = true }
+            }
+            if patch.unskip?.isEmpty == false { me.allWatched = false }
             switch patch.waitSeason {
             case .some:
                 me.remote.wait?.latched = true
@@ -101,7 +107,8 @@ extension SeriesMutations {
         me.started = true
         me.lists.watchlist = false
         me.askFirstTracking = false
-        if me.airedCount > 0 && me.watchedCount >= me.airedCount {
+        let skipped = me.progress.runs.reduce(0) { $1.state == .skipped ? $0 + $1.count : $0 }
+        if me.airedCount > 0 && me.watchedCount + skipped >= me.airedCount {
             me.allWatched = true
         }
         syncOptimisticProgress(&me)

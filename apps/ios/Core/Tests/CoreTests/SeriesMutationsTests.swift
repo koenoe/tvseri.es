@@ -173,6 +173,29 @@ struct SeriesMutationsTests {
         #expect(try me.progress == Fixture.decode(SeriesMe.self, "app/series-me/partway.json").progress)
     }
 
+    /// The server's `allWatched` and shelves count a skip as done: skipping
+    /// the last open episode catches the series up, unskipping undoes it.
+    @Test func aSkipThatLeavesNothingOpenCatchesUp() throws {
+        var me = try Fixture.decode(SeriesMe.self, "app/series-me/partway.json")
+        let open = me.progress.runs.reduce(0) { $1.state == .open ? $0 + $1.count : $0 }
+        let refs = (1...open).map { Episode.Ref(seasonNumber: 4, episodeNumber: $0) }
+        let shelves = LibraryPatch(watching: true, finished: false, upToDate: false, stopped: false)
+
+        SeriesMutations.apply(.markEpisodes(refs.dropLast().map { .init(ref: $0, when: .now) }), to: &me)
+        #expect(!me.allWatched)
+        let skip = SeriesMarkCommand.prefs(.init(skip: [refs[open - 1].code]))
+        SeriesMutations.apply(skip, to: &me)
+        #expect(me.allWatched)
+        let done = shelves.applying(skip, me: me)
+        #expect(done.finished == true && done.watching == false && done.upToDate == nil)
+
+        let unskip = SeriesMarkCommand.prefs(.init(unskip: [refs[open - 1].code]))
+        SeriesMutations.apply(unskip, to: &me)
+        #expect(!me.allWatched)
+        let back = done.applying(unskip, me: me)
+        #expect(back.finished == false && back.watching == true && back.upToDate == false)
+    }
+
     /// A season still airing: what hasn't aired stays drawn as such, and
     /// stays in the total.
     @Test func aPendingMarkKeepsTheUnairedTail() throws {

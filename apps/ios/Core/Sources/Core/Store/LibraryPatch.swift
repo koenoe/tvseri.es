@@ -100,6 +100,11 @@ public struct LibraryPatch: Sendable, Equatable {
             case .unchanged:
                 break
             }
+            // A skip can leave nothing open, an unskip opens an episode.
+            if let me, !(patch.skip ?? []).isEmpty || !(patch.unskip ?? []).isEmpty {
+                next.finished = me.allWatched
+                next.watching = me.started && !me.allWatched && next.stopped != true
+            }
         case .stopAt:
             next.watchlist = false
             next.finished = false

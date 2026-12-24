@@ -1,9 +1,8 @@
 import XCTest
 
 /// Search in the app's window (DESIGN.md, Search): the hardware keyboard's
-/// ⌘K and ⌘F open and close it, a signed-in member's `@handle` finds members
-/// and opens their profile, and, for a screen recording, Search opened and
-/// closed upright and on its side with the screen held still around it.
+/// ⌘K and ⌘F open and close it, and a signed-in member's `@handle` finds
+/// members and opens their profile.
 final class SearchOverlayTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -64,28 +63,5 @@ final class SearchOverlayTests: XCTestCase {
 
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Search stayed up over the profile")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'nina'")).firstMatch.waitForExistence(timeout: 10), "nina's profile didn't open")
-    }
-
-    /// Opens and closes Search upright (closed) and on its side (open wide),
-    /// holding still around each step, while the runner records the screen.
-    /// Runs only with `RECORD_SEARCH` set.
-    @MainActor
-    func testHoldSearchForARecording() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["RECORD_SEARCH"] != nil, "recording only")
-        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            XCUIDevice.shared.orientation = orientation
-            let app = XCUIApplication()
-            app.launchArguments = ["-TVSDemo", "signedOut"]
-            app.launch()
-            XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
-            sleep(4)
-            let field = openSearch(in: app)
-            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-            sleep(2)
-            closeIfOpen(field, in: app)
-            sleep(2)
-            app.terminate()
-        }
-        XCUIDevice.shared.orientation = .portrait
     }
 }

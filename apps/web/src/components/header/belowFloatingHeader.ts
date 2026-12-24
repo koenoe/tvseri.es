@@ -18,6 +18,10 @@
  * A page that opens while the pill of the page before it still shows (a link
  * pressed on a scrolled page) holds it in place for its first 400 ms
  * (`sticky-settle` in globals.css), by when the header has reset.
+ *
+ * Its 64px bottom margin is air over the footer where the sidebar is the
+ * longest column. Without it a short shelf's footer slid into a 900px window
+ * as the shelf's ghosts made way (`placeholders-profile.spec.ts`).
  */
 export const STICKY_SIDEBAR_LG =
-  'lg:sticky lg:top-[calc(32px+var(--pill-room))] lg:animate-[sticky-settle_400ms] lg:transition-[--pill-room] lg:duration-240 lg:ease-sheet lg:header-floating:[--pill-room:64px]';
+  'lg:mb-16 lg:sticky lg:top-[calc(32px+var(--pill-room))] lg:animate-[sticky-settle_400ms] lg:transition-[--pill-room] lg:duration-240 lg:ease-sheet lg:header-floating:[--pill-room:64px]';

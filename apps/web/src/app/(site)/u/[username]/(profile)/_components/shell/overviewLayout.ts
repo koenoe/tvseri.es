@@ -19,9 +19,12 @@
 export const OVERVIEW_GRID =
   'max-md:profile-overview:gap-5 lg:profile-overview:grid-rows-[auto_1fr] lg:profile-overview:gap-y-10';
 
-/** On the sidebar: scrolls with the page on the overview */
+/**
+ * On the sidebar: scrolls with the page on the overview, and needs no air
+ * under it (`STICKY_SIDEBAR_LG`'s margin): the tail sits the row gap under it
+ */
 export const OVERVIEW_SIDEBAR =
-  'max-md:profile-overview:gap-5 lg:profile-overview:static';
+  'max-md:profile-overview:gap-5 lg:profile-overview:static lg:profile-overview:mb-0';
 
 /** On the main column: beside the sidebar and its tail */
 export const OVERVIEW_MAIN =

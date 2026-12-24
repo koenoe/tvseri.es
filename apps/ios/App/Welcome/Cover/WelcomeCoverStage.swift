@@ -162,7 +162,7 @@ struct WelcomeCoverStage: View {
     }
 
     private var stepTransition: AnyTransition {
-        WelcomeStepMotion.transition(run.stepDirection, reduceMotion: reduceMotion)
+        WelcomeStepMotion.transition(run.stepSign, reduceMotion: reduceMotion)
     }
 
     /// Reads the welcome again: the first load's skeleton until it lands.
@@ -195,7 +195,7 @@ struct WelcomeCoverStage: View {
     /// A step change in `sign`'s direction, sliding from then on.
     private func move(_ sign: CGFloat, _ change: () -> Void) {
         hasNavigated = true
-        run.stepDirection.sign = sign
+        run.stepSign = sign
         withAnimation(stepAnimation, change)
     }
 }

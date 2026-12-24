@@ -1,4 +1,3 @@
-import Network
 import SwiftUI
 
 /// A glass line under the top chrome while the device is offline: picks
@@ -19,19 +18,5 @@ struct WelcomeOfflineBanner: View {
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s8)
         .glassEffect(.regular, in: .capsule)
-    }
-
-    /// The network's reachability, as it changes.
-    static func offlineStream() -> AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let monitor = NWPathMonitor()
-            monitor.pathUpdateHandler = { path in
-                continuation.yield(path.status != .satisfied)
-            }
-            monitor.start(queue: DispatchQueue(label: "es.tvseri.welcome.network"))
-            continuation.onTermination = { _ in
-                monitor.cancel()
-            }
-        }
     }
 }

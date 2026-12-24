@@ -33,7 +33,7 @@ struct WelcomeCover: View {
                     FloatingWordmark()
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .ignoresSafeArea(.container, edges: .top)
-                        .transition(WelcomeStepMotion.transition(run.stepDirection, reduceMotion: reduceMotion))
+                        .transition(WelcomeStepMotion.transition(run.stepSign, reduceMotion: reduceMotion))
                 }
             }
             .welcomeCardOverlays(run: run, onArt: setArt)
@@ -59,9 +59,9 @@ struct WelcomeCover: View {
                 _ = await (opened, loaded, services)
             }
             .task {
-                for await offline in WelcomeOfflineBanner.offlineStream() {
+                for await usable in Connection.changes() {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
-                        isOffline = offline
+                        isOffline = !usable
                     }
                 }
             }

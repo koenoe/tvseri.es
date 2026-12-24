@@ -21,7 +21,9 @@ final class WelcomeRun: Identifiable {
     let usernameAction = WelcomeUsernameAction()
     let search = WelcomeGridSearch()
     let cardPresenter = OverlayPresenter<WelcomeCardOverlay>()
-    let stepDirection = WelcomeStepDirection()
+    /// The last step change's way, set before it: the arriving step's
+    /// transition is built from it.
+    var stepSign: CGFloat = 1
 
     init(at part: SetupPart?, model: AppModel) {
         startPart = part

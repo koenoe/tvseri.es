@@ -1,7 +1,9 @@
+import type { StatsSummary } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  changeApiAnswer,
   failApiReads,
   paramsOf,
   useStubApi,
@@ -32,7 +34,8 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('vary')).toBe('x-client-platform, x-client-version');
     expect(res.headers.get('cache-control')).toBe(
-      'public, s-maxage=86400, stale-while-revalidate=604800',
+      // a day stale at most: nothing purges it when the account goes
+      'public, s-maxage=86400, stale-while-revalidate=86400',
     );
     const body = await res.json();
     expect(body.year).toBe(2025);
@@ -65,6 +68,45 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
     ).toEqual([...Array(body.shows.items.length).keys()]);
   });
 
+  describe('a streak that beats the year before', () => {
+    const streakOf = (year: number, days: number, before: number) =>
+      changeApiAnswer(new RegExp(`/stats/${year}/summary$`), (body) => {
+        const summary = body as StatsSummary;
+        return {
+          current: { ...summary.current, longestStreak: days },
+          previous: { ...summary.previous, longestStreak: before },
+        };
+      });
+    const sentence = async () => {
+      const res = await GET(
+        appRequest('/u/lena/stats/2025', { viewer: null }),
+        paramsOf({ username: 'lena', year: '2025' }),
+      );
+      return {
+        life: res.headers.get('cache-control'),
+        text: (await res.json()).glance.sentence,
+      };
+    };
+
+    it('is the longest yet only when no other year’s was longer', async () => {
+      streakOf(2025, 42, 10);
+      streakOf(2024, 90, 0);
+      expect((await sentence()).text).toContain('a 42-day streak.');
+      streakOf(2024, 10, 0);
+      streakOf(2026, 10, 42);
+      expect((await sentence()).text).toContain(
+        'a 42-day streak, the longest yet.',
+      );
+    });
+
+    it('is kept only briefly while another year’s can’t be read', async () => {
+      failApiReads(/\/stats\/2024\/summary$/);
+      expect((await sentence()).life).toBe(
+        'public, s-maxage=30, stale-while-revalidate=86400',
+      );
+    });
+  });
+
   it('answers for the current year with shorter CDN cache', async () => {
     const res = await GET(
       appRequest('/u/lena/stats/2026', { viewer: null }),
@@ -87,12 +129,7 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
   ])(
     'keeps the answer only for the outage life when %s can’t be read',
     async (_read, failing) => {
-      const stub = vi.mocked(fetch).getMockImplementation();
-      vi.mocked(fetch).mockImplementation((input, init) =>
-        failing.test(new URL(String(input)).pathname)
-          ? Promise.resolve(Response.json({}, { status: 503 }))
-          : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-      );
+      failApiReads(failing);
       const res = await GET(
         appRequest('/u/lena/stats/2025', { viewer: null }),
         paramsOf({ username: 'lena', year: '2025' }),

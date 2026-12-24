@@ -68,6 +68,7 @@ import {
   nightLine,
   pickBinge,
 } from '@/lib/stats/nightModel';
+import { getOtherStreaks } from '@/lib/stats/otherStreaks';
 import { unwatchedPopular } from '@/lib/stats/popularModel';
 import { headline, sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { buildServices, serviceStatusWords } from '@/lib/stats/servicesModel';
@@ -258,11 +259,14 @@ export async function answerProfileStats(
 
   const joinedYear = new Date(userLoaded.createdAt).getUTCFullYear() || year;
   const sortedYears = isUnavailable(yearsLoaded) ? [] : yearsLoaded.years;
-  const otherWeeks = await Promise.all(
-    sortedYears.map((entry) =>
-      entry.year === year ? null : getWeekly(userLoaded.id, entry.year),
+  const [otherWeeks, otherStreaks] = await Promise.all([
+    Promise.all(
+      sortedYears.map((entry) =>
+        entry.year === year ? null : getWeekly(userLoaded.id, entry.year),
+      ),
     ),
-  );
+    getOtherStreaks(userLoaded.id, year, sortedYears),
+  ]);
   const weeklyByYear = otherWeeks.map((loaded) =>
     loaded === null ? weekly : isUnavailable(loaded) ? [] : loaded,
   );
@@ -304,7 +308,10 @@ export async function answerProfileStats(
     yearSentence({
       genres: topGenres,
       joinedYear,
-      longestStreakYet: longestStreakYet(summary.current.longestStreak, []),
+      longestStreakYet: longestStreakYet(
+        summary.current.longestStreak,
+        otherStreaks.filter((streak) => typeof streak === 'number'),
+      ),
       provider: topProvider,
       state,
       summary,
@@ -473,6 +480,7 @@ export async function answerProfileStats(
     newOrBackLoaded,
     popularLoaded,
     ...otherWeeks,
+    ...otherStreaks,
     ...finishedArt,
     dominantArt,
     secondArt,

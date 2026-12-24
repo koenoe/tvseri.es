@@ -1,4 +1,3 @@
-import type { StatsYears } from '@tvseri.es/schemas';
 import { TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
@@ -12,6 +11,7 @@ import {
   getSummary,
   getWeekly,
 } from '@/lib/stats/loaders';
+import { getOtherStreaks } from '@/lib/stats/otherStreaks';
 import { type SentencePart, yearSentence } from '@/lib/stats/sentence';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import ShareButton from '../share/ShareButton';
@@ -23,21 +23,6 @@ const top = <T extends Readonly<{ count: number }>>(
   items: ReadonlyArray<T>,
   take: number,
 ) => [...items].sort((x, y) => y.count - x.count).slice(0, take);
-
-/** Every other year's longest streak, for "the longest yet" */
-async function otherStreaks(
-  userId: string,
-  year: number,
-  years: StatsYears,
-): Promise<ReadonlyArray<number>> {
-  const others = years.years.filter((item) => item.year !== year);
-  const summaries = await Promise.all(
-    others.map((item) => getSummary(userId, item.year)),
-  );
-  return summaries.flatMap((summary) =>
-    isUnavailable(summary) ? [] : [summary.current.longestStreak],
-  );
-}
 
 export default async function YearHeader({
   shareable,
@@ -66,14 +51,17 @@ export default async function YearHeader({
   }
   const streaks = isUnavailable(years)
     ? []
-    : await otherStreaks(user.id, year, years);
+    : await getOtherStreaks(user.id, year, years.years);
   const { currentWeek } = clock;
   const sentence = yearSentence({
     genres: isUnavailable(genres)
       ? []
       : top(genres, 2).map((item) => item.genre),
     joinedYear: new Date(user.createdAt).getUTCFullYear(),
-    longestStreakYet: longestStreakYet(summary.current.longestStreak, streaks),
+    longestStreakYet: longestStreakYet(
+      summary.current.longestStreak,
+      streaks.filter((streak) => typeof streak === 'number'),
+    ),
     provider: isUnavailable(providers)
       ? null
       : (top(providers, 1)[0]?.name ?? null),

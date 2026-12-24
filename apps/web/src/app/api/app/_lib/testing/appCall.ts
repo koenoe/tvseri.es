@@ -73,6 +73,11 @@ export const appRequest = (
     method,
   });
 
+const isAt = (paths: ReadonlyArray<string | RegExp>, pathname: string) =>
+  paths.some((path) =>
+    typeof path === 'string' ? pathname === path : path.test(pathname),
+  );
+
 /**
  * The API's answer at these paths from now on in this test (a route the stub
  * has no fixture for: a link, a sync); every other read is still the stub's.
@@ -92,13 +97,9 @@ export function answerApiReads(
   ) => Response,
 ): void {
   const stub = vi.mocked(fetch).getMockImplementation();
-  const answered = (pathname: string) =>
-    paths.some((path) =>
-      typeof path === 'string' ? pathname === path : path.test(pathname),
-    );
   vi.mocked(fetch).mockImplementation((input, init) => {
     const url = new URL(String(input));
-    if (!answered(url.pathname)) {
+    if (!isAt(paths, url.pathname)) {
       return stub?.(input, init) ?? Promise.reject(new Error('no stub'));
     }
     return Promise.resolve(
@@ -116,6 +117,25 @@ export function answerApiReads(
   });
 }
 
+/** The API's refusal of a member whose account is being deleted */
+export const accountGone = (): Response =>
+  Response.json({ message: 'AccountGone' }, { status: 401 });
+
+/** What the stub answers at this path from now on in this test, changed */
+export function changeApiAnswer(
+  path: string | RegExp,
+  change: (body: unknown) => unknown,
+): void {
+  const stub = vi.mocked(fetch).getMockImplementation();
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const res = await (stub?.(input, init) ??
+      Promise.reject(new Error('no stub')));
+    return isAt([path], new URL(String(input)).pathname)
+      ? Response.json(change(await res.json()))
+      : res;
+  });
+}
+
 /** A route's context as Next passes it: its params, as a promise */
 export const paramsOf = <P extends Record<string, string>>(params: P) => ({
   params: Promise.resolve(params),
@@ -126,17 +146,7 @@ export const paramsOf = <P extends Record<string, string>>(params: P) => ({
  * upstream outage); every other read is still the stub's. A string is the
  * API's own path (`/me/overview`), a pattern matches the path.
  */
-export function failApiReads(...paths: ReadonlyArray<string | RegExp>): void {
-  const stub = vi.mocked(fetch).getMockImplementation();
-  const fails = (pathname: string) =>
-    paths.some((path) =>
-      typeof path === 'string' ? pathname === path : path.test(pathname),
-    );
-  vi.mocked(fetch).mockImplementation((input, init) =>
-    fails(new URL(String(input)).pathname)
-      ? Promise.resolve(
-          Response.json({ message: 'Service Unavailable' }, { status: 503 }),
-        )
-      : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+export const failApiReads = (...paths: ReadonlyArray<string | RegExp>): void =>
+  answerApiReads(paths, () =>
+    Response.json({ message: 'Service Unavailable' }, { status: 503 }),
   );
-}

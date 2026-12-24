@@ -30,7 +30,7 @@ struct SessionEndTests {
         )
         h.notifications.schedule("premiere-1399")
         h.console.storeMessage(label: "auth", level: .info, message: "signed in")
-        HomeSlotHint(topSlot: .continueWatching, trackedIds: [136315]).save(to: h.defaults)
+        HomeSlotHint(topSlot: .continueWatching).save(to: h.defaults)
         let search = SearchSession(defaults: h.defaults)
         search.syncAuthScope(signedIn: true)
         search.recordRecent(id: 136315, title: "The Bear", poster: "", year: "2022")

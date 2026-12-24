@@ -30,17 +30,13 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public var thisWeekHead: HomeMe.ThisWeekHead?
     public var hasBecauseYouWatched: Bool
     public var hasMoreGenre: Bool
-    /// Series IDs in the member's library (watched / watching / watchlist / stopped)
-    /// used as a pre-paint hint on `SeriesHero` so tracked shows never flash `SeenBeforePrompt`.
-    public var trackedIds: [Int]
-    /// Whether this viewer's library hint has been populated at least once (`data-show-prompt="unknown"` on web).
+    /// `/home/me` has answered this member at least once (the web's
+    /// `data-show-prompt="unknown"` until then); never from a failed read.
     public var hasLibrary: Bool
     /// Series IDs where the signed-in member already answered or has `askFirstTracking == false`.
     public var promptAnsweredIds: [Int]
     /// Series IDs where the Seen-before prompt is already satisfied (`watched ∪ inProgress ∪ started ∪ promptAnswered`).
     public var promptSuppressedIds: [Int]
-    /// True only once `/home/me` has supplied `startedIds` (never from a failed `/home/me`).
-    public var hasPromptLibrary: Bool
 
     public static let defaultsKey = "tvseries.homeSlotHint.v1"
 
@@ -54,11 +50,9 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         thisWeekHead: HomeMe.ThisWeekHead? = nil,
         hasBecauseYouWatched: Bool = false,
         hasMoreGenre: Bool = false,
-        trackedIds: [Int] = [],
         hasLibrary: Bool = false,
         promptAnsweredIds: [Int] = [],
-        promptSuppressedIds: [Int] = [],
-        hasPromptLibrary: Bool = false
+        promptSuppressedIds: [Int] = []
     ) {
         self.topSlot = topSlot
         self.hasSetup = hasSetup
@@ -69,40 +63,9 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         self.thisWeekHead = thisWeekHead
         self.hasBecauseYouWatched = hasBecauseYouWatched
         self.hasMoreGenre = hasMoreGenre
-        self.trackedIds = trackedIds
         self.hasLibrary = hasLibrary
         self.promptAnsweredIds = promptAnsweredIds
         self.promptSuppressedIds = promptSuppressedIds
-        self.hasPromptLibrary = hasPromptLibrary
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, thisWeekHead, hasBecauseYouWatched, hasMoreGenre
-        case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        // A slot from an older build (its retired setup card's) reads as none.
-        topSlot = (try? c.decode(TopSlot.self, forKey: .topSlot)) ?? .none
-        hasSetup = try c.decodeIfPresent(Bool.self, forKey: .hasSetup) ?? false
-        setupNext = try c.decodeIfPresent(SetupPart.self, forKey: .setupNext)
-        // A hint saved before the count: the full lane, as the ghost drew it then.
-        continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
-        hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false
-        // The row starts at three series (the server's rule): a hint saved
-        // before that would hold a row that never comes.
-        let week = try c.decode(Int.self, forKey: .thisWeekCount)
-        thisWeekCount = week < 3 ? 0 : week
-        // A hint saved before the heading (or a broken one) has none.
-        thisWeekHead = (try? c.decodeIfPresent(HomeMe.ThisWeekHead.self, forKey: .thisWeekHead)) ?? nil
-        hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
-        hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
-        trackedIds = try c.decode([Int].self, forKey: .trackedIds)
-        hasLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasLibrary) ?? !trackedIds.isEmpty
-        promptAnsweredIds = try c.decodeIfPresent([Int].self, forKey: .promptAnsweredIds) ?? []
-        promptSuppressedIds = try c.decodeIfPresent([Int].self, forKey: .promptSuppressedIds) ?? []
-        hasPromptLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasPromptLibrary) ?? false
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> HomeSlotHint {
@@ -121,9 +84,5 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
 
     public static func clear(from defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: defaultsKey)
-    }
-
-    public var hasTopPersonal: Bool {
-        topSlot != .none || hasSetup || thisWeekCount > 0
     }
 }

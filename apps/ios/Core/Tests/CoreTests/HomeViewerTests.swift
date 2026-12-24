@@ -6,18 +6,13 @@ import Testing
 @MainActor
 struct HomeViewerTests {
     private func sampleHomeMeJSON(
-        hiddenIds: [Int],
         watchlistIds: [Int] = [],
         watchedIds: [Int] = [],
-        startedIds: [Int]? = []
+        startedIds: [Int] = []
     ) -> Data {
-        let hidden = hiddenIds.map(String.init).joined(separator: ",")
         let watchlist = watchlistIds.map(String.init).joined(separator: ",")
         let watched = watchedIds.map(String.init).joined(separator: ",")
-        let startedField = startedIds.map { ids in
-            let joined = ids.map(String.init).joined(separator: ",")
-            return #""startedIds": [\#(joined)],"#
-        } ?? ""
+        let started = startedIds.map(String.init).joined(separator: ",")
         return Data("""
         {
           "continueWatching": {
@@ -53,9 +48,8 @@ struct HomeViewerTests {
             "laneCount": 0
           },
           "day": "2026-06-10",
-          "hiddenIds": [\(hidden)],
           "spotlightLines": { "136315": "Season 1 · Episode 5 next" },
-          \(startedField)
+          "startedIds": [\(started)],
           "thisWeek": [],
           "watchedIds": [\(watched)],
           "watchlistIds": [\(watchlist)]
@@ -69,7 +63,7 @@ struct HomeViewerTests {
     @Test func failedRowsKeepTheirHintAndSaySo() async throws {
         let h = Harness()
         try await h.signIn()
-        let member = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [], watchedIds: [])
+        let member = sampleHomeMeJSON(watchlistIds: [], watchedIds: [])
         let failed = try Contract.data("app/home-me/continue-failed.json")
         let answer: (Data) async -> Void = { body in
             await h.server.answerAPI { request in
@@ -90,10 +84,10 @@ struct HomeViewerTests {
         #expect(model.homeViewer.slotHint.continueCount == 1)
     }
 
-    @Test func loadPersistsSlotHintAndIsTrackedHintWorksBeforeLoad() async throws {
+    @Test func loadPersistsTheSlotHintForTheNextLaunch() async throws {
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315, 999], watchlistIds: [999], watchedIds: [136315])
+        let homeMeBody = sampleHomeMeJSON(watchlistIds: [999], watchedIds: [136315])
         await h.server.answerAPI { request in
             if request.url?.path() == "/api/app/home/me" {
                 return (200, [:], homeMeBody)
@@ -109,14 +103,13 @@ struct HomeViewerTests {
         #expect(model.homeViewer.watchedIds == [136315])
         #expect(model.homeViewer.spotlightLines["136315"] == "Season 1 · Episode 5 next")
         #expect(model.homeViewer.slotHint.topSlot == .continueWatching)
-        #expect(model.homeViewer.slotHint.trackedIds == [136315, 999])
         // One series in progress: the Continue ghost draws the card alone.
         #expect(model.homeViewer.slotHint.continueCount == 1)
 
-        // A fresh HomeViewer on the same defaults knows tracked IDs BEFORE /home/me lands.
+        // A fresh HomeViewer on the same defaults knows them BEFORE /home/me lands.
         let coldViewer = HomeViewer(defaults: h.defaults)
         #expect(coldViewer.slotHint.continueCount == 1)
-        #expect(coldViewer.slotHint.trackedIds == [136315, 999])
+        #expect(coldViewer.hasLibraryHint)
     }
 
     /// The web's `data-home-sync`: whether the last answer had a sync note,
@@ -137,15 +130,8 @@ struct HomeViewerTests {
         #expect(HomeViewer(defaults: h.defaults).slotHint.hasSyncNote)
     }
 
-    @Test func aHintSavedBeforeTheSyncNoteHasNone() throws {
-        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[]}"#.utf8)
-        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
-        #expect(!hint.hasSyncNote)
-    }
-
     /// Finish setting up's row and empty states hold their place on the next
-    /// launch's first frame; a hint from a build before it (`getStarted`) reads as no
-    /// slot rather than failing the whole hint.
+    /// launch's first frame.
     @Test func theSlotHintRemembersFinishSettingUp() async throws {
         let h = Harness()
         try await h.signIn()
@@ -163,7 +149,6 @@ struct HomeViewerTests {
         #expect(model.homeViewer.answer?.setup?.next == .services)
         #expect(model.homeViewer.slotHint.hasSetup)
         #expect(HomeViewer(defaults: h.defaults).slotHint.hasSetup)
-        #expect(model.homeViewer.slotHint.hasTopPersonal)
     }
 
     /// This week's heading is the server's alone: the hint keeps the last
@@ -197,31 +182,33 @@ struct HomeViewerTests {
         #expect(model.homeViewer.slotHint.thisWeekCount == 0)
     }
 
-    @Test func aHintSavedBeforeThisWeeksHeadingHasNone() throws {
-        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":3,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[1]}"#.utf8)
-        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
-        #expect(hint.thisWeekHead == nil)
-        #expect(hint.thisWeekCount == 3)
-        #expect(hint.trackedIds == [1])
-    }
+    /// This week starts at three series: a week of one or two is kept as
+    /// none, so no ghost waits for a row that never comes. Four is "4 and
+    /// more".
+    @Test(arguments: [0, 1, 2, 3, 4, 6])
+    func aWeekOfOneOrTwoIsKeptAsNone(_ series: Int) throws {
+        let me = try Fixture.decode(HomeMe.self, "app/home-me/member.json") { object in
+            let first = (object["thisWeek"] as? [[String: Any]])?.first ?? [:]
+            object["thisWeek"] = (0..<series).map { index in
+                first.merging(["seriesId": index + 1]) { _, new in new }
+            }
+        }
+        let defaults = MemoryDefaults()
+        HomeViewer(defaults: defaults).apply(me)
 
-    /// This week starts at three series: a hint saved when it could hold one
-    /// or two reads as none, so no ghost waits for a row that never comes.
-    @Test(arguments: 0...4)
-    func aSavedWeekOfOneOrTwoIsNone(_ saved: Int) throws {
-        let data = try JSONEncoder().encode(HomeSlotHint(thisWeekCount: saved, thisWeekHead: .init(subtitle: "s", title: "t")))
-        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: data)
-        let drawn = saved < 3 ? 0 : saved
+        let hint = HomeSlotHint.load(from: defaults)
+        let drawn = series < 3 ? 0 : min(series, 4)
+        #expect(me.thisWeek.count == series)
         #expect(hint.thisWeekCount == drawn)
-        #expect(hint.hasTopPersonal == (drawn > 0))
         #expect(HomeMe.placeholder(for: hint).thisWeek.count == drawn)
     }
 
-    @Test func aHintFromTheGetStartedBuildReadsAsNoSlot() throws {
-        let saved = Data(#"{"topSlot":"getStarted","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[]}"#.utf8)
-        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
-        #expect(hint.topSlot == .none)
-        #expect(!hint.hasSetup)
+    /// Anything else under the key reads as no hint, never a failed launch.
+    @Test(arguments: [#"{"topSlot":"getStarted"}"#, "[]", ""])
+    func anUnreadableHintIsAnEmptyOne(_ saved: String) {
+        let defaults = MemoryDefaults()
+        defaults.set(Data(saved.utf8), forKey: HomeSlotHint.defaultsKey)
+        #expect(HomeSlotHint.load(from: defaults) == HomeSlotHint())
     }
 
     @Test func homeDrawsTheViewersPlannedSectionsAndSharedOnlyWhereTheirsFailed() throws {
@@ -272,7 +259,7 @@ struct HomeViewerTests {
     @Test func overlappingWritesToTwoSeriesTakeBackOnlyTheFailedOne() async throws {
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [])
+        let homeMeBody = sampleHomeMeJSON(watchlistIds: [])
         // B's answer: the series is on the watchlist now.
         let answerB = try JSONSerialization.data(withJSONObject: {
             var object = try JSONSerialization.jsonObject(with: Contract.data("app/series-marks/mark-episodes.json")) as? [String: Any] ?? [:]
@@ -327,7 +314,7 @@ struct HomeViewerTests {
     @Test func markNextFinishingLastEpisodeRemovesFromContinueWatchingOptimistically() async throws {
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315]) // 5 of 6 watched
+        let homeMeBody = sampleHomeMeJSON() // 5 of 6 watched
         let gate = ManualGate()
         await h.server.onAPIPath { path in
             if path == "/api/app/series/136315/marks" {
@@ -405,7 +392,7 @@ struct HomeViewerTests {
 
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315, 76331], watchlistIds: [76331], startedIds: [136315])
+        let homeMeBody = sampleHomeMeJSON(watchlistIds: [76331], startedIds: [136315])
         await h.server.answerAPI { request in
             switch request.url?.path() {
             case "/api/app/home/me": return (200, [:], homeMeBody)
@@ -437,7 +424,7 @@ struct HomeViewerTests {
         #expect(!relaunched.promptSuppressed(99999))
     }
 
-    @Test func failedHomeMeAndLegacyPayloadKeepPromptLibraryUnknown() async throws {
+    @Test func failedHomeMeKeepsPromptLibraryUnknown() async throws {
         let defaults = MemoryDefaults()
 
         let h = Harness()
@@ -450,15 +437,6 @@ struct HomeViewerTests {
         #expect(model.homeViewer.loadedOnce)
         #expect(!model.homeViewer.hasPromptLibrary)
         #expect(model.homeViewer.promptSuppressed(66788))
-
-        // Legacy server without startedIds also keeps hasPromptLibrary false.
-        let legacyBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [], startedIds: nil)
-        await h.server.answerAPI { _ in (200, [:], legacyBody) }
-        await model.homeViewer.load(model: model, region: "GB")
-
-        #expect(model.homeViewer.loadedOnce)
-        #expect(!model.homeViewer.hasPromptLibrary)
-        #expect(model.homeViewer.promptSuppressed(66788))
     }
 
     @Test func recordSeriesMePersistsSuppressionAndClearsStaleSuppression() async throws {
@@ -466,7 +444,7 @@ struct HomeViewerTests {
 
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(hiddenIds: [], watchlistIds: [], startedIds: [])
+        let homeMeBody = sampleHomeMeJSON(watchlistIds: [], startedIds: [])
         await h.server.answerAPI { _ in (200, [:], homeMeBody) }
 
         let model = AppModel(services: h.services, defaults: defaults)
@@ -493,7 +471,7 @@ struct HomeViewerTests {
                 await gate.wait()
             }
         }
-        let body = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [76331], watchedIds: [136315])
+        let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
         await h.server.answerAPI { _ in (200, [:], body) }
 
         let model = h.model()
@@ -508,20 +486,19 @@ struct HomeViewerTests {
         #expect(model.phase == .signedOut)
         #expect(model.homeViewer.homeMe == nil)
         #expect(model.homeViewer.watchedIds.isEmpty)
-        #expect(model.homeViewer.hiddenIds.isEmpty)
+        #expect(model.homeViewer.watchlistIds.isEmpty)
     }
 
     @Test func warmLaunchHydratesCachedHomeMeSynchronouslyBeforeNetworkLoad() async throws {
         let h = Harness()
         try await h.signIn()
-        let body = sampleHomeMeJSON(hiddenIds: [136315, 76331], watchlistIds: [76331], watchedIds: [136315])
+        let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
         h.snapshots.write(Snapshot(body: body, etag: #""v1""#), for: Screen<HomeMe>.homeMe(region: Locale.current.region?.identifier ?? "US").key)
 
         let relaunchedModel = AppModel(services: h.services, defaults: h.defaults)
         #expect(relaunchedModel.homeViewer.homeMe != nil)
         #expect(relaunchedModel.homeViewer.watchedIds == [136315])
         #expect(relaunchedModel.homeViewer.watchlistIds == [76331])
-        #expect(relaunchedModel.homeViewer.hiddenIds == [136315, 76331])
         #expect(!relaunchedModel.homeViewer.loadedOnce)
     }
 
@@ -530,7 +507,7 @@ struct HomeViewerTests {
         try await h.signIn()
         let gate = ManualGate()
         let requestCount = Mutex(0)
-        let body = sampleHomeMeJSON(hiddenIds: [136315, 76331], watchlistIds: [76331], watchedIds: [136315])
+        let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
 
         await h.server.onAPIPath { path in
             if path == "/api/app/home/me" {

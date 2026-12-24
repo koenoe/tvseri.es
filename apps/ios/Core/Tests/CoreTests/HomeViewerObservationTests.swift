@@ -33,7 +33,6 @@ struct HomeViewerObservationTests {
             ("baseWatched", { _ = viewer.baseWatched }),
             ("baseInProgress", { _ = viewer.baseInProgress }),
             ("baseStarted", { _ = viewer.baseStarted }),
-            ("baseHidden", { _ = viewer.baseHidden }),
         ]
         for (name, read) in reads {
             withObservationTracking(read) { fired.add(name) }

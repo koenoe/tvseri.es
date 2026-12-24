@@ -145,7 +145,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// Continue watching's read failed: the row's failed card in its
     /// place, never "nothing in progress".
     public var continueWatchingFailed: Bool
-    public var hiddenIds: [Int]
     public var inProgressIds: [Int]
     public var moreGenre: MoreGenre?
     /// Home's sections as the viewer's own plan draws them, in the page's
@@ -157,7 +156,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// sign-up, or when this build can't read it.
     public var setup: AppSetup?
     public var spotlightLines: [String: String]
-    public var startedIds: [Int]?
+    public var startedIds: [Int]
     /// Continue watching's line about the viewer's streaming syncs; nil
     /// with nothing to say.
     public var syncNote: SyncNote?
@@ -174,7 +173,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var watchlistIds: [Int]
 
     private enum CodingKeys: String, CodingKey {
-        case becauseYouWatched, continueWatching, continueWatchingFailed, hiddenIds
+        case becauseYouWatched, continueWatching, continueWatchingFailed
         case inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, syncStrip, thisWeek
         case thisWeekFailed, thisWeekHead, watchedIds, watchlistIds
     }
@@ -184,11 +183,10 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         // The id lists drive every viewer-specific control, so they stay
         // strict; every row is its own part (`section`), so one this build
         // can't read hides that row, never the whole personal Home.
-        hiddenIds = try c.decode([Int].self, forKey: .hiddenIds)
+        startedIds = try c.decode([Int].self, forKey: .startedIds)
         watchedIds = try c.decode([Int].self, forKey: .watchedIds)
         watchlistIds = try c.decode([Int].self, forKey: .watchlistIds)
         inProgressIds = c.section([Int].self, forKey: .inProgressIds) ?? []
-        startedIds = c.section([Int].self, forKey: .startedIds)
         becauseYouWatched = c.section(BecauseYouWatched.self, forKey: .becauseYouWatched)
         continueWatching = c.section(ContinueWatching.self, forKey: .continueWatching)
         moreGenre = c.section(MoreGenre.self, forKey: .moreGenre)
@@ -223,9 +221,8 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     public var watchedSet: Set<Int> { Set(watchedIds) }
     public var watchlistSet: Set<Int> { Set(watchlistIds) }
-    public var hiddenSet: Set<Int> { Set(hiddenIds) }
     public var inProgressSet: Set<Int> { Set(inProgressIds) }
-    public var startedSet: Set<Int> { Set(startedIds ?? []) }
+    public var startedSet: Set<Int> { Set(startedIds) }
 }
 
 extension Screen where Value == HomeMe {

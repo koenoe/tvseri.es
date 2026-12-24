@@ -57,7 +57,7 @@ extension AppModel {
         }
         // Nothing to go on: a ghost until the library loads, then its set
         // (empty after a failed load: the button works, as "off").
-        let known = list == .watchlist && viewer.hasLibraryHint && viewer.loadedOnce
+        let known = list == .watchlist && viewer.loadedOnce
         return ListState(isOn: known ? viewer.isOnWatchlist(seriesID) : nil, isBusy: busy)
     }
 

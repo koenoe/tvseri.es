@@ -4,7 +4,7 @@ import Synchronization
 
 /// Holds the signed-in viewer's personal Home overlay (`/api/app/home/me`),
 /// live optimistic watchlist toggles, watched IDs (for Watched poster badges),
-/// tracked IDs (the library hint), personalised Spotlight lines, and the
+/// personalised Spotlight lines, and the
 /// persisted pre-paint `HomeSlotHint` so nothing shifts when `/home/me` lands.
 @MainActor
 @Observable
@@ -15,13 +15,12 @@ public final class HomeViewer {
     public private(set) var personalFailed = false
     public private(set) var slotHint: HomeSlotHint
     /// The lanes' sets as `/home/me` answered them; the public ones draw
-    /// the store's newer shelves on them. Five properties, not one `Sets`:
+    /// the store's newer shelves on them. Four properties, not one `Sets`:
     /// observation then tells a set's readers only of a change to that set.
     private(set) var baseWatchlist: Set<Int> = []
     private(set) var baseWatched: Set<Int> = []
     private(set) var baseInProgress: Set<Int> = []
     private(set) var baseStarted: Set<Int> = []
-    private(set) var baseHidden: Set<Int> = []
     public private(set) var spotlightLines: [String: String] = [:]
     public private(set) var promptAnsweredIds: Set<Int> = []
     /// The viewer's series: their writes move them between lanes.
@@ -85,12 +84,13 @@ public final class HomeViewer {
 
     /// True once the member's library hint is known for this account.
     public var hasLibraryHint: Bool {
-        loadedOnce || answer != nil || slotHint.hasLibrary || !hiddenIds.isEmpty
+        loadedOnce || hasPromptLibrary
     }
 
-    /// True only once `/home/me` has returned `startedIds` (matches web's `data-show-prompt` library check).
+    /// True only once `/home/me` has answered, never after a failed read (the
+    /// web's `data-show-prompt` library check).
     public var hasPromptLibrary: Bool {
-        (answer?.startedIds != nil) || slotHint.hasPromptLibrary
+        answer != nil || slotHint.hasLibrary
     }
 
     /// True when the member has already started/stopped/watched this series or answered its prompt.
@@ -226,7 +226,7 @@ public final class HomeViewer {
                 }
                 self.update(\.personalFailed, to: self.answer == nil)
                 // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
-                // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
+                // loading skeletons on failure; `hasPromptLibrary` stays false until one answers.
                 self.update(\.loadedOnce, to: true)
             }
         }
@@ -334,7 +334,6 @@ public final class HomeViewer {
         baseWatched = []
         baseInProgress = []
         baseStarted = []
-        baseHidden = []
         spotlightLines = [:]
         promptAnsweredIds = []
         slotHint = HomeSlotHint()
@@ -372,7 +371,6 @@ public final class HomeViewer {
         update(\.baseWatched, to: me.watchedSet)
         update(\.baseInProgress, to: me.inProgressSet)
         update(\.baseStarted, to: me.startedSet)
-        update(\.baseHidden, to: me.hiddenSet)
         update(\.spotlightLines, to: me.spotlightLines)
 
         // A row whose read failed keeps the shape the device last saw: its
@@ -384,8 +382,10 @@ public final class HomeViewer {
         } else {
             .none
         }
-        let hasPromptLib = (me.startedIds != nil) || slotHint.hasPromptLibrary
         let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
+        // The row starts at three series (the server's rule): a ghost of one
+        // or two would hold a row that never comes.
+        let week = me.thisWeek.count < 3 ? 0 : min(me.thisWeek.count, 4)
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
             hasSetup: me.setup != nil,
@@ -394,15 +394,13 @@ public final class HomeViewer {
             hasSyncNote: me.syncNote != nil,
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
             // phone's ghost then holds the "N more" pill's place.
-            thisWeekCount: me.thisWeekFailed ? slotHint.thisWeekCount : min(me.thisWeek.count, 4),
+            thisWeekCount: me.thisWeekFailed ? slotHint.thisWeekCount : week,
             thisWeekHead: me.thisWeekHead ?? slotHint.thisWeekHead,
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
-            trackedIds: me.hiddenIds,
             hasLibrary: true,
             promptAnsweredIds: promptAnsweredIds.sorted(),
-            promptSuppressedIds: suppressed,
-            hasPromptLibrary: hasPromptLib
+            promptSuppressedIds: suppressed
         )
         if nextHint != slotHint {
             slotHint = nextHint

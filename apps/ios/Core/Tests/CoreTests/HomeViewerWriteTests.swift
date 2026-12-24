@@ -18,13 +18,12 @@ struct HomeViewerWriteTests {
 
     private static let series = 136_315
 
-    private func homeMe(watchlist: [Int] = [], watched: [Int] = [], hidden: [Int] = []) -> Data {
+    private func homeMe(watchlist: [Int] = [], watched: [Int] = []) -> Data {
         let list = { (ids: [Int]) in ids.map(String.init).joined(separator: ",") }
         return Data("""
         {
           "continueWatching": null,
           "day": "2026-12-09",
-          "hiddenIds": [\(list(hidden))],
           "inProgressIds": [],
           "spotlightLines": {},
           "startedIds": [],
@@ -157,19 +156,16 @@ struct HomeViewerWriteTests {
         let marked = Task { await store.press(Self.series, mark) }
         await Task.yield()
         #expect(viewer.startedIds.contains(Self.series))
-        #expect(viewer.hiddenIds.contains(Self.series))
 
         // The add fails while the mark is in flight: the mark's state stands.
         await backend.fail()
         _ = await add.value
         #expect(viewer.startedIds.contains(Self.series))
-        #expect(viewer.hiddenIds.contains(Self.series))
 
         // The mark fails too: back to before both, not to the failed add.
         await backend.fail()
         _ = await marked.value
         #expect(!viewer.startedIds.contains(Self.series))
-        #expect(!viewer.hiddenIds.contains(Self.series))
         #expect(!viewer.watchlistIds.contains(Self.series))
     }
 
@@ -238,7 +234,6 @@ struct HomeViewerWriteTests {
         withObservationTracking {
             _ = viewer.watchedIds
             _ = viewer.watchlistIds
-            _ = viewer.hiddenIds
             _ = viewer.inProgressIds
         } onChange: {
             fired.withLock { $0 = true }
@@ -309,7 +304,7 @@ struct HomeViewerWriteTests {
     @Test func addingAStartedSeriesToTheWatchlistIsRefused() async throws {
         let h = Harness()
         try await h.signIn()
-        let body = homeMe(watched: [Self.series], hidden: [Self.series])
+        let body = homeMe(watched: [Self.series])
         await h.server.answerAPI { _ in (200, [:], body) }
         let model = h.model()
         await model.homeViewer.load(model: model, region: "GB")

@@ -47,13 +47,6 @@ public struct LibraryPatch: Sendable, Equatable {
         return nil
     }
 
-    /// Tracked: on any shelf, so discovery leaves it out.
-    public var tracked: Bool? {
-        if watchlist == true || started == true { return true }
-        if watchlist == false, started == false { return false }
-        return nil
-    }
-
     /// The shelves with a pending write drawn on them, by the API's rule
     /// (`placementOf`): `me` is the series with the write drawn, when known.
     public func applying(_ command: SeriesMarkCommand, me: SeriesMe?) -> LibraryPatch {

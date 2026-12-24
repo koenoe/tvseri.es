@@ -40,7 +40,6 @@ extension HomeViewer {
     public var watchedIds: Set<Int> { drawn(baseWatched) { $0.finished } }
     public var inProgressIds: Set<Int> { drawn(baseInProgress) { $0.watching } }
     public var startedIds: Set<Int> { drawn(baseStarted) { $0.started } }
-    public var hiddenIds: Set<Int> { drawn(baseHidden) { $0.tracked } }
 
     // One series' own question (a control's, a mark's): what the set above
     // it answers, without copying the set or reading every placed series.

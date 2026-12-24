@@ -185,11 +185,13 @@ export async function answerProfileLibrary(
     };
   });
 
-  // Day 0 undated finished line vs normal shelf description
+  // Day 0 undated finished line vs normal shelf description. Only while one
+  // page is the whole shelf: the line counts them
   const allUndatedFinished =
     isOwner &&
     shelf === 'finished' &&
     items.length > 0 &&
+    page.total === items.length &&
     page.items.every((tile) => tile.undated) &&
     !parsedQuery.q;
   const description = !isOwner

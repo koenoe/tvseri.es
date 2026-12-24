@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  changeApiAnswer,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -61,6 +62,27 @@ describe('GET /api/app/u/[username]/library', () => {
     const body = await res.json();
     expect(body.empty).not.toBeNull();
     await expectContract('profile-library', 'empty', body);
+  });
+
+  it('says how many were marked as seen only when the page is the whole shelf', async () => {
+    const { PEOPLE } = await import(
+      '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+    );
+    const description = async () => {
+      const res = await GET(
+        appRequest('/u/seenit/library?shelf=finished', {
+          viewer: PEOPLE.seenit.user.id,
+        }),
+        paramsOf({ username: 'seenit' }),
+      );
+      return (await res.json()).description;
+    };
+    expect(await description()).toContain('You marked these two as seen');
+    changeApiAnswer(/\/library\/finished$/, (page) => ({
+      ...(page as object),
+      total: 60,
+    }));
+    expect(await description()).toContain('Every series watched to its last');
   });
 
   describe('an empty watchlist', () => {

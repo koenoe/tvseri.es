@@ -92,21 +92,17 @@ extension WatchHistorySheet {
                     subtitle: "One date for all \(openRefs.count) open episodes",
                     isBulk: true,
                     isWatched: history.watchedCount > 0,
-                    allowSkip: false,
                     wideSplit: pose == .wide,
                     onPickWhen: { when in
                         inlineDate = nil
                         applyScopeDate(season: nil, history: history, pick: when)
                     },
-                    onToggleSkip: {},
                     onUnmark: {
                         inlineDate = nil
                         pendingUnmarkScope = .all
                         confirmingUnmarkScope = true
                     },
-                    onCancel: {
-                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
-                    }
+                    onCancel: closeDatePanel
                 )
                 .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)

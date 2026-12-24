@@ -8,59 +8,21 @@ import SwiftUI
 struct InlineDatePanel: View {
     let title: String
     let subtitle: String
-    let airDate: String?
-    let airDateText: String?
-    let isBulk: Bool
-    let isWatched: Bool
-    let isSkipped: Bool
-    let allowSkip: Bool
-    let activeChoice: WatchDateChoice?
-    let initialDate: Date?
-    let wideSplit: Bool
+    var airDate: String?
+    var airDateText: String?
+    var isBulk = false
+    var isWatched = false
+    var isSkipped = false
+    var activeChoice: WatchDateChoice?
+    var initialDate: Date?
+    var wideSplit = false
     let onPickWhen: (DatePick) -> Void
-    var onToggleSkip: (() -> Void)? = nil
-    var onUnmark: (() -> Void)? = nil
+    /// None where there is nothing to skip.
+    var onToggleSkip: (() -> Void)?
+    var onUnmark: (() -> Void)?
     let onCancel: () -> Void
 
-    @State private var displayedMonth: Date
-    @State private var pickTick = 0
     @State private var warnTick = 0
-
-    init(
-        title: String,
-        subtitle: String,
-        airDate: String? = nil,
-        airDateText: String? = nil,
-        isBulk: Bool = false,
-        isWatched: Bool = false,
-        isSkipped: Bool = false,
-        allowSkip: Bool = false,
-        activeChoice: WatchDateChoice? = nil,
-        initialDate: Date? = nil,
-        wideSplit: Bool = false,
-        onPickWhen: @escaping (DatePick) -> Void,
-        onToggleSkip: (() -> Void)? = nil,
-        onUnmark: (() -> Void)? = nil,
-        onCancel: @escaping () -> Void
-    ) {
-        self.title = title
-        self.subtitle = subtitle
-        self.airDate = airDate
-        self.airDateText = airDateText
-        self.isBulk = isBulk
-        self.isWatched = isWatched
-        self.isSkipped = isSkipped
-        self.allowSkip = allowSkip
-        self.activeChoice = activeChoice
-        self.initialDate = initialDate
-        self.wideSplit = wideSplit
-        self.onPickWhen = onPickWhen
-        self.onToggleSkip = onToggleSkip
-        self.onUnmark = onUnmark
-        self.onCancel = onCancel
-        let anchor = initialDate ?? .now
-        self._displayedMonth = State(initialValue: WatchDateCalendar.monthStart(for: anchor))
-    }
 
     var body: some View {
         let now = Date.now
@@ -159,7 +121,7 @@ struct InlineDatePanel: View {
                         altPill("I don’t remember", isOn: activeChoice == .unknown, isNew: true) {
                             onPickWhen(.unknown)
                         }
-                        if allowSkip, let onToggleSkip {
+                        if let onToggleSkip {
                             altPill("Skipped", isOn: activeChoice == .skipped || isSkipped, isNew: true) {
                                 onToggleSkip()
                             }
@@ -174,15 +136,8 @@ struct InlineDatePanel: View {
                 }
             }
 
-            let calendarColumn = VStack(alignment: .leading, spacing: Spacing.s8) {
-                Text("OR PICK A DAY")
-                    .kitFont(.overline)
-                    .foregroundStyle(.white.opacity(0.6))
-
-                MonthGrid(displayedMonth: $displayedMonth, selected: initialDate, now: now, calendar: calendar) { day in
-                    pickTick += 1
-                    onPickWhen(.day(day, now: now, calendar: calendar))
-                }
+            let calendarColumn = DayColumn(selected: initialDate, now: now, calendar: calendar) { day in
+                onPickWhen(.day(day, now: now, calendar: calendar))
             }
 
             if wideSplit {
@@ -197,8 +152,6 @@ struct InlineDatePanel: View {
             }
         }
         .padding(.top, Spacing.s8)
-        .sensoryFeedback(.selection, trigger: displayedMonth)
-        .sensoryFeedback(.selection, trigger: pickTick)
         .sensoryFeedback(.warning, trigger: warnTick)
     }
 
@@ -281,5 +234,40 @@ struct InlineDatePanel: View {
 
     private func shortDay(_ date: Date) -> String {
         Self.shortDayFormatter.string(from: date)
+    }
+}
+
+/// "Or pick a day": the month it opens on is the first date's, and stays the
+/// viewer's own while the panel moves on to another episode.
+private struct DayColumn: View {
+    let selected: Date?
+    let now: Date
+    let calendar: Calendar
+    let onPick: (Date) -> Void
+
+    @State private var displayedMonth: Date
+    @State private var pickTick = 0
+
+    init(selected: Date?, now: Date, calendar: Calendar, onPick: @escaping (Date) -> Void) {
+        self.selected = selected
+        self.now = now
+        self.calendar = calendar
+        self.onPick = onPick
+        _displayedMonth = State(initialValue: WatchDateCalendar.monthStart(for: selected ?? .now))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text("OR PICK A DAY")
+                .kitFont(.overline)
+                .foregroundStyle(.white.opacity(0.6))
+
+            MonthGrid(displayedMonth: $displayedMonth, selected: selected, now: now, calendar: calendar) { day in
+                pickTick += 1
+                onPick(day)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: displayedMonth)
+        .sensoryFeedback(.selection, trigger: pickTick)
     }
 }

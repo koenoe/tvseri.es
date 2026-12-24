@@ -109,7 +109,6 @@ extension WatchHistorySheet {
                     airDateText: inlineEpisode.airDateText,
                     isWatched: inlineEpisode.isWatched,
                     isSkipped: inlineEpisode.mark == .skipped,
-                    allowSkip: true,
                     activeChoice: inlineEpisode.activeDateChoice(),
                     initialDate: inlineEpisode.watchedAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
                     onPickWhen: { when in
@@ -128,11 +127,8 @@ extension WatchHistorySheet {
                             toggleWatch(inlineEpisode, season: season.seasonNumber)
                         }
                     },
-                    onCancel: {
-                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
-                    }
+                    onCancel: closeDatePanel
                 )
-                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             } else if let inlineRun {
                 let word = inlineRun.refs.count == 1 ? "episode" : "episodes"
@@ -144,7 +140,6 @@ extension WatchHistorySheet {
                     subtitle: "One date for all \(inlineRun.refs.count) \(word)",
                     isBulk: true,
                     isWatched: runHasWatched,
-                    allowSkip: true,
                     onPickWhen: { when in
                         inlineDate = nil
                         applyRunDate(refs: inlineRun.refs, pick: when)
@@ -157,11 +152,8 @@ extension WatchHistorySheet {
                         inlineDate = nil
                         unmarkRefs(inlineRun.refs)
                     },
-                    onCancel: {
-                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
-                    }
+                    onCancel: closeDatePanel
                 )
-                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             } else if inlineSeasonDate, let history {
                 let openRefs = history.openEpisodes(inSeason: season.seasonNumber)
@@ -177,12 +169,11 @@ extension WatchHistorySheet {
                     isBulk: true,
                     isWatched: season.watchedCount > 0,
                     isSkipped: allSkipped,
-                    allowSkip: !openRefs.isEmpty || !skippedRefs.isEmpty,
                     onPickWhen: { when in
                         inlineDate = nil
                         applyScopeDate(season: season.seasonNumber, history: history, pick: when)
                     },
-                    onToggleSkip: {
+                    onToggleSkip: openRefs.isEmpty && skippedRefs.isEmpty ? nil : {
                         inlineDate = nil
                         if allSkipped {
                             unskipRefs(skippedRefs)
@@ -195,11 +186,8 @@ extension WatchHistorySheet {
                         pendingUnmarkScope = .season(number: season.seasonNumber, name: season.name)
                         confirmingUnmarkScope = true
                     },
-                    onCancel: {
-                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
-                    }
+                    onCancel: closeDatePanel
                 )
-                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             } else if let askTarget = beforeAskTarget,
                       askTarget.seasonNumber == season.seasonNumber,

@@ -35,6 +35,10 @@ extension WatchHistorySheet {
         return nil
     }
 
+    func closeDatePanel() {
+        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
+    }
+
     func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
         switch commit {
         case let .paint(refs, direction):

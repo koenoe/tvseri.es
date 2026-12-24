@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Your year's Filter sheet, from the page's Filter item in every pose (the
-/// one sheet kind every Library page opens, ACTION-AUDIT LB46 and LB52): how
+/// one sheet kind every Library page opens): how
 /// The year in series sorts (the web's `SortSwitch`), then every year (the
 /// web's `YearsSheet` + `YearsList`). A year pick reads it and closes the
 /// sheet; a sort applies at once and the sheet stays, as a shelf's Sort.

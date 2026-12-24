@@ -1,23 +1,22 @@
 import Core
 import SwiftUI
 
-/// The one map from a destination to its page. The split view's detail column
-/// draws through it in every pose (collapsed, it's the pushed page), so a page
-/// looks the same however it was reached, yours or a member's. Pages read
+/// The one map from a destination to its page, in every pose, yours or a
+/// member's. Pages read
 /// the Library's `ProfileSession` passed in here and three things from the
 /// environment:
 /// - `ProfilePresenter`: the toast and every overlay (`openRemote`,
 ///   `openHistory`, `open(.historyFilter)`, `openCalendarDay` …), one host
 ///   per Library, yours and each member's;
 /// - `libraryIsOwner`: whose Library it is;
-/// - `LibraryNavigation`: `select(_:)` to go to another destination (Calendar's
-///   "History" link, say) and `push(_:)` for a route over the page.
+/// - `LibraryNavigation`: `select(_:)` and `open(_:lens:in:)` to go to another
+///   page or shelf.
 ///
 /// Until the member is known the session is unnamed (`isUnnamed`): its loads
 /// return at once, so a page draws its placeholder answer, never a failure.
-/// A page's controls go in one system `ToolbarItemGroup` on the page (Filter,
-/// and Select where it has one); Filter opens the shared `LibraryFilterSheet`
-/// with the page's own sections, hosted by `ProfilePresenter` as an overlay.
+/// A page's controls are its own system toolbar items; Filter opens the shared
+/// `LibraryFilterSheet` with the page's own sections, hosted by
+/// `ProfilePresenter` as an overlay.
 struct LibraryDestinationView: View {
     let destination: LibraryDestination
     let session: ProfileSession

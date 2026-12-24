@@ -63,9 +63,9 @@ struct LibraryIdentityPill: View {
 /// comes and goes (owner, 11 Dec: it popped in whole while the sidebar was
 /// still leaving, and vanished in one frame as it came). Out: gone in the
 /// tap's own frame, and only after `leaveDuration` does its item leave the
-/// bar. A fade can't ride the sidebar here: the split view lays the page's
-/// bar out at its new place at once, so a fading pill jumped to mid-bar
-/// before it faded (owner's recording, 11 Dec); the sidebar's own handle
+/// bar. A fade can't ride the sidebar here: the bar lays its items out at
+/// their new place at once, so a fading pill jumped to mid-bar before it
+/// faded (owner's recording, 11 Dec); the sidebar's own handle
 /// takes over from it as it slides in. In:
 /// its item joins the bar with the column change, unseen, and once the
 /// sidebar has nearly cleared its place the pill fades up from 0.96 in
@@ -75,7 +75,7 @@ enum LibraryPillStep {
     case still, leaving, arriving
 
     static let leaveDuration: Double = 0.15
-    /// The sidebar's slide (the split view's own, about 0.35 s) all but done.
+    /// The sidebar's slide (`SidebarMotion`) all but done.
     static let arrivalDelay: Double = 0.25
     static let arrivalDuration: Double = 0.25
 }

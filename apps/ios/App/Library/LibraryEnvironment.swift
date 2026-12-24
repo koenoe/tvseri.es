@@ -17,10 +17,9 @@ extension EnvironmentValues {
     @Entry var libraryIsOwner = true
 }
 
-/// The Library's shown page as both containers lay it out, yours (the split
-/// view's detail) and a member's (`LibraryColumns`): the one place that
-/// decides what a page gets from beside a sidebar, so the two can't drift
-/// (owner, 11 Dec: a member's Calendar title sat 68 pt under yours).
+/// The Library's shown page in its columns (`LibraryColumns`): the one place
+/// that decides what a page gets from beside a sidebar (owner, 11 Dec: a
+/// member's Calendar title sat 68 pt under yours).
 struct LibraryShownPage: View {
     let destination: LibraryDestination
     let session: ProfileSession

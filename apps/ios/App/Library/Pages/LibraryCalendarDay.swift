@@ -3,8 +3,7 @@ import SwiftUI
 
 /// The picked day under the Calendar's grid: its tickets (the day card's own
 /// content, in the page), or a line saying nothing airs. No pager of its
-/// own: the month above picks days and the bar pages months (ACTION-AUDIT
-/// LB39).
+/// own: the month above picks days and the bar pages months.
 struct LibraryCalendarDay: View {
     @Bindable var session: ProfileSession
     let calendar: ProfileCalendar

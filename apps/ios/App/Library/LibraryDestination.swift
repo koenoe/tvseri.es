@@ -2,9 +2,7 @@ import Core
 import SwiftUI
 
 /// Every place a Library leads to, yours or a member's: one row of the
-/// menu each. Shared by the split view, its menu and the list screens and
-/// the pages in `App/Library/Pages/`; `LibraryDestinationView` maps each
-/// case to its view.
+/// menu each. `LibraryDestinationView` maps each case to its page.
 enum LibraryDestination: CaseIterable, Hashable {
     /// The landing, the profile's own page (the web's `/u/{name}`): no menu
     /// row; the identity at the menu's head opens it (owner, 10 Dec).

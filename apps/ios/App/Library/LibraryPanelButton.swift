@@ -4,11 +4,10 @@ import SwiftUI
 /// every pose: leading on the page's top bar, as Mail's, and never with the
 /// page's actions. Open wide it closes the sidebar for the page's room and
 /// reopens it; held tall and closed it slides the menu over the page and
-/// away. The app's own button, not the system's sidebar toggle: the
-/// system's sat at the right held tall, and a fold writes the split view's
-/// visibility while only the viewer may move the menu. The button animates
-/// the change (none under Reduce Motion), so the column and the overlays
-/// move with it.
+/// away. The app's own button, not the system's sidebar toggle, which sat at
+/// the right held tall and moved the menu on a fold, where only the viewer
+/// may. The button animates the change (none under Reduce Motion), so the
+/// column and the overlays move with it.
 struct LibraryPanelButton: View {
     @Environment(LibraryNavigation.self) private var navigation
 

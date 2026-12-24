@@ -1,10 +1,10 @@
 import Core
 import SwiftUI
 
-/// A member's Circle's Filter sheet (ACTION-AUDIT LB48: a list's filter is
-/// the page's Filter sheet, never inline): Show, who they follow or who
-/// follows them, with the server's titles and counts. A pick applies at
-/// once and the sheet stays, as a shelf's Show.
+/// A member's Circle's Filter sheet (a list's filter is the page's Filter
+/// sheet, never inline): Show, who they follow or who follows them, with the
+/// server's titles and counts. A pick applies at once and the sheet stays, as
+/// a shelf's Show.
 struct LibraryCircleFilterSheet: View {
     @Bindable var session: ProfileSession
     var asSheet = true

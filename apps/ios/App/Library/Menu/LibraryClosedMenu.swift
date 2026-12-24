@@ -34,8 +34,9 @@ struct LibraryClosedMenu: View {
 }
 
 extension EnvironmentValues {
-    /// Whether the shell draws your closed menu over its tab view; the
-    /// Library shown alone (a window test, a preview) draws it itself.
+    /// Whether the shell draws your closed menu over its tab view. The
+    /// Library draws it itself where the tab bar floats at the foot (an
+    /// upright iPhone other than the Duo), so it ends above the bar.
     @Entry var libraryClosedMenuInShell = false
 }
 

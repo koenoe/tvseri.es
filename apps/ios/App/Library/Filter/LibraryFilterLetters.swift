@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// A shelf sorted A–Z: "From letter" in its Filter sheet, under Sort
-/// (ACTION-AUDIT LB29: a page's jump is its Filter sheet's, never an inline
-/// rail). Each letter is a full 44 pt square; the picked one is lit, and
-/// picking it again shows them all.
+/// (a page's jump is its Filter sheet's, never an inline rail). Each letter is
+/// a full 44 pt square; the picked one is lit, and picking it again shows them
+/// all.
 struct LibraryFilterLetters: View {
     let letters: [String]
     let active: String?

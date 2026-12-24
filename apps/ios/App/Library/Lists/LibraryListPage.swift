@@ -5,11 +5,11 @@ import SwiftUI
 /// the active filter under it, and the shelf's grid. Its controls are plain
 /// system toolbar items, so the Duo moves them to its vertical bar: Filter
 /// (one sheet of Find, Status on Watching, and Sort), Select, and in select
-/// mode Done; the bulk bar is pinned at the page's
-/// foot. Each tile's ⋯ opens the Remote. On a member's Library the shelf
-/// is theirs: no Select or bulk bar from the first frame (the web's visitor
-/// shelf has none), the Filter sheet adds their New to you / You both lens,
-/// and each tile keeps the viewer's own marks (the relation and its +).
+/// mode Done; the bulk bar is pinned at the page's foot. Each tile's ⋯ opens
+/// the Remote. On a member's Library the shelf is theirs: no Select or bulk
+/// bar from the first frame (the web's visitor shelf has none), the Filter
+/// sheet adds their New to you / You both lens, and each tile keeps the
+/// viewer's own marks (the relation and its +).
 struct LibraryListPage: View {
     let destination: LibraryDestination
     @Bindable var session: ProfileSession

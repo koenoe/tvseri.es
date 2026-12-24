@@ -11,8 +11,8 @@ struct ProfileCalendarDayContent: View {
     var asSheet = false
     var maxScrollHeight: CGFloat? = nil
     /// The ‹ prev / next › footer. Off in the Calendar page's own day, whose
-    /// month already picks days and whose bar pages months (ACTION-AUDIT
-    /// LB39: one pager per page); on in the day's popover, card and sheet.
+    /// month already picks days and whose bar pages months; on in the day's
+    /// popover, card and sheet.
     var showsSteps = true
     var onNavigate: () -> Void
 

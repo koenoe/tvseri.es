@@ -257,7 +257,7 @@ struct ProfileCirclePersonRow: View {
     }
 
     /// One bordered capsule for both states, Following lit: a list of people
-    /// is no place for a white primary on every row (LB49).
+    /// is no place for a white primary on every row.
     private var followControl: some View {
         let label = isFollowing ? "Following" : (followsYou ? "Follow back" : "Follow")
         return Button(action: onToggleFollow) {

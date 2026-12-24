@@ -5,8 +5,7 @@ import SwiftUI
 /// your Library's page), which pushes it as every other page: the system's
 /// push, Back, edge swipe and tab reselect. One level in every pose, as yours
 /// is one page with its menu. Its place and presentation host are its own, so
-/// your Library's are never touched and a fold (which rebuilds the split view
-/// the stack may sit in) keeps theirs.
+/// your Library's are never touched and a fold keeps theirs.
 @MainActor
 final class MemberLibraryEntry: Hashable {
     let navigation: LibraryNavigation

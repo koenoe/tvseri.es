@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The one presentation host behind a profile's pages: its toast and every
 /// overlay they open (the Remote, a series' watch history, a calendar day and
-/// the pickers), in the surface each Duo pose gives it. The member profile
-/// shell and the Library tab each own one; pages reach it through the
+/// the Filter sheets), in the surface each Duo pose gives it. Your Library
+/// and each member's on the stack own one; pages reach it through the
 /// environment (`.profilePresenter(_:)`), so the calls live here once.
 @MainActor
 @Observable

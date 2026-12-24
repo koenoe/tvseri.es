@@ -3,10 +3,9 @@ import SwiftUI
 extension View {
     /// The Library's menu sliding in from the leading edge over the page, as
     /// Mail's sidebar does, from the menu button (`LibraryPanelButton`): a
-    /// pick puts it away, and so does a tap outside it or escape. Closed
-    /// for a member's, and held tall (a split view can't be pushed, so
-    /// their Library draws its own overlay). The menu is on the sidebar's
-    /// card in every pose (owner, 11 Dec: one look, only the width differs).
+    /// pick puts it away, and so does a tap outside it or escape. Closed for a
+    /// member's, and held tall. The menu is on the sidebar's card in every
+    /// pose (owner, 11 Dec: one look, only the width differs).
     func librarySidePanel<Panel: View>(
         isOpen: Binding<Bool>,
         width: CGFloat,

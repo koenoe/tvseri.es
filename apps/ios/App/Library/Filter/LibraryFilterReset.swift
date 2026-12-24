@@ -1,10 +1,10 @@
 import Core
 import SwiftUI
 
-/// A Filter sheet's Reset, as its toolbar's trailing item (audit LB35: a
-/// sheet's own actions sit in its bar, not in its content): in the system
-/// sheet's toolbar, and in the closed card's header beside Close. Built from
-/// the session by the overlay host, so both forms read one rule. Dimmed, not
+/// A Filter sheet's Reset, as its toolbar's trailing item (a sheet's own
+/// actions sit in its bar, not in its content): in the system sheet's
+/// toolbar, and in the closed card's header beside Close. Built from the
+/// session by the overlay host, so both forms read one rule. Dimmed, not
 /// removed, while nothing is set, so the bar keeps its place.
 struct LibraryFilterReset {
     let isEnabled: Bool

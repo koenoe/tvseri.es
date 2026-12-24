@@ -281,14 +281,18 @@ struct DecadeSheet: View {
     let onClose: () -> Void
 
     @Environment(\.toastCenter) private var toast
-    @State private var height: CGFloat = 320
+    @Environment(\.self) private var environment
+    @State private var measuredHeight: CGFloat = 0
+    @State private var estimate = SheetEstimate()
     @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
+        let card = DecadeOverlayBody(item: item, onClose: onClose)
+        let height = measuredHeight > 0 ? measuredHeight : estimate.height(of: card, in: environment)
+
         NavigationStack {
             ScrollView {
-                DecadeOverlayBody(item: item, onClose: onClose)
-                    .measuresSheetContent($height)
+                card.measuresSheetContent($measuredHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)

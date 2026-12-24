@@ -22,7 +22,7 @@ struct PersonAwardsSection: View {
                 SectionHeader(title: .personAwards)
             }
             if awards.state == .failed {
-                SectionFailedSlot(title: String(localized: .personAwards), height: 168, retry: retry)
+                SectionFailedSlot(title: String(localized: .personAwards), height: 168, inset: false, retry: retry)
             } else {
                 lane
             }

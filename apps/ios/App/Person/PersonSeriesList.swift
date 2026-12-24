@@ -24,7 +24,7 @@ struct PersonSeriesList: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             SectionHeader(title: .personSeries, count: chosen.map { "\($0.count)" })
             if list.state == .failed {
-                SectionFailedSlot(title: String(localized: .personSeries), height: 61 * 6, retry: retry)
+                SectionFailedSlot(title: String(localized: .personSeries), height: 61 * 6, inset: false, retry: retry)
             } else {
                 // What's still to come, above the list, open wide only (the
                 // web's desktop group; Career shows it on phones).

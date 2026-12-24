@@ -27,7 +27,7 @@ struct PersonCareer: View {
                     CareerLane(chart: chart, me: me, onGuest: onGuest)
                 }
             } else {
-                SectionFailedSlot(title: String(localized: .personCareer), height: 280, retry: retry)
+                SectionFailedSlot(title: String(localized: .personCareer), height: 280, inset: false, retry: retry)
             }
         }
     }

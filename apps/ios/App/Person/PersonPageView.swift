@@ -122,7 +122,6 @@ private struct PersonKnownFor: View {
                 .padding(.horizontal, Spacing.page)
             if part.state == .failed {
                 SectionFailedSlot(title: String(localized: .personKnownFor), height: width * 1.5 + 64, retry: retry)
-                    .padding(.horizontal, Spacing.page)
             } else {
                 EdgeRow {
                     ForEach(part.items) { item in
@@ -171,7 +170,6 @@ private struct PersonCollaborators: View {
                 .padding(.horizontal, Spacing.page)
             if part.state == .failed {
                 SectionFailedSlot(title: String(localized: .personCollaborators), height: 172, retry: retry)
-                    .padding(.horizontal, Spacing.page)
             } else {
                 EdgeRow {
                     ForEach(part.people) { person in

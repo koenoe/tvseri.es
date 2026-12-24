@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// One choice in a filter sheet (the web's `PickRows`): a glyph, the name,
@@ -29,7 +30,7 @@ struct LibraryFilterRow: View {
                 Spacer(minLength: 0)
 
                 if let count {
-                    Text(count.formatted())
+                    Text(count.grouped)
                         .kitFont(.bodySm)
                         .monospacedDigit()
                         .foregroundStyle(selected ? Color.ink.opacity(0.6) : .white.opacity(0.6))

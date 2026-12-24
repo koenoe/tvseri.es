@@ -127,7 +127,7 @@ struct SeriesWidePanels: View {
             let total = cast.total
             if total > 0 {
                 let word = total == 1 ? "person" : "people"
-                return "\(series.title) · \(total.formatted()) \(word)"
+                return "\(series.title) · \(total.grouped) \(word)"
             }
         }
         return series.title

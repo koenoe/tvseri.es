@@ -76,7 +76,7 @@ struct ConnectionReviewSection: View {
                 .kitFont(.body, weight: .semibold)
             Spacer(minLength: 0)
             if review.shownCount > 0 {
-                Text(verbatim: SyncScope.grouped(review.shownCount))
+                Text(verbatim: review.shownCount.grouped)
                     .kitFont(.bodySm, weight: .semibold, size: 15, lineHeight: 22)
                     .monospacedDigit()
                     .contentTransition(reduceMotion ? .identity : .numericText(value: Double(review.shownCount)))

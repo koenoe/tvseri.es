@@ -36,7 +36,7 @@ struct ProfileStatsGenresSection: View {
                         }
                         .frame(height: 4)
 
-                        Text(row.count.formatted())
+                        Text(row.count.grouped)
                             .kitFont(.caption)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))

@@ -200,7 +200,7 @@ private struct DecadeListRow: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: Spacing.s12) {
-                Text(rank.formatted())
+                Text(rank.grouped)
                     .kitFont(.title3)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))

@@ -120,7 +120,7 @@ private struct RankedPlace: View {
         let route = SeriesRoute(id: item.id, source: source)
         NavigationLink(value: route) {
             HStack(alignment: .firstTextBaseline, spacing: wide ? Spacing.s16 : Spacing.s12) {
-                Text(item.rank.formatted())
+                Text(item.rank.grouped)
                     .kitFont(.title3)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))

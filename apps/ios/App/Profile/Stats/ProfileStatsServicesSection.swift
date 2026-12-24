@@ -53,7 +53,7 @@ struct ProfileStatsServicesSection: View {
                 }
                 .frame(height: 4)
 
-                Text(service.count.formatted())
+                Text(service.count.grouped)
                     .kitFont(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))

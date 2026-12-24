@@ -44,7 +44,7 @@ struct PassSyncZone: View {
         HStack(alignment: .top, spacing: Spacing.s16) {
             ForEach(sync.counts) { count in
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: SyncScope.grouped(count.count ?? 0))
+                    Text(verbatim: (count.count ?? 0).grouped)
                         .kitFont(.numeralXL, size: 40, lineHeight: 48)
                         .monospacedDigit()
                         .foregroundStyle(.white)

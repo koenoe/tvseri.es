@@ -96,6 +96,6 @@ extension ProfileIdentity {
 
     /// "4,812 episodes", "1 episode", "No episodes yet".
     public static func episodes(_ count: Int) -> String {
-        count == 0 ? "No episodes yet" : "\(count.formatted()) \(count == 1 ? "episode" : "episodes")"
+        count == 0 ? "No episodes yet" : "\(count.grouped) \(count == 1 ? "episode" : "episodes")"
     }
 }

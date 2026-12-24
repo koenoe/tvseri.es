@@ -4,10 +4,6 @@ import Foundation
 /// `syncScope.ts` on the browser's): each day at its start.
 public enum SyncScope {
     private static let shortMonths = RelativeDate.shortMonths
-    private static let longMonths = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    ]
 
     /// `back`'s day from `now`, at the day's start
     public static func day(_ back: SinceBack, now: Date, scope: SinceScope, calendar: Calendar = .current) -> Date {
@@ -48,7 +44,7 @@ public enum SyncScope {
         switch pick {
         case .everything:
             if let everything = scope.everything, !everything.isEmpty { return everything }
-            return scope.total.map { scope.lines.everythingCounted.replacing("{count}", with: grouped($0)) } ?? scope.lines.everything
+            return scope.total.map { scope.lines.everythingCounted.replacing("{count}", with: $0.grouped) } ?? scope.lines.everything
         case let .since(day):
             if let resumeFrom = scope.resumeFrom,
                calendar.startOfDay(for: Date(timeIntervalSince1970: resumeFrom / 1000)) == day {
@@ -61,7 +57,7 @@ public enum SyncScope {
     /// "August 19, 2026"
     public static func dayWords(_ day: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: day)
-        return "\(longMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1), \(parts.year ?? 0)"
+        return "\(RelativeDate.longMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1), \(parts.year ?? 0)"
     }
 
     /// The day button's words: "Aug 19", with the year only when it isn't this one
@@ -70,9 +66,11 @@ public enum SyncScope {
         let short = "\(shortMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
         return parts.year == calendar.component(.year, from: now) ? short : "\(short), \(parts.year ?? 0)"
     }
+}
 
-    /// "1,203": the web's `formatGrouped`
-    public static func grouped(_ count: Int) -> String {
-        count.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_GB")))
+extension Int {
+    /// "1,203", the web's `formatGrouped`, whatever the phone's region.
+    public var grouped: String {
+        formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_GB")))
     }
 }

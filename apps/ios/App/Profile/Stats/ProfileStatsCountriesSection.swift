@@ -37,7 +37,7 @@ struct ProfileStatsCountriesSection: View {
                                 .foregroundStyle(.white.opacity(0.8))
                                 .lineLimit(1)
                             Spacer(minLength: 0)
-                            Text(row.count.formatted())
+                            Text(row.count.grouped)
                                 .kitFont(.bodySm)
                                 .monospacedDigit()
                                 .foregroundStyle(.white.opacity(0.6))

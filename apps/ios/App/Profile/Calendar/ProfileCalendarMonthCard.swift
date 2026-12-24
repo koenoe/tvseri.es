@@ -215,7 +215,7 @@ struct ProfileCalendarMonthCard: View {
     private func noDateYetLink(count: Int, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Spacing.s4) {
-                Text("No date yet · \(count.formatted())")
+                Text("No date yet · \(count.grouped)")
                     .kitFont(.bodySm, weight: .medium)
                     .lineLimit(1)
                 GlyphIcon(glyph: .chevronRight13, size: 13)

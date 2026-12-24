@@ -43,7 +43,7 @@ struct YourServicesSection: View {
                     .kitFont(.title3)
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
-                Text(verbatim: services.count.formatted())
+                Text(verbatim: services.count.grouped)
                     .kitFont(.meta)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))

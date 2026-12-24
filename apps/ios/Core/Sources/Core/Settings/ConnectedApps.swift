@@ -123,7 +123,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// the member settles entries before the card is read again. Nil
         /// once none is left.
         public func line(left: Int, of count: Int) -> String? {
-            left > 0 ? line.replacing(SyncScope.grouped(count), with: SyncScope.grouped(left)) : nil
+            left > 0 ? line.replacing(count.grouped, with: left.grouped) : nil
         }
     }
 
@@ -332,7 +332,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// The line as one string, as VoiceOver hears it
         public var spoken: String {
             ([lead].compactMap { $0 }.filter { !$0.isEmpty }
-                + counts.map { count in count.count.map { "\(SyncScope.grouped($0)) \(count.words)" } ?? count.words })
+                + counts.map { count in count.count.map { "\($0.grouped) \(count.words)" } ?? count.words })
                 .joined(separator: " · ")
         }
     }

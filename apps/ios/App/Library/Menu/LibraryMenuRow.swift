@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// One row of the Library's menu (`X-hub-root` `.mrow`), drawn by the
@@ -28,11 +29,11 @@ struct LibraryMenuRow: View {
                 subtitle: nil,
                 selected: selected,
                 verticalInset: Self.verticalInset(pose),
-                accessibilityValue: count.map { $0.formatted() } ?? ""
+                accessibilityValue: count.map { $0.grouped } ?? ""
             ) {
                 if let count {
                     // The web's shelf rows count at `text-[14px] leading-5`.
-                    Text(count.formatted())
+                    Text(count.grouped)
                         .kitFont(.bodySm, lineHeight: 20)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(count == 0 ? 0.4 : 0.6))

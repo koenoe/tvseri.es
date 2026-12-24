@@ -18,7 +18,7 @@ struct ProfileStatsNewOrBackSection: View {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 HStack(alignment: .top, spacing: Spacing.s16) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(data.firstTimeCount.formatted())
+                        Text(data.firstTimeCount.grouped)
                             .kitFont(.numeral)
                             .monospacedDigit()
                             .foregroundStyle(.white)
@@ -27,7 +27,7 @@ struct ProfileStatsNewOrBackSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(data.backCount.formatted())
+                        Text(data.backCount.grouped)
                             .kitFont(.numeral)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))

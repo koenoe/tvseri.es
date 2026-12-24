@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// Web `SectionHead` (`blocks/SectionHead.tsx`): `HStack` with optional leading
@@ -37,7 +38,7 @@ struct ProfileSectionHead<Trailing: View>: View {
                     .accessibilityAddTraits(.isHeader)
 
                 if let count, count > 0 {
-                    BadgePill(text: count.formatted(), variant: .count)
+                    BadgePill(text: count.grouped, variant: .count)
                 }
             }
             .layoutPriority(1)

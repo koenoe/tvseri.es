@@ -53,7 +53,7 @@ struct ProfileStatsYearsList: View {
                     .frame(minWidth: 92, alignment: .leading)
                 StatsSparkline(values: summary.weeklyCounts)
                     .frame(height: 22)
-                Text(summary.episodeCount.formatted())
+                Text(summary.episodeCount.grouped)
                     .kitFont(.meta)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))

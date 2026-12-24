@@ -52,6 +52,6 @@ enum LibraryListSummary {
 
     /// "1 series", "12 series", as the web's shelf header.
     static func count(_ total: Int) -> String {
-        "\(total.formatted()) series"
+        "\(total.grouped) series"
     }
 }

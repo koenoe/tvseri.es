@@ -56,7 +56,7 @@ struct ProfileHistoryJumpList: View {
 
                 Spacer(minLength: 0)
 
-                Text(thisWeek.count.formatted())
+                Text(thisWeek.count.grouped)
                     .kitFont(.bodySm, weight: .medium)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))
@@ -93,7 +93,7 @@ struct ProfileHistoryJumpList: View {
 
                     Spacer(minLength: 0)
 
-                    Text(yearGroup.count.formatted())
+                    Text(yearGroup.count.grouped)
                         .kitFont(.bodySm)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.6))
@@ -119,7 +119,7 @@ struct ProfileHistoryJumpList: View {
 
                                 Spacer(minLength: 0)
 
-                                Text(month.count.formatted())
+                                Text(month.count.grouped)
                                     .kitFont(.bodySm)
                                     .monospacedDigit()
                                     .foregroundStyle(selected ? Color.ink.opacity(0.6) : .white.opacity(0.6))

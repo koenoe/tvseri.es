@@ -64,6 +64,6 @@ struct LibraryHistoryPage: View {
     }
 
     private static func episodes(_ count: Int) -> String {
-        count == 1 ? "1 episode" : "\(count.formatted()) episodes"
+        count == 1 ? "1 episode" : "\(count.grouped) episodes"
     }
 }

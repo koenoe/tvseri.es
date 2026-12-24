@@ -53,7 +53,7 @@ struct ConnectionSyncRow: View {
                         // line never starts with one
                         HStack(spacing: 0) {
                             if let number = count.count {
-                                Text(verbatim: SyncScope.grouped(number))
+                                Text(verbatim: number.grouped)
                                     .monospacedDigit()
                                     .contentTransition(reduceMotion || !rolls ? .identity : .numericText(value: Double(number)))
                                 Text(verbatim: " ")

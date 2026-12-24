@@ -60,7 +60,7 @@ struct ProfileCalendarNoDateYet: View {
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
 
-                BadgePill(text: noDateYet.total.formatted(), variant: .count)
+                BadgePill(text: noDateYet.total.grouped, variant: .count)
 
                 Spacer(minLength: 0)
 
@@ -77,7 +77,7 @@ struct ProfileCalendarNoDateYet: View {
                         .foregroundStyle(.white)
                         .accessibilityAddTraits(.isHeader)
 
-                    BadgePill(text: noDateYet.total.formatted(), variant: .count)
+                    BadgePill(text: noDateYet.total.grouped, variant: .count)
                 }
 
                 Text(subtitle)
@@ -100,7 +100,7 @@ struct ProfileCalendarNoDateYet: View {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
 
-                Text(count.formatted())
+                Text(count.grouped)
                     .kitFont(.caption, weight: .medium)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))

@@ -149,7 +149,7 @@ struct ProfileCircleView: View {
             size: .side,
             trailing: {
                 if let count {
-                    Text(count.formatted())
+                    Text(count.grouped)
                         .kitFont(.bodySm)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.6))

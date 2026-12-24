@@ -53,8 +53,8 @@ struct ProfilePreviewCard: View {
                 fact("Member since \(since)")
             }
             if identity.countsShown {
-                fact(String(localized: .previewEpisodes(Self.count(identity.episodesCount, "episode"), identity.finishedCount.formatted())))
-                fact(String(localized: .previewPeople(Self.count(identity.followersCount, "follower"), identity.followingCount.formatted())))
+                fact(String(localized: .previewEpisodes(Self.count(identity.episodesCount, "episode"), identity.finishedCount.grouped)))
+                fact(String(localized: .previewPeople(Self.count(identity.followersCount, "follower"), identity.followingCount.grouped)))
             } else {
                 // Unread, not zero: one line in place of both (`IdentityMeta`).
                 fact(identity.episodesFact)
@@ -104,6 +104,6 @@ struct ProfilePreviewCard: View {
 
     /// "4,812 episodes", "1 follower".
     private static func count(_ value: Int, _ noun: String) -> String {
-        "\(value.formatted()) \(value == 1 ? noun : "\(noun)s")"
+        "\(value.grouped) \(value == 1 ? noun : "\(noun)s")"
     }
 }

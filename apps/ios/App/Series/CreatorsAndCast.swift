@@ -130,7 +130,7 @@ private struct CastStack: View {
     /// The server's "+N", plus any faces this width leaves out.
     private func more(hidden: Int) -> (text: String, long: Bool)? {
         let total = cast.moreCount + hidden
-        return total > 0 ? ("+\(total.formatted())", total >= 1000) : nil
+        return total > 0 ? ("+\(total.grouped)", total >= 1000) : nil
     }
 }
 

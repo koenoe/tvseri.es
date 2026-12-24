@@ -17,7 +17,7 @@ struct ProfileVisitorWatchlistSection: View {
                 size: .side,
                 trailing: {
                     if watchlist.count > 0 {
-                        HeadLink(title: watchlist.count.formatted(), action: onOpenWatchlist)
+                        HeadLink(title: watchlist.count.grouped, action: onOpenWatchlist)
                     } else {
                         Text("0")
                             .kitFont(.bodySm, weight: .medium)

@@ -9,9 +9,9 @@ struct YourDataStats: View {
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s8), GridItem(.flexible(), spacing: Spacing.s8)], spacing: Spacing.s8) {
-            stat(counts.episodes?.formatted(), .statEpisodes)
-            stat(counts.series?.formatted(), .statSeries)
-            stat(counts.hours?.formatted(), .statHours)
+            stat(counts.episodes?.grouped, .statEpisodes)
+            stat(counts.series?.grouped, .statSeries)
+            stat(counts.hours?.grouped, .statHours)
             stat(counts.firstMarkYear.map { String($0) }, .statFirstMark)
         }
     }

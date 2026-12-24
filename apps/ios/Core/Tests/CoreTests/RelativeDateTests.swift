@@ -142,4 +142,15 @@ struct RelativeDateTests {
             #expect(RelativeDate.memberSince(from: c.createdAt, now: date(c.now)) == c.expected, "\(c.createdAt) at \(c.now)")
         }
     }
+
+    /// One English form whatever the phone's region.
+    @Test func aDaysHeadingAndACountAreTheWebsEnglish() {
+        #expect(RelativeDate.longDay("2026-12-24") == "Thursday, December 24")
+        #expect(RelativeDate.longDay("soon") == "soon")
+        #expect(9151.grouped == "9,151")
+        #expect(1_234_567.grouped == "1,234,567")
+        let now = Date(timeIntervalSince1970: 1_798_000_000)
+        #expect(WatchDateCalendar.formatAirWeekdayDate("2026-11-13", now: now) == "Fri Nov 13")
+        #expect(WatchDateCalendar.formatAirWeekdayDate("2025-11-14", now: now) == "Fri Nov 14, 2025")
+    }
 }

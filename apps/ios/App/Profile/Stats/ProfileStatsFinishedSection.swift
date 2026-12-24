@@ -18,7 +18,7 @@ struct ProfileStatsFinishedSection: View {
                 title: "Finished in \(String(year))",
                 trailing: {
                     if finished.totalCount > 0 {
-                        Text(finished.totalCount.formatted())
+                        Text(finished.totalCount.grouped)
                             .kitFont(.bodySm)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))

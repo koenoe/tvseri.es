@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// Web `PROFILE_LANE` (`blocks/Lane.tsx` + `laneLooks.ts`): borderless `r16`
@@ -61,7 +62,7 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             if let count, count > 0 {
-                BadgePill(text: count.formatted(), variant: .count)
+                BadgePill(text: count.grouped, variant: .count)
             }
         }
     }

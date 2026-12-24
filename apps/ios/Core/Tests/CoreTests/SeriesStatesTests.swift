@@ -56,6 +56,9 @@ struct SeriesStatesTests {
         #expect(MarkControlState.drawn(nil, local: .init(.started), seasons: "") == .link(label: "Continue", fact: nil, kind: .watching))
         #expect(MarkControlState.drawn(nil, local: .init(.watched), seasons: "3 seasons") == .link(label: "Finished", fact: "3 seasons", kind: .finished))
         #expect(MarkControlState.drawn(nil, local: .init(.watchlist), seasons: "") == .onWatchlist)
+        #expect(MarkControlState.drawn(nil, local: .init(.upToDate), seasons: "3 seasons") == .link(label: "Up to date", fact: nil, kind: .upToDate))
+        let next = Episode.Ref(seasonNumber: 2, episodeNumber: 3)
+        #expect(MarkControlState.drawn(nil, local: .init(.started, next: next), seasons: "") == .link(label: "Continue S02E03", fact: nil, kind: .watching))
     }
 
     @Test func aLandingAsksForItsSpotlightAndItsDecadeCards() throws {

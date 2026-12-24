@@ -31,11 +31,6 @@ public struct SeriesState: Decodable, Sendable, Equatable {
         public var fact: String?
     }
 
-    public struct Next: Decodable, Sendable, Equatable {
-        public var season: Int
-        public var episode: Int
-    }
-
     public var seriesId: Int
     public var kind: Kind
     public var face: Face?
@@ -62,14 +57,23 @@ public enum MarkControlState: Sendable, Equatable {
     /// whether that came from the series' own read or press (which wins
     /// over a landing's read, as the web's series view does).
     public struct Local: Sendable, Equatable {
-        public enum Membership: Sendable, Equatable { case new, watchlist, started, watched }
+        public enum Membership: Sendable, Equatable {
+            case new, watchlist, started
+            /// Nothing aired is left, and the server hasn't said whether the
+            /// series is still running (`upToDate`) or over.
+            case watched
+            case upToDate
+        }
 
         public var membership: Membership
         public var pressed: Bool
+        /// The episode Continue opens, when the device knows it.
+        public var next: Episode.Ref?
 
-        public init(_ membership: Membership, pressed: Bool = false) {
+        public init(_ membership: Membership, pressed: Bool = false, next: Episode.Ref? = nil) {
             self.membership = membership
             self.pressed = pressed
+            self.next = next
         }
     }
 
@@ -78,13 +82,16 @@ public enum MarkControlState: Sendable, Equatable {
     /// only the lists differ (a watchlist change); the device's alone
     /// without a read (signed out, loading, a failed read).
     public static func drawn(_ server: SeriesState?, local: Local?, seasons: String) -> MarkControlState {
-        guard let server else { return local.map { fromDevice($0.membership, seasons: seasons) } ?? .pair }
+        guard let server else { return local.map { fromDevice($0, seasons: seasons) } ?? .pair }
         guard let local else { return fromServer(server) }
         let theirs = membership(of: server.kind)
-        if theirs == local.membership { return fromServer(server) }
+        // The device's sets don't tell a running series from one that's over.
+        if theirs == local.membership || (theirs == .upToDate && local.membership == .watched) {
+            return fromServer(server)
+        }
         let listOnly: Set<Local.Membership> = [.new, .watchlist]
         if local.pressed || (listOnly.contains(theirs) && listOnly.contains(local.membership)) {
-            return fromDevice(local.membership, seasons: seasons)
+            return fromDevice(local, seasons: seasons)
         }
         return fromServer(server)
     }
@@ -94,7 +101,8 @@ public enum MarkControlState: Sendable, Equatable {
         case .new: .new
         case .watchlist: .watchlist
         case .watching: .started
-        case .upToDate, .finished: .watched
+        case .upToDate: .upToDate
+        case .finished: .watched
         }
     }
 
@@ -104,11 +112,12 @@ public enum MarkControlState: Sendable, Equatable {
         return .link(label: face.label, fact: face.fact, kind: state.kind)
     }
 
-    private static func fromDevice(_ membership: Local.Membership, seasons: String) -> MarkControlState {
-        switch membership {
+    private static func fromDevice(_ local: Local, seasons: String) -> MarkControlState {
+        switch local.membership {
         case .new: .pair
         case .watchlist: .onWatchlist
-        case .started: .link(label: "Continue", fact: nil, kind: .watching)
+        case .started: .link(label: local.next.map { "Continue \($0.code)" } ?? "Continue", fact: nil, kind: .watching)
+        case .upToDate: .link(label: "Up to date", fact: nil, kind: .upToDate)
         case .watched: .link(label: "Finished", fact: seasons.isEmpty ? nil : seasons, kind: .finished)
         }
     }

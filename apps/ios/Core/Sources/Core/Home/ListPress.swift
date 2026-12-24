@@ -121,7 +121,7 @@ extension AppModel {
         let pressed = entry.map { $0.me != nil || !$0.pendingCommands.isEmpty || $0.placedAt > 0 } ?? false
         guard pressed || homeViewer.hasLibraryHint else { return nil }
         let membership: MarkControlState.Local.Membership = if isAllWatched(seriesID) {
-            .watched
+            entry?.library?.upToDate == true ? .upToDate : .watched
         } else if isStarted(seriesID) {
             .started
         } else if listState(.watchlist, seriesID: seriesID).isOn == true {
@@ -129,6 +129,6 @@ extension AppModel {
         } else {
             .new
         }
-        return .init(membership, pressed: pressed)
+        return .init(membership, pressed: pressed, next: entry?.me?.nextUp)
     }
 }

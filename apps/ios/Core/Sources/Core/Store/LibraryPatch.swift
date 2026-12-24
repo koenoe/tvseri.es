@@ -10,6 +10,9 @@ public struct LibraryPatch: Sendable, Equatable {
     public var watching: Bool?
     /// Caught up (over or still running).
     public var finished: Bool?
+    /// Caught up with a series still running; nil while a write not answered
+    /// yet caught it up: only the server knows whether more will come.
+    public var upToDate: Bool?
     public var stopped: Bool?
     public var snoozed: Bool?
 
@@ -18,6 +21,7 @@ public struct LibraryPatch: Sendable, Equatable {
         favourite: Bool? = nil,
         watching: Bool? = nil,
         finished: Bool? = nil,
+        upToDate: Bool? = nil,
         stopped: Bool? = nil,
         snoozed: Bool? = nil
     ) {
@@ -25,6 +29,7 @@ public struct LibraryPatch: Sendable, Equatable {
         self.favourite = favourite
         self.watching = watching
         self.finished = finished
+        self.upToDate = upToDate
         self.stopped = stopped
         self.snoozed = snoozed
     }
@@ -35,6 +40,7 @@ public struct LibraryPatch: Sendable, Equatable {
             favourite: on.favourite,
             watching: on.watching,
             finished: on.finished || on.upToDate,
+            upToDate: on.upToDate,
             stopped: on.stopped,
             snoozed: on.snoozed
         )
@@ -100,6 +106,11 @@ public struct LibraryPatch: Sendable, Equatable {
             next.stopped = true
             next.snoozed = false
             next.watching = false
+        }
+        if next.finished != true {
+            next.upToDate = next.finished
+        } else if finished != true {
+            next.upToDate = nil
         }
         return next
     }

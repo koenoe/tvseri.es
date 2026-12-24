@@ -213,15 +213,6 @@ struct SeriesMenuKeys: View {
     }
 
     private func run(_ action: SeriesAction) {
-        switch action.plan() {
-        case let .blocked(message):
-            toast?.show(message)
-        case let .run(plan):
-            let marks = model.marks(tile.id)
-            let toast = toast
-            Task { await marks.press(plan, toast: toast) }
-        case .nothing:
-            break
-        }
+        model.marks(tile.id).press(action.plan(), toast: toast)
     }
 }

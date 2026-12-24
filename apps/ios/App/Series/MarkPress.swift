@@ -97,9 +97,26 @@ extension MarkTarget {
         }
     }
 
+    /// A control's action: its press runs, one that can't says why, and one
+    /// with nothing to do says nothing (nil: nothing was written).
+    @discardableResult
+    func press(_ outcome: MarkPlanOutcome, toast: ToastCenter?) -> Task<Bool, Never>? {
+        switch outcome {
+        case let .run(plan):
+            return Task { await press(plan, toast: toast) }
+        case let .blocked(message):
+            toast?.show(message)
+            return nil
+        case .nothing:
+            return nil
+        }
+    }
+
     private func runUndo(_ commands: [SeriesMarkCommand], toast: ToastCenter?) async {
         let result = await undo(commands)
-        if let message = result.failureMessage {
+        if result.outcome == .signedOut {
+            toast?.showSignIn()
+        } else if let message = result.failureMessage {
             toast?.show(message, isError: true)
         }
     }

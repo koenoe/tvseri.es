@@ -129,13 +129,6 @@ struct SeriesPresses {
     }
 
     private func runAction(_ action: SeriesAction) {
-        switch action.plan() {
-        case let .blocked(message):
-            toast.show(message)
-        case let .run(plan):
-            Task { await page.press(plan, toast: toast) }
-        case .nothing:
-            break
-        }
+        page.press(action.plan(), toast: toast)
     }
 }

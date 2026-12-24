@@ -74,15 +74,7 @@ private struct SeenItCapsule: View {
                 signInActions.ask()
                 return
             }
-            switch SeriesAction.markUnstartedSeries.plan() {
-            case let .blocked(message):
-                toast?.show(message)
-            case let .run(plan):
-                let marks = model.marks(id)
-                Task { await marks.press(plan, toast: toast) }
-            case .nothing:
-                break
-            }
+            model.marks(id).press(SeriesAction.markUnstartedSeries.plan(), toast: toast)
         } label: {
             CapsuleLabel(verbatim: "Seen it", glyph: .eye16)
         }

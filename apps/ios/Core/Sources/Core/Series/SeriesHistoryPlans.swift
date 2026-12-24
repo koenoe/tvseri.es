@@ -98,7 +98,6 @@ public struct ChipPaintPlan: Sendable, Equatable {
     public let dateRefs: [Episode.Ref]
     public let rangeText: String
     public let previewText: String
-    public let durationMinutes: Int
 }
 
 /// Plan for "I'm up to…": episodes to mark up to `target` across regular
@@ -157,11 +156,7 @@ extension SeriesHistory {
         } else {
             regularSeasons
         }
-        return targets.flatMap { season in
-            season.episodes
-                .filter { $0.isAired && !$0.isWatched && $0.mark != .skipped }
-                .map { Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: $0.episodeNumber) }
-        }
+        return targets.flatMap { $0.refs(where: \.isOpen) }
     }
 
     /// Aired, unwatched, non-skipped episodes strictly before `target` within the
@@ -171,13 +166,7 @@ extension SeriesHistory {
               let season = seasons.first(where: { $0.seasonNumber == target.seasonNumber }) else {
             return []
         }
-        var result: [Episode.Ref] = []
-        for episode in season.episodes where episode.isAired && episode.episodeNumber < target.episodeNumber {
-            if !episode.isWatched && episode.mark != .skipped {
-                result.append(Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: episode.episodeNumber))
-            }
-        }
-        return result
+        return season.refs { $0.isOpen && $0.episodeNumber < target.episodeNumber }
     }
 
     /// "I'm up to…"'s Save: the up-to plan for `target` from this one
@@ -205,15 +194,9 @@ extension SeriesHistory {
         var mark: [Episode.Ref] = []
         var unmark: [Episode.Ref] = []
         for season in regularSeasons {
-            for episode in season.episodes where episode.isAired {
-                let ref = Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: episode.episodeNumber)
-                if ref <= target {
-                    if !episode.isWatched && episode.mark != .skipped {
-                        mark.append(ref)
-                    }
-                } else if season.seasonNumber == target.seasonNumber && episode.isWatched {
-                    unmark.append(ref)
-                }
+            mark += season.refs(where: \.isOpen).filter { $0 <= target }
+            if season.seasonNumber == target.seasonNumber {
+                unmark = season.refs(where: \.isWatched).filter { $0 > target }
             }
         }
         return UpToPlan(target: target, mark: mark, unmark: unmark)
@@ -223,11 +206,7 @@ extension SeriesHistory {
     public func airedNonSkippedEpisodes(inSeason seasonNumber: Int) -> [Episode.Ref] {
         seasons
             .filter { $0.seasonNumber == seasonNumber }
-            .flatMap { season in
-                season.episodes
-                    .filter { $0.isAired && $0.mark != .skipped }
-                    .map { Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: $0.episodeNumber) }
-            }
+            .flatMap { $0.refs { $0.isAired && $0.mark != .skipped } }
     }
 
     /// Dates a whole season (every aired episode not skipped, as web
@@ -244,6 +223,14 @@ extension SeriesHistory {
 }
 
 extension SeriesHistory.SeasonGroup {
+    func refs(where isIncluded: (SeriesHistory.EpisodeItem) -> Bool) -> [Episode.Ref] {
+        refs(of: episodes.filter(isIncluded))
+    }
+
+    private func refs(of episodes: [SeriesHistory.EpisodeItem]) -> [Episode.Ref] {
+        episodes.map { Episode.Ref(seasonNumber: seasonNumber, episodeNumber: $0.episodeNumber) }
+    }
+
     /// Computes both the preview pill text and the commit refs for one
     /// drag-to-paint run across `episodes`, eliminating duplicated filtering.
     public func paintPlan(
@@ -266,14 +253,6 @@ extension SeriesHistory.SeasonGroup {
             kept.filter { unmark ? $0.isWatched : !$0.isWatched }
         }
 
-        let dateSource = todoItems.isEmpty ? kept : todoItems
-        let dateRefs = dateSource.map { Episode.Ref(seasonNumber: seasonNumber, episodeNumber: $0.episodeNumber) }
-        let todoRefs = todoItems.map { Episode.Ref(seasonNumber: seasonNumber, episodeNumber: $0.episodeNumber) }
-
-        let rangeSource = kept.isEmpty ? inRun : kept
-        let rangeRefs = rangeSource.map { Episode.Ref(seasonNumber: seasonNumber, episodeNumber: $0.episodeNumber) }
-        let rangeText = Episode.Ref.codeRange(rangeRefs)
-
         let shortFirst = Episode.Ref(seasonNumber: seasonNumber, episodeNumber: first.episodeNumber).shortCode
         let shortLast = Episode.Ref(seasonNumber: seasonNumber, episodeNumber: last.episodeNumber).shortCode
         let shortRange = first.episodeNumber == last.episodeNumber ? shortFirst : "\(shortFirst)–\(shortLast)"
@@ -294,11 +273,10 @@ extension SeriesHistory.SeasonGroup {
         return ChipPaintPlan(
             span: span,
             direction: unmark ? .unmark : .mark,
-            todo: todoRefs,
-            dateRefs: dateRefs,
-            rangeText: rangeText,
-            previewText: previewText,
-            durationMinutes: durationMinutes
+            todo: refs(of: todoItems),
+            dateRefs: refs(of: todoItems.isEmpty ? kept : todoItems),
+            rangeText: Episode.Ref.codeRange(refs(of: kept.isEmpty ? inRun : kept)),
+            previewText: previewText
         )
     }
 }

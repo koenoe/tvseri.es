@@ -35,6 +35,54 @@ extension WindowSuites {
             try await entrance(of: .remote, named: "remote")
         }
 
+        /// I'm up to… and the season list measure themselves as they rise, the
+        /// first on its ghost chips until the history lands; so do a
+        /// person's biography, short or past the height it opens at, and a
+        /// decade's card.
+        @Test(arguments: ["upTo", "season", "biography", "short-biography", "decade"], ["tall", "promax"])
+        func aSheetThatMeasuresItselfRisesOnceToOneHeight(_ name: String, on poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let insets = UIEdgeInsets(top: poseName == "tall" ? 84 : 62, left: 0, bottom: 0, right: 0)
+            let window = try SnapshotWindow.show(try Self.root(name).environment(model), in: pose, systemInsets: insets)
+            defer {
+                window.rootViewController?.dismiss(animated: false)
+                window.isHidden = true
+            }
+            Self.expectOneHeight(await Self.sample(window), "\(name) \(poseName)")
+        }
+
+        private static func root(_ name: String) throws -> AnyView {
+            if name == "decade" {
+                let item = try JSONDecoder().decode(Landing.LandscapeItem.self, from: Data(FittedSheetTests.decade.utf8))
+                return AnyView(Color.black.sheet(isPresented: .constant(true)) { DecadeSheet(item: item) {} })
+            }
+            guard name.hasSuffix("biography") else {
+                return AnyView(
+                    NavigationStack {
+                        SeriesScreen(id: 153_312).toolbarVisibility(.hidden, for: .navigationBar)
+                    }
+                    .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: name == "upTo" ? .upTo() : .season))
+                )
+            }
+            var person = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))
+            if name == "short-biography" { person.biography = "An American actor, born in Hollywood." }
+            return AnyView(Color.black.sheet(isPresented: .constant(true)) {
+                PersonOverlays(page: person, filter: .constant(.all)) {}.sheet(.biography)
+            })
+        }
+
+        /// One height from the first frame, and no step down on the way up.
+        private static func expectOneHeight(_ samples: [Sample], _ label: String) {
+            let heights = Set(samples.map { ($0.height * 2).rounded() / 2 })
+            #expect(!samples.isEmpty, "the \(label) sheet never presented")
+            #expect(heights.count == 1, "the \(label) sheet changed height while it rose: \(heights.sorted())")
+            let tops = samples.map(\.shownTop)
+            let rises = zip(tops, tops.dropFirst()).allSatisfy { $1 <= $0 + 0.5 }
+            #expect(rises, "the \(label) sheet moved down on its way up")
+        }
+
         private func entrance(of sheet: SeriesSheet, named name: String) async throws {
             let cases: [(name: String, id: Int, answer: String)] = [
                 ("stick", DemoRecordedSeries.stickID, DemoRecordedSeries.stick),
@@ -57,12 +105,7 @@ extension WindowSuites {
                 let json = String(decoding: try JSONEncoder().encode(samples), as: UTF8.self)
                 SnapshotPNG.save(json, as: "sheet-entrance-\(label).json")
                 SnapshotPNG.save(window, as: "sheet-\(label)")
-                let heights = Set(samples.map { ($0.height * 2).rounded() / 2 })
-                #expect(!samples.isEmpty, "the \(label) sheet never presented")
-                #expect(heights.count == 1, "the \(label) sheet changed height while it rose: \(heights.sorted())")
-                let tops = samples.map(\.shownTop)
-                let rises = zip(tops, tops.dropFirst()).allSatisfy { $1 <= $0 + 0.5 }
-                #expect(rises, "the \(label) sheet moved down on its way up")
+                Self.expectOneHeight(samples, label)
             }
         }
 

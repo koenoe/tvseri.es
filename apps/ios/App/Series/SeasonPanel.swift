@@ -11,40 +11,40 @@ struct SeasonSheet: View {
     let onSelect: (Int) -> Void
     let onClose: () -> Void
 
+    @Environment(\.self) private var environment
     @State private var measuredHeight: CGFloat = 0
+    @State private var estimate = SheetEstimate()
     @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
+        let height = measuredHeight > 0 ? measuredHeight : estimate.height(of: list(measuring: nil), in: environment)
+
         NavigationStack {
-            SeasonPanelBody(
-                page: page,
-                series: series,
-                selected: selected,
-                horizontalPadding: Spacing.s24,
-                measuredHeight: $measuredHeight,
-                onSelect: { number in
-                    onSelect(number)
-                    onClose()
+            list(measuring: $measuredHeight)
+                .measuresSheetBar($bar)
+                .navigationTitle(Text(.seriesSeasonMenu))
+                .toolbarTitleDisplayMode(.inline)
+                .sheetChrome()
+                .toolbar {
+                    SheetClose(action: onClose)
                 }
-            )
-            .measuresSheetBar($bar)
-            .navigationTitle(Text(.seriesSeasonMenu))
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
-            }
         }
-        .presentationDetents(detents)
+        .presentationDetents([FittedSheet.detent(content: height, bar: bar), .large])
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 
-    private var detents: Set<PresentationDetent> {
-        if measuredHeight > 0 {
-            return [FittedSheet.detent(content: measuredHeight, bar: bar), .large]
+    private func list(measuring height: Binding<CGFloat>?) -> SeasonPanelBody {
+        SeasonPanelBody(
+            page: page,
+            series: series,
+            selected: selected,
+            horizontalPadding: Spacing.s24,
+            measuredHeight: height
+        ) { number in
+            onSelect(number)
+            onClose()
         }
-        return [.medium, .large]
     }
 }
 

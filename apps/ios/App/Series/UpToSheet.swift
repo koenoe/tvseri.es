@@ -13,22 +13,26 @@ struct UpToSheet: View {
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
+    @Environment(\.self) private var environment
     @State private var measuredHeight: CGFloat = 0
+    @State private var estimate = SheetEstimate()
     @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
+        let form = UpToPanelBody(
+            page: page,
+            series: series,
+            initialTarget: initialTarget,
+            horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
+            holdsHeight: true,
+            toast: toast,
+            onClose: onClose
+        )
+        let height = measuredHeight > 0 ? measuredHeight : estimate.height(of: form, in: environment)
+
         NavigationStack {
             ScrollView {
-                UpToPanelBody(
-                    page: page,
-                    series: series,
-                    initialTarget: initialTarget,
-                    horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
-                    holdsHeight: true,
-                    toast: toast,
-                    onClose: onClose
-                )
-                .measuresSheetContent($measuredHeight)
+                form.measuresSheetContent($measuredHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -40,19 +44,12 @@ struct UpToSheet: View {
                 SheetClose(action: onClose)
             }
         }
-        .presentationDetents(detents)
+        .presentationDetents([FittedSheet.detent(content: height, bar: bar), .large])
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
         .overlay {
             ToastOverlay(center: toast)
         }
-    }
-
-    private var detents: Set<PresentationDetent> {
-        if measuredHeight > 0 {
-            return [FittedSheet.detent(content: measuredHeight, bar: bar), .large]
-        }
-        return [.medium, .large]
     }
 }
 

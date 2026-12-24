@@ -16,7 +16,10 @@ struct SynopsisSheet: View {
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
+    @Environment(\.self) private var environment
     @State private var measuredHeight: CGFloat = 0
+    /// Without a column (a biography), whose page measures nothing for it.
+    @State private var estimate = SheetEstimate()
     @State private var bar = FittedSheet.barEstimate
     /// The sheet's own frame in the window: its left edge turns the column's
     /// window inset into the sheet's, and its width keeps the column inside it.
@@ -52,14 +55,7 @@ struct SynopsisSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                SynopsisParagraphs(text: text)
-                    .frame(width: columnWidth, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, leading)
-                    .padding(.trailing, column == nil ? sidePadding : 0)
-                    .padding(.top, Self.top)
-                    .padding(.bottom, Self.bottom)
-                    .measuresSheetContent($measuredHeight)
+                paragraphs.measuresSheetContent($measuredHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -77,6 +73,16 @@ struct SynopsisSheet: View {
         .duoSheetPlacement()
     }
 
+    private var paragraphs: some View {
+        SynopsisParagraphs(text: text)
+            .frame(width: columnWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, leading)
+            .padding(.trailing, column == nil ? sidePadding : 0)
+            .padding(.top, Self.top)
+            .padding(.bottom, Self.bottom)
+    }
+
     static let top = Spacing.s16
     static let bottom = Spacing.s24 + Spacing.s4
     /// Above this height a long synopsis overflows and benefits from expanding
@@ -86,20 +92,14 @@ struct SynopsisSheet: View {
 
     private var detents: Set<PresentationDetent> {
         // A clamped column wraps more than the page measured: its own height counts then.
-        let fitted: CGFloat? = if let column, columnWidth == column.width {
+        let fitted = if let column, columnWidth == column.width {
             column.height + Self.top + Self.bottom + bar
         } else if measuredHeight > 0 {
             measuredHeight + bar
         } else {
-            nil
+            estimate.height(of: paragraphs, in: environment) + bar
         }
-        if let fitted {
-            if fitted > Self.expandableThreshold {
-                return [.height(Self.expandableThreshold), .large]
-            }
-            return [.height(fitted)]
-        }
-        return [.medium]
+        return fitted > Self.expandableThreshold ? [.height(Self.expandableThreshold), .large] : [.height(fitted)]
     }
 }
 

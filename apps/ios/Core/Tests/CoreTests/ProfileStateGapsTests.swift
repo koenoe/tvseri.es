@@ -287,27 +287,6 @@ struct ProfileStateGapsTests {
 
     // MARK: - Row 24: the next page fails
 
-    @Test func aFailedOlderPageSaysSoUntilATryAgainLands() async throws {
-        let h = Harness()
-        try await h.signIn()
-        let model = h.model()
-        let answer = try history()
-        let last = try history(nextCursor: nil)
-        await h.server.answerAPI { request in
-            request.url?.query()?.contains("cursor=") == true ? (503, [:], Data()) : (200, [:], answer)
-        }
-        let session = ProfileSession(username: "alex", region: "GB")
-        await session.loadHistory(model: model)
-
-        await session.loadMoreHistory(model: model)
-        #expect(session.historyMoreFailed)
-
-        await h.server.answerAPI { _ in (200, [:], last) }
-        await session.loadMoreHistory(model: model)
-        #expect(!session.historyMoreFailed)
-        #expect(session.history?.nextCursor == nil)
-    }
-
     @Test func aFailedCirclePageSaysSoUntilATryAgainLands() async throws {
         let h = Harness()
         try await h.signIn()

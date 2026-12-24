@@ -4,7 +4,8 @@ import Synchronization
 import Testing
 
 /// The kept answer reaches a first frame without the main thread touching
-/// the disk, and a public answer stands a short while without asking again.
+/// the disk, a public answer stands a short while without asking again, and
+/// a save that finishes after the session ended leaves nothing on the device.
 /// Serialized: the thread record is shared.
 @MainActor
 @Suite(.serialized)
@@ -114,5 +115,34 @@ struct ScreenLoaderRestoreTests {
         _ = try await loader.load(screen)
 
         #expect(await h.server.requests.count == 2)
+    }
+
+    // MARK: An answer off the main thread
+
+    @Test func anAnswerDecodesOffTheMainThread() async throws {
+        let before = Self.threads.decodesOnMain.count
+        let decoded = await decodeOffMain(Recorded.self, from: Data(#"{"text":"kept"}"#.utf8))
+        #expect(try decoded.get().text == "kept")
+        #expect(Self.threads.decodesOnMain.dropFirst(before) == [false])
+    }
+
+    @Test func aFailedDecodeIsTheCallersToRead() async {
+        let decoded = await decodeOffMain(Recorded.self, from: Data("{}".utf8))
+        #expect(throws: (any Error).self) { try decoded.get() }
+    }
+
+    @Test func aSaveFromAnEndedSessionLeavesNothing() {
+        let h = Harness()
+        let loader = ScreenLoader(client: h.client, store: h.snapshots)
+        let screen = Screen<Recorded>(key: "kept-\(UUID().uuidString)", path: "/api/app/kept")
+        let body = Data(#"{"text":"kept"}"#.utf8)
+
+        let ended = loader.session
+        loader.endSession()
+        loader.save(APIResponse(status: 200, body: body, etag: nil), for: screen, session: ended)
+        #expect(h.snapshots.read(screen.key) == nil)
+
+        loader.save(APIResponse(status: 200, body: body, etag: nil), for: screen, session: loader.session)
+        #expect(h.snapshots.read(screen.key)?.body == body)
     }
 }

@@ -23,13 +23,6 @@ struct AppleSignInTests {
         { .apple(self.credential(for: $0.appleNonce, name: name)) }
     }
 
-    private func form(of request: URLRequest?) -> [String: String] {
-        guard let body = request?.httpBody, let string = String(data: body, encoding: .utf8) else { return [:] }
-        var components = URLComponents()
-        components.percentEncodedQuery = string
-        return Dictionary((components.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { _, last in last })
-    }
-
     @Test func tradesTheIdentityTokenAndCodeWithTheRawNonceAndStoresThePairFirst() async throws {
         let h = Harness()
         try await h.answerMe()
@@ -49,7 +42,7 @@ struct AppleSignInTests {
         #expect(h.background.events.first == "begin Finish signing in")
 
         let sent = await h.server.requests.first { $0.url?.path() == "/token" }
-        let fields = form(of: sent)
+        let fields = FakeServer.form(sent?.httpBody)
         #expect(sent?.url?.host() == FakeServer.authHost)
         #expect(Set(fields.keys) == ["grant_type", "provider", "client_id", "client_secret", "code", "nonce", "name"])
         #expect(fields["grant_type"] == "client_credentials")
@@ -70,7 +63,7 @@ struct AppleSignInTests {
 
         #expect(model.phase == .signedIn)
         let sent = await h.server.requests.first { $0.url?.path() == "/token" }
-        #expect(form(of: sent)["name"] == nil)
+        #expect(FakeServer.form(sent?.httpBody)["name"] == nil)
     }
 
     @Test func closingTheSheetIsNoError() async {

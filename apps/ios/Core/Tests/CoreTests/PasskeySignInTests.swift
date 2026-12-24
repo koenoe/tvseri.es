@@ -22,13 +22,6 @@ struct PasskeySignInTests {
         )
     }
 
-    private func form(of request: URLRequest?) -> [String: String] {
-        guard let body = request?.httpBody, let string = String(data: body, encoding: .utf8) else { return [:] }
-        var components = URLComponents()
-        components.percentEncodedQuery = string
-        return Dictionary((components.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { _, last in last })
-    }
-
     @Test func asksForAChallengeThenTradesTheSignedAssertion() async throws {
         let h = Harness()
         try await h.answerMe()
@@ -59,7 +52,7 @@ struct PasskeySignInTests {
         #expect(asked.httpBody == Data("{}".utf8))
 
         let sent = await h.server.requests.first { $0.url?.path() == "/token" }
-        let fields = form(of: sent)
+        let fields = FakeServer.form(sent?.httpBody)
         let assertion = Self.assertion(for: challenge)
         #expect(Set(fields.keys) == ["grant_type", "provider", "client_id", "client_secret", "credential_id", "client_data_json", "authenticator_data", "user_handle"])
         #expect(fields["grant_type"] == "client_credentials")
@@ -81,7 +74,7 @@ struct PasskeySignInTests {
 
         #expect(model.phase == .signedIn)
         let sent = await h.server.requests.first { $0.url?.path() == "/token" }
-        #expect(form(of: sent)["user_handle"] == nil)
+        #expect(FakeServer.form(sent?.httpBody)["user_handle"] == nil)
     }
 
     @Test func cancellingThePlatformsSheetIsNoError() async {
@@ -175,7 +168,7 @@ struct PasskeySignInTests {
         #expect(model.phase == .signedIn)
         #expect(model.signInError == nil)
         let sent = await h.server.requests.first { $0.url?.path() == "/token" }
-        #expect(form(of: sent)["provider"] == "passkey_native")
+        #expect(FakeServer.form(sent?.httpBody)["provider"] == "passkey_native")
     }
 
     /// Asked for as the button shows, the challenge is there at the tap: the

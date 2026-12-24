@@ -305,7 +305,7 @@ actor FakeServer: HTTPTransport {
         return url
     }
 
-    private static func form(_ body: Data?) -> [String: String] {
+    static func form(_ body: Data?) -> [String: String] {
         guard let body, let string = String(data: body, encoding: .utf8) else { return [:] }
         var components = URLComponents()
         components.percentEncodedQuery = string

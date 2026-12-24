@@ -34,7 +34,7 @@ struct PassFlightTests {
     /// person does never moves a pass itself, only the frames after do
     @Test(arguments: 0..<200)
     func nothingJumpsWhateverTheMemberDoes(_ seed: Int) {
-        var random = Seeded(state: UInt64(seed) &+ 1)
+        var random = SeededGenerator(seed: UInt64(seed) &+ 1)
         var flight = PassFlight()
         for _ in 0..<60 {
             let before = offsets(flight)
@@ -83,14 +83,6 @@ struct PassFlightTests {
     private func stays(_ flight: PassFlight, at speed: Double, way: Double) -> Bool {
         var flight = flight
         return flight.release(speed: speed, way: way)
-    }
-
-    private struct Seeded: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return state ^ (state >> 33)
-        }
     }
 
     /// The list scrolled: a pass wholly above the header's line was never in

@@ -1,6 +1,5 @@
 @testable import Core
 import Foundation
-import Synchronization
 import Testing
 
 /// The series page signed out: the series, then the season its wall opens
@@ -291,7 +290,7 @@ struct SeriesPageTests {
         let seriesBody = try Contract.data("app/series/the-bear.json")
         let marked = try Contract.data("app/series-marks/mark-episodes.json")
         let held = ManualGate()
-        let reads = Counter()
+        let reads = CallCounter()
         await h.server.onAPIPath { path in
             // The second history read (the one in flight) waits for the test.
             if path.hasSuffix("/history"), reads.next() == 2 { await held.wait() }
@@ -326,17 +325,5 @@ struct SeriesPageTests {
 extension SeriesHistory {
     fileprivate func mark(of ref: Episode.Ref) -> EpisodeMark? {
         seasons.first { $0.seasonNumber == ref.seasonNumber }?.episodes.first { $0.episodeNumber == ref.episodeNumber }?.mark
-    }
-}
-
-/// Counts calls across the server's sendable closure.
-private final class Counter: Sendable {
-    private let value = Mutex(0)
-
-    func next() -> Int {
-        value.withLock { count in
-            count += 1
-            return count
-        }
     }
 }

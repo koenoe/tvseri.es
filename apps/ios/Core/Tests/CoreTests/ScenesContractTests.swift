@@ -26,15 +26,7 @@ struct ScenesContractTests {
     }
 
     @Test func signInSceneDeckShowsEverySceneBeforeRepeating() {
-        struct FixedRNG: RandomNumberGenerator {
-            var state: UInt64 = 0x1234_5678_9ABC_DEF0
-            mutating func next() -> UInt64 {
-                state = state &* 6364136223846793005 &+ 1442695040888963407
-                return state
-            }
-        }
-
-        var rng = FixedRNG()
+        var rng = SeededGenerator(seed: 0x1234_5678_9ABC_DEF0)
         var tiny = SceneDeck()
         #expect(tiny.advance(count: 0, using: &rng) == 0)
         #expect(tiny.advance(count: 1, using: &rng) == 0)

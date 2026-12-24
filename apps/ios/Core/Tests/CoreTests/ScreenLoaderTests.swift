@@ -342,7 +342,7 @@ struct ScreenLoaderTests {
         try await h.signIn()
         let older = ManualGate()
         let newer = ManualGate()
-        let arrivals = Counter()
+        let arrivals = CallCounter()
         await h.server.onAPIRequest {
             if arrivals.next() == 1 {
                 await older.wait()
@@ -350,7 +350,7 @@ struct ScreenLoaderTests {
                 await newer.wait()
             }
         }
-        let answers = Counter()
+        let answers = CallCounter()
         await h.server.answerAPI { _ in
             let n = answers.next()
             return (200, ["ETag": "\"v\(n)\""], Data(#"{"text":"answer \#(n)"}"#.utf8))
@@ -375,14 +375,4 @@ struct ScreenLoaderTests {
 private actor Settled {
     private(set) var done = false
     func mark() { done = true }
-}
-
-private final class Counter: Sendable {
-    private let value = Mutex(0)
-    func next() -> Int {
-        value.withLock { v in
-            v += 1
-            return v
-        }
-    }
 }

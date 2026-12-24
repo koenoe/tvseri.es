@@ -2,12 +2,10 @@
 import Foundation
 import Testing
 
-/// A failed page's Try again (`ProfileSession.retry`), the web's `TryAgain`
-/// in a transition: the failure stands while the page reads again, so its
-/// card stays with "Loading…", and gives way only to the answer. Any other
-/// read clears it as it starts (its ghost, as before).
+/// How each profile page's read ends: called off, failed and tried again,
+/// or a day old.
 @MainActor
-struct ProfileRetryTests {
+struct ProfileLoadTests {
     enum Page: CaseIterable, Sendable {
         case overview, library, history, calendar, circle, stats
 
@@ -58,6 +56,62 @@ struct ProfileRetryTests {
         return session
     }
 
+    // MARK: Called off
+
+    /// A page's load called off part way (its view went away: a tab switch, a
+    /// push, the split view rebuilding a column) is not a failure. Stored as
+    /// one, the page came back showing "didn't load" over a load that was fine
+    /// (owner, 9 Dec, on the Duo: "the failed/retry before real data loads").
+    /// A plain read, as a tab switch cancels it.
+    @Test(arguments: Page.allCases)
+    func aLoadCalledOffIsNeverTheLoadsError(_ page: Page) async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let gate = ManualGate()
+        await h.server.answerAPI { _ in (503, [:], Data()) }
+        await h.server.onAPIRequest { await gate.wait() }
+
+        let session = Self.session()
+        let load = Task { await session.load(page.section, model: model, force: false) }
+        await gate.waitUntilEntered()
+        load.cancel()
+        await load.value
+        await gate.release()
+
+        #expect(page.error(session) == nil, "a cancelled \(page) load shows as failed")
+    }
+
+    /// A page left and opened again at once: the read its first visit called
+    /// off is no longer one to wait on.
+    @Test func overviewOpenedAsItsReadIsCalledOffReadsAgain() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let gate = ManualGate()
+        let overview = try Contract.data("app/profile-overview/visitor.json")
+        await h.server.answerAPI { _ in (200, [:], overview) }
+        await h.server.onAPIRequest { await gate.wait() }
+
+        let session = ProfileSession(username: "juno", region: "GB", currentYear: 2026)
+        let left = Task { await session.loadOverview(model: model) }
+        await gate.waitUntilEntered()
+        // Both are queued on the main actor in this order: the first caller
+        // leaving, then the page back again.
+        left.cancel()
+        let back = Task { await session.loadOverview(model: model) }
+        await left.value
+        await gate.release()
+        await back.value
+
+        #expect(session.overview != nil)
+    }
+
+    // MARK: Try again
+
+    /// A failed page's Try again (`ProfileSession.retry`), the web's `TryAgain`
+    /// in a transition: the failure stands while the page reads again, so its
+    /// card stays with "Loading…", and gives way only to the answer.
     @Test(arguments: Page.allCases)
     func aTryAgainKeepsTheFailureUntilTheAnswerLands(_ page: Page) async throws {
         let h = Harness()
@@ -146,5 +200,37 @@ struct ProfileRetryTests {
         await gate.release()
         await more.value
         #expect(!session.historyMoreFailed)
+        #expect(session.history?.nextCursor == nil)
+    }
+
+    // MARK: A day old
+
+    /// A profile page's answer carries its day (Calendar's Today, Overview's
+    /// "Tonight", a ticket's days to go): once the UTC day turns it is stale
+    /// and the page reads again on its next appearance (STATE-GAPS row 21; the
+    /// web reads a profile on every visit).
+    @Test(arguments: [Page.overview, .calendar])
+    func aPageReadYesterdayReadsAgain(_ page: Page) async throws {
+        let h = Harness()
+        try await h.signIn(validFor: 7 * 24 * 60 * 60)
+        let model = h.model()
+        let answer = try Contract.data(page.fixture)
+        await h.server.answerAPI { _ in (200, [:], answer) }
+        let session = ProfileSession(username: "alex", region: "GB")
+
+        await session.load(page.section, model: model, force: false)
+        let first = await h.server.apiCalls.count
+        // Later the same UTC day: the copy holds.
+        h.clock.advance(by: 60 * 60)
+        #expect(!session.isStale(page.section, model: model))
+        await session.load(page.section, model: model, force: false)
+        #expect(await h.server.apiCalls.count == first, "\(page): read again the same day")
+
+        // Past UTC midnight (the clock starts at 12:00): a new day.
+        h.clock.advance(by: 12 * 60 * 60)
+        #expect(session.isStale(page.section, model: model))
+        await session.load(page.section, model: model, force: false)
+        #expect(await h.server.apiCalls.count == first + 1, "\(page): a day-old answer wasn't read again")
+        #expect(!session.isStale(page.section, model: model))
     }
 }

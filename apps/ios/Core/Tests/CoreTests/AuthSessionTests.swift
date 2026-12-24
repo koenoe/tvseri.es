@@ -1,5 +1,6 @@
 @testable import Core
 import Foundation
+import Synchronization
 import Testing
 
 /// The session rules, ported from the dashboard's `auth-session.test.ts`:
@@ -125,13 +126,16 @@ struct AuthSessionTests {
         let h = Harness()
         try await h.signIn(validFor: -60)
         let store = h.store
-        let seen = SeenTokens()
-        await h.server.onAPIRequest { seen.record(try? store.read()?.accessToken) }
+        let seen = Mutex<[String?]>([])
+        await h.server.onAPIRequest {
+            let held = try? store.read()?.accessToken
+            seen.withLock { $0.append(held) }
+        }
 
         _ = try await h.client.get("/api/app/me")
 
         let used = try #require(await h.server.apiCalls.first)
-        #expect(seen.values == [used])
+        #expect(seen.withLock { $0 } == [used])
     }
 
     @Test func theRefreshAndItsKeychainWriteRunInsideOneBackgroundActivity() async throws {

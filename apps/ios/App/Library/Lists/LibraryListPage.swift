@@ -76,6 +76,11 @@ struct LibraryListPage: View {
                 await session.loadLibrary(model: model)
             }
         }
+        // A bulk write moves series off this shelf (and its Undo back on):
+        // only a fresh answer has its tiles and count.
+        .onChange(of: model.profileStore.bulkGeneration) { _, _ in
+            Task { await session.loadLibrary(model: model, joining: false) }
+        }
         .refreshable { await session.loadLibrary(model: model, joining: false) }
     }
 

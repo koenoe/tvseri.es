@@ -199,6 +199,59 @@ extension WindowSuites {
             try Self.keep(window, as: "library-watching-select-tabroom-tall")
         }
 
+        /// A bulk stop takes its series off the shelf and off its count, and
+        /// the toast's Undo brings them back (a shelf used to keep them, with
+        /// the old count, until it was pulled to refresh).
+        @Test func whatABulkWriteMovedLeavesTheShelfAndUndoBringsItBack() async throws {
+            AccessibilityTree.enable()
+            let whole = DemoProfileData.libraryOwner
+            let stopped = [95396, 87108]
+            let book = DemoBook()
+            book[Self.shelfPath] = whole
+            book["/api/app/me/library/bulk"] = DemoProfileData.bulkResult.replacing(#""updatedCount": 1"#, with: #""updatedCount": 2"#)
+            let model = DemoServices.model(.signedIn, book: book)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            let controls = ProfileLibraryControls()
+            let presenter = ProfilePresenter(session: session)
+            let window = try SnapshotWindow.show(
+                page(session: session, model: model, pose: SnapshotWindow.closed, controls: controls, presenter: presenter),
+                in: SnapshotWindow.closed
+            )
+            defer { window.isHidden = true }
+            let says = { (words: String) in AccessibilityTree.element(labelled: words, in: window) != nil }
+            #expect(await SnapshotWindow.frames(until: { says("8 series") && says("Severance") }, limit: 400), "the shelf never drew")
+            controls.isSelecting = true
+            for id in stopped { _ = controls.selection.toggle(id) }
+
+            // The bar's own write and toast; its confirm is StopWatchingConfirmationTests'.
+            book[Self.shelfPath] = try Self.shelf(whole, without: stopped)
+            let outcome = try #require(await session.runBulk(.stop, seriesIds: stopped, model: model))
+            #expect(!outcome.isError)
+            controls.isSelecting = false
+            presenter.toast.showBulk(outcome, session: session, model: model) { _ in }
+
+            #expect(await SnapshotWindow.frames(until: { says("6 series") }, limit: 400), "the count is still the old one")
+            #expect(!says("Severance") && !says("Chernobyl"), "the shelf still shows what was stopped")
+            #expect(says("The Bear"))
+
+            book[Self.shelfPath] = whole
+            let undo = try #require(AccessibilityTree.element(labelled: "Undo", in: window), "no Undo in the toast")
+            #expect(undo.accessibilityActivate())
+            #expect(await SnapshotWindow.frames(until: { says("8 series") && says("Severance") }, limit: 400), "Undo didn’t bring them back")
+        }
+
+        private static let shelfPath = "/api/app/u/alex/library"
+
+        /// The shelf's answer once `ids` have left it.
+        private static func shelf(_ json: String, without ids: [Int]) throws -> String {
+            var answer = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            let items = try #require(answer["items"] as? [[String: Any]])
+            answer["items"] = items.filter { !ids.contains($0["id"] as? Int ?? 0) }
+            answer["total"] = items.count - ids.count
+            return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
+        }
+
         // MARK: - Hosting
 
         /// Watching as the Library hosts it: pushed on a stack, open wide the

@@ -18,8 +18,8 @@ enum DiscoverRoute: Hashable {
 }
 
 /// A stack's pushes for the controls that aren't links, and its way through
-/// Discover's landings: a landing's chips push a landing, a decade's sheet
-/// a series, a page's overlay a person; the crumbs and end cards go back.
+/// Discover's landings: a decade's sheet pushes a series, a page's overlay a
+/// person; the crumbs and end cards go back.
 /// Every push lands on the stack's path, never beside it: a page pushed by
 /// state (`navigationDestination(item:)`) sits outside the path, and the
 /// next link's append rebuilt the stack with it back on top (11 Dec: a

@@ -277,8 +277,6 @@ private struct LandingChips: View {
     let heading: String
     let chips: [LandingChip]
 
-    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             if !heading.isEmpty {
@@ -287,16 +285,7 @@ private struct LandingChips: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityAddTraits(.isHeader)
             }
-            KeywordChips(chips: items, label: .landingRelated)
-        }
-    }
-
-    private var items: [KeywordChips.Chip] {
-        chips.compactMap { chip in
-            guard let route = DiscoverRoute(chip.target) else { return nil }
-            return KeywordChips.Chip(id: "\(chip.target.kind.rawValue)-\(chip.target.slug ?? "")", label: chip.label) {
-                navigator?.open(route)
-            }
+            KeywordChips(related: chips)
         }
     }
 }

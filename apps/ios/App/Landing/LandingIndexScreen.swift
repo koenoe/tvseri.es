@@ -8,7 +8,6 @@ struct LandingIndexScreen: View {
     let kind: LandingKind
 
     @Environment(AppModel.self) private var model
-    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
     @Environment(\.pose) private var pose
     @State private var index: LandingIndex?
     @State private var failure: PageFailure?
@@ -70,7 +69,7 @@ struct LandingIndexScreen: View {
                             await load()
                         }
                     } else {
-                        KeywordChips(chips: chips(index), label: .landingRelated)
+                        KeywordChips(related: index.chips)
                     }
                 }
                 .padding(.top, Spacing.s24)
@@ -94,13 +93,6 @@ struct LandingIndexScreen: View {
     private func ground(_ index: LandingIndex?) -> Color {
         guard let ground = index?.ground, !ground.isEmpty else { return Color(.ground) }
         return Color(ink: ground)
-    }
-
-    private func chips(_ index: LandingIndex) -> [KeywordChips.Chip] {
-        index.chips.compactMap { chip in
-            guard let route = DiscoverRoute(chip.target) else { return nil }
-            return KeywordChips.Chip(id: chip.target.slug ?? chip.label, label: chip.label) { navigator?.open(route) }
-        }
     }
 
     private func load() async {

@@ -20,8 +20,10 @@ extension ProfileSession {
         clearFailure(.stats) { statsErrors[targetYear] = nil }
         do throws(LoadError) {
             // Kept under its own year even when another year was picked meanwhile.
-            storeStats(try await model.load(screen, joining: joining))
-            seenStatsGeneration[targetYear] = generation
+            let fresh = try await model.load(screen, joining: joining)
+            storeStats(fresh)
+            // One with parts missing is asked for again on the next visit.
+            if !fresh.degraded { seenStatsGeneration[targetYear] = generation }
         } catch {
             if error.isCancellation { return }
             // The route 404s for a year still to come too: only a year that
@@ -43,8 +45,12 @@ extension ProfileSession {
         return Task { await loadStats(year: year, model: model) }
     }
 
+    /// An answer with parts missing never covers a whole one, as the screen
+    /// loader has it on the device.
     func storeStats(_ fresh: ProfileStats) {
-        statsByYear[fresh.year] = fresh
+        if !fresh.degraded || statsByYear[fresh.year]?.degraded != false {
+            statsByYear[fresh.year] = fresh
+        }
         statsErrors[fresh.year] = nil
         if fresh.isCurrentYear {
             currentYear = fresh.year

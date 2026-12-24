@@ -106,8 +106,8 @@ struct ProfileStatsView: View {
         }
     }
 
-    /// A section of the answer this build couldn't read: the web's failed
-    /// block in its place (`ProfileStats` decodes its sections one by one).
+    /// A section the server couldn't load, or this build couldn't read: the
+    /// web's failed block in its place (`ProfileStats` decodes them one by one).
     private func failed(_ title: String) -> some View {
         RetryLine(message: "\(title) didn’t load.", minHeight: 160) {
             await session.retry(.stats, model: model)

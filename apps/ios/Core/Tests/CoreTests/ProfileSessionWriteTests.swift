@@ -245,6 +245,39 @@ struct ProfileSessionWriteTests {
         #expect(session.identity?.followersCount == 44)
     }
 
+    // MARK: Stats in an outage
+
+    /// An answer with parts missing never covers the year already read, on
+    /// the page or on the device; without one it shows, those parts nil.
+    @Test func aDegradedStatsAnswerNeverReplacesAGoodOne() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let good = try Contract.data("app/profile-stats/year.json")
+        let outage = try Contract.data("app/profile-stats/outage.json")
+        let isOut = Mutex(true)
+        await h.server.answerAPI { _ in (200, [:], isOut.withLock { $0 } ? outage : good) }
+
+        let first = ProfileSession(username: "lena", region: "GB", currentYear: 2025)
+        await first.loadStats(year: 2025, model: h.model())
+        let partial = try #require(first.stats)
+        #expect(partial.degraded && partial.genres == nil && partial.services == nil && partial.everyDay == nil)
+        #expect(partial.shows != nil)
+
+        // The next visit asks again, no write in between.
+        isOut.withLock { $0 = false }
+        let model = h.model()
+        await first.loadStats(year: 2025, model: model)
+        #expect(first.stats?.degraded == false)
+        #expect(first.stats?.genres != nil)
+
+        isOut.withLock { $0 = true }
+        await first.loadStats(year: 2025, model: model, force: true)
+        #expect(first.stats?.genres != nil)
+        let later = ProfileSession(username: "lena", region: "GB", currentYear: 2025)
+        await later.loadStats(year: 2025, model: h.model())
+        #expect(later.stats?.genres != nil)
+    }
+
     // MARK: History rows split by a page
 
     @Test func aSplitRowFromTwoSourcesKeepsEachEpisodesSource() throws {

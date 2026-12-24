@@ -168,6 +168,7 @@ private struct NotLinkedPage: View {
     let onRetry: () async -> Void
 
     @Environment(\.passFlight) private var flight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         PassOpened(id: card.id) {
@@ -196,6 +197,6 @@ private struct NotLinkedPage: View {
                 .transition(.opacity)
             }
         }
-        .animation(.snappy(duration: 0.24), value: data.connectionDetails[card.id]?.notThisShow == nil)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: data.connectionDetails[card.id]?.notThisShow == nil)
     }
 }

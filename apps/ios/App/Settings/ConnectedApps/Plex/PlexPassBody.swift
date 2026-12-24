@@ -65,10 +65,10 @@ struct PlexPassBody: View {
             // and the other may have made a new one
             if !showsURL(old) || !showsURL(state) { forgetURL() }
         }
-        .animation(.snappy(duration: 0.24), value: plex.create == nil)
-        .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
-        .animation(.snappy(duration: 0.24), value: listsMarks)
-        .animation(.snappy(duration: 0.24), value: plex.steps.isEmpty)
+        .animation(change, value: plex.create == nil)
+        .animation(change, value: detail?.activity == nil)
+        .animation(change, value: listsMarks)
+        .animation(change, value: plex.steps.isEmpty)
         .confirmationDialog(
             Text(verbatim: plex.name),
             isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
@@ -80,6 +80,8 @@ struct PlexPassBody: View {
             Text(verbatim: asked.words.message)
         }
     }
+
+    private var change: Animation? { reduceMotion ? nil : .snappy(duration: 0.24) }
 
     @ViewBuilder
     private var zone: some View {

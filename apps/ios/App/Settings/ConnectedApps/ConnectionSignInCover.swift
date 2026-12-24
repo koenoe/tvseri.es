@@ -52,10 +52,10 @@ struct ConnectionSignInCover: ViewModifier {
             // Sync now, as the web's opens on a link still to sync. In
             // Settings its pass is issued at once, "Connecting…" until
             // the answer read again has it
-            withAnimation(PassMotion.hero) { linking.linked = service }
+            withAnimation(writer.reduceMotion ? PassMotion.reducedIn : PassMotion.hero) { linking.linked = service }
             Task {
                 await writer.reload()
-                withAnimation(PassMotion.move) { linking.linked = nil }
+                withAnimation(writer.reduceMotion ? nil : PassMotion.move) { linking.linked = nil }
             }
         case .cancelled:
             break

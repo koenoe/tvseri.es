@@ -119,7 +119,7 @@ struct WelcomeServicesStep: View {
                             droppedServices = []
                             pendingSwitchSelected = page.selected
                         }
-                        editor.choose(code, announce: true, data: settingsData, model: model, toast: toast) {
+                        editor.choose(code, announce: true, data: settingsData, model: model, toast: toast, reduceMotion: reduceMotion) {
                             await session.servicesChanged(settingsData.services, model: model)
                         }
                     }
@@ -193,7 +193,7 @@ struct WelcomeServicesStep: View {
         let next = isPicked
             ? page.selected.filter { $0.id != service.id }
             : page.selected + [service]
-        editor.save(next, data: settingsData, model: model, toast: toast, message: nil) {
+        editor.save(next, data: settingsData, model: model, toast: toast, reduceMotion: reduceMotion, message: nil) {
             await session.servicesChanged(settingsData.services, model: model)
         }
     }

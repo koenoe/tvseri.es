@@ -15,6 +15,7 @@ struct StreamingServicesView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var picking = false
     @State private var editor = ServicesEditor()
 
@@ -64,12 +65,12 @@ struct StreamingServicesView: View {
     // MARK: Services
 
     private func save(_ next: [StreamingService], toast message: String?) {
-        editor.save(next, data: data, model: model, toast: toast, message: message)
+        editor.save(next, data: data, model: model, toast: toast, reduceMotion: reduceMotion, message: message)
     }
 
     private func pick(_ code: String) {
-        withAnimation(.snappy(duration: 0.24)) { picking = false }
-        editor.choose(code, announce: true, data: data, model: model, toast: toast)
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { picking = false }
+        editor.choose(code, announce: true, data: data, model: model, toast: toast, reduceMotion: reduceMotion)
     }
 
     private func add(_ service: StreamingService) {

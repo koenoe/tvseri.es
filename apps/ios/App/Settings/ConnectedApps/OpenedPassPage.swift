@@ -88,7 +88,7 @@ struct OpenedPassPage: View {
         }
         .recordsSnapshotFrame("opened-\(id)")
         .accessibilityFocused($headFocused)
-        .modifier(PassStandsIn(id: id))
+        .passStandsIn(id)
         .modifier(PassComesToRest(id: id) { headFocused = true })
     }
 

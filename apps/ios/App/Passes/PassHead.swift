@@ -41,7 +41,7 @@ struct PassHead: View {
                 line(face.status)
             } else {
                 // Gone with the button beside it
-                line(face.status).modifier(PassLeaves(id: face.id, by: 0.33))
+                line(face.status).passLeaves(face.id, by: 0.33)
             }
         }
         .overlay {
@@ -53,7 +53,7 @@ struct PassHead: View {
                     Text(verbatim: face.name).kitFont(.title3).lineLimit(1).hidden()
                     line(opened)
                 }
-                .modifier(PassComesIn(id: face.id, from: 0.33))
+                .passComesIn(face.id, from: 0.33)
                 .accessibilityHidden(true)
             }
         }

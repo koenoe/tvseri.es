@@ -22,22 +22,11 @@ struct PassOpenedOnly<Content: View>: View {
                     content()
                         .fixedSize(horizontal: false, vertical: true)
                         .background { GeometryReader { Color.clear.preference(key: PassExtra.self, value: $0.size.height) } }
-                        .modifier(ComesIn(id: place.id))
+                        .passFills(place.id)
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-    }
-}
-
-/// What an opened pass alone has: in once its room is there
-private struct ComesIn: ViewModifier {
-    let id: String
-
-    @Environment(\.passFlight) private var flight
-
-    func body(content: Content) -> some View {
-        content.opacity(flight?.filled(id) ?? 0)
     }
 }
 

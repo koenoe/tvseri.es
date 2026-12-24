@@ -20,7 +20,7 @@ struct ConnectedAppsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             SettingsPageHeader(title: String(localized: .connectedApps), lede: data.connectedApps?.lede ?? ghost.lede)
-                .modifier(PassGivesWay())
+                .passGivesWay()
             content
         }
         // Settings read it as it opened (its row's line), or joins that read

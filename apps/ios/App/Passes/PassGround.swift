@@ -71,7 +71,7 @@ struct PassGround: View {
 
 /// A pass's depth: the shadow it casts up on the pass before it, and the
 /// deep one under a whole pass, which a covered one gains as it comes out
-/// (`PassShadowGrows`). CSS spreads are the caster's inset; each blur is
+/// (`passShadowGrows`). CSS spreads are the caster's inset; each blur is
 /// the CSS blur halved.
 struct PassDepth: View {
     let id: String
@@ -83,7 +83,7 @@ struct PassDepth: View {
         ZStack {
             caster(.black.opacity(0.6), blur: 20, y: -8, spread: -12)
             caster(.black.opacity(0.85), blur: 44, y: 22, spread: -18)
-                .modifier(PassShadowGrows(id: id, covered: covered, grows: grows))
+                .passShadowGrows(id, covered: covered, grows: grows)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

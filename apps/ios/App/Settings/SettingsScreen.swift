@@ -66,7 +66,7 @@ struct SettingsColumns: View {
                     .padding(.bottom, Spacing.s24)
             }
             .librarySidebar()
-            .modifier(PassMenuLeaves(width: LibrarySidebarSurface.systemSidebarWidth))
+            .passMenuLeaves(width: LibrarySidebarSurface.systemSidebarWidth)
         } page: {
             ZStack(alignment: .top) {
                 if !split { index(isCovered: page != nil) }
@@ -78,7 +78,7 @@ struct SettingsColumns: View {
                 }
             }
         }
-        .modifier(PassListFades())
+        .passListFades()
         .accessibilityHidden(true, isEnabled: navigation.pass != nil)
         .allowsHitTesting(navigation.pass == nil)
         // Under the stack, so the passes falling away stay whole over the
@@ -174,7 +174,7 @@ struct SettingsColumns: View {
     /// Each pass on its way, or open, on its ground, over the whole window
     private var openedPages: some View {
         ZStack {
-            OnStage(part: .ground) { id in PassPageGround(id: id, data: data).modifier(PassGroundFades(id: id)) }
+            OnStage(part: .ground) { id in PassPageGround(id: id, data: data).passGroundFades(id) }
             OnStage(part: .scroll) { id in pageView(.pass(id)) }
             PassUnderBar(data: data)
         }

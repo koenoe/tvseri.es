@@ -1,29 +1,6 @@
 import Core
 import SwiftUI
 
-/// What takes its place
-struct PassComesIn: ViewModifier {
-    let id: String
-    let from: Double
-
-    @Environment(\.passFlight) private var flight
-
-    func body(content: Content) -> some View {
-        content.opacity(min(1, max(0, (flight?.progress(id) ?? 0) - from) / from))
-    }
-}
-
-/// The opened page's own copy of its pass, shown once it stands there
-struct PassStandsIn: ViewModifier {
-    let id: String
-
-    @Environment(\.passFlight) private var flight
-
-    func body(content: Content) -> some View {
-        content.opacity(flight?.isOnPage(id) ?? true ? 1 : 0)
-    }
-}
-
 /// A block under an opened pass: it rises 48 and fades in, each over 0.38 of
 /// the way from 0.35, 0.06 after the one before, five at most
 struct PassBlockArrives: ViewModifier {
@@ -58,19 +35,6 @@ struct PassBlockPictures<Content: View>: View {
 
     var body: some View {
         if flight?.parts.isMade(.pictures, of: id) ?? true { content() } else { Color.clear }
-    }
-}
-
-/// An opened page under the stack, following its pass
-struct PassPageTravels: ViewModifier {
-    let id: String
-
-    @Environment(\.passFlight) private var flight
-
-    func body(content: Content) -> some View {
-        content
-            .offset(flight?.pageOffset(id) ?? .zero)
-            .opacity(flight.map { $0.still ? $0.fade : 1 } ?? 1)
     }
 }
 

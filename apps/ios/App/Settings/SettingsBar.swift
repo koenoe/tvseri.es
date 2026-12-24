@@ -148,7 +148,7 @@ struct SettingsBar: ToolbarContent {
     }
 }
 
-/// The list's button, gone as the list slides out (`PassMenuLeaves`): one
+/// The list's button, gone as the list slides out (`passMenuLeaves`): one
 /// fade, never glass drawn anew each frame
 private struct PassMenuButtonLeaves: ViewModifier {
     let flight: PassFlightDriver

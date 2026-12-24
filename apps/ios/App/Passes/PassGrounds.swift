@@ -48,7 +48,7 @@ struct PassUnderBar: View {
                     )
                     .frame(height: foot)
                 }
-                .modifier(PassGroundFades(id: id))
+                .passGroundFades(id)
         }
     }
 }

@@ -42,7 +42,7 @@ struct PassOpened<Face: View, Blocks: View>: View {
                     }
                     face
                         .frame(width: PassRoom.besideWidth)
-                        .modifier(PassPageTravels(id: id))
+                        .passPageTravels(id)
                         .padding(.leading, PassRoom.besideLeft)
                         .frame(maxHeight: .infinity)
                 }
@@ -70,7 +70,7 @@ struct PassOpened<Face: View, Blocks: View>: View {
                 .onScrollGeometryChange(for: Scrolled.self, of: Scrolled.init) { old, now in
                     flight?.scrolled(id, to: now.offset, passHeight: passHeight, isResized: old.room != now.room)
                 }
-                .modifier(PassPageTravels(id: id))
+                .passPageTravels(id)
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)

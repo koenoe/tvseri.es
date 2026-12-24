@@ -79,7 +79,7 @@ struct ConnectedAppsList: View {
             if !passCards.isEmpty || plexIsPass { passes(now: now) }
             if !redaction.isGhost || hasGhostRows || passCards.isEmpty {
                 belowTheStack(now: now)
-                    .modifier(PassGivesWay(drops: true))
+                    .passGivesWay(drops: true)
             }
         }
         .task {

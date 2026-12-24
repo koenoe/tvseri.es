@@ -16,7 +16,6 @@ struct ProfileCalendarDayContent: View {
     var showsSteps = true
     var onNavigate: () -> Void
 
-    @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var stepDirection: CGFloat = 1
@@ -76,13 +75,6 @@ struct ProfileCalendarDayContent: View {
                             }
                             .scrollIndicators(.hidden)
                             .scrollBounceBehavior(.basedOnSize)
-                            .onScrollGeometryChange(for: Bool.self) { geometry in
-                                geometry.contentOffset.y + geometry.contentInsets.top > 12
-                            } action: { _, scrolled in
-                                if scrolled {
-                                    closedCardDrag?.onExpand?()
-                                }
-                            }
                         } else if let maxScrollHeight {
                             let listCap = max(120, maxScrollHeight - (hasFooter ? 60 : 12))
                             CappedScroll(maxHeight: listCap) {

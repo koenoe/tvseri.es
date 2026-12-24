@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "Artwork", targets: ["Artwork"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/onevcat/Kingfisher.git", exact: "8.17.1"),
+        .package(url: "https://github.com/onevcat/Kingfisher.git", exact: "8.17.2"),
     ],
     targets: [
         .target(

@@ -8,9 +8,9 @@ struct ProfileAlmostDoneLane: View {
     let almostDone: ProfileOverview.AlmostDone
     let hasUpNext: Bool
     let isDayZero: Bool
-    let toast: ToastCenter
     var onAllInProgress: () -> Void = {}
 
+    @Environment(\.toastCenter) private var toast
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
 

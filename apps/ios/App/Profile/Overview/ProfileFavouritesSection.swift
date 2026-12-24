@@ -10,10 +10,10 @@ struct ProfileFavouritesSection: View {
     let isOwner: Bool
     let isDayZero: Bool
     let username: String
-    let toast: ToastCenter
     var onOpenFavourites: () -> Void = {}
-    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
 
+    @Environment(\.toastCenter) private var toast
+    @Environment(ProfilePresenter.self) private var presenter: ProfilePresenter?
     @Environment(AppModel.self) private var model
 
     @Environment(\.signInActions) private var signInActions
@@ -138,7 +138,7 @@ struct ProfileFavouritesSection: View {
             route: route(slice),
             frameName: "favourites-slice-\(index)",
             onMore: { frame in
-                onOpenRemote(SeriesMenuTile(id: slice.seriesId, title: slice.title, backdrop: slice.backdrop, color: slice.backdropColor), frame)
+                presenter?.openRemote(SeriesMenuTile(id: slice.seriesId, title: slice.title, backdrop: slice.backdrop, color: slice.backdropColor), frame: frame, model: model)
             },
             corner: {
                 if let relation = slice.relation, !isOwner {

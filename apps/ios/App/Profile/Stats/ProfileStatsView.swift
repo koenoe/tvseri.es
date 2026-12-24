@@ -5,7 +5,6 @@ import SwiftUI
 /// web sections cleanly across Closed, Held Tall, and Open Wide Duo poses.
 struct ProfileStatsView: View {
     let session: ProfileSession
-    let toast: ToastCenter
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -261,11 +260,8 @@ struct ProfileStatsView: View {
 
         if let popularUnwatched = stats.popularUnwatched {
             if !popularUnwatched.isEmpty {
-                ProfileStatsPopularUnwatchedSection(
-                    items: popularUnwatched,
-                    toast: toast
-                )
-                .statsBlock("stats-popular", loading: loading)
+                ProfileStatsPopularUnwatchedSection(items: popularUnwatched)
+                    .statsBlock("stats-popular", loading: loading)
             }
         } else {
             failed("Popular unwatched")

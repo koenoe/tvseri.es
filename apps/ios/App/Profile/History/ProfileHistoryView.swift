@@ -9,13 +9,11 @@ import SwiftUI
 /// has no sort or filter controls of its own.
 struct ProfileHistoryView: View {
     let session: ProfileSession
-    let toast: ToastCenter
     var onOpenRemote: (ProfileHistory.Row, CGRect) -> Void = { _, _ in }
     var onOpenHistory: (ProfileHistory.Row) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.signInActions) private var signInActions
     /// The diary's own width, measured: the web's row and day rail switch
     /// at a 768 viewport, and the page here is its viewport. Open wide
     /// beside the Library's panel it's ~520 pt (the phone's rows), without

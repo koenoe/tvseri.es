@@ -8,8 +8,8 @@ struct ProfilePausedLane: View {
     let session: ProfileSession
     let items: [ProfileOverview.PausedItem]
     let isDayZero: Bool
-    let toast: ToastCenter
 
+    @Environment(\.toastCenter) private var toast
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.today) private var today
@@ -273,7 +273,7 @@ struct ProfilePausedLane: View {
         }
         // The rows that failed come back; the reload settles the rest.
         dismissedIDs.subtract(outcome.failed)
-        toast.showBulk(outcome, session: session, model: model, onUndo: { dismissedIDs.subtract(ids) }) {
+        toast?.showBulk(outcome, session: session, model: model, onUndo: { dismissedIDs.subtract(ids) }) {
             await stop($0)
         }
     }

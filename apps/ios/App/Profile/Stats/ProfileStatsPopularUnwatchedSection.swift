@@ -8,7 +8,6 @@ import SwiftUI
 /// ghost until the library is known; signed out, a press asks to sign in.
 struct ProfileStatsPopularUnwatchedSection: View {
     let items: [ProfileStats.PopularUnwatched]
-    let toast: ToastCenter
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide

@@ -11,7 +11,6 @@ struct LibraryOverviewPage: View {
     let session: ProfileSession
 
     @Environment(AppModel.self) private var model
-    @Environment(ProfilePresenter.self) private var presenter
     @Environment(LibraryNavigation.self) private var navigation
 
     var body: some View {
@@ -21,11 +20,8 @@ struct LibraryOverviewPage: View {
         LibraryPageHost(session: session, section: .overview) {
             ProfileOverviewView(
                 session: session,
-                toast: presenter.toast,
                 onSelectSection: { navigation.select($0) },
-                onOpenLibrary: { navigation.open($0, lens: $1, in: session) },
-                onOpenRemote: { presenter.openRemote($0, frame: $1, model: model) },
-                onOpenHistory: { presenter.openHistory($0, model: model) }
+                onOpenLibrary: { navigation.open($0, lens: $1, in: session) }
             )
             // Room under the bar for the first block's head (owner, 11 Dec:
             // Up next sat tight under the identity pill); open wide beside

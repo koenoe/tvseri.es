@@ -10,7 +10,6 @@ struct ProfileLibrarySuggestions: View {
     let empty: ProfileLibrary.EmptyState
     /// Watching's pick hero: your Up next, when it has a pick and nothing in progress.
     var upNext: ProfileOverview.UpNext?
-    let toast: ToastCenter
 
     var body: some View {
         switch empty.suggestionsKind {
@@ -65,7 +64,7 @@ struct ProfileLibrarySuggestions: View {
     private func grid(_ suggestions: [ProfileLibrary.Suggestion], action: SuggestionTile.Action) -> some View {
         ShelfGrid {
             ForEach(suggestions) { suggestion in
-                SuggestionTile(suggestion: suggestion, action: action, toast: toast)
+                SuggestionTile(suggestion: suggestion, action: action)
             }
         }
     }
@@ -77,9 +76,9 @@ private struct SuggestionTile: View {
 
     let suggestion: ProfileLibrary.Suggestion
     let action: Action
-    let toast: ToastCenter
 
     @Environment(AppModel.self) private var model
+    @Environment(\.toastCenter) private var toast
     @Environment(\.kitWide) private var kitWide
     @Environment(\.signInActions) private var signInActions
     /// Marked seen here (the web's `SeenPicks` keeps it in the grid, checked).
@@ -158,7 +157,7 @@ private struct SuggestionTile: View {
         }
         switch SeriesAction.markUnstartedSeries.plan() {
         case let .blocked(message):
-            toast.show(message)
+            toast?.show(message)
         case let .run(plan):
             let marks = model.marks(suggestion.seriesId)
             Task {

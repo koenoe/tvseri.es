@@ -274,9 +274,9 @@ extension WindowSuites {
             let session = ProfileSession(username: "alex")
             let column: CGFloat = 318
             let probes = VStack(alignment: .leading, spacing: Spacing.s20) {
-                ProfileOutNowLane(session: session, outNow: outNow, toast: ToastCenter())
+                ProfileOutNowLane(session: session, outNow: outNow)
                     .recordsSnapshotFrame("probe-outNow").frame(width: column)
-                ProfileCatchingUpLane(catchingUp: catchingUp, isDayZero: false, toast: ToastCenter())
+                ProfileCatchingUpLane(catchingUp: catchingUp, isDayZero: false)
                     .recordsSnapshotFrame("probe-catchingUp").frame(width: column)
                 ProfileComingUpLane(comingUp: comingUp)
                     .recordsSnapshotFrame("probe-comingUp").frame(width: column)
@@ -314,7 +314,7 @@ extension WindowSuites {
 
         private static func words(_ lane: ProfileOverview.CatchingUp, today: Date) async throws -> String {
             let root = NavigationStack {
-                ProfileCatchingUpLane(catchingUp: lane, isDayZero: false, toast: ToastCenter())
+                ProfileCatchingUpLane(catchingUp: lane, isDayZero: false)
             }
             .environment(DemoServices.model(.signedIn))
             .environment(\.today, today)
@@ -334,8 +334,9 @@ extension WindowSuites {
                         session: session,
                         owner: owner,
                         isDayZero: false,
-                        toast: ToastCenter(),
-                        sectionGap: Spacing.s48
+                        sectionGap: Spacing.s48,
+                        onAllInProgress: {},
+                        onOpenCalendar: {}
                     )
                     .ghostPulse(loading)
                     .placeholderPage(loading)

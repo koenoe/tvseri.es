@@ -122,7 +122,7 @@ extension WindowSuites {
             let shown: Shown
 
             var body: some View {
-                ProfileFavouritesSection(favourites: shown.favourites, isOwner: true, isDayZero: false, username: "alex", toast: ToastCenter())
+                ProfileFavouritesSection(favourites: shown.favourites, isOwner: true, isDayZero: false, username: "alex")
             }
         }
 
@@ -138,8 +138,7 @@ extension WindowSuites {
                 favourites: favourites,
                 isOwner: true,
                 isDayZero: false,
-                username: "alex",
-                toast: ToastCenter()
+                username: "alex"
             )
             .ghostPulse(loading)
             .placeholderPage(loading)
@@ -212,8 +211,7 @@ extension WindowSuites {
                 favourites: favourites,
                 isOwner: true,
                 isDayZero: false,
-                username: "alex",
-                toast: ToastCenter()
+                username: "alex"
             )
             _ = try await show(section, in: SnapshotWindow.tall, column: nil, name: "favourites-tall")
         }

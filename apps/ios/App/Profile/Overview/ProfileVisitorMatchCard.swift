@@ -9,12 +9,12 @@ import SwiftUI
 struct ProfileVisitorMatchCard: View {
     let match: ProfileOverview.Match
     let username: String
-    let toast: ToastCenter
-    var onOpenProofSeries: (SeriesRoute) -> Void = { _ in }
 
-    @Environment(AppModel.self) private var model
+    /// The stack's one push (`DiscoverNavigator.open`): a series pushed by
+    /// state sat outside the path, and the next link's append (its cast's
+    /// person) rebuilt the stack with it back on top.
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.signInActions) private var signInActions
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility
@@ -149,7 +149,7 @@ struct ProfileVisitorMatchCard: View {
                       let id = Int(idString) else {
                     return .systemAction
                 }
-                onOpenProofSeries(SeriesRoute(id: id, source: "profile-match-proof", zoom: false))
+                navigator?.open(SeriesRoute(id: id, source: "profile-match-proof", zoom: false))
                 return .handled
             })
     }

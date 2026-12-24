@@ -21,7 +21,6 @@ struct LibraryHistoryPage: View {
 
                     ProfileHistoryView(
                         session: session,
-                        toast: presenter.toast,
                         onOpenRemote: { row, frame in
                             presenter.openRemote(Self.tile(row), frame: frame, model: model)
                         },

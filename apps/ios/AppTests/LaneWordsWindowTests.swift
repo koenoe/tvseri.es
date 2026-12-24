@@ -21,7 +21,7 @@ extension WindowSuites {
             ]
             for width in [CGFloat(260), 282, 300, 318, 336, 380, 423] {
                 let model = DemoServices.model(.signedIn)
-                let lane = ProfileSeasonLedgerLane(session: ProfileSession(username: "alex"), ledger: ledger, isDayZero: false, toast: ToastCenter())
+                let lane = ProfileSeasonLedgerLane(session: ProfileSession(username: "alex"), ledger: ledger, isDayZero: false)
                     .frame(width: width)
                     .recordsSnapshotFrame("ledger-lane")
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

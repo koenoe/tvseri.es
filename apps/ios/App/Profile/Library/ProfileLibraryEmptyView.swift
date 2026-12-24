@@ -8,7 +8,6 @@ struct ProfileLibraryEmptyView: View {
     let hasActiveFilter: Bool
     /// Your Up next, for an empty Watching's pick hero.
     var upNext: ProfileOverview.UpNext?
-    let toast: ToastCenter
     var onResetFilters: () -> Void
 
     var body: some View {
@@ -40,7 +39,7 @@ struct ProfileLibraryEmptyView: View {
             .background(.black.opacity(0.22), in: shape)
 
             if let empty, !hasActiveFilter {
-                ProfileLibrarySuggestions(empty: empty, upNext: upNext, toast: toast)
+                ProfileLibrarySuggestions(empty: empty, upNext: upNext)
             }
         }
     }

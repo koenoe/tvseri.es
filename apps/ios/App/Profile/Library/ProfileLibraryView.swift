@@ -14,10 +14,10 @@ struct ProfileLibraryView: View {
     /// This shelf's answer. Until it lands another shelf's tiles never show;
     /// the ghost grid takes this shelf's last-known size.
     let current: ProfileLibrary?
-    let toast: ToastCenter
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
 
     @Environment(AppModel.self) private var model
+    @Environment(\.toastCenter) private var toast
     @Environment(\.kitWide) private var kitWide
 
     private var placeholder: ProfileLibrary {
@@ -70,8 +70,7 @@ struct ProfileLibraryView: View {
                 ProfileLibraryEmptyView(
                     empty: library.empty,
                     hasActiveFilter: hasFilter,
-                    upNext: session.overview?.owner?.upNext,
-                    toast: toast
+                    upNext: session.overview?.owner?.upNext
                 ) {
                     Task { await session.resetLibraryFilters(model: model) }
                 }
@@ -104,7 +103,7 @@ struct ProfileLibraryView: View {
                     isSelected: controls.selection.contains(tile.id),
                     onToggleSelect: {
                         if controls.selection.toggle(tile.id) == .capped {
-                            toast.show(LibrarySelection.cappedMessage, isError: true)
+                            toast?.show(LibrarySelection.cappedMessage, isError: true)
                         }
                     },
                     onOpenRemote: { frame in

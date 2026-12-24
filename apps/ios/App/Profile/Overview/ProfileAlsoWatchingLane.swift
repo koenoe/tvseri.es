@@ -8,7 +8,6 @@ struct ProfileAlsoWatchingLane: View {
     let alsoWatching: ProfileOverview.AlsoWatching
     let username: String
     let hasWatchingNow: Bool
-    let toast: ToastCenter
     var onAllInProgress: () -> Void = {}
 
     @Environment(\.pose) private var pose

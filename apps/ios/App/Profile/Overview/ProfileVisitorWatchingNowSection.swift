@@ -7,7 +7,6 @@ import SwiftUI
 /// top-left, `WatchlistAdd` top-right, 3 facts, and frosted `UpNextBar`.
 struct ProfileVisitorWatchingNowSection: View {
     let watchingNow: ProfileOverview.WatchingNow?
-    let toast: ToastCenter
 
     @Environment(\.kitWide) private var kitWide
 

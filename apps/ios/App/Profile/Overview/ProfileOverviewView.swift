@@ -13,19 +13,12 @@ import SwiftUI
 /// when the page has the whole window, and stack in a narrower column.
 struct ProfileOverviewView: View {
     let session: ProfileSession
-    let toast: ToastCenter
-    var onSelectSection: (LibraryDestination) -> Void = { _ in }
-    var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
-    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
-    var onOpenHistory: (SeriesMenuTile) -> Void = { _ in }
+    let onSelectSection: (LibraryDestination) -> Void
+    let onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The stack's one push (`DiscoverNavigator.open`): a series pushed by
-    /// state sat outside the path, and the next link's append (its cast's
-    /// person) rebuilt the stack with it back on top.
-    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
 
     var body: some View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
@@ -66,37 +59,25 @@ struct ProfileOverviewView: View {
             .ghostPulse(loading)
             .recordsSnapshotFrame("overview-main")
 
-            Group {
-                if let favourites = overview.favourites {
-                    ProfileFavouritesSection(
-                        favourites: favourites,
-                        isOwner: isOwner,
-                        isDayZero: isDayZero,
-                        username: overview.identity.username,
-                        toast: toast,
-                        onOpenFavourites: {
-                            onOpenLibrary(.favourites, isOwner ? nil : .new)
-                        },
-                        onOpenRemote: onOpenRemote
-                    )
-                } else {
-                    failed("Favourites")
-                }
+            OverviewPart(title: "Favourites", value: overview.favourites, session: session) {
+                ProfileFavouritesSection(
+                    favourites: $0,
+                    isOwner: isOwner,
+                    isDayZero: isDayZero,
+                    username: overview.identity.username,
+                    onOpenFavourites: { onOpenLibrary(.favourites, isOwner ? nil : .new) }
+                )
             }
             .ghostPulse(loading)
             .recordsSnapshotFrame("overview-favourites")
 
-            Group {
-                if let recentlyWatched = overview.recentlyWatched {
-                    ProfileRecentlyWatchedSection(
-                        stacks: recentlyWatched,
-                        isOwner: isOwner,
-                        username: overview.identity.username,
-                        onOpenHistory: { onSelectSection(.history) }
-                    )
-                } else {
-                    failed("Recently watched")
-                }
+            OverviewPart(title: "Recently watched", value: overview.recentlyWatched, session: session) {
+                ProfileRecentlyWatchedSection(
+                    stacks: $0,
+                    isOwner: isOwner,
+                    username: overview.identity.username,
+                    onOpenHistory: { onSelectSection(.history) }
+                )
             }
             .ghostPulse(loading)
             .recordsSnapshotFrame("overview-recent")
@@ -106,19 +87,6 @@ struct ProfileOverviewView: View {
                 .recordsSnapshotFrame("overview-tail")
         }
         .padding(.horizontal, Spacing.page)
-    }
-
-    /// A part of the answer this build couldn't read: the web's failed block
-    /// in its place (`ProfileOverview`'s sections decode one by one).
-    private func failed(_ title: String) -> some View {
-        failed(message: "\(title) didn’t load.", minHeight: 120)
-            .recordsSnapshotFrame("failed-\(title)")
-    }
-
-    private func failed(message: LocalizedStringResource, minHeight: CGFloat) -> some View {
-        RetryLine(message: message, minHeight: minHeight) {
-            await session.retry(.overview, model: model)
-        }
     }
 
     @ViewBuilder
@@ -140,14 +108,9 @@ struct ProfileOverviewView: View {
             // The hero alone, as the web's `UpNext` (`LiveOwnerHero`): the
             // rest in progress is the Watching shelf's, and Almost done,
             // Catching up and Out now already list them here.
-            if let upNext = owner.upNext {
-                ProfileOwnerUpNextSection(
-                    upNext: upNext,
-                    onOpenRemote: onOpenRemote
-                )
-                .recordsSnapshotFrame("overview-up-next")
-            } else {
-                failed("Up next")
+            OverviewPart(title: "Up next", value: owner.upNext, session: session) {
+                ProfileOwnerUpNextSection(upNext: $0)
+                    .recordsSnapshotFrame("overview-up-next")
             }
         }
 
@@ -156,13 +119,9 @@ struct ProfileOverviewView: View {
             owner: owner,
             isDayZero: isDayZero,
             isKnown: isKnown,
-            toast: toast,
             sectionGap: sectionGap,
             onAllInProgress: { onOpenLibrary(.watching, nil) },
-            onOpenCalendar: { onSelectSection(.calendar) },
-            onOpenRemote: onOpenRemote,
-            onOpenHistory: onOpenHistory,
-            onRetry: { await session.retry(.overview, model: model) }
+            onOpenCalendar: { onSelectSection(.calendar) }
         )
     }
 
@@ -172,61 +131,37 @@ struct ProfileOverviewView: View {
         identity: ProfileIdentity,
         isKnown: Bool
     ) -> some View {
-        if let match = visitor.match {
-            ProfileVisitorMatchCard(
-                match: match,
-                username: identity.username,
-                toast: toast,
-                onOpenProofSeries: { navigator?.open($0) }
-            )
-            .recordsSnapshotFrame("overview-match")
-        } else {
-            // The match's read failed (the API sends null only then).
-            failed("Your match")
-                .recordsSnapshotFrame("overview-match-failed")
+        // Null only when the match's read failed.
+        OverviewPart(title: "Your match", value: visitor.match, session: session) {
+            ProfileVisitorMatchCard(match: $0, username: identity.username)
         }
+        .recordsSnapshotFrame(visitor.match == nil ? "overview-match-failed" : "overview-match")
 
-        ProfileVisitorWatchingNowSection(
-            watchingNow: visitor.watchingNow,
-            toast: toast
-        )
-        .recordsSnapshotFrame("overview-watching-now")
+        ProfileVisitorWatchingNowSection(watchingNow: visitor.watchingNow)
+            .recordsSnapshotFrame("overview-watching-now")
 
         ProfileLaneColumns(rule: .visitor, isKnown: isKnown) {
-            Group {
-                if let bothWatch = visitor.bothWatch {
-                    ProfileBothWatchLane(
-                        bothWatch: bothWatch,
-                        matchLevel: visitor.match?.level,
-                        onAllShared: { onOpenLibrary(.all, .shared) }
-                    )
-                } else {
-                    failed("You both watch")
-                }
+            OverviewPart(title: "You both watch", value: visitor.bothWatch, session: session) {
+                ProfileBothWatchLane(
+                    bothWatch: $0,
+                    matchLevel: visitor.match?.level,
+                    onAllShared: { onOpenLibrary(.all, .shared) }
+                )
             }
             .profileLane("visitor-lane-bothWatch", isEmpty: visitor.bothWatch?.items.isEmpty)
 
-            Group {
-                if let alsoWatching = visitor.alsoWatching {
-                    ProfileAlsoWatchingLane(
-                        alsoWatching: alsoWatching,
-                        username: identity.username,
-                        hasWatchingNow: visitor.watchingNow != nil,
-                        toast: toast,
-                        onAllInProgress: { onOpenLibrary(.watching, nil) }
-                    )
-                } else {
-                    failed("Also watching")
-                }
+            OverviewPart(title: "Also watching", value: visitor.alsoWatching, session: session) {
+                ProfileAlsoWatchingLane(
+                    alsoWatching: $0,
+                    username: identity.username,
+                    hasWatchingNow: visitor.watchingNow != nil,
+                    onAllInProgress: { onOpenLibrary(.watching, nil) }
+                )
             }
             .profileLane("visitor-lane-alsoWatching", isEmpty: visitor.alsoWatching?.items.isEmpty)
 
-            Group {
-                if let tasteSplit = visitor.tasteSplit {
-                    ProfileTasteSplitLane(tasteSplit: tasteSplit)
-                } else {
-                    failed("Where your tastes split")
-                }
+            OverviewPart(title: "Where your tastes split", value: visitor.tasteSplit, session: session) {
+                ProfileTasteSplitLane(tasteSplit: $0)
             }
             .profileLane("visitor-lane-tasteSplit", isEmpty: visitor.tasteSplit?.items.isEmpty)
         }
@@ -238,24 +173,19 @@ struct ProfileOverviewView: View {
     private func tailRow(overview: ProfileOverview, isOwner: Bool) -> some View {
         ProfileLanePair(stackSpacing: Spacing.s32, name: "tail") {
             if let owner = overview.owner {
-                if let pickOne = owner.pickOne {
+                OverviewPart(title: "Pick one", value: owner.pickOne, session: session) {
                     ProfilePickOneSection(
-                        pickOne: pickOne,
+                        pickOne: $0,
                         region: session.region,
-                        toast: toast,
                         onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
                     )
-                } else {
-                    failed("Pick one")
                 }
             } else if let visitor = overview.visitor {
-                if let watchlist = visitor.watchlist {
+                OverviewPart(title: "Watchlist", value: visitor.watchlist, session: session) {
                     ProfileVisitorWatchlistSection(
-                        watchlist: watchlist,
+                        watchlist: $0,
                         onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
                     )
-                } else {
-                    failed("Watchlist")
                 }
             }
         } trailing: {
@@ -268,8 +198,10 @@ struct ProfileOverviewView: View {
             } else {
                 // An outage (the API's null): the numbers aren't there, which
                 // isn't a year with no episodes. The web's words and height.
-                failed(message: "\(String(session.currentYear)) so far isn’t available.", minHeight: 160)
-                    .recordsSnapshotFrame("overview-year-failed")
+                RetryLine(message: "\(String(session.currentYear)) so far isn’t available.", minHeight: 160) {
+                    await session.retry(.overview, model: model)
+                }
+                .recordsSnapshotFrame("overview-year-failed")
             }
         }
     }

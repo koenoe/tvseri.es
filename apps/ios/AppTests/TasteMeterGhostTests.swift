@@ -20,11 +20,7 @@ extension WindowSuites {
                     TasteLevelMeter(level: .super, size: .card)
                     TasteLevelMeter(level: .high, size: .row)
                     TasteLevelMeter(level: .medium, size: .chip)
-                    ProfileVisitorMatchCard(
-                        match: match,
-                        username: "juno",
-                        toast: ToastCenter()
-                    )
+                    ProfileVisitorMatchCard(match: match, username: "juno")
                 }
                 .padding(Spacing.page)
                 .placeholderPage()
@@ -55,7 +51,7 @@ extension WindowSuites {
             let match = try #require(decoded.visitor?.match)
             SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
-            let view = ProfileVisitorMatchCard(match: match, username: "dmbhaggis", toast: ToastCenter())
+            let view = ProfileVisitorMatchCard(match: match, username: "dmbhaggis")
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(Color(.ground))

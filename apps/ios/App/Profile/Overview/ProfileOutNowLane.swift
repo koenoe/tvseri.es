@@ -7,9 +7,9 @@ import SwiftUI
 struct ProfileOutNowLane: View {
     let session: ProfileSession
     let outNow: ProfileOverview.OutNow
-    let toast: ToastCenter
-    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
 
+    @Environment(\.toastCenter) private var toast
+    @Environment(ProfilePresenter.self) private var presenter: ProfilePresenter?
     @Environment(AppModel.self) private var model
     @State private var expanded = false
     /// The episode each row's eye marked; whether it is watched is the store's.
@@ -149,7 +149,7 @@ struct ProfileOutNowLane: View {
                 }
 
                 MoreCircleButton(diameter: MoreCircleButton.compactDiameter, accessibilityLabel: "More actions for \(item.title)") { frame in
-                    onOpenRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame)
+                    presenter?.openRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame: frame, model: model)
                 }
             }
         }
@@ -185,7 +185,7 @@ struct ProfileOutNowLane: View {
                 return
             }
             guard case let .episode(ref) = target else {
-                toast.show(MarkingCopy.unavailableMessage, isError: true)
+                toast?.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
             marks.marked(ref, row: item.id)

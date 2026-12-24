@@ -9,9 +9,9 @@ struct ProfileSeasonLedgerLane: View {
     let session: ProfileSession
     let ledger: ProfileOverview.SeasonLedger
     let isDayZero: Bool
-    let toast: ToastCenter
-    var onOpenHistory: (SeriesMenuTile) -> Void = { _ in }
 
+    @Environment(\.toastCenter) private var toast
+    @Environment(ProfilePresenter.self) private var presenter: ProfilePresenter?
     @Environment(AppModel.self) private var model
     /// Each row's Undo as its write's answer worded it: it also puts back a
     /// wait or a stop the mark ended. A row marked elsewhere has none.
@@ -113,7 +113,7 @@ struct ProfileSeasonLedgerLane: View {
 
                             if extraCount > 0 {
                                 Button {
-                                    onOpenHistory(tile)
+                                    presenter?.openHistory(tile, model: model)
                                 } label: {
                                     Text("+\(extraCount) more")
                                         .kitFont(.meta)
@@ -142,7 +142,7 @@ struct ProfileSeasonLedgerLane: View {
             // VoiceOver reads the link as one element, the "+N more" in it.
             .accessibilityActions {
                 if extraCount > 0 {
-                    Button("Watch history") { onOpenHistory(tile) }
+                    Button("Watch history") { presenter?.openHistory(tile, model: model) }
                 }
             }
         }
@@ -243,7 +243,7 @@ struct ProfileSeasonLedgerLane: View {
                 // Undone while the write was out: this Undo is spent.
                 if decision(hole, seriesID: seriesID) != nil { undos[rowKey] = result.undo }
             } else if case .failed = result.outcome {
-                toast.show(failure, isError: true)
+                toast?.show(failure, isError: true)
             }
         }
     }
@@ -261,7 +261,7 @@ struct ProfileSeasonLedgerLane: View {
             let result = await model.seriesStore.undo(seriesID, kept.isEmpty ? [opposite] : kept)
             if case .failed = result.outcome {
                 if !kept.isEmpty { undos[rowKey] = kept }
-                toast.show("Couldn’t undo \(hole.code).", isError: true)
+                toast?.show("Couldn’t undo \(hole.code).", isError: true)
             }
         }
     }

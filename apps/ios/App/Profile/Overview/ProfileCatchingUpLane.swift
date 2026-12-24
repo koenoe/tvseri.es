@@ -8,9 +8,9 @@ import SwiftUI
 struct ProfileCatchingUpLane: View {
     let catchingUp: ProfileOverview.CatchingUp
     let isDayZero: Bool
-    let toast: ToastCenter
-    var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }
 
+    @Environment(\.toastCenter) private var toast
+    @Environment(ProfilePresenter.self) private var presenter: ProfilePresenter?
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -90,7 +90,7 @@ struct ProfileCatchingUpLane: View {
                     .buttonStyle(TileButton())
 
                     MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
-                        onOpenRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame)
+                        presenter?.openRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame: frame, model: model)
                     }
                 }
 

@@ -37,11 +37,8 @@ struct LibraryYearPage: View {
                     // already in its form (the window's wide form, then the
                     // phone's, jumped beside the sidebar).
                     if let column {
-                        ProfileStatsView(
-                            session: session,
-                            toast: presenter.toast
-                        )
-                        .environment(\.kitWide, ProfileStatsView.wideForm(windowWide: windowWide, sidebarBeside: sidebarBeside, column: column))
+                        ProfileStatsView(session: session)
+                            .environment(\.kitWide, ProfileStatsView.wideForm(windowWide: windowWide, sidebarBeside: sidebarBeside, column: column))
                     }
                 }
                 // A picked year opens at its top, as the web's year switch

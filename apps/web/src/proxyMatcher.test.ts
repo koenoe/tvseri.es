@@ -13,7 +13,7 @@ import { sourceFiles } from './test/sourceFiles';
  * cookie it forwards (`auth(req)`, `getViewer(req)` are read-only). So every
  * route handler that reads the session must be in the proxy's matcher, or it
  * would see an expired token as signed out. (`unstable_doesProxyMatch` in the
- * docs is still exported as `unstable_doesMiddlewareMatch` in Next 16.4.)
+ * docs is still exported as `unstable_doesMiddlewareMatch` in Next 16.5.)
  */
 
 const API_DIR = path.join(import.meta.dirname, 'app', 'api');

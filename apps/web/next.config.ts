@@ -62,11 +62,16 @@ const nextConfig = {
   cacheLife,
   cleanDistDir: true,
   experimental: {
+    // No managed upgrade block in apps/web/AGENTS.md, which `next dev`
+    // writes from 16.5 unless this is off (as `agentRules: false` keeps the
+    // docs block out). Bumps are done on purpose, not on a reminder.
+    agentUpgrade: false,
     authInterrupts: true,
     /**
-     * Seeds the client router cache from real navigations (static stage +
-     * runtime prefetch), so revisits are instant. Next 16.4 already turns it
-     * on with `cacheComponents`; it's explicit here so the choice is visible.
+     * Seeds the client router cache from real navigations (each response's
+     * App Shell, or the whole of a fully cached one), so revisits are
+     * instant. Next already turns it on with `cacheComponents`; it's
+     * explicit here so the choice is visible.
      */
     cachedNavigations: true,
     // The `instant()` e2e suite needs Next's testing API in a production

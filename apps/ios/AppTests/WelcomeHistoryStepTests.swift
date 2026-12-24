@@ -39,6 +39,42 @@ extension WindowSuites {
             SnapshotPNG.save(window, as: "welcome-history-more-\(pose.name)")
         }
 
+        /// The step opens at its heading however its answer comes: read a step
+        /// ahead, landing over the ghosts, or growing while it shows, as a
+        /// first sync starts (24 Dec: it stood scrolled down, its heading
+        /// under the top row)
+        @Test(arguments: SnapshotWindow.welcomePoses, ["ahead", "late", "grows"])
+        func theStepOpensAtItsHeading(_ pose: SnapshotWindow.Pose, _ lands: String) async throws {
+            let path = "/api/app/welcome/history"
+            let syncing = try JSONSerialization.jsonObject(with: Data(DemoContract.answer("connections/syncing").utf8)) as? [String: Any]
+            let netflix = try #require((syncing?["cards"] as? [Any])?.first)
+            let running = DemoContract.answer("welcome-history/just-linked") { answer in
+                answer["cards"] = [netflix] + (answer["cards"] as? [Any] ?? []).dropFirst()
+            }
+            let book = DemoBook()
+            book[path] = lands == "grows" ? DemoContract.answer("welcome-history/nothing-linked") : running
+            let model = DemoServices.model(.signedIn, latency: lands == "late" ? .milliseconds(400) : .zero, book: book)
+            await model.refresh()
+            let run = WelcomeRun(at: .history, model: model)
+            if lands == "ahead" { await run.settings.loadWelcomeHistory(model) }
+            let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(until: { run.settings.welcomeHistory != nil }, limit: 600)
+            await SnapshotWindow.settle()
+            if lands == "grows" {
+                book[path] = running
+                await run.settings.loadWelcomeHistory(model, joining: false)
+                await SnapshotWindow.settle()
+            }
+            SnapshotPNG.save(window, as: "welcome-history-opens-\(pose.name)-\(lands)")
+            let scroll = try #require(window.descendants(UIScrollView.self).max { $0.contentSize.height < $1.contentSize.height })
+            let down = scroll.contentOffset.y + scroll.adjustedContentInset.top
+            let past = scroll.contentSize.height + scroll.adjustedContentInset.top + scroll.adjustedContentInset.bottom - scroll.bounds.height
+            Measures.record("welcome history opens \(pose.name) \(lands): \(down) down, \(past) past the window")
+            #expect(past > 0, "\(pose.name): the step fits its room, so nothing is tested")
+            #expect(abs(down) < 1, "\(pose.name), \(lands): the step stands \(down) down of \(past)")
+        }
+
         /// A first sync's Sync now, the step's one button, stands clear of
         /// the foot's fade at rest (18 Dec: its lower half was under it),
         /// whichever choice is made; larger type can scroll it clear

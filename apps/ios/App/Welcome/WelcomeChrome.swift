@@ -174,17 +174,38 @@ struct WelcomeStepScroll<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                content
+            WelcomeStepPlace {
+                if centred { Color.clear.containerRelativeFrame(.vertical) }
+                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                    content
+                }
+                .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+                .padding(.top, WelcomeLayout.stepTopPadding)
+                .padding(.bottom, foot)
+                .frame(maxWidth: narrow ? 560 : .infinity)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-            .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, foot)
-            .frame(maxWidth: narrow ? 560 : .infinity)
-            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .defaultScrollAnchor(centred ? .center : nil, for: .alignment)
+    }
+}
+
+/// A step (the last view) centred in the room between the bars (the first,
+/// when there is one) while it's shorter. Not `defaultScrollAnchor(.center,
+/// for: .alignment)`: when the answer outgrew that room over shorter ghosts,
+/// the step stood at its foot (24 Dec).
+private struct WelcomeStepPlace: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let step = subviews.last?.sizeThatFits(proposal) else { return .zero }
+        let room = subviews.count > 1 ? subviews[0].sizeThatFits(.zero).height : 0
+        return CGSize(width: step.width, height: max(step.height, room))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let step = subviews.last else { return }
+        let above = max(0, (bounds.height - step.sizeThatFits(proposal).height) / 2)
+        for view in subviews.dropLast() { view.place(at: bounds.origin, proposal: .zero) }
+        step.place(at: CGPoint(x: bounds.minX, y: bounds.minY + above), proposal: proposal)
     }
 }
 

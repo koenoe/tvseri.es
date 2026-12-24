@@ -45,7 +45,7 @@ struct SeriesPageOverlays {
         case let .upTo(target):
             UpToSheet(page: page, series: series, initialTarget: target, toast: toast, onClose: onClose)
         case .season:
-            SeasonSheet(page: page, series: series, selected: page.selectedSeason ?? 1, onSelect: { selectSeason($0) }, onClose: onClose)
+            SeasonSheet(page: page, series: series, onClose: onClose)
         case let .history(season):
             WatchHistorySheet(page: page, series: series, initialSeason: season, toast: toast, asSheet: true, onClose: onClose)
         }
@@ -107,13 +107,10 @@ struct SeriesPageOverlays {
             SeasonPanelBody(
                 page: page,
                 series: series,
-                selected: page.selectedSeason ?? 1,
                 horizontalPadding: Spacing.s20,
-                maxScrollHeight: maxContentHeight
-            ) { number in
-                onClose()
-                selectSeason(number)
-            }
+                maxScrollHeight: maxContentHeight,
+                onClose: onClose
+            )
         case .remote:
             RemoteCardKeys(
                 series: series,
@@ -153,11 +150,6 @@ struct SeriesPageOverlays {
         case .storyline, .upTo, .season:
             CardLiquidGlassFill()
         }
-    }
-
-    private func selectSeason(_ number: Int) {
-        guard number != page.selectedSeason else { return }
-        Task { await page.select(season: number) }
     }
 }
 

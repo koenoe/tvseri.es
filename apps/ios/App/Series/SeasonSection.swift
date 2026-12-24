@@ -10,9 +10,9 @@ struct SeasonSection: View {
     let episodes: Namespace.ID
     @Binding var seasonPopoverOpen: Bool
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: MarkEpisode? = nil
-    var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
-    var onOpenSeasonPanel: (() -> Void)? = nil
+    let onMarkEpisode: MarkEpisode
+    let onPaintSeasonRun: ([EpisodeTile], Bool) -> Void
+    let onOpenSeasonPanel: () -> Void
 
     @Environment(AppModel.self) private var model
 
@@ -35,8 +35,7 @@ struct SeasonSection: View {
                                 episodes: season.allEpisodes,
                                 locked: locked,
                                 onToggle: onMarkEpisode,
-                                onPaintRun: onPaintSeasonRun,
-                                onOpen: onEpisode
+                                onPaintRun: onPaintSeasonRun
                             )
                         }
                     } else if !page.failedSeasons.contains(selected) {
@@ -81,7 +80,7 @@ struct SeasonHeader: View {
     let series: Series
     let selected: Int
     @Binding var seasonPopoverOpen: Bool
-    var onOpenSeasonPanel: (() -> Void)? = nil
+    let onOpenSeasonPanel: () -> Void
 
     @Environment(\.pose) private var pose
 
@@ -121,7 +120,7 @@ private struct SeasonTrigger: View {
     let series: Series
     let selected: Int
     @Binding var popoverPresented: Bool
-    var onOpenSeasonPanel: (() -> Void)? = nil
+    let onOpenSeasonPanel: () -> Void
 
     @Environment(\.kitWide) private var kitWide
 
@@ -130,7 +129,7 @@ private struct SeasonTrigger: View {
             if kitWide {
                 popoverPresented.toggle()
             } else {
-                onOpenSeasonPanel?()
+                onOpenSeasonPanel()
             }
         } label: {
             // The web's trigger in the board's k-menu: title3, chevron 6 apart at white/60.
@@ -149,12 +148,9 @@ private struct SeasonTrigger: View {
             SeasonPanelBody(
                 page: page,
                 series: series,
-                selected: selected,
                 horizontalPadding: Spacing.s16
-            ) { number in
+            ) {
                 popoverPresented = false
-                guard number != selected else { return }
-                Task { await page.select(season: number) }
             }
             .frame(width: 340)
             .frame(maxHeight: 460)

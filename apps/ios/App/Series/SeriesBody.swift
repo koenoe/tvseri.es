@@ -74,15 +74,15 @@ struct SeriesBody: View {
                         }
                         if loading || page == nil {
                             SeasonGhost()
-                        } else if let page {
+                        } else if let page, let presses {
                             SeasonSection(
                                 page: page,
                                 series: series,
                                 episodes: episodes,
                                 seasonPopoverOpen: $seasonPopoverOpen,
                                 onEpisode: { ref in onOpenSheet(.episode(ref)) },
-                                onMarkEpisode: presses.map { presses in { presses.toggleEpisodeTile($0, touch: $1) } },
-                                onPaintSeasonRun: presses.map { presses in { presses.paintSeasonRun($0, unmark: $1) } },
+                                onMarkEpisode: { presses.toggleEpisodeTile($0, touch: $1) },
+                                onPaintSeasonRun: { presses.paintSeasonRun($0, unmark: $1) },
                                 onOpenSeasonPanel: { onOpenSheet(.season) }
                             )
                             .environment(\.episodeMenuActions, episodeMenuActions)

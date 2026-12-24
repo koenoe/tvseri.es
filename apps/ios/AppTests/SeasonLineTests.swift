@@ -12,7 +12,7 @@ struct SeasonLineTests {
         let episodes = season.allEpisodes
         var again = try #require(episodes.first)
         again.title = "Again"
-        let line = SeasonLine(line: season.line, episodes: episodes + [again])
+        let line = SeasonLine(line: season.line, episodes: episodes + [again], onToggle: { _, _ in }, onPaintRun: { _, _ in })
         #expect(line.episodeByNumber.count == episodes.count)
         #expect(line.episodeByNumber[again.episodeNumber] == episodes.first)
     }

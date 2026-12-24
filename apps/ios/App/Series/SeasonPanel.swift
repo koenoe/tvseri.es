@@ -7,8 +7,6 @@ import SwiftUI
 struct SeasonSheet: View {
     let page: SeriesPage
     let series: Series
-    let selected: Int
-    let onSelect: (Int) -> Void
     let onClose: () -> Void
 
     @Environment(\.self) private var environment
@@ -38,13 +36,10 @@ struct SeasonSheet: View {
         SeasonPanelBody(
             page: page,
             series: series,
-            selected: selected,
             horizontalPadding: Spacing.s24,
-            measuredHeight: height
-        ) { number in
-            onSelect(number)
-            onClose()
-        }
+            measuredHeight: height,
+            onClose: onClose
+        )
     }
 }
 
@@ -56,14 +51,19 @@ struct SeasonSheet: View {
 struct SeasonPanelBody: View {
     let page: SeriesPage
     let series: Series
-    let selected: Int
     var horizontalPadding: CGFloat = Spacing.s20
     var maxScrollHeight: CGFloat? = nil
     /// The held-tall sheet's measure of the content (`SeasonSheet`).
     var measuredHeight: Binding<CGFloat>? = nil
-    let onSelect: (Int) -> Void
+    let onClose: () -> Void
 
     @State private var query = ""
+
+    private func select(_ number: Int) {
+        onClose()
+        guard number != page.selectedSeason else { return }
+        Task { await page.select(season: number) }
+    }
 
     private var hasSearch: Bool {
         series.seasons.count(where: { $0.number > 0 }) > 12
@@ -91,9 +91,9 @@ struct SeasonPanelBody: View {
                     SeasonOptionRow(
                         option: option,
                         memberState: page.me?.seasons.first { $0.number == option.number },
-                        isSelected: option.number == selected
+                        isSelected: option.number == page.selectedSeason ?? 1
                     ) {
-                        onSelect(option.number)
+                        select(option.number)
                     }
                 }
                 if filteredSeasons.isEmpty {
@@ -139,7 +139,7 @@ struct SeasonPanelBody: View {
         }
         let shape = RoundedRectangle(cornerRadius: 12)
         return Button {
-            onSelect(nextUp.seasonNumber)
+            select(nextUp.seasonNumber)
         } label: {
             HStack(spacing: Spacing.s12) {
                 // The web's `ContinueRow`: a 64 × 36 still at r6.
@@ -294,7 +294,7 @@ private struct SeasonMiniBar: View {
     let segments: [SeriesMe.SeasonSegment]
 
     var body: some View {
-        SeasonMiniBarLayout(weights: segments.map(\.flex), gap: Spacing.s2) {
+        WeightedRow(weights: segments.map(\.flex), height: 3) {
             ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                 segmentView(segment.kind)
             }
@@ -318,34 +318,6 @@ private struct SeasonMiniBar: View {
             Capsule().strokeBorder(.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
         case .open, .unknown:
             Capsule().fill(.white.opacity(0.14))
-        }
-    }
-}
-
-private struct SeasonMiniBarLayout: Layout {
-    let weights: [Double]
-    let gap: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0
-        return CGSize(width: width, height: 3)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard !subviews.isEmpty else { return }
-        let totalWeight = max(1e-6, weights.reduce(0, +))
-        let totalGaps = gap * CGFloat(max(0, subviews.count - 1))
-        let availableWidth = max(0, bounds.width - totalGaps)
-        var x = bounds.minX
-        for (index, subview) in subviews.enumerated() {
-            let weight = index < weights.count ? max(0, weights[index]) : 0
-            let segmentWidth = availableWidth * (weight / totalWeight)
-            subview.place(
-                at: CGPoint(x: x, y: bounds.minY),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: segmentWidth, height: bounds.height)
-            )
-            x += segmentWidth + gap
         }
     }
 }

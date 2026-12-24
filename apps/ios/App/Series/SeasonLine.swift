@@ -12,9 +12,8 @@ struct SeasonLine: View {
     let line: [Season.LineEpisode]
     var episodes: [EpisodeTile] = []
     var locked: Bool = false
-    var onToggle: MarkEpisode? = nil
-    var onPaintRun: (([EpisodeTile], Bool) -> Void)? = nil
-    var onOpen: ((Episode.Ref) -> Void)? = nil
+    let onToggle: MarkEpisode
+    let onPaintRun: ([EpisodeTile], Bool) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
@@ -38,7 +37,7 @@ struct SeasonLine: View {
         let signedIn = model.phase == .signedIn
         let span = dragSpan
 
-        WeightedRow(weights: line.map(\.weight), spacing: Spacing.s2) {
+        WeightedRow(weights: line.map(\.weight), height: 36) {
             ForEach(Array(line.enumerated()), id: \.element.episodeNumber) { index, entry in
                 let tile = lookup[entry.episodeNumber]
                 let inDrag = span?.contains(index) == true && entry.mark.isAired
@@ -61,18 +60,7 @@ struct SeasonLine: View {
                         // A tap that stopped a glide, or that the page moved
                         // under, was the scroll's (owner, 12 Dec).
                         guard SeasonLineGesture.tapMarks(TouchSpot.scroll) else { return }
-                        guard !locked, entry.mark != .unaired else { return }
-                        if !signedIn {
-                            signInActions.ask()
-                            return
-                        }
-                        guard let tile else { return }
-                        if let onToggle {
-                            toggleTick += 1
-                            onToggle(tile, nil)
-                        } else {
-                            onOpen?(tile.ref)
-                        }
+                        press(entry, tile: tile)
                     }
                     .onLongPressGesture(minimumDuration: 0.3, pressing: { pressing in
                         if pressing, let tile {
@@ -84,20 +72,7 @@ struct SeasonLine: View {
                     .accessibilityElement()
                     .accessibilityLabel(accessibilityLabel(for: entry, tile: tile))
                     .accessibilityAddTraits(entry.mark == .unaired || locked ? [] : .isButton)
-                    .accessibilityAction {
-                        guard !locked, entry.mark != .unaired else { return }
-                        if !signedIn {
-                            signInActions.ask()
-                            return
-                        }
-                        guard let tile else { return }
-                        if let onToggle {
-                            toggleTick += 1
-                            onToggle(tile, nil)
-                        } else {
-                            onOpen?(tile.ref)
-                        }
-                    }
+                    .accessibilityAction { press(entry, tile: tile) }
             }
         }
         .frame(height: 36)
@@ -133,11 +108,22 @@ struct SeasonLine: View {
         }
     }
 
+    private func press(_ entry: Season.LineEpisode, tile: EpisodeTile?) {
+        guard !locked, entry.mark != .unaired else { return }
+        guard model.phase == .signedIn else {
+            signInActions.ask()
+            return
+        }
+        guard let tile else { return }
+        toggleTick += 1
+        onToggle(tile, nil)
+    }
+
     private func paintGesture(signedIn: Bool, lookup: [Int: EpisodeTile]) -> some Gesture {
         DragGesture(minimumDistance: SeasonLineGesture.lockDistance, coordinateSpace: .local)
             .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
-                guard signedIn, !locked, onPaintRun != nil, rowWidth > 0 else { return }
+                guard signedIn, !locked, rowWidth > 0 else { return }
                 // The axis is fixed on the first points: a drag steeper than
                 // a paint, or begun on a moving page, is the page's scroll
                 // for good, however it turns later (owner, 12 Dec).
@@ -154,7 +140,7 @@ struct SeasonLine: View {
             }
             .onEnded { _ in
                 defer { paint = .init() }
-                guard let span = dragSpan, let onPaintRun else { return }
+                guard let span = dragSpan else { return }
                 let targets = line.enumerated().compactMap { index, entry -> EpisodeTile? in
                     guard span.contains(index), entry.mark.isAired else { return nil }
                     if dragUnmark ? !entry.mark.isWatched : entry.mark.isWatched { return nil }
@@ -166,21 +152,15 @@ struct SeasonLine: View {
             }
     }
 
+    private var segments: [(x: CGFloat, width: CGFloat)] {
+        WeightedRow.frames(weights: line.map(\.weight), width: rowWidth)
+    }
+
+    /// The segment under `x`, half a gap past its end included; past the
+    /// line's end, the last.
     private func segmentIndex(at x: CGFloat) -> Int? {
-        guard !line.isEmpty, rowWidth > 0 else { return nil }
-        let clampedX = min(max(0, x), rowWidth)
-        let total = line.reduce(0.0) { $0 + $1.weight }
-        let free = rowWidth - Spacing.s2 * CGFloat(max(0, line.count - 1))
-        guard total > 0, free > 0 else { return nil }
-        var cursor: CGFloat = 0
-        for (index, entry) in line.enumerated() {
-            let width = free * CGFloat(entry.weight / total)
-            if clampedX <= cursor + width + Spacing.s2 / 2 || index == line.count - 1 {
-                return index
-            }
-            cursor += width + Spacing.s2
-        }
-        return line.count - 1
+        let segments = segments
+        return segments.firstIndex { x <= $0.x + $0.width + WeightedRow.gap / 2 } ?? segments.indices.last
     }
 
     private var activeAnchorX: CGFloat {
@@ -191,19 +171,9 @@ struct SeasonLine: View {
         } else {
             nil
         }
-        guard let targetIndex, !line.isEmpty, rowWidth > 0 else { return rowWidth / 2 }
-        let total = line.reduce(0.0) { $0 + $1.weight }
-        let free = rowWidth - Spacing.s2 * CGFloat(max(0, line.count - 1))
-        guard total > 0, free > 0 else { return rowWidth / 2 }
-        var cursor: CGFloat = 0
-        for (index, entry) in line.enumerated() {
-            let width = free * CGFloat(entry.weight / total)
-            if index == targetIndex {
-                return cursor + width / 2
-            }
-            cursor += width + Spacing.s2
-        }
-        return rowWidth / 2
+        let segments = segments
+        guard let targetIndex, segments.indices.contains(targetIndex) else { return rowWidth / 2 }
+        return segments[targetIndex].x + segments[targetIndex].width / 2
     }
 
     private func dragPreviewText(lookup: [Int: EpisodeTile]) -> String? {
@@ -252,24 +222,38 @@ struct SeasonLine: View {
     }
 }
 
-/// Children side by side, each as wide as its share of the weights.
-private struct WeightedRow: Layout {
+/// Children side by side, 2 apart, each as wide as its share of the weights
+/// (the season line, and a season's bar in the season list).
+struct WeightedRow: Layout {
+    nonisolated static let gap = Spacing.s2
+
     let weights: [Double]
-    let spacing: CGFloat
+    let height: CGFloat
+
+    /// Where each child stands in `width`; none when the gaps alone fill it.
+    nonisolated static func frames(weights: [Double], width: CGFloat) -> [(x: CGFloat, width: CGFloat)] {
+        let total = max(1e-6, weights.reduce(0) { $0 + max(0, $1) })
+        let free = width - gap * CGFloat(max(0, weights.count - 1))
+        guard free > 0 else { return [] }
+        var x: CGFloat = 0
+        return weights.map { weight in
+            let share = free * CGFloat(max(0, weight) / total)
+            defer { x += share + gap }
+            return (x, share)
+        }
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 36)
+        CGSize(width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let total = weights.prefix(subviews.count).reduce(0, +)
-        let free = bounds.width - spacing * CGFloat(max(0, subviews.count - 1))
-        guard total > 0, free > 0 else { return }
-        var x = bounds.minX
-        for (index, subview) in subviews.enumerated() {
-            let width = free * CGFloat(weights[index] / total)
-            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: 36))
-            x += width + spacing
+        for (subview, frame) in zip(subviews, Self.frames(weights: weights, width: bounds.width)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.x, y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: frame.width, height: height)
+            )
         }
     }
 }

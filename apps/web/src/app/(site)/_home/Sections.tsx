@@ -3,6 +3,7 @@ import RowError, { SectionError } from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
 import { getSpotlight } from '@/lib/home/loaders';
+import { leadWordmark } from '@/lib/home/premiereWordmark';
 import BingeWallView from './binge-wall/BingeWallView';
 import { getHomeControlStates } from './data/controlStates';
 import NewThisWeekRow from './new-this-week/NewThisWeekRow';
@@ -16,10 +17,9 @@ import Spotlight from './spotlight/Spotlight';
  * The shared sections of home, each its own async server component so a failure
  * stays in its section (`GuardedSection` in `Slots`). An unavailable read
  * bakes the section's failed-row state (with Try again) under the `unavailable`
- * life (`lib/home/loaders.ts`): never a skeleton that waits forever. The sections with
- * marking controls hand them the page's one read of the viewer's states
- * (`getHomeControlStates`), unawaited: each control streams into its own
- * Suspense hole. A section fails over its `placeholder` (`SectionError`): the
+ * life (`lib/home/loaders.ts`): never a skeleton that waits forever. Pick one hands
+ * its controls the read of the viewer's states (`getHomeControlStates`),
+ * unawaited: each control streams into its own Suspense hole. A section fails over its `placeholder` (`SectionError`): the
  * very node `Slots` holds while it streams, so a read that times out after
  * 10 s moves nothing.
  */
@@ -116,9 +116,8 @@ export const NewThisWeekSection = ({ day, placeholder }: PlacedProps) => (
   />
 );
 
-function PremieresView({
+async function PremieresView({
   copy,
-  day,
   placeholder,
   row,
 }: RowViewProps<'premieres'>) {
@@ -135,8 +134,8 @@ function PremieresView({
   if (row.length === 0) {
     return null;
   }
-  const states = getHomeControlStates(day);
-  return <PremieresRow copy={copy} premieres={row} states={states} />;
+  const wordmark = await leadWordmark(row);
+  return <PremieresRow copy={copy} premieres={row} wordmark={wordmark} />;
 }
 
 export const PremieresSection = ({ day, placeholder }: PlacedProps) => (

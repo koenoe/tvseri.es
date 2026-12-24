@@ -8,22 +8,18 @@ import type { ControlStatesRead } from '@/lib/marking/controlState';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
 
 /**
- * Home's one read of the viewer's states: the Premieres tickets and the Pick
- * deck's cards. It asks for the whole of both cached lists, not the rows as
- * planned for this viewer (`rows.ts`), so it starts at once instead of after
- * their library and personal reads; whatever the deal or the claims keep is in
- * it. What to binge's
- * picks say it themselves (`own`). Each section starts it and hands the promise
- * to its controls; `cache` makes it one read per request.
+ * Home's one read of the viewer's states: the Pick deck's cards. It asks for
+ * the whole cached list, not the row as planned for this viewer (`rows.ts`), so
+ * it starts at once instead of after their library and personal reads;
+ * whatever the deal keeps is in it. The section starts it and hands the promise
+ * to its controls; `cache` makes it one read per request (the shared copy's and
+ * the viewer's).
  */
 export const getHomeControlStates = cache(
   async (day: string): ControlStatesRead => {
-    const { pick, premieres } = homeSources(day);
-    const [cards, tickets] = await Promise.all([pick, premieres]);
-    const pickIds = isUnavailable(cards) ? [] : cards.map((card) => card.id);
-    const premiereIds = isUnavailable(tickets)
-      ? []
-      : tickets.map((premiere) => premiere.series.id);
-    return loadSeriesStates([...premiereIds, ...pickIds]);
+    const cards = await homeSources(day).pick;
+    return loadSeriesStates(
+      isUnavailable(cards) ? [] : cards.map((card) => card.id),
+    );
   },
 );

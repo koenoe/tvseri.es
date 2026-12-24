@@ -7,7 +7,7 @@ import type { TitleLogoLook } from './TitleTreatment';
  * always on the bottom left, phones too.
  *
  * - **Tile**: the logo alone on a row tile; the meta line lives under the
- *   frame (More {genre}, the Premieres ticket).
+ *   frame (More {genre}), or on the ticket's foot (Premieres' lead).
  * - **Card**: the logo and a line or two under it (New this week, What to
  *   binge's wall, Stats' Finished strip, First and last and Biggest night, a pass's last watched).
  * - **Feature**: a big card where the logo heads a stack of facts, a reason
@@ -30,7 +30,7 @@ type VariantSize = Readonly<{
   card: 'm' | 'pass' | 'row';
   feature: 'm' | 'opened';
   hero: 'page' | 'card';
-  tile: 'm';
+  tile: 'm' | 'ticket';
 }>;
 
 export type TitleArtKind = {
@@ -209,6 +209,25 @@ const SPECS = {
     shade: [TILE_FADE],
     text: { text: `${WRITTEN} text-title-3` },
   },
+  /**
+   * Premieres' lead (an override): one wide picture among posters, so a big
+   * logo, at most half the picture; its fade is shorter, as only the logo
+   * stands on it.
+   */
+  'tile-ticket': {
+    backdrop: BACKDROP,
+    foot: 'absolute right-5 bottom-4.5 left-5 z-2 flex items-end',
+    logo: {
+      // half the picture: this box is 40px narrower (the foot's insets)
+      box: 'relative block h-18 w-[min(calc(50%_+_20px),240px)]',
+      logo: LOGO,
+      sizes: '240px',
+    },
+    shade: [
+      'absolute inset-0 bg-linear-to-t from-black/72 to-transparent to-56%',
+    ],
+    text: { text: `${WRITTEN} text-title-2` },
+  },
 } as const satisfies Readonly<Record<string, TitleArtSpec>>;
 
 export function titleArt(kind: TitleArtKind): TitleArtSpec {
@@ -227,7 +246,7 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
     case 'hero':
       return kind.size === 'card' ? SPECS['hero-card'] : SPECS['hero-page'];
     case 'tile':
-      return SPECS.tile;
+      return kind.size === 'ticket' ? SPECS['tile-ticket'] : SPECS.tile;
   }
 }
 

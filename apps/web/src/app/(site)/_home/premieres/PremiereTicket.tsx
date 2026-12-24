@@ -1,128 +1,68 @@
 import type { Premiere } from '@tvseri.es/schemas';
 import Image from 'next/image';
-import WatchlistToggle from '@/components/marking/WatchlistToggle';
+
+import TicketStub from '@/components/ticket/TicketStub';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { ROW_IMAGE_SIZES } from '@/components/ui/row/rowLayout';
 import TileLink from '@/components/ui/tile/TileLink';
-import { TILE_HOVER_WIDE } from '@/components/ui/tile/tileHover';
-import TitleArt, {
-  TitleArtFoot,
-  TitleArtShade,
-} from '@/components/ui/title/TitleArt';
-import { titleArt } from '@/components/ui/title/titleArtSpec';
+import cn from '@/lib/cn';
 import {
   premiereWords,
   ticketDate,
   ticketLabel,
 } from '@/lib/home/premiereFormat';
-import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
-import TicketStub from './TicketStub';
+import {
+  TICKET,
+  TICKET_ART,
+  TICKET_FACT,
+  TICKET_FACTS,
+  TICKET_FOOT,
+  TICKET_PICTURE,
+  TICKET_TEXT,
+  TICKET_WORDS,
+} from './layout';
 
-/**
- * The ticket's frame: the stub column (76 on a phone, so TONIGHT has air each
- * side); shared with the placeholder
- */
-export const TICKET_FRAME =
-  'grid w-full grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-12 md:grid-cols-[78px_minmax(0,1fr)]';
+const FRAME = cn(TICKET, 'w-full');
+const PICTURE = cn('object-cover', TICKET_PICTURE);
+const FOOT = cn(TICKET_FOOT, '[--stub:60px]');
+const TEXT = cn(TICKET_TEXT, 'pr-1.5 pl-2.75');
 
-/**
- * A ticket's width in the row (328, 460 from md). On a phone narrower than
- * the gutter, the ticket, the 12px gap and a 12px peek (384 with the 32px
- * gutter) the ticket gives way so the next one still peeks 12px past the
- * gap; its date and cadence still fit
- */
-export const TICKET_WIDTH =
-  'w-[min(328px,calc(100vw_-_var(--page-gutter)_-_24px))] shrink-0 md:w-[460px]';
-
-/**
- * Its own stacking layer, so the logo stays under the ticket's link and a press
- * on it opens the show.
- */
-export const TICKET_ART =
-  'relative isolate aspect-video overflow-hidden bg-white/4';
-
-/**
- * On a phone the pill takes its own line under the facts (beside them the 260px
- * body would leave the facts about 110px)
- */
-export const TICKET_BODY =
-  'flex flex-col items-start gap-3 p-3 md:flex-row md:items-center md:p-4';
-export const TICKET_LINES = 'flex w-full min-w-0 flex-1 flex-col gap-2';
-
-/** The Watchlist pill sits above the ticket's link, so it doesn't open the show */
-const TICKET_ACTION = 'relative z-3';
-
-/**
- * The shared picture rim over everything in it (`image-rim`, lifted over the
- * scrim and the stub)
- */
-const TICKET = `group/ticket image-rim relative ${TICKET_FRAME} bg-white/5 after:z-4 ${TILE_HOVER_WIDE}`;
-
-const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
-
-const BACKDROP_SIZES = '(min-width: 768px) 382px, 252px';
-
-/**
- * One Premieres ticket (the profile's Coming up ticket). The whole ticket opens
- * the show.
- */
+/** A premiere on its poster, which says the title: under it only when and which season */
 export default function PremiereTicket({
   premiere,
-  states,
-}: Readonly<{ premiere: Premiere; states?: ControlStatesRead }>) {
-  const { series } = premiere;
+}: Readonly<{ premiere: Premiere }>) {
+  const { date, daysAway, series } = premiere;
   const label = ticketLabel(premiere);
   const href = showPath(series.id, series.slug);
   return (
-    <article className={TICKET}>
-      <TileLink
-        aria-label={label}
-        className="absolute inset-0 z-2 rounded-[inherit] focus-visible:outline-offset-4"
-        href={href}
-      />
-      <TicketStub daysAway={premiere.daysAway} />
-      <div className="flex min-w-0 flex-col">
-        <div className={TICKET_ART}>
-          {series.backdropImage ? (
-            <Image
-              alt=""
-              className={TILE_BACKDROP}
-              fill
-              sizes={BACKDROP_SIZES}
-              src={series.backdropImage}
-            />
-          ) : null}
-          <TitleArtShade variant="tile" />
-          <TitleArtFoot variant="tile">
-            <TitleArt
-              src={series.titleTreatmentImage}
-              title={series.title}
-              variant="tile"
-            />
-          </TitleArtFoot>
-        </div>
-        <div className={TICKET_BODY}>
-          <div className={TICKET_LINES}>
-            {/* the Coming up ticket's label colour (pink is under AA on the card) */}
-            <span className="truncate text-caption font-medium text-pink-light">
-              {premiereWords(premiere)}
-            </span>
-            <MetaRow>
-              <MetaItem icon={calendarGlyph} shrink>
-                {ticketDate(premiere.date)}
-              </MetaItem>
-            </MetaRow>
-          </div>
-          <WatchlistToggle
-            className={TICKET_ACTION}
-            id={series.id}
-            states={states}
-            title={series.title}
-          />
-        </div>
-      </div>
-    </article>
+    <TileLink aria-label={label} className={FRAME} href={href}>
+      <span className={TICKET_ART}>
+        <Image
+          alt=""
+          className={PICTURE}
+          fill
+          sizes={ROW_IMAGE_SIZES.ticket}
+          src={series.posterImage}
+        />
+      </span>
+      <span className={FOOT}>
+        <TicketStub daysToGo={daysAway} kind="premiere" look="upright" />
+        <span className={TEXT}>
+          <span className={TICKET_WORDS}>{premiereWords(premiere)}</span>
+          <MetaRow className={TICKET_FACTS} fit="drop">
+            <MetaItem
+              className={TICKET_FACT}
+              icon={calendarGlyph}
+              iconSize={12}
+            >
+              {ticketDate(date)}
+            </MetaItem>
+          </MetaRow>
+        </span>
+      </span>
+    </TileLink>
   );
 }

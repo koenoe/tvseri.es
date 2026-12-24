@@ -15,13 +15,12 @@ import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import showPath from '@/lib/routing/showPath';
-import { countdown, type TicketText } from './ticketText';
+import TicketStub from './TicketStub';
+import type { TicketText } from './ticketText';
 
 /** The ticket's grid (the ghost ticket takes the same) */
 export const TICKET_GRID =
   'relative grid min-h-[84px] grid-cols-[78px_minmax(0,1fr)] rounded-12 bg-white/5';
-export const TICKET_STUB =
-  'flex flex-col items-center justify-center gap-1 rounded-l-12';
 export const TICKET_BODY =
   'relative flex min-w-0 items-start gap-3.5 px-4 py-3.5';
 /** The date line's watchlist tag follows the text column's width */
@@ -78,12 +77,6 @@ const PROVIDER: ServiceIconLayout = {
   size: 20,
 };
 
-const STUB = {
-  episode: '',
-  finale: 'bg-[rgb(0_255_255/0.05)] [&_.sn]:text-cyan',
-  premiere: 'bg-[rgb(255_0_128/0.07)] [&_.sn]:text-pink-light',
-} as const;
-
 /**
  * On a phone the service's logo drops: beside it the title would be cut to a
  * few letters, and on the date line it would cut the date.
@@ -93,13 +86,7 @@ export default function Ticket({
   now,
   text,
 }: Readonly<{ item: ComingUpItem; now: number; text: TicketText }>) {
-  const { n, unit } = countdown(item.daysToGo);
   const href = showPath(item.seriesId, item.slug);
-  const stub = cn(
-    TICKET_STUB,
-    'border-r-2 border-dashed border-white/14',
-    STUB[text.kind],
-  );
   const labelClass = cn(
     'truncate text-caption font-medium',
     text.kind === 'finale' ? 'text-cyan' : 'text-pink-light',
@@ -109,12 +96,7 @@ export default function Ticket({
   );
   return (
     <TileLink className={TICKET_CLASS} href={href}>
-      <span className={stub}>
-        {n ? (
-          <span className="sn text-title-3 tabular-nums text-white">{n}</span>
-        ) : null}
-        <span className="text-overline uppercase text-white/60">{unit}</span>
-      </span>
+      <TicketStub daysToGo={item.daysToGo} kind={text.kind} />
       <span className={TICKET_BODY}>
         {/* as tall as the ticket's three lines: big enough to read on Home's rail */}
         <LanePoster src={item.posterImage} width={56} />

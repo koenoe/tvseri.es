@@ -146,35 +146,3 @@ test.describe('the landing’s Start here tile', () => {
     expect(await boxOf(page, TILE)).toEqual(tile);
   });
 });
-
-test.describe('a Premieres ticket', () => {
-  test.use({ viewport: { height: 900, width: 1440 } });
-  const TICKET = '[data-slot="premieres"] li:first-child article';
-
-  // a press and its Undo: WatchlistToggle.test.tsx
-  test('the ghost, then On watchlist in the same box', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await page.goto('/');
-    // signed in, the shared row stays hidden in the shell until the viewer's
-    // own streams in over it: only the ticket on screen
-    const ticket = page.locator(TICKET).filter({ visible: true });
-    await ticket.scrollIntoViewIfNeeded();
-    const href = await ticket.locator('a').first().getAttribute('href');
-    await lateState(page, 'watchlist', idOfHref(href));
-    await page.goto('/', { waitUntil: 'commit' });
-    await ticket.scrollIntoViewIfNeeded();
-    const loading = ticket.locator('[data-watchlist-toggle="loading"]');
-    await expect(loading).toBeVisible();
-    const ghost = await boxOf(page, `${TICKET} [data-watchlist-toggle]`);
-    await releaseHeld('alex');
-    const on = ticket.locator('[data-watchlist-toggle="on"]');
-    await expect(on).toBeVisible();
-    expect(await boxOf(page, `${TICKET} [data-watchlist-toggle]`)).toEqual(
-      ghost,
-    );
-    await expect(on.getByRole('button')).toHaveText('On watchlist');
-  });
-});

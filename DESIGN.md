@@ -59,6 +59,17 @@ The values live in code. This file says how to use them.
 - A sideways row of pictures, all the same size, nothing under them: the backdrop with the series' poster in its corner, and `TitleArt`'s Card (at the row's size) beside it with one line of facts: genre, network, how much is out. What doesn't fit drops from the end; what isn't known is left out.
 - Series on a streaming service come first, the most popular first in each part. The server orders and counts; `lib/home/releaseOut.ts` words how much is out, for the app too.
 
+## Premieres
+
+- Upright tickets: the series' poster, which says the title, on a foot torn in two: how long until it airs, and its season and date. No title, service or button under a poster; the whole ticket is the link, and its label says the rest.
+- One lead at most, first: the nearest series people know, wide on its backdrop with its logo, its genre and its service. The server picks it (`lib/home/premiereChoice.ts` in `apps/api`); without one every ticket is small. The rest go by day.
+- The same for everyone, also when a row above draws a series too.
+- The stub is the profile ticket's (`TicketStub`), a step smaller. Its notches are cut out of the foot, not painted in the ground's colour, because a picture lies against them.
+
+## This week for you
+
+- From three series up. Fewer and the row isn't there, nor its placeholder.
+
 ## Motion
 
 - Reuse the pieces in `components/motion` (fold, swap, roll, flash, glide, page slide) and the easing tokens (`ease-out`, `ease-sheet`). Don't build a second set.

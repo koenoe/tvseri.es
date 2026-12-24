@@ -4,10 +4,10 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import {
   TICKET_BODY,
   TICKET_GRID,
-  TICKET_STUB,
   TICKET_TEXT,
   ticketDateLine,
 } from './Ticket';
+import { TICKET_STUB } from './TicketStub';
 
 /**
  * The watchlist tag's ghost: its bookmark and word (75px), the bookmark alone

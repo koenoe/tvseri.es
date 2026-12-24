@@ -34,8 +34,6 @@ const UNITS = {
   week: ['Week', 'Weeks'],
 } as const;
 
-export type StubUnit = (typeof UNITS)[keyof typeof UNITS][number];
-
 /** A ticket stub's unit under its count: "Day", "Weeks" (the stub sets it in capitals) */
 export const stubUnit = (count: number, unit: Exclude<Unit, 'today'>) => {
   const [one, many] = UNITS[unit];

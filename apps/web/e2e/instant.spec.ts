@@ -48,19 +48,10 @@ test.describe('home (/)', () => {
         await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
         await expect(page.getByRole('contentinfo')).toBeVisible();
         await expect(page.getByRole('link', { name: 'TMDB' })).toBeVisible();
-        // the spotlight's dots, and signed out the marking controls are in
-        // the shell: the Premieres tickets' Watchlist
+        // the spotlight's dots are in the shell
         await expect(
           page.getByRole('slider', { name: 'Trending series' }),
         ).toBeVisible();
-        await expect(
-          page
-            .locator('[data-slot="premieres"]')
-            .getByRole('button', {
-              name: /^Watchlist: add .+ to your watchlist$/,
-            })
-            .first(),
-        ).toBeAttached();
       },
       { baseURL },
     );

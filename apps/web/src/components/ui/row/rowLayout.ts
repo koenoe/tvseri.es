@@ -19,7 +19,13 @@
 
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 
-export type RowTiles = 'backdrop' | 'card' | 'picture' | 'poster' | 'ranked';
+export type RowTiles =
+  | 'backdrop'
+  | 'card'
+  | 'picture'
+  | 'poster'
+  | 'ranked'
+  | 'ticket';
 
 /**
  * `page`: a full-bleed row on the page grid. `column`: a row inside a page
@@ -70,6 +76,13 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
    * (`--tile-ghost-inset`: what the numeral keeps).
    */
   ranked: 'row-tiles-ranked',
+  /**
+   * Premieres' upright ticket: a 2:3 poster, 184 wide on desktop, 176 from
+   * 768 and 168 on phones, over a foot of 76 (72 on phones: `--ticket-foot`).
+   * The lead (`--row-lead`) is as high and 16:9 above its foot, or the row less
+   * 40px, so the next one peeks.
+   */
+  ticket: 'row-tiles-ticket',
 };
 
 /**
@@ -88,6 +101,7 @@ export const ROW_IMAGE_SIZES: Readonly<Record<RowTiles, string>> = {
    */
   ranked:
     '(min-width: 1024px) 180px, (min-width: 640px) calc((100vw - 80px) * 0.18), calc((100vw - 56px) * 0.294)',
+  ticket: '(min-width: 1024px) 184px, (min-width: 768px) 176px, 168px',
 };
 
 /**

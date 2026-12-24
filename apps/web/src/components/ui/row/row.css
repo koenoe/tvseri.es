@@ -33,6 +33,10 @@
   @apply [--row-tile:calc((100cqw_-_var(--row-start)_-_var(--row-n)_*_var(--row-gap))_/_(var(--row-n)_+_var(--row-peek)))] [--row-n:2] [--row-peek:0.45] [--row-gap:12px] [--tile-radius:10px] [--tile-aspect:2/3] @max-[639px]:[--row-tile:140px] @min-[640px]:[--row-n:3] @min-[768px]:[--row-n:4] @min-[768px]:[--row-peek:0.49] @min-[768px]:[--row-gap:16px] @min-[768px]:[--tile-radius:12px] @min-[1024px]:[--row-n:5] @min-[1024px]:[--row-gap:24px] @min-[1680px]:[--row-n:6] @min-[2200px]:[--row-n:7];
 }
 
+@utility row-tiles-ticket {
+  @apply [--row-tile:168px] [--row-lead:min(calc(var(--row-tile)*8/3),calc(100cqw_-_var(--row-start)_-_40px))] [--row-gap:12px] [--tile-radius:12px] [--tile-aspect:auto] [--ticket-foot:72px] [--tile-ghost-h:calc(var(--row-tile)*1.5_+_var(--ticket-foot))] @min-[768px]:[--row-tile:176px] @min-[768px]:[--ticket-foot:76px] @min-[1024px]:[--row-tile:184px];
+}
+
 @utility row-tiles-ranked {
   @apply [--row-tile:calc((100cqw_-_var(--row-start)_-_var(--row-n)_*_var(--row-gap))_/_(var(--row-n)_+_var(--row-peek)))] [--row-n:2] [--row-peek:0.45] [--row-gap:12px] [--tile-radius:10px] [--tile-aspect:2/3] [--ranked-poster:0.72] [--tile-ghost-inset:28%] @min-[640px]:[--ranked-poster:0.62069] @min-[640px]:[--tile-ghost-inset:37.931%] @min-[640px]:[--row-n:3] @min-[768px]:[--row-gap:16px] @min-[1024px]:[--row-tile:290px] @min-[1024px]:[--row-gap:18px];
 }
@@ -42,9 +46,9 @@
   @apply w-(--row-tile) shrink-0 snap-start has-[>[data-own-width]]:w-auto;
 }
 
-/* A ghost card's slot and its card (`RowGhosts`); a numbered row's ghost is its poster, at the poster's place */
+/* A ghost card's slot and its card (`RowGhosts`), the first as wide as the row's lead where it has one; a numbered row's ghost is its poster, at the poster's place */
 @utility row-ghost-slot {
-  @apply flex w-(--row-tile) shrink-0 flex-col;
+  @apply flex w-(--row-tile) shrink-0 flex-col first:w-[var(--row-lead,var(--row-tile))];
 }
 
 @utility row-ghost-card {

@@ -5,7 +5,7 @@ import { ok, type StubRoute } from './routes.ts';
 
 /**
  * What to binge: more than a wall draws for each of the four, as the API
- * answers, some of them drawn by a row above it (The Wire is the archive's).
+ * answers.
  */
 
 type Input = Readonly<{

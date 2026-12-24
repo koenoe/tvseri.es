@@ -1,108 +1,59 @@
 import type { Premiere } from '@tvseri.es/schemas';
 import { useId } from 'react';
-import { PULSE } from '@/components/ui/ghost/ghosts';
+
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
-import RowArrows from '@/components/ui/row/RowArrows';
-import RowFrame from '@/components/ui/row/RowFrame';
-import RowHeader from '@/components/ui/row/RowHeader';
-import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
-import cn from '@/lib/cn';
+import Row from '@/components/ui/row/Row';
+import RowSkeleton from '@/components/ui/row/RowSkeleton';
+import type { TileWordmark } from '@/lib/discover/hubTileModel';
 import { HOME_SUBTITLE, HOME_TITLE } from '@/lib/home/homeCopy';
-import type { ControlStatesRead } from '@/lib/marking/controlState';
 import { copyId, type RowCopy } from '../SharedRow';
-import PremiereTicket, { TICKET_WIDTH } from './PremiereTicket';
-import TicketGhost from './TicketGhost';
+import LeadTicket from './LeadTicket';
+import PremiereTicket from './PremiereTicket';
 
 const ID = 'premieres';
-const TITLE = HOME_TITLE.premieres;
-const SUBTITLE = HOME_SUBTITLE.premieres;
 
-const RAIL =
-  'relative flex snap-x snap-mandatory scroll-pr-(--row-end) scroll-pl-(--row-start) gap-3 overflow-x-auto overscroll-x-contain scrollbar-none pt-6 pr-(--row-end) pb-6 pl-(--row-start) md:gap-4';
+/** The row and its placeholder, alike */
+const ROW = {
+  look: 'home',
+  name: ID,
+  subtitle: HOME_SUBTITLE.premieres,
+  subtitleGlyph: calendarGlyph,
+  tiles: 'ticket',
+  title: HOME_TITLE.premieres,
+} as const;
 
-/** The placeholder's rail: the row's, one pulsing layer */
-const LIST = cn(RAIL, 'items-stretch');
-const ITEM = cn('flex snap-start', TICKET_WIDTH);
-const GHOST_RAIL = cn(RAIL, 'overflow-hidden', PULSE);
-const GHOST_TICKETS = [0, 1, 2, 3];
-
-/**
- * Built from the shared row parts (header, arrows, Back restore) as `Row` does,
- * because the tickets have a fixed width (460, 328 on phones) and a 16px gap
- * (12 on phones) that none of `Row`'s tile geometries give.
- */
+/** The lead first (`premiereDays.ts`), then by day; without one, all small */
 export default function PremieresRow({
   copy = 'shared',
   premieres,
-  states,
+  wordmark,
 }: Readonly<{
   /** which copy of Home's shared row (`copyId`); one copy elsewhere */
   copy?: RowCopy;
   premieres: ReadonlyArray<Premiere>;
-  /** the viewer's states (the page's one read) for the tickets' Watchlist */
-  states?: ControlStatesRead;
+  /** the lead's service's (`leadWordmark`) */
+  wordmark: TileWordmark | null;
 }>) {
   const id = copyId(ID, copy);
-  const titleId = `${id}-title`;
-  const railId = `${id}-rail`;
   return (
-    <RowFrame
-      inset="page"
-      look="home"
-      name={ID}
-      tiles="backdrop"
-      titleId={titleId}
-    >
-      <RowHeader
-        subtitle={SUBTITLE}
-        subtitleGlyph={calendarGlyph}
-        title={TITLE}
-        titleId={titleId}
-      >
-        <RowArrows railId={railId} title={TITLE} />
-      </RowHeader>
-      <ul className={LIST} id={railId} role="list">
-        {premieres.map((premiere) => {
-          const ticketId = `${premiere.series.id}-${premiere.kind}-${premiere.date}`;
-          return (
-            <li className={ITEM} key={ticketId}>
-              <PremiereTicket premiere={premiere} states={states} />
-            </li>
-          );
-        })}
-      </ul>
-      <RowScrollRestore railId={railId} restoreKey={id} />
-    </RowFrame>
+    <Row {...ROW} id={id}>
+      {premieres.map((premiere) =>
+        premiere.lead ? (
+          <LeadTicket
+            key={premiere.series.id}
+            premiere={premiere}
+            wordmark={wordmark}
+          />
+        ) : (
+          <PremiereTicket key={premiere.series.id} premiere={premiere} />
+        ),
+      )}
+    </Row>
   );
 }
 
-/**
- * The row while it loads: the same frame and header, and four tickets built
- * from the ticket's own layout (`PremiereTicket`, `TicketStub`).
- */
 export function PremieresSkeleton() {
   // Home holds both copies of a shared row while they load: one id each
-  const titleId = useId();
-  return (
-    <RowFrame
-      aria-busy
-      inset="page"
-      look="home"
-      name={ID}
-      tiles="backdrop"
-      titleId={titleId}
-    >
-      <RowHeader
-        subtitle={SUBTITLE}
-        subtitleGlyph={calendarGlyph}
-        title={TITLE}
-        titleId={titleId}
-      />
-      <div aria-hidden className={GHOST_RAIL}>
-        {GHOST_TICKETS.map((index) => (
-          <TicketGhost key={index} />
-        ))}
-      </div>
-    </RowFrame>
-  );
+  const id = useId();
+  return <RowSkeleton {...ROW} id={id} />;
 }

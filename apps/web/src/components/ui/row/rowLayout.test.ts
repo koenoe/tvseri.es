@@ -40,6 +40,13 @@ describe('ROW_IMAGE_SIZES on a phone', () => {
     }
   });
 
+  it('asks for the ticket’s fixed 168px poster', () => {
+    expect(rowUtility(ROW_TILES.ticket)).toContain('[--row-tile:168px]');
+    for (const viewport of PHONES) {
+      expect(phoneSize(ROW_IMAGE_SIZES.ticket, viewport)).toBe(168);
+    }
+  });
+
   it('asks for the picture tile at its widest: the row less 40px reaches 340 on most phones', () => {
     expect(rowUtility(ROW_TILES.picture)).toContain(
       '[--row-tile:min(calc(100cqw_-_var(--row-start)_-_40px),340px)]',

@@ -84,8 +84,8 @@ test.describe('home overflow at 360px', () => {
     expect(outside).toEqual([]);
   });
 
-  // At 360 the 328px premiere ticket filled the column and the
-  // next one no longer peeked: it reads as a rail at every phone width
+  // Premieres' lead is as wide as the column allows: it leaves room for the
+  // next ticket, so the row reads as a rail at every phone width
   test('the next premiere ticket peeks', async ({ context, page }) => {
     await signInAs(context, 'alex');
     await page.goto('/');

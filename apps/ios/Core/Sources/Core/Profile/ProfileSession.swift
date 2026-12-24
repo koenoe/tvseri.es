@@ -119,13 +119,17 @@ public final class ProfileSession {
         boundModel?.profileStore.isFollowPending(username) ?? false
     }
     public internal(set) var isApplyingBulk = false
-    /// Per page, the write generation (`ProfileStore.mutationGeneration`)
-    /// its last answer had seen: a page reloads on its next appearance after
-    /// a write landed elsewhere. Stats keeps one per year.
-    @ObservationIgnored var seenGeneration: [ProfileSection: Int] = [:]
-    @ObservationIgnored var seenStatsGeneration: [Int: Int] = [:]
-    /// When each page's answer landed (`isStale`: another UTC day).
-    @ObservationIgnored var readAt: [ProfileSection: Date] = [:]
+    /// What an answer had seen as it landed: a page reads again on its next
+    /// appearance after a write landed elsewhere, or on another UTC day.
+    struct Seen {
+        /// The write generation (`ProfileStore.mutationGeneration`).
+        let generation: Int
+        let at: Date
+    }
+
+    @ObservationIgnored private var seen: [ProfileSection: Seen] = [:]
+    /// Stats' answers, one per year.
+    @ObservationIgnored var seenStats: [Int: Seen] = [:]
     /// Per page, the reads that left and the last one shown, in order: an
     /// answer that left before the one shown never replaces it.
     @ObservationIgnored private var reads: [ProfileSection: (left: Int, shown: Int)] = [:]
@@ -228,21 +232,21 @@ public final class ProfileSession {
         return base
     }
 
-    /// Whether this page's answer predates the latest write.
-    /// A page reads again on its next appearance after a write landed
-    /// elsewhere, or once the UTC day has turned since its answer (its
-    /// Today, its day words: the web reads a profile on every visit).
+    /// Whether this page's answer predates the latest write or the UTC day
+    /// (its Today, its day words: the web reads a profile on every visit).
     public func isStale(_ section: ProfileSection, model: AppModel) -> Bool {
-        guard seenGeneration[section] == model.profileStore.mutationGeneration,
-              let readAt = readAt[section]
-        else { return true }
-        return !RelativeDate.sameUTCDay(readAt, model.services.now())
+        isStale(seen[section], model: model)
+    }
+
+    /// `daily: false` for an answer no day changes (a past year's Stats).
+    func isStale(_ seen: Seen?, daily: Bool = true, model: AppModel) -> Bool {
+        guard let seen, seen.generation == model.profileStore.mutationGeneration else { return true }
+        return daily && !RelativeDate.sameUTCDay(seen.at, model.services.now())
     }
 
     /// The page's answer landed, having seen this write generation.
     func noteSeen(_ section: ProfileSection, generation: Int, model: AppModel) {
-        seenGeneration[section] = generation
-        readAt[section] = model.services.now()
+        seen[section] = Seen(generation: generation, at: model.services.now())
     }
 
     /// A page's read leaves: its number, for `shows(_:read:)`.
@@ -403,7 +407,8 @@ public final class ProfileSession {
         let failure = switch section {
         case .overview: overview == nil ? overviewError : nil
         case .calendar: calendar == nil ? calendarError : nil
-        case .library: library == nil ? libraryError : nil
+        // Another shelf's tiles are nothing kept for the one asked for.
+        case .library: library == nil || library?.shelf != (libraryShelf ?? library?.shelf) ? libraryError : nil
         case .history: history == nil ? historyError : nil
         case .circle: circle == nil ? circleError : nil
         case .stats: stats == nil ? statsError : nil

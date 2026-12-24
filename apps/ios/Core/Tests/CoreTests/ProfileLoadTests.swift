@@ -209,28 +209,68 @@ struct ProfileLoadTests {
     /// "Tonight", a ticket's days to go): once the UTC day turns it is stale
     /// and the page reads again on its next appearance (STATE-GAPS row 21; the
     /// web reads a profile on every visit).
-    @Test(arguments: [Page.overview, .calendar])
+    @Test(arguments: [Page.overview, .calendar, .stats])
     func aPageReadYesterdayReadsAgain(_ page: Page) async throws {
         let h = Harness()
         try await h.signIn(validFor: 7 * 24 * 60 * 60)
         let model = h.model()
         let answer = try Contract.data(page.fixture)
         await h.server.answerAPI { _ in (200, [:], answer) }
-        let session = ProfileSession(username: "alex", region: "GB")
+        // The Stats fixture's year, as this year.
+        let session = ProfileSession(username: "alex", region: "GB", currentYear: 2025)
 
         await session.load(page.section, model: model, force: false)
         let first = await h.server.apiCalls.count
         // Later the same UTC day: the copy holds.
         h.clock.advance(by: 60 * 60)
-        #expect(!session.isStale(page.section, model: model))
         await session.load(page.section, model: model, force: false)
         #expect(await h.server.apiCalls.count == first, "\(page): read again the same day")
 
         // Past UTC midnight (the clock starts at 12:00): a new day.
         h.clock.advance(by: 12 * 60 * 60)
-        #expect(session.isStale(page.section, model: model))
         await session.load(page.section, model: model, force: false)
         #expect(await h.server.apiCalls.count == first + 1, "\(page): a day-old answer wasn't read again")
-        #expect(!session.isStale(page.section, model: model))
+        await session.load(page.section, model: model, force: false)
+        #expect(await h.server.apiCalls.count == first + 1, "\(page): read twice in one day")
+    }
+
+    /// A year that is over changes with no day: only a write reads it again.
+    @Test func aPastYearsStatsOutliveTheDay() async throws {
+        let h = Harness()
+        try await h.signIn(validFor: 7 * 24 * 60 * 60)
+        let model = h.model()
+        let answer = try Fixture.data("app/profile-stats/year.json") { object in
+            object["isCurrentYear"] = false
+            object["year"] = 2020
+        }
+        await h.server.answerAPI { _ in (200, [:], answer) }
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.loadStats(year: 2020, model: model)
+        let first = await h.server.apiCalls.count
+
+        h.clock.advance(by: 36 * 60 * 60)
+        await session.loadStats(model: model)
+        #expect(await h.server.apiCalls.count == first)
+    }
+
+    /// Without a connection, tiles of the shelf before are nothing to show
+    /// for the one asked for.
+    @Test func anotherShelfsTilesAreNothingKeptForThisOne() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let watching = try Contract.data("app/profile-library/owner.json")
+        await h.server.answerAPI { _ in (200, [:], watching) }
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.loadLibrary(model: model)
+        let shown = try #require(session.library?.shelf)
+        #expect(!session.isOffline(.library))
+
+        await h.server.failAPI(with: URLError(.notConnectedToInternet))
+        await session.loadLibrary(model: model)
+        #expect(!session.isOffline(.library), "its own tiles are kept")
+        let other = try #require(ProfileLibrary.Shelf.allCases.first { $0 != shown })
+        await session.selectShelf(other, model: model)
+        #expect(session.isOffline(.library))
     }
 }

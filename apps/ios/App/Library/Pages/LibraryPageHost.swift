@@ -50,8 +50,6 @@ struct LibraryPageHost<Content: View>: View {
 
     private var isOffline: Bool {
         if waitsForMember { return model.memberFailure == .offline }
-        // Another shelf's answer is nothing kept for this one.
-        if let shelf, session.library?.shelf != shelf { return session.libraryError?.isOffline == true }
         return session.isOffline(section)
     }
 

@@ -12,8 +12,9 @@ extension ProfileSession {
         if statsByYear[targetYear] == nil, let cached = model.stored(screen) {
             storeStats(cached)
         }
+        // This year's changes with the day ("Average per day", this week).
         if !force, statsByYear[targetYear] != nil,
-           seenStatsGeneration[targetYear] == model.profileStore.mutationGeneration {
+           !isStale(seenStats[targetYear], daily: targetYear >= currentYear, model: model) {
             return
         }
         let generation = model.profileStore.mutationGeneration
@@ -23,7 +24,7 @@ extension ProfileSession {
             let fresh = try await model.load(screen, joining: joining)
             storeStats(fresh)
             // One with parts missing is asked for again on the next visit.
-            if !fresh.degraded { seenStatsGeneration[targetYear] = generation }
+            if !fresh.degraded { seenStats[targetYear] = Seen(generation: generation, at: model.services.now()) }
         } catch {
             if error.isCancellation { return }
             // The route 404s for a year still to come too: only a year that

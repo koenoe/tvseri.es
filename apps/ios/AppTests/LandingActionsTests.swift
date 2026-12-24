@@ -43,6 +43,26 @@ extension WindowSuites {
         private static let gameOfThrones = 100_033
         private static let states = "/api/app/me/series-states"
 
+        /// Without the landing's read of the viewer's states the device's
+        /// own library still says Continue: a press closes the card and
+        /// opens the series on the page's stack.
+        @Test(arguments: cardPoses)
+        func continueOnADecadesCardOpensTheSeries(_ name: String) async throws {
+            var viewer = try #require(try JSONSerialization.jsonObject(with: Data(DemoHomeMeData.member.utf8)) as? [String: Any])
+            viewer["startedIds"] = (viewer["startedIds"] as? [Int] ?? []) + [Self.gameOfThrones]
+            viewer["inProgressIds"] = (viewer["inProgressIds"] as? [Int] ?? []) + [Self.gameOfThrones]
+            let body = String(decoding: try JSONSerialization.data(withJSONObject: viewer), as: UTF8.self)
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/home/me": body], failures: ["GET \(Self.states)": 500])
+            let (window, place) = try await openCard(on: name, model)
+            defer { hide(window) }
+
+            let link = { AccessibilityTree.first(in: window) { $0.hasPrefix("Continue") } }
+            #expect(await SnapshotWindow.frames(until: { link() != nil }), "\(name): the card has no Continue")
+            _ = link()?.accessibilityActivate()
+            #expect(await SnapshotWindow.frames(until: { place.path.count == 1 }), "\(name): Continue went nowhere")
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Close", in: window) == nil }), "\(name): the card stayed open over the series")
+        }
+
         /// Seen it marks a whole series, so it says so, once, with Undo.
         @Test(arguments: cardPoses)
         func seenItOnADecadesCardOffersUndo(_ name: String) async throws {

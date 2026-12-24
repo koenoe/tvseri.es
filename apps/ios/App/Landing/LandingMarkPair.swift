@@ -14,13 +14,15 @@ struct LandingMarkPair: View {
     /// "4 seasons": Finished's fact.
     let seasons: String
     var source = "landing-spotlight"
+    /// Opens the series from an overlay, whose sheet has a stack of its own:
+    /// a link there would lead nowhere. Nil links on the page's stack.
+    var open: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.seriesStates) private var states
 
     var body: some View {
-        let route = SeriesRoute(id: id, source: source)
         switch MarkControlState.drawn(states?[id], local: model.markLocal(id), seasons: seasons) {
         case .pair:
             HStack(spacing: pose == .wide ? Spacing.s12 : Spacing.s8) {
@@ -30,8 +32,13 @@ struct LandingMarkPair: View {
         case .onWatchlist:
             WatchlistCapsule(seriesID: id, title: title, solid: true)
         case let .link(label, fact, kind):
-            NavigationLink(value: route) {
-                CapsuleLabel(verbatim: label, glyph: Self.glyph(kind), fact: fact)
+            let face = CapsuleLabel(verbatim: label, glyph: Self.glyph(kind), fact: fact)
+            Group {
+                if let open {
+                    Button(action: open) { face }
+                } else {
+                    NavigationLink(value: SeriesRoute(id: id, source: source)) { face }
+                }
             }
             .buttonStyle(.borderedCapsule())
         }

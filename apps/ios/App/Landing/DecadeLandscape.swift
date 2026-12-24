@@ -239,7 +239,8 @@ private struct DecadeListRow: View {
 }
 
 /// A decade's card in the landing's overlay: the words, then the mark pair
-/// 24 under them. Its title opens the series (closing the overlay first).
+/// 24 under them. Its title and Continue open the series (closing the
+/// overlay first).
 struct DecadeOverlayBody: View {
     let item: Landing.LandscapeItem
     let onClose: () -> Void
@@ -249,7 +250,7 @@ struct DecadeOverlayBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             DecadeCardText(item: item, open: open)
-            LandingMarkPair(id: item.id, title: item.title, seasons: item.seasons, source: "landing-landscape")
+            LandingMarkPair(id: item.id, title: item.title, seasons: item.seasons, source: "landing-landscape", open: open)
         }
         .padding(.horizontal, Spacing.page)
         .padding(.top, Spacing.s8)

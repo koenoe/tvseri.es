@@ -14,12 +14,6 @@ struct ProfileStatsWhenWatchesSection: View {
     private static let weekdayLetters = ["M", "T", "W", "T", "F", "S", "S"]
 
     var body: some View {
-        let hourValues = normalized(when.hours, count: 24)
-        let peakHour = hourValues.indices.max(by: { hourValues[$0] < hourValues[$1] })
-        let peakHourVal = max(1, hourValues.max() ?? 1)
-        let barHeight: CGFloat = kitWide ? 88 : 72
-        let ghost = redaction.isGhost
-
         ProfileLaneCard(title: "When \(username) watches", dotColor: .white) {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 if let headline = when.headline, !headline.isEmpty {
@@ -40,19 +34,12 @@ struct ProfileStatsWhenWatchesSection: View {
                     }
                 }
 
-                HStack(alignment: .bottom, spacing: kitWide ? Spacing.s4 : 3) {
-                    ForEach(Array(hourValues.enumerated()), id: \.offset) { index, value in
-                        let height = ghost
-                            ? barHeight * StatsGhost.barShare
-                            : value > 0 ? max(3, CGFloat(value) / CGFloat(peakHourVal) * barHeight) : 2
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(ghost ? StatsGhost.fill : index == peakHour && value > 0 ? Color.white : .white.opacity(0.22))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: height)
-                            .recordsSnapshotFrame("chart-hours-\(index)")
-                    }
-                }
-                .frame(height: barHeight, alignment: .bottom)
+                columns(
+                    when.hours.padded(to: 24),
+                    height: kitWide ? 88 : 72,
+                    spacing: kitWide ? Spacing.s4 : 3,
+                    frameName: "chart-hours"
+                )
 
                 HStack {
                     ForEach(["00", "06", "12", "18", "23"], id: \.self) { label in
@@ -67,24 +54,8 @@ struct ProfileStatsWhenWatchesSection: View {
                 }
 
                 if kitWide {
-                    let days = normalized(when.weekdays, count: 7)
-                    let peakDay = days.indices.max(by: { days[$0] < days[$1] })
-                    let peakDayVal = max(1, days.max() ?? 1)
-
                     VStack(alignment: .leading, spacing: Spacing.s8) {
-                        HStack(alignment: .bottom, spacing: Spacing.s8) {
-                            ForEach(Array(days.enumerated()), id: \.offset) { index, value in
-                                let height = ghost
-                                    ? 48 * StatsGhost.barShare
-                                    : value > 0 ? max(3, CGFloat(value) / CGFloat(peakDayVal) * 48) : 2
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(ghost ? StatsGhost.fill : index == peakDay && value > 0 ? Color.white : .white.opacity(0.22))
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: height)
-                                    .recordsSnapshotFrame("chart-weekdays-\(index)")
-                            }
-                        }
-                        .frame(height: 48, alignment: .bottom)
+                        columns(when.weekdays.padded(to: 7), height: 48, spacing: Spacing.s8, frameName: "chart-weekdays")
 
                         HStack(spacing: Spacing.s8) {
                             ForEach(Array(Self.weekdayLetters.enumerated()), id: \.offset) { _, letter in
@@ -107,8 +78,24 @@ struct ProfileStatsWhenWatchesSection: View {
         }
     }
 
-    private func normalized(_ values: [Int], count: Int) -> [Int] {
-        if values.count >= count { return Array(values.prefix(count)) }
-        return values + Array(repeating: 0, count: max(0, count - values.count))
+    /// One column a value, the highest lit.
+    private func columns(_ values: [Int], height: CGFloat, spacing: CGFloat, frameName: String) -> some View {
+        let peak = values.indices.max { values[$0] < values[$1] }
+        let highest = max(1, values.max() ?? 1)
+        let ghost = redaction.isGhost
+
+        return HStack(alignment: .bottom, spacing: spacing) {
+            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                let barHeight = ghost
+                    ? height * StatsGhost.barShare
+                    : value > 0 ? max(3, CGFloat(value) / CGFloat(highest) * height) : 2
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(ghost ? StatsGhost.fill : index == peak && value > 0 ? Color.white : .white.opacity(0.22))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: barHeight)
+                    .recordsSnapshotFrame("\(frameName)-\(index)")
+            }
+        }
+        .frame(height: height, alignment: .bottom)
     }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -70,10 +71,7 @@ describe('POST /api/app/me/connections/:service/review/dismiss', () => {
   });
 
   it('answers a refused session as one however far it got', async () => {
-    answerDismiss(
-      Response.json({ closed: 100 }),
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerDismiss(Response.json({ closed: 100 }), accountGone());
     const res = await dismiss({ keys: keys(150), title: 'Top Boy' });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

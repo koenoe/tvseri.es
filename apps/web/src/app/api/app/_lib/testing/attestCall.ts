@@ -37,6 +37,9 @@ export function useAttestApi(
   return calls;
 }
 
+/** An App Attest key id as the app sends it */
+export const KEY_ID = `${'k'.repeat(43)}=`;
+
 /** The app's POST, signed out and without an app token, as a new install sends it */
 export const attestPost = (path: string, body: unknown) =>
   appRequest(path, {
@@ -44,3 +47,11 @@ export const attestPost = (path: string, body: unknown) =>
     method: 'POST',
     viewer: null,
   });
+
+/** The first step's challenge, as its route signs it */
+export async function askChallenge(): Promise<string> {
+  // once the test's own `appConfig` mock stands
+  const { POST } = await import('../../attest/challenge/route');
+  const res = await POST(attestPost('/attest/challenge', {}), undefined);
+  return ((await res.json()) as { challenge: string }).challenge;
+}

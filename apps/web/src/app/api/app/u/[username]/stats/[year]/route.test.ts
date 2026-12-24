@@ -1,7 +1,8 @@
-import type { StatsSummary } from '@tvseri.es/schemas';
-import { describe, expect, it, vi } from 'vitest';
+import type { StatsSummary, StatsYears } from '@tvseri.es/schemas';
+import { describe, expect, it } from 'vitest';
 
 import {
+  answerApiReads,
   appRequest,
   changeApiAnswer,
   failApiReads,
@@ -129,32 +130,19 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
   );
 
   it('leaves out backdated years before 2000, whose reads the API refuses with a 400', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const { pathname } = new URL(String(input));
-      if (/\/stats\/1999\//.test(pathname)) {
-        return Response.json({ message: 'Invalid year' }, { status: 400 });
-      }
-      const res = await (stub?.(input, init) ??
-        Promise.reject(new Error('no stub')));
-      if (!pathname.endsWith('/stats/years')) {
-        return res;
-      }
-      const years = await res.json();
-      return Response.json({
-        ...years,
-        years: [
-          ...years.years,
-          {
-            episodes: 12,
-            months: Array.from({ length: 12 }, () => ({
-              episodes: 1,
-              minutes: 40,
-            })),
-            year: 1999,
-          },
-        ],
-      });
+    answerApiReads([/\/stats\/1999\//], () =>
+      Response.json({ message: 'Invalid year' }, { status: 400 }),
+    );
+    changeApiAnswer(/\/stats\/years$/, (body) => {
+      const { years, ...rest } = body as StatsYears;
+      const months = Array.from({ length: 12 }, () => ({
+        episodes: 1,
+        minutes: 40,
+      }));
+      return {
+        ...rest,
+        years: [...years, { episodes: 12, months, year: 1999 }],
+      };
     });
     const res = await GET(
       appRequest('/u/lena/stats/2025', { viewer: null }),

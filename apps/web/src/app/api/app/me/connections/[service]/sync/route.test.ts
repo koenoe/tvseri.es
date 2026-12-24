@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -80,9 +81,7 @@ describe('POST /api/app/me/connections/:service/sync', () => {
   });
 
   it('passes AccountGone through, so the app signs out', async () => {
-    answerSync(() =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerSync(accountGone);
     const res = await syncNow('netflix', { since: SINCE });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

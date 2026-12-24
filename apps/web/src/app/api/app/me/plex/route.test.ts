@@ -1,7 +1,11 @@
 import type { RecentScrobble, WebhookStatus } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { answerApiReads, appRequest } from '../../_lib/testing/appCall';
+import {
+  accountGone,
+  answerApiReads,
+  appRequest,
+} from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
 import '../../_lib/testing/stubbedDoor';
 
@@ -113,7 +117,7 @@ describe('GET /api/app/me/plex', () => {
   it('is a failed read when the status can’t be read, and passes AccountGone through', async () => {
     answerPlex(Response.json({ message: 'down' }, { status: 503 }));
     expect((await GET(appRequest('/me/plex'), undefined)).status).toBe(502);
-    answerPlex(Response.json({ message: 'AccountGone' }, { status: 401 }));
+    answerPlex(accountGone());
     const res = await GET(appRequest('/me/plex'), undefined);
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });
@@ -195,10 +199,7 @@ describe('the Plex writes', () => {
       Response.json({ message: 'down' }, { status: 503 }),
     );
     expect((await call(DELETE, 'DELETE')).status).toBe(502);
-    answerPlex(
-      connected(),
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerPlex(connected(), accountGone());
     const res = await call(PATCH, 'PATCH', { paused: true });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

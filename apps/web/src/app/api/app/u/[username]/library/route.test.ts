@@ -1,5 +1,5 @@
-import type { TvSeries } from '@tvseri.es/schemas';
-import { describe, expect, it, vi } from 'vitest';
+import type { LibrarySummary, TvSeries } from '@tvseri.es/schemas';
+import { describe, expect, it } from 'vitest';
 
 import { apiFetch } from '@/lib/api/client';
 import {
@@ -113,17 +113,10 @@ describe('GET /api/app/u/[username]/library', () => {
       const { PEOPLE } = await import(
         '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
       );
-      const stub = vi.mocked(fetch).getMockImplementation();
       // The stub's day-zero member, with these shelf counts
-      vi.mocked(fetch).mockImplementation(async (input, init) => {
-        const res = await stub?.(input, init);
-        const url = new URL(input instanceof Request ? input.url : `${input}`);
-        if (!res || !url.pathname.endsWith('/library')) {
-          return res as Response;
-        }
-        const json = await res.json();
-        json.counts = { ...json.counts, ...counts };
-        return Response.json(json);
+      changeApiAnswer(/\/library$/, (body) => {
+        const summary = body as LibrarySummary;
+        return { ...summary, counts: { ...summary.counts, ...counts } };
       });
       const res = await GET(
         appRequest('/u/nina/library?shelf=watchlist', {

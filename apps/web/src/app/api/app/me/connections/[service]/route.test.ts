@@ -7,6 +7,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -79,9 +80,7 @@ describe('DELETE /api/app/me/connections/:service', () => {
 
   // PR #1017 answered every failure 502, so a deleted account stayed signed in
   it('passes AccountGone through as the sign-out', async () => {
-    answerApiReads(['/me/connections/netflix'], () =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerApiReads(['/me/connections/netflix'], accountGone);
     const res = await disconnect('netflix');
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });
@@ -384,7 +383,7 @@ describe('GET /api/app/me/connections/:service', () => {
   it('is a failed read when the card’s status can’t be read, and passes AccountGone through', async () => {
     answerCard(Response.json({ message: 'down' }, { status: 503 }));
     expect((await detail()).status).toBe(502);
-    answerCard(Response.json({ message: 'AccountGone' }, { status: 401 }));
+    answerCard(accountGone());
     const res = await detail();
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

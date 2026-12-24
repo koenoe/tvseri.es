@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { answerApiReads, appRequest } from '../../../_lib/testing/appCall';
+import {
+  accountGone,
+  answerApiReads,
+  appRequest,
+} from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
 import '../../../_lib/testing/stubbedDoor';
 
@@ -39,7 +43,7 @@ describe('POST /api/app/me/plex/url', () => {
   });
 
   it('passes AccountGone through, and a failed read as one', async () => {
-    answerToken(Response.json({ message: 'AccountGone' }, { status: 401 }));
+    answerToken(accountGone());
     const res = await reveal();
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

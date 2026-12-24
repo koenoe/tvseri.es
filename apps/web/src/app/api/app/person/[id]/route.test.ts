@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { appRequest, paramsOf } from '../../_lib/testing/appCall';
+import {
+  answerApiReads,
+  appRequest,
+  failApiReads,
+  paramsOf,
+} from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
 import '../../_lib/testing/stubbedDoor';
 
@@ -11,16 +16,6 @@ const get = (id: string, viewer?: string | null) =>
 
 const apiPaths = () =>
   vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
-
-/** The stub API, with the reads whose path ends in `part` answering `answer` */
-function failing(part: RegExp, answer: () => Response) {
-  const stub = vi.mocked(fetch).getMockImplementation();
-  vi.mocked(fetch).mockImplementation((input, init) =>
-    part.test(new URL(String(input)).pathname)
-      ? Promise.resolve(answer())
-      : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-  );
-}
 
 const OUTAGE_LIFE = 'public, s-maxage=30, stale-while-revalidate=86400';
 
@@ -173,7 +168,7 @@ describe('GET /api/app/person/:id', () => {
   });
 
   it('answers a person with no TV credit without Career, Series and Collaborators', async () => {
-    failing(/\/person\/1721838\/shows$/, () =>
+    answerApiReads([/\/person\/1721838\/shows$/], () =>
       Response.json({
         counts: {
           acting: 0,
@@ -196,7 +191,7 @@ describe('GET /api/app/person/:id', () => {
   });
 
   it('answers while Wikidata is down: the family lines leave, Awards failed, for the outage life', async () => {
-    failing(/\/family-and-awards$/, () =>
+    answerApiReads([/\/family-and-awards$/], () =>
       Response.json({ awards: null, degraded: true, family: null }),
     );
     const res = await get('17419');
@@ -218,9 +213,7 @@ describe('GET /api/app/person/:id', () => {
   ])(
     'fails its section alone when its %s read fails, for the outage life',
     async (part, section) => {
-      failing(new RegExp(`/person/17419/${part}$`), () =>
-        Response.json({}, { status: 503 }),
-      );
+      failApiReads(`/person/17419/${part}`);
       const res = await get('17419');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE_LIFE);
@@ -231,7 +224,7 @@ describe('GET /api/app/person/:id', () => {
   );
 
   it('keeps the IMDb pill from the person when the links can’t be read', async () => {
-    failing(/\/external-ids$/, () => Response.json({}, { status: 503 }));
+    failApiReads(/\/external-ids$/);
     const res = await get('17419');
     expect(res.headers.get('cache-control')).toBe(OUTAGE_LIFE);
     expect((await res.json()).links).toEqual({
@@ -247,7 +240,7 @@ describe('GET /api/app/person/:id', () => {
   });
 
   it('is 404 for an adult person, as the web page', async () => {
-    failing(/^\/person\/17419$/, () =>
+    answerApiReads([/^\/person\/17419$/], () =>
       Response.json({
         character: '',
         id: 17419,

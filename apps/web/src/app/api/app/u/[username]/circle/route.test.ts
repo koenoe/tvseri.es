@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { appRequest, paramsOf } from '../../../_lib/testing/appCall';
+import {
+  appRequest,
+  changeApiAnswer,
+  paramsOf,
+} from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
 import '../../../_lib/testing/stubbedDoor';
 
@@ -66,18 +70,11 @@ describe('GET /api/app/u/[username]/circle', () => {
   });
 
   it('following nobody: no description, no match key, the followers counted in words', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/circle/people') {
-        const people = await (await stub?.(input, init))?.json();
-        return Response.json({ ...people, following: [], followingCount: 0 });
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
-    });
+    changeApiAnswer('/me/circle/people', (people) => ({
+      ...(people as object),
+      following: [],
+      followingCount: 0,
+    }));
     const body = await (
       await GET(appRequest('/u/alex/circle'), paramsOf({ username: 'alex' }))
     ).json();

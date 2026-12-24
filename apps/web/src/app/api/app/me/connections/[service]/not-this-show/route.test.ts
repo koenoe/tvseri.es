@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -32,9 +33,7 @@ describe('DELETE /api/app/me/connections/:service/not-this-show', () => {
   });
 
   it('passes AccountGone through as the sign-out', async () => {
-    answerApiReads([PATH], () =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerApiReads([PATH], accountGone);
     const res = await forget('netflix', '?seriesId=1399&title=task');
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

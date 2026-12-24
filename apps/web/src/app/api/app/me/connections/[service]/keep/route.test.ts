@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -70,9 +71,7 @@ describe('POST /api/app/me/connections/:service/keep', () => {
   });
 
   it('passes AccountGone through as the sign-out', async () => {
-    answerList([], () =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerList([], accountGone);
     const res = await keep('netflix', { at: 0 });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

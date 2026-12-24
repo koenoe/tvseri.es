@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { appRequest, paramsOf } from '../../../_lib/testing/appCall';
+import {
+  appRequest,
+  failApiReads,
+  paramsOf,
+} from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
 import '../../../_lib/testing/stubbedDoor';
 
@@ -36,12 +40,7 @@ describe('GET /api/app/series/:id/credits', () => {
   });
 
   it('is a failed read when the credits can’t be read', async () => {
-    const real = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      String(input).includes('/credits')
-        ? Promise.resolve(Response.json({}, { status: 503 }))
-        : (real?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+    failApiReads(/\/credits$/);
     const res = await get('136315');
     expect(res.status).toBe(502);
   });

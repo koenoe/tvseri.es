@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -42,7 +43,7 @@ describe('POST /api/app/me/connections/:service/review/dismiss-all', () => {
   });
 
   it('passes AccountGone through, and a failure as one', async () => {
-    answerSkipAll(Response.json({ message: 'AccountGone' }, { status: 401 }));
+    answerSkipAll(accountGone());
     const gone = await skipAll({ group: 'ambiguous' });
     expect(gone.status).toBe(401);
     expect(await gone.json()).toEqual({ error: 'AccountGone' });

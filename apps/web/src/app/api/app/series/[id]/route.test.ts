@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { appRequest, paramsOf } from '../../_lib/testing/appCall';
+import { appRequest, failApiReads, paramsOf } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
 import { authClient } from '../../_lib/testing/stubbedDoor';
 
@@ -164,12 +164,7 @@ describe('GET /api/app/series/:id', () => {
   });
 
   it('still answers the page when the rating and the service can’t be read', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      /\/(content-rating|watch-providers)/.test(String(input))
-        ? Promise.resolve(Response.json({}, { status: 503 }))
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+    failApiReads(/\/(content-rating|watch-providers)/);
     const res = await inRegion('136315', 'GB');
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -190,12 +185,7 @@ describe('GET /api/app/series/:id', () => {
   ])(
     'keeps the page only for the outage life when its %s can’t be read',
     async (part) => {
-      const stub = vi.mocked(fetch).getMockImplementation();
-      vi.mocked(fetch).mockImplementation((input, init) =>
-        new URL(String(input)).pathname.endsWith(`/${part}`)
-          ? Promise.resolve(Response.json({}, { status: 503 }))
-          : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-      );
+      failApiReads(new RegExp(`/${part}$`));
       const res = await inRegion('136315', 'GB');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(

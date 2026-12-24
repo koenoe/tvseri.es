@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { checkAppToken } from '../../_lib/integrity';
 import {
+  askChallenge,
   attestPost,
   ENFORCING,
+  KEY_ID,
   useAttestApi,
 } from '../../_lib/testing/attestCall';
 import { expectContract } from '../../_lib/testing/contract';
@@ -12,18 +14,9 @@ vi.mock('../../_lib/appConfig', () => ({
   readAppConfig: async () => ENFORCING,
 }));
 
-const { POST: challengeRoute } = await import('../challenge/route');
 const { POST } = await import('./route');
 
-const KEY_ID = `${'k'.repeat(43)}=`;
 const ATTESTATION = Buffer.from('attestation-bytes').toString('base64');
-
-const challenge = async () =>
-  (
-    (await (
-      await challengeRoute(attestPost('/attest/challenge', {}), undefined)
-    ).json()) as { challenge: string }
-  ).challenge;
 
 const verify = (body: unknown) =>
   POST(attestPost('/attest/verify', body), undefined);
@@ -33,7 +26,7 @@ describe('POST /api/app/attest/verify', () => {
     const calls = useAttestApi();
     const body = {
       attestation: ATTESTATION,
-      challenge: await challenge(),
+      challenge: await askChallenge(),
       keyId: KEY_ID,
     };
     const res = await verify(body);
@@ -63,7 +56,7 @@ describe('POST /api/app/attest/verify', () => {
     );
     const res = await verify({
       attestation: ATTESTATION,
-      challenge: await challenge(),
+      challenge: await askChallenge(),
       keyId: KEY_ID,
     });
     expect(res.status).toBe(401);
@@ -77,7 +70,7 @@ describe('POST /api/app/attest/verify', () => {
     const calls = useAttestApi();
     const forged =
       'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhcHAtYXR0ZXN0LWNoYWxsZW5nZSJ9.c2lnbmF0dXJl';
-    const old = await challenge();
+    const old = await askChallenge();
     vi.useFakeTimers({ now: Date.now() + 11 * 60_000, toFake: ['Date'] });
     try {
       for (const stale of [forged, old]) {
@@ -100,12 +93,12 @@ describe('POST /api/app/attest/verify', () => {
       null,
       {
         attestation: ATTESTATION,
-        challenge: await challenge(),
+        challenge: await askChallenge(),
         keyId: 'short',
       },
       {
         attestation: 'not base64!',
-        challenge: await challenge(),
+        challenge: await askChallenge(),
         keyId: KEY_ID,
       },
     ]) {
@@ -118,7 +111,7 @@ describe('POST /api/app/attest/verify', () => {
     useAttestApi(() => new Response('down', { status: 503 }));
     const res = await verify({
       attestation: ATTESTATION,
-      challenge: await challenge(),
+      challenge: await askChallenge(),
       keyId: KEY_ID,
     });
     expect(res.status).toBe(502);

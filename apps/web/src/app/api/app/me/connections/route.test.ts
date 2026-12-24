@@ -356,19 +356,11 @@ describe('GET /api/app/me/connections', () => {
         netflix({
           lastSyncedAt: null,
           sync: {
-            error: null,
-            films: 0,
-            finishedAt: null,
-            nightly: false,
-            notThisShow: 0,
+            ...RUNNING,
             requestedAt,
             series: 1,
             since: Date.UTC(2026, 8, 11),
             skipped: 3,
-            stalled: false,
-            state: 'running',
-            unresolved: 0,
-            unresolvedOverflow: 0,
             written: 12,
           },
         }),
@@ -582,18 +574,11 @@ describe('GET /api/app/me/connections', () => {
     answerLinks([
       netflix({
         sync: {
+          ...RUNNING,
           error: 'profile-changed',
-          films: 0,
           finishedAt: LAST_SYNC,
           nightly: true,
-          notThisShow: 0,
-          requestedAt: LAST_SYNC,
-          skipped: 0,
-          stalled: false,
           state: 'failed',
-          unresolved: 0,
-          unresolvedOverflow: 0,
-          written: 0,
         },
       }),
     ]);
@@ -617,18 +602,10 @@ describe('GET /api/app/me/connections', () => {
       netflix({
         service: 'disney',
         sync: {
+          ...RUNNING,
           error: 'profile-changed',
-          films: 0,
           finishedAt: LAST_SYNC,
-          nightly: false,
-          notThisShow: 0,
-          requestedAt: LAST_SYNC,
-          skipped: 0,
-          stalled: false,
           state: 'failed',
-          unresolved: 0,
-          unresolvedOverflow: 0,
-          written: 0,
         },
       }),
     ]);
@@ -643,18 +620,11 @@ describe('GET /api/app/me/connections', () => {
     answerLinks([
       netflix({
         sync: {
+          ...RUNNING,
           error: 'changed',
-          films: 0,
           finishedAt: LAST_SYNC,
           nightly: true,
-          notThisShow: 0,
-          requestedAt: LAST_SYNC,
-          skipped: 0,
-          stalled: false,
           state: 'failed',
-          unresolved: 0,
-          unresolvedOverflow: 0,
-          written: 0,
         },
       }),
     ]);

@@ -1,6 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { appRequest } from '../../_lib/testing/appCall';
+import {
+  accountGone,
+  answerApiReads,
+  appRequest,
+  failApiReads,
+} from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
 import '../../_lib/testing/stubbedDoor';
 
@@ -25,37 +30,14 @@ describe('GET /api/app/search/me', () => {
   });
 
   it('passes AccountGone through instead of returning no members', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/member') {
-        return Response.json(
-          { message: 'AccountGone', status: 401 },
-          { status: 401 },
-        );
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
-    });
+    answerApiReads(['/me/member'], accountGone);
     const res = await GET(appRequest('/search/me?q=%40juno'), undefined);
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });
   });
 
   it('fails with 502 when the member read fails instead of returning no members', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/member') {
-        return Response.json({ message: 'Outage' }, { status: 500 });
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
-    });
+    failApiReads('/me/member');
     const res = await GET(appRequest('/search/me?q=%40juno'), undefined);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });

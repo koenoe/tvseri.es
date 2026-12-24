@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { checkAppToken } from '../../_lib/integrity';
 import {
+  askChallenge,
   attestPost,
   ENFORCING,
+  KEY_ID,
   useAttestApi,
 } from '../../_lib/testing/attestCall';
 
@@ -11,18 +13,9 @@ vi.mock('../../_lib/appConfig', () => ({
   readAppConfig: async () => ENFORCING,
 }));
 
-const { POST: challengeRoute } = await import('../challenge/route');
 const { POST } = await import('./route');
 
-const KEY_ID = `${'k'.repeat(43)}=`;
 const ASSERTION = Buffer.from('assertion-bytes').toString('base64');
-
-const challenge = async () =>
-  (
-    (await (
-      await challengeRoute(attestPost('/attest/challenge', {}), undefined)
-    ).json()) as { challenge: string }
-  ).challenge;
 
 const refresh = (body: unknown) =>
   POST(attestPost('/attest/refresh', body), undefined);
@@ -32,7 +25,7 @@ describe('POST /api/app/attest/refresh', () => {
     const calls = useAttestApi(() => Response.json({ env: 'development' }));
     const body = {
       assertion: ASSERTION,
-      challenge: await challenge(),
+      challenge: await askChallenge(),
       keyId: KEY_ID,
     };
     const res = await refresh(body);
@@ -55,7 +48,7 @@ describe('POST /api/app/attest/refresh', () => {
     );
     const res = await refresh({
       assertion: ASSERTION,
-      challenge: await challenge(),
+      challenge: await askChallenge(),
       keyId: KEY_ID,
     });
     expect(res.status).toBe(401);

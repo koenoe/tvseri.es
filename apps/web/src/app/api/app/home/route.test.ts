@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_TODAY } from '../../../../../e2e/fixtures/home/base.ts';
 
-import { appRequest, failApiReads } from '../_lib/testing/appCall';
+import {
+  appRequest,
+  changeApiAnswer,
+  failApiReads,
+} from '../_lib/testing/appCall';
 import { expectContract } from '../_lib/testing/contract';
 import '../_lib/testing/stubbedDoor';
 
@@ -24,18 +28,6 @@ type Section = Readonly<{
   kind: string;
   title: string;
 }>;
-
-/** What the stub answers on `path`, changed */
-function changeAnswer(path: string, change: (body: unknown) => unknown) {
-  const stub = vi.mocked(fetch).getMockImplementation();
-  vi.mocked(fetch).mockImplementation(async (input, init) => {
-    const res = await (stub?.(input, init) ??
-      Promise.reject(new Error('no stub')));
-    return new URL(String(input)).pathname === path
-      ? Response.json(change(await res.json()))
-      : res;
-  });
-}
 
 /** Home's stub member (`e2e/fixtures/home/viewer.ts`) */
 const MEMBER = 'stub-user-nina';
@@ -140,7 +132,7 @@ describe('GET /api/app/home', () => {
   });
 
   it('answers an all-small Premieres without a lead (the API’s older answer too)', async () => {
-    changeAnswer('/premieres', (body) => {
+    changeApiAnswer('/premieres', (body) => {
       const { items, ...rest } = body as {
         items: ReadonlyArray<Record<string, unknown>>;
       };
@@ -212,7 +204,7 @@ describe('GET /api/app/home', () => {
   });
 
   it('leaves out a section the web draws as nothing', async () => {
-    changeAnswer('/home/binge-wall', (body) => ({
+    changeApiAnswer('/home/binge-wall', (body) => ({
       ...(body as object),
       walls: [],
     }));
@@ -245,12 +237,7 @@ describe('GET /api/app/home', () => {
   });
 
   it('keeps a section whose read failed as its failed state, kept by the CDN only 30 s', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/home/binge-wall'
-        ? Promise.resolve(Response.json({}, { status: 500 }))
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+    failApiReads('/home/binge-wall');
     const res = await home(null);
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -272,7 +259,7 @@ describe('GET /api/app/home', () => {
   });
 
   it('keeps an answer built from another day’s list (the API’s stand-in) only 30 s', async () => {
-    changeAnswer('/premieres', (body) => ({
+    changeApiAnswer('/premieres', (body) => ({
       ...(body as object),
       date: '2026-11-10',
     }));

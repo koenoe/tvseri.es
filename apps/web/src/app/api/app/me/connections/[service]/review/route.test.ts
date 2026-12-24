@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -139,7 +140,7 @@ describe('GET /api/app/me/connections/:service/review', () => {
   it('is a failed read when the page can’t be read, and passes AccountGone through', async () => {
     answerPage(Response.json({ message: 'down' }, { status: 503 }));
     expect((await page('netflix')).status).toBe(502);
-    answerPage(Response.json({ message: 'AccountGone' }, { status: 401 }));
+    answerPage(accountGone());
     const res = await page('netflix');
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

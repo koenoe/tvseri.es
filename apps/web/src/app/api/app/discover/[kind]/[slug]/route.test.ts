@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   appRequest,
+  changeApiAnswer,
   failApiReads,
   paramsOf,
 } from '../../../_lib/testing/appCall';
@@ -668,15 +669,10 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
 
     it('carries the cursor to the next page when there is one', async () => {
-      const stub = vi.mocked(fetch).getMockImplementation();
-      vi.mocked(fetch).mockImplementation(async (input, init) => {
-        const res = await (stub?.(input, init) ??
-          Promise.reject(new Error('no stub')));
-        if (new URL(String(input)).pathname !== '/duration/under-6-hours') {
-          return res;
-        }
-        return Response.json({ ...(await res.json()), nextPage: 2 });
-      });
+      changeApiAnswer('/duration/under-6-hours', (body) => ({
+        ...(body as object),
+        nextPage: 2,
+      }));
       const body = await (await landing('duration', 'under-6-hours')).json();
       expect(body.sections[0].nextCursor).toBe('2');
     });

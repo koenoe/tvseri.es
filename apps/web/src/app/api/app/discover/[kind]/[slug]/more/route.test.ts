@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { appRequest, paramsOf } from '../../../../_lib/testing/appCall';
+import {
+  appRequest,
+  failApiReads,
+  paramsOf,
+} from '../../../../_lib/testing/appCall';
 import { expectContract } from '../../../../_lib/testing/contract';
 import '../../../../_lib/testing/stubbedDoor';
 
@@ -71,12 +75,7 @@ describe('GET /api/app/discover/:kind/:slug/more', () => {
   });
 
   it('answers 503 while the page can’t be read, so the app offers to try again', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname.startsWith('/duration')
-        ? Promise.resolve(Response.json({}, { status: 503 }))
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+    failApiReads(/^\/duration/);
     const res = await more('duration', 'under-6-hours', '2');
     expect(res.status).toBe(503);
     expect(res.headers.get('cache-control')).not.toMatch(/public/);

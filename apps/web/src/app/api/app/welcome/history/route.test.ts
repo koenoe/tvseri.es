@@ -8,7 +8,11 @@ import type {
 import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { answerApiReads, appRequest } from '../../_lib/testing/appCall';
+import {
+  accountGone,
+  answerApiReads,
+  appRequest,
+} from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
 import '../../_lib/testing/stubbedDoor';
 
@@ -312,9 +316,7 @@ describe('GET /api/app/welcome/history', () => {
   });
 
   it('passes AccountGone through', async () => {
-    answerApiReads(['/me/connections'], () =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerApiReads(['/me/connections'], accountGone);
     const res = await read();
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

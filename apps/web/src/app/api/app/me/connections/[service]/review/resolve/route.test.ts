@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
   paramsOf,
@@ -161,10 +162,7 @@ describe('POST /api/app/me/connections/:service/review/resolve', () => {
 
   it('answers a refused session as one however far it got, so the app signs out or refreshes', async () => {
     const entries = many(150);
-    answerResolve(
-      Response.json({ written: 100 }),
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerResolve(Response.json({ written: 100 }), accountGone());
     const gone = await resolve({
       entries,
       label: 'Top Boy (2019)',

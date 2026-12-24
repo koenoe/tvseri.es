@@ -1,8 +1,10 @@
+import type { Overview } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accountGone,
   answerApiReads,
   appRequest,
+  changeApiAnswer,
   failApiReads,
 } from '../../_lib/testing/appCall';
 
@@ -35,25 +37,17 @@ describe('GET /api/app/home/me', () => {
   });
 
   it('answers Home’s sections as the viewer’s own plan draws them', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/library-ids') {
-        // finished Severance, Adolescence on the watchlist (both Top Picks')
-        return Response.json({
-          favorites: [],
-          inProgress: [],
-          started: [],
-          stopped: [],
-          watched: [95396],
-          watchlist: [249042],
-        });
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
-    });
+    // finished Severance, Adolescence on the watchlist (both Top Picks')
+    answerApiReads(['/me/library-ids'], () =>
+      Response.json({
+        favorites: [],
+        inProgress: [],
+        started: [],
+        stopped: [],
+        watched: [95396],
+        watchlist: [249042],
+      }),
+    );
     const body = await (await GET(appRequest('/home/me'), undefined)).json();
     const own = (kind: string) =>
       body.sections.find((section: { kind: string }) => section.kind === kind);
@@ -104,13 +98,7 @@ describe('GET /api/app/home/me', () => {
     expect(theirs.tonight[0]).toEqual(['Dexter: Resurrection', 'watching']);
     expect(theirs.month[0]).toEqual(['Succession', 'watchlist']);
 
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/me/home/binge-wall'
-        ? Promise.resolve(Response.json({}, { status: 500 }))
-        : (stub?.(input, init) ??
-          Promise.reject(new Error('unexpected unmocked fetch'))),
-    );
+    failApiReads('/me/home/binge-wall');
     const everyones = await wallsOf();
     expect(everyones.tonight).toHaveLength(3);
     expect(
@@ -119,28 +107,20 @@ describe('GET /api/app/home/me', () => {
   });
 
   it('leaves out a row the viewer’s plan draws nothing in', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
     const topPicks = [
       95396, 249042, 125988, 245703, 194764, 202555, 87917, 113988, 95480,
       133956, 56570, 84958,
     ];
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/library-ids') {
-        return Response.json({
-          favorites: [],
-          inProgress: [],
-          started: [],
-          stopped: [],
-          watched: topPicks,
-          watchlist: [],
-        });
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
-    });
+    answerApiReads(['/me/library-ids'], () =>
+      Response.json({
+        favorites: [],
+        inProgress: [],
+        started: [],
+        stopped: [],
+        watched: topPicks,
+        watchlist: [],
+      }),
+    );
     const body = await (await GET(appRequest('/home/me'), undefined)).json();
     expect(
       body.sections.map((section: { kind: string }) => section.kind),
@@ -232,60 +212,52 @@ describe('GET /api/app/home/me', () => {
   it('words the sync note and each card’s last watched line as the web’s Continue watching does', async () => {
     const now = Date.now();
     const dayAgo = now - 86_400_000;
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/connections') {
-        // last night's BBC iPlayer sync brought one episode in
-        const at = now - 4 * 3_600_000;
-        return Response.json({
-          connections: [
-            {
-              lastSyncedAt: at,
-              profileName: null,
-              service: 'bbc',
-              status: 'ok',
-              sync: {
-                error: null,
-                films: 0,
-                finishedAt: at,
-                nightly: true,
-                notThisShow: 0,
-                requestedAt: at - 1000,
-                skipped: 0,
-                stalled: false,
-                state: 'ok',
-                unresolved: 0,
-                unresolvedOverflow: 0,
-                written: 1,
-              },
-              unresolvedCount: 0,
+    // last night's BBC iPlayer sync brought one episode in
+    const at = now - 4 * 3_600_000;
+    answerApiReads(['/me/connections'], () =>
+      Response.json({
+        connections: [
+          {
+            lastSyncedAt: at,
+            profileName: null,
+            service: 'bbc',
+            status: 'ok',
+            sync: {
+              error: null,
+              films: 0,
+              finishedAt: at,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: at - 1000,
+              skipped: 0,
+              stalled: false,
+              state: 'ok',
+              unresolved: 0,
+              unresolvedOverflow: 0,
+              written: 1,
             },
-          ],
-        });
-      }
-      const answer = await (stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch')));
-      if (url.pathname !== '/me/overview') {
-        return answer;
-      }
-      // the card synced from BBC iPlayer last night, the first row from
-      // Netflix three days ago, the second marked here
-      const overview = await answer.json();
+            unresolvedCount: 0,
+          },
+        ],
+      }),
+    );
+    // the card synced from BBC iPlayer last night, the first row from
+    // Netflix three days ago, the second marked here
+    changeApiAnswer('/me/overview', (answer) => {
+      const overview = answer as Overview;
       const sources = ['bbc-sync', 'netflix-sync', 'here'];
       const ages = [dayAgo, now - 3 * 86_400_000, dayAgo];
-      overview.upNext = overview.upNext.map(
-        (item: Record<string, unknown>, index: number) =>
-          index < sources.length
-            ? {
-                ...item,
-                lastWatchedAt: ages[index],
-                lastWatchedCode: 'S01E01',
-                lastWatchedSource: sources[index],
-              }
-            : item,
+      const upNext = overview.upNext.map((item, index) =>
+        index < sources.length
+          ? {
+              ...item,
+              lastWatchedAt: ages[index],
+              lastWatchedCode: 'S01E01',
+              lastWatchedSource: sources[index],
+            }
+          : item,
       );
-      return Response.json(overview);
+      return { ...overview, upNext };
     });
     const body = await (await GET(appRequest('/home/me'), undefined)).json();
 
@@ -349,43 +321,37 @@ describe('GET /api/app/home/me', () => {
   it('sends no sync note without Continue watching: the note sits in its head', async () => {
     const now = Date.now();
     const at = now - 4 * 3_600_000;
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/connections') {
-        return Response.json({
-          connections: [
-            {
-              lastSyncedAt: at,
-              profileName: null,
-              service: 'bbc',
-              status: 'ok',
-              sync: {
-                error: null,
-                films: 0,
-                finishedAt: at,
-                nightly: true,
-                notThisShow: 0,
-                requestedAt: at - 1000,
-                skipped: 0,
-                stalled: false,
-                state: 'ok',
-                unresolved: 0,
-                unresolvedOverflow: 0,
-                written: 0,
-              },
-              unresolvedCount: 0,
+    answerApiReads(['/me/connections'], () =>
+      Response.json({
+        connections: [
+          {
+            lastSyncedAt: at,
+            profileName: null,
+            service: 'bbc',
+            status: 'ok',
+            sync: {
+              error: null,
+              films: 0,
+              finishedAt: at,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: at - 1000,
+              skipped: 0,
+              stalled: false,
+              state: 'ok',
+              unresolved: 0,
+              unresolvedOverflow: 0,
+              written: 0,
             },
-          ],
-        });
-      }
-      const answer = await (stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch')));
-      if (url.pathname !== '/me/overview') {
-        return answer;
-      }
-      return Response.json({ ...(await answer.json()), upNext: [] });
-    });
+            unresolvedCount: 0,
+          },
+        ],
+      }),
+    );
+    changeApiAnswer('/me/overview', (body) => ({
+      ...(body as object),
+      upNext: [],
+    }));
     const body = await (await GET(appRequest('/home/me'), undefined)).json();
 
     expect(body.continueWatching).toBeNull();
@@ -501,24 +467,16 @@ describe('GET /api/app/home/me', () => {
   });
 
   it('includes library.started and excludes watchlist-only series from startedIds', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/me/library-ids') {
-        return Response.json({
-          favorites: [],
-          inProgress: [136315],
-          started: [900004],
-          stopped: [],
-          watched: [34307],
-          watchlist: [76331],
-        });
-      }
-      return (
-        stub?.(input, init) ??
-        Promise.reject(new Error('unexpected unmocked fetch'))
-      );
-    });
+    answerApiReads(['/me/library-ids'], () =>
+      Response.json({
+        favorites: [],
+        inProgress: [136315],
+        started: [900004],
+        stopped: [],
+        watched: [34307],
+        watchlist: [76331],
+      }),
+    );
     const res = await GET(appRequest('/home/me'), undefined);
     expect(res.status).toBe(200);
     const body = await res.json();

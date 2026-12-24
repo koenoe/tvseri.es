@@ -16,13 +16,9 @@ nonisolated enum DemoHomeData {
     /// Home with no Spotlight (the web's stub `homeEmptySpotlight`): the
     /// member's own block still draws (`-TVSDemoEmptySpotlight`).
     static var homeWithoutSpotlight: String {
-        guard let data = home.data(using: .utf8),
-              var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let sections = object["sections"] as? [[String: Any]]
-        else { return home }
-        object["sections"] = sections.filter { $0["kind"] as? String != "spotlight" }
-        guard let out = try? JSONSerialization.data(withJSONObject: object) else { return home }
-        return String(decoding: out, as: UTF8.self)
+        DemoContract.edited(home) { home in
+            home["sections"] = (home["sections"] as? [[String: Any]])?.filter { $0["kind"] as? String != "spotlight" }
+        }
     }
 
     /// The lead with its logo and service, then small ones by day: two today,

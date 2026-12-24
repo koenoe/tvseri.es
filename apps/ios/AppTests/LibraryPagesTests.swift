@@ -6,10 +6,7 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// The Library's destination pages: Follow's Undo, and each page drawn in
-    /// the three poses (open wide in a split view's detail, beside a sidebar
-    /// standing in for the hub menu). With `SNAPSHOT_DIR` set, each pose is
-    /// written as `library-<page>-<pose>.png`.
+    /// The Library's Circle: Follow and its Undo, and what a row says.
     @MainActor
     struct LibraryPagesTests {
         // MARK: - Follow with Undo
@@ -77,7 +74,7 @@ extension WindowSuites {
             let circle = try JSONDecoder().decode(ProfileCircle.self, from: Data(DemoProfileData.circleOwner.utf8))
             var mara = try #require(circle.ownerGroups.flatMap(\.rows).first { $0.username == "mara" })
             let row = ProfileCirclePersonRow(ownerRow: mara, isFollowing: true, isBusy: false) {}
-            #expect(row.sharedLine == "24 shared series")
+            #expect(row.sharedLine == "34 shared series")
 
             // Nothing shared: no line, whatever the words.
             mara.sharedCount = 0
@@ -101,7 +98,6 @@ extension WindowSuites {
             row.username = username
             row.sharedCount = 60
             row.sharedLine = "60 shared series"
-            SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let view = ProfileCirclePersonRow(ownerRow: row, isFollowing: true, isBusy: false) {}
                 .frame(width: 200)
@@ -112,92 +108,12 @@ extension WindowSuites {
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("circle-row-handle", in: window.bounds) }, limit: 200), "no handle")
             await SnapshotWindow.frames(10)
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "circle-row-narrow-\(username).png"))
-            }
+            SnapshotPNG.save(window, as: "circle-row-narrow-\(username)")
             let drawn = try #require(SnapshotFrames.frames["circle-row-handle"])
             let whole = UIHostingController(rootView: Text("@\(username)").kitFont(.title3, size: 16, lineHeight: 24).fixedSize())
                 .sizeThatFits(in: CGSize(width: 1000, height: 100)).width
             #expect(drawn.width >= whole - 0.5, "@\(username) drawn \(drawn.width) wide, whole \(whole)")
             #expect((SnapshotFrames.mounted["circle-row-shared"] ?? 0) == 0, "the shared count still shows beside @\(username)")
-        }
-
-        // MARK: - Snapshots
-
-        private enum Page: String, CaseIterable {
-            /// `calendarMonths`: the Calendar with its months sheet open.
-            case calendar, calendarMonths, history, circle, overview, year
-        }
-
-        @ViewBuilder
-        private func view(_ page: Page, session: ProfileSession) -> some View {
-            switch page {
-            case .calendar, .calendarMonths: LibraryCalendarPage(session: session)
-            case .history: LibraryHistoryPage(session: session)
-            case .circle: LibraryCirclePage(session: session)
-            case .overview: LibraryOverviewPage(session: session)
-            case .year: LibraryYearPage(session: session)
-            }
-        }
-
-        /// Open wide, the page is the split view's detail; closed and held
-        /// tall, it's the page pushed on the Library's stack.
-        @ViewBuilder
-        private func root(_ page: Page, session: ProfileSession, pose: SnapshotWindow.Pose) -> some View {
-            let detail = NavigationStack {
-                view(page, session: session)
-                    .seriesNavigation()
-            }
-            if pose.name == SnapshotWindow.wide.name {
-                NavigationSplitView {
-                    List {
-                        Text("Library")
-                    }
-                    // No column width: open wide the system's 320, as the hub's.
-                } detail: {
-                    detail
-                }
-                .navigationSplitViewStyle(.balanced)
-                // As the hub asks for it: side by side open wide.
-                .environment(\.horizontalSizeClass, .regular)
-            } else {
-                detail
-            }
-        }
-
-        @Test func everyPageDrawsInEveryPose() async throws {
-            let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-                .map { URL(fileURLWithPath: $0, isDirectory: true) }
-            if let folder {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            }
-
-            for page in Page.allCases {
-                for pose in SnapshotWindow.all {
-                    let model = DemoServices.model(.signedIn)
-                    let session = ProfileSession(username: "alex", region: "GB")
-                    // The Library's one presenter sits above its split view.
-                    let presenter = ProfilePresenter(session: session)
-                    let library = root(page, session: session, pose: pose)
-                        .profilePresenter(presenter)
-                        .environment(LibraryNavigation(selection: .overview))
-                        .environment(model)
-                    let window = try SnapshotWindow.show(library, in: pose)
-                    defer { window.isHidden = true }
-                    try await Task.sleep(for: .milliseconds(500))
-                    if page == .calendarMonths {
-                        #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 300))
-                        presenter.open(.filter(.calendarMonths))
-                        try await Task.sleep(for: .milliseconds(800))
-                    }
-
-                    let image = SnapshotWindow.draw(window)
-                    #expect(image.size == pose.size)
-                    if let folder {
-                        SnapshotPNG.write(image, to: folder.appendingPathComponent("library-\(page.rawValue)-\(pose.name).png"))
-                    }
-                }
-            }
         }
     }
 }

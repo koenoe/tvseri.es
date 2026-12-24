@@ -16,8 +16,7 @@ nonisolated enum DemoSeriesStates {
     ] }
 
     static func answer(_ url: URL) -> Data {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        let ids = (query?.first { $0.name == "ids" }?.value ?? "").split(separator: ",").compactMap { Int($0) }
+        let ids = (url.queryItem("ids") ?? "").split(separator: ",").compactMap { Int($0) }
         let states = ids.enumerated().map { index, id in
             var state = faces[index % faces.count]
             state["seriesId"] = id

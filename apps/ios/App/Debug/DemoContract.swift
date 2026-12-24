@@ -26,4 +26,11 @@ nonisolated enum DemoContract {
         return String(decoding: data, as: UTF8.self)
     }
 }
+
+nonisolated extension URL {
+    /// The first value of a query item with this name.
+    func queryItem(_ name: String) -> String? {
+        URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
+    }
+}
 #endif

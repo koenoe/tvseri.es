@@ -91,7 +91,7 @@ nonisolated enum DemoSettingsData {
 
     /// `GET /api/app/me/username-check`: the web form's hints, for a few drafts.
     static func usernameCheck(_ url: URL) -> Data {
-        let draft = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "username" }?.value ?? ""
+        let draft = url.queryItem("username") ?? ""
         let (canSave, message, tone) = switch draft {
         case "alex": (true, "Your profile is at tvseri.es/u/alex", "neutral")
         case "avery", "mara": (false, "tvseri.es/u/\(draft) is taken", "bad")

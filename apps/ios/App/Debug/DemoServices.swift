@@ -1,6 +1,7 @@
 #if DEMO
 import Core
 import Foundation
+import Synchronization
 
 /// A signed-in or signed-out app with no network, for previews, screenshots
 /// and UI tests: the in-memory Keychain and a stub API answering as the
@@ -106,13 +107,12 @@ enum DemoServices {
 /// that lands): read before `answers`, a path's latest body each request;
 /// a key may name its method ("GET /api/app/me/plex") where a path's read
 /// and its writes answer differently.
-nonisolated final class DemoBook: @unchecked Sendable {
-    private let lock = NSLock()
-    private var bodies: [String: String] = [:]
+nonisolated final class DemoBook: Sendable {
+    private let bodies = Mutex<[String: String]>([:])
 
     subscript(path: String) -> String? {
-        get { lock.withLock { bodies[path] } }
-        set { lock.withLock { bodies[path] = newValue } }
+        get { bodies.withLock { $0[path] } }
+        set { bodies.withLock { $0[path] = newValue } }
     }
 }
 
@@ -176,101 +176,106 @@ private struct DemoTransport: HTTPTransport {
         if latency > .zero {
             try await Task.sleep(for: latency)
         }
+        func ok(_ body: Data) -> (Data, HTTPURLResponse) { (body, Self.response(url, 200)) }
+        func ok(_ json: String) -> (Data, HTTPURLResponse) { ok(Data(json.utf8)) }
+        func failed(_ status: Int, _ error: String) -> (Data, HTTPURLResponse) {
+            (Data(#"{"error":"\#(error)"}"#.utf8), Self.response(url, status))
+        }
         if update {
-            return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))
+            return failed(426, "UpgradeRequired")
         }
         let method = request.httpMethod ?? "GET"
         if let status = failures["\(method) \(url.path())"] {
-            return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, status))
+            return failed(status, "Demo")
         }
         if let answer = book?["\(method) \(url.path())"] ?? book?[url.path()] ?? answers[url.path()] {
-            return (Data(answer.utf8), Self.response(url, 200))
+            return ok(answer)
         }
         if let outage = outages.answer(request) {
             return (Data(outage.body.utf8), Self.response(url, outage.status))
         }
         if let status = try await DemoOutage.status(method: method, url: url, body: request.httpBody) {
             let error = status == 404 ? "NotFound" : status == 409 ? "Conflict" : "Demo"
-            return (Data(#"{"error":"\#(error)"}"#.utf8), Self.response(url, status))
+            return failed(status, error)
         }
         switch (method, url.path()) {
         case ("GET", "/api/app/content/scenes"):
-            return (AppScenes.bundledJSONData, Self.response(url, 200))
+            return ok(AppScenes.bundledJSONData)
         case ("GET", "/api/app/me"):
             let body = #"{"createdAt":"2024-11-03T10:00:00.000Z","email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex","welcomeSeen":true}"#
-            return (Data(body.utf8), Self.response(url, 200))
+            return ok(body)
         case ("PUT", "/api/app/me"):
-            return (DemoSettingsData.profile(request.httpBody), Self.response(url, 200))
+            return ok(DemoSettingsData.profile(request.httpBody))
         case ("GET", "/api/app/me/username-check"):
-            return (DemoSettingsData.usernameCheck(url), Self.response(url, 200))
+            return ok(DemoSettingsData.usernameCheck(url))
         case ("GET", "/api/app/me/watch-providers"):
-            return (DemoSettingsData.services(), Self.response(url, 200))
+            return ok(DemoSettingsData.services())
         case ("GET", "/api/app/me/watch-providers/sync"):
-            return (DemoSettingsData.servicesSync(), Self.response(url, 200))
+            return ok(DemoSettingsData.servicesSync())
         case ("PUT", "/api/app/me/region"):
-            return (DemoSettingsData.region(request.httpBody), Self.response(url, 200))
+            return ok(DemoSettingsData.region(request.httpBody))
         case ("GET", "/api/app/me/series-states"):
-            return (DemoSeriesStates.answer(url), Self.response(url, 200))
+            return ok(DemoSeriesStates.answer(url))
         case ("POST", "/passkey/options"):
-            return (DemoPasskeysData.signInOptions, Self.response(url, 200))
+            return ok(DemoPasskeysData.signInOptions)
         case ("GET", "/api/app/me/passkeys"):
-            return (DemoPasskeysData.list(), Self.response(url, 200))
+            return ok(DemoPasskeysData.list())
         case ("POST", "/api/app/me/passkeys/options"):
-            return (DemoPasskeysData.creation, Self.response(url, 200))
+            return ok(DemoPasskeysData.creation)
         case ("POST", "/api/app/me/passkeys"):
-            return (DemoPasskeysData.added(request.httpBody), Self.response(url, 200))
+            return ok(DemoPasskeysData.added(request.httpBody))
         case let ("PATCH", path) where path.hasPrefix("/api/app/me/passkeys/"):
-            return (DemoPasskeysData.renamed(url.lastPathComponent, request.httpBody), Self.response(url, 200))
+            return ok(DemoPasskeysData.renamed(url.lastPathComponent, request.httpBody))
         case let ("DELETE", path) where path.hasPrefix("/api/app/me/passkeys/"):
-            return (DemoPasskeysData.removed(url.lastPathComponent), Self.response(url, 200))
+            return ok(DemoPasskeysData.removed(url.lastPathComponent))
         case ("GET", "/api/app/me/connections"):
-            return (Data(DemoConnectionsData.page.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.page)
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/link"):
-            return (Data(DemoConnectionsData.linked.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.linked)
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/sync"):
-            return (Data(DemoConnectionsData.queued.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.queued)
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review/resolve"):
-            return (Data(DemoConnectionsData.resolved.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.resolved)
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review/dismiss"):
-            return (Data(DemoConnectionsData.dismissed.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.dismissed)
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review/dismiss-all"):
-            return (Data(DemoConnectionsData.dismissedAll.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.dismissedAll)
         case let ("GET", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review"):
-            return (Data(DemoConnectionsData.reviewPage.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.reviewPage)
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/keep"):
             return (Data(), Self.response(url, 204))
         case let ("DELETE", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/not-this-show"):
             return (Data(), Self.response(url, 204))
         case let ("DELETE", path) where path.hasPrefix("/api/app/me/connections/"):
-            return (Data(DemoConnectionsData.disconnected.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.disconnected)
         case let ("GET", path) where path.hasPrefix("/api/app/me/connections/"):
-            return (Data(DemoConnectionsData.detail.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.detail)
         case ("GET", "/api/app/welcome/history"):
-            return (Data(DemoConnectionsData.welcomeHistory.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.welcomeHistory)
         case ("GET", "/api/app/me/plex"):
-            return (Data(DemoConnectionsData.plexDetail.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.plexDetail)
         case ("POST", "/api/app/me/plex/url"):
-            return (Data(DemoConnectionsData.plexURL.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.plexURL)
         case ("POST", "/api/app/me/plex"), ("PATCH", "/api/app/me/plex"), ("DELETE", "/api/app/me/plex"):
-            return (Data(DemoConnectionsData.plexWritten.utf8), Self.response(url, 200))
+            return ok(DemoConnectionsData.plexWritten)
         case ("GET", "/api/app/me/counts"):
-            return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
+            return ok(DemoSettingsData.counts)
         case ("GET", "/api/app/welcome"):
-            return (Data(DemoWelcomeData.welcome.utf8), Self.response(url, 200))
+            return ok(DemoWelcomeData.welcome)
         case ("GET", "/api/app/welcome/suggestions"):
-            return (Data(DemoWelcomeData.suggestions.utf8), Self.response(url, 200))
+            return ok(DemoWelcomeData.suggestions)
         case ("GET", "/api/app/welcome/states"):
-            return (Data(DemoWelcomeData.states.utf8), Self.response(url, 200))
+            return ok(DemoWelcomeData.states)
         case ("PUT", "/api/app/me/welcome"):
-            return (Data(DemoWelcomeData.stamped.utf8), Self.response(url, 200))
+            return ok(DemoWelcomeData.stamped)
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
-            return (Data(), Self.response(url, 200))
+            return ok("")
         case ("GET", "/api/app/home"):
-            return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
+            return ok(DemoHomeData.home)
         case ("GET", "/api/app/home/me"):
-            return (Data(DemoHomeMeData.member.utf8), Self.response(url, 200))
+            return ok(DemoHomeMeData.member)
         case ("GET", "/api/app/discover"):
-            return (Data(DemoDiscoverData.hub.utf8), Self.response(url, 200))
+            return ok(DemoDiscoverData.hub)
         case let ("GET", path) where path.hasPrefix("/api/app/discover/"):
             // /api/app/discover/<kind>[/<slug>]: the kind's fixture, any slug.
             let parts = path.split(separator: "/").dropFirst(3).map(String.init)
@@ -282,29 +287,29 @@ private struct DemoTransport: HTTPTransport {
             default: DemoDiscoverData.landing(parts.first ?? "")
             }
             if let answer {
-                return (Data(answer.utf8), Self.response(url, 200))
+                return ok(answer)
             }
-            return (Data(#"{"error":"NotFound"}"#.utf8), Self.response(url, 404))
+            return failed(404, "NotFound")
         case ("GET", "/api/app/search"):
-            return (Self.search(url), Self.response(url, 200))
+            return ok(Self.search(url))
         case ("GET", "/api/app/search/me"):
-            return (Self.searchMe(url), Self.response(url, 200))
+            return ok(Self.searchMe(url))
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
-            return (Data(Self.series(path).utf8), Self.response(url, 200))
+            return ok(Self.series(path))
         case let ("GET", path) where path.hasPrefix("/api/app/u/"):
-            return (Data(outages.patch(Self.profile(path, url: url), for: request).utf8), Self.response(url, 200))
+            return ok(outages.patch(Self.profile(path, url: url), for: request))
         case let ("GET", path) where path.hasPrefix("/api/app/person/"):
-            return (Data(Self.person(path).utf8), Self.response(url, 200))
+            return ok(Self.person(path))
         case let ("GET", path) where path.hasPrefix("/api/app/me/ledger/"):
-            return (Data(DemoProfileData.ledgerShow.utf8), Self.response(url, 200))
+            return ok(DemoProfileData.ledgerShow)
         case let ("POST", path) where path.hasPrefix("/api/app/u/") && path.hasSuffix("/follow"):
-            return (Data(DemoProfileData.followResult(following: true).utf8), Self.response(url, 200))
+            return ok(DemoProfileData.followResult(following: true))
         case let ("DELETE", path) where path.hasPrefix("/api/app/u/") && path.hasSuffix("/follow"):
-            return (Data(DemoProfileData.followResult(following: false).utf8), Self.response(url, 200))
+            return ok(DemoProfileData.followResult(following: false))
         case ("PUT", "/api/app/me/watch-providers"):
-            return (DemoSettingsData.saved(request.httpBody), Self.response(url, 200))
+            return ok(DemoSettingsData.saved(request.httpBody))
         case ("POST", "/api/app/me/library/bulk"):
-            return (Data(DemoProfileData.bulkResult.utf8), Self.response(url, 200))
+            return ok(DemoProfileData.bulkResult)
         case let ("POST", path) where path.hasSuffix("/marks"):
             // No stored marks: the write fails, but late enough that the
             // drawn mark shows first (the perf suite's mark latency), as
@@ -313,7 +318,7 @@ private struct DemoTransport: HTTPTransport {
             // the write out longer, so its check runs before the take-back.
             let out: Duration = path.contains("/\(DemoOutage.lateMarkFailure)/") ? .seconds(10) : .seconds(1.5)
             try await Task.sleep(for: out)
-            return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, 503))
+            return failed(503, "Demo")
         default:
             return (Data(), Self.response(url, 404))
         }
@@ -401,19 +406,16 @@ private struct DemoTransport: HTTPTransport {
     /// people link Robin Dearden here, to James Degus's page: every other
     /// demo person is Bryan Cranston, so the push is told apart
     /// (`PersonJourneyTests`, a family name).
-    private static let cranstonFamilyLinked: String = {
-        guard var page = try? JSONSerialization.jsonObject(with: Data(DemoPersonData.cranston.utf8)) as? [String: Any],
-              var family = page["family"] as? [String: Any],
+    private static let cranstonFamilyLinked = DemoContract.edited(DemoPersonData.cranston) { page in
+        guard var family = page["family"] as? [String: Any],
               var spouse = family["spouse"] as? [String: Any],
               var person = spouse["person"] as? [String: Any]
-        else { return DemoPersonData.cranston }
+        else { return }
         person["id"] = DemoPersonData.degusID
         spouse["person"] = person
         family["spouse"] = spouse
         page["family"] = family
-        guard let data = try? JSONSerialization.data(withJSONObject: page) else { return DemoPersonData.cranston }
-        return String(decoding: data, as: UTF8.self)
-    }()
+    }
 
     private static func profile(_ path: String, url: URL) -> String {
         let parts = path.split(separator: "/").map(String.init) // api app u :username :endpoint ...
@@ -450,58 +452,51 @@ private struct DemoTransport: HTTPTransport {
         }
     }
 
+    /// The one recorded shelf answered as the shelf and lens asked for, so
+    /// every Library list page lands (the page waits for its own shelf).
+    private static func shelved(_ json: String, url: URL) -> String {
+        let shelf = url.queryItem("shelf"), with = url.queryItem("with")
+        guard shelf != nil || with != nil else { return json }
+        return DemoContract.edited(json) { answer in
+            if let shelf { answer["shelf"] = shelf }
+            if let with { answer["withFilter"] = with }
+        }
+    }
+
     /// The owner's answer as a visitor gets it for `username` (the App
     /// API's visitor branches): not the owner's, their handle, no watchlist
     /// tags on calendar tickets (the viewer's own) and no This week in
     /// History's Jump to.
-    /// The one recorded shelf answered as the shelf and lens asked for, so
-    /// every Library list page lands (the page waits for its own shelf).
-    private static func shelved(_ json: String, url: URL) -> String {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let shelf = query.first { $0.name == "shelf" }?.value
-        let with = query.first { $0.name == "with" }?.value
-        guard shelf != nil || with != nil,
-              var answer = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
-        else { return json }
-        if let shelf { answer["shelf"] = shelf }
-        if let with { answer["withFilter"] = with }
-        guard let patched = try? JSONSerialization.data(withJSONObject: answer) else { return json }
-        return String(decoding: patched, as: UTF8.self)
-    }
-
     private static func visitor(_ json: String, username: String) -> String {
-        guard var answer = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return json }
         func asVisitor(_ object: inout [String: Any]) {
             if object["isOwner"] != nil { object["isOwner"] = false }
             if object["username"] != nil { object["username"] = username }
         }
-        asVisitor(&answer)
-        if var identity = answer["identity"] as? [String: Any] {
-            asVisitor(&identity)
-            identity["following"] = true
-            answer["identity"] = identity
-        }
-        if var days = answer["days"] as? [[String: Any]] {
-            for index in days.indices {
-                if let tickets = days[index]["tickets"] as? [[String: Any]] {
-                    days[index]["tickets"] = tickets.map { var ticket = $0; ticket["onWatchlist"] = false; return ticket }
+        return DemoContract.edited(json) { answer in
+            asVisitor(&answer)
+            if var identity = answer["identity"] as? [String: Any] {
+                asVisitor(&identity)
+                identity["following"] = true
+                answer["identity"] = identity
+            }
+            if let days = answer["days"] as? [[String: Any]] {
+                answer["days"] = days.map { day in
+                    var day = day
+                    day["tickets"] = (day["tickets"] as? [[String: Any]])?.map { $0.merging(["onWatchlist": false]) { $1 } }
+                    return day
                 }
             }
-            answer["days"] = days
+            if var jump = answer["jump"] as? [String: Any] {
+                jump["thisWeek"] = NSNull()
+                answer["jump"] = jump
+            }
         }
-        if var jump = answer["jump"] as? [String: Any] {
-            jump["thisWeek"] = NSNull()
-            answer["jump"] = jump
-        }
-        guard let patched = try? JSONSerialization.data(withJSONObject: answer) else { return json }
-        return String(decoding: patched, as: UTF8.self)
     }
 
     /// Search answers The Bear for any query, so UITests can open a result;
     /// "jeremy" also answers its lead, for the people rows' snapshots.
     private static func search(_ url: URL) -> Data {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first { $0.name == "q" }?.value ?? ""
+        let query = url.queryItem("q") ?? ""
         let people: [[String: Any]] = query.lowercased().contains("jeremy")
             ? [["id": 1_234_567, "image": "", "knownFor": "The Bear, Shameless", "name": "Jeremy Allen White", "role": "Acting"]]
             : []
@@ -517,8 +512,7 @@ private struct DemoTransport: HTTPTransport {
     /// The signed-in overlay: the demo's members (`DemoProfileData`) by their
     /// exact `@handle`, as the server matches them.
     private static func searchMe(_ url: URL) -> Data {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first { $0.name == "q" }?.value ?? ""
+        let query = url.queryItem("q") ?? ""
         let handle = query.hasPrefix("@") ? String(query.dropFirst()).lowercased() : ""
         let members = ["alex", "nina", "mara"].filter { $0 == handle }.map { ["id": "01STUB\($0.uppercased())", "username": $0] }
         let answer: [String: Any] = ["members": members]

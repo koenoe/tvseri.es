@@ -1,8 +1,11 @@
 #if DEMO
 import Foundation
 
-/// Offline demo JSON payloads for Profile views, previews, and tests.
-/// All payloads match the strict `/api/app/u/*` and `/api/app/me/*` contracts.
+/// The profile's answers in the demo. The small ones are the contract's own
+/// (`DemoContract`). The overviews, shelves, Calendar, History and Stats are
+/// written here: the demo's members, its December 2026 and cases no fixture
+/// has (three rows in a History day), which the tests count on. A key the
+/// server drops goes from these by hand.
 nonisolated enum DemoProfileData {
     static let overviewOwner = #"""
     {
@@ -14,10 +17,8 @@ nonisolated enum DemoProfileData {
             "facts": ["2 seasons", "Returning", "15h 50m"],
             "inFavourites": true,
             "logo": "",
-            "logoRatio": null,
             "relation": null,
             "seriesId": 95396,
-            "slug": "severance",
             "title": "Severance"
           },
           {
@@ -26,10 +27,8 @@ nonisolated enum DemoProfileData {
             "facts": ["3 seasons", "Returning", "16h 10m"],
             "inFavourites": true,
             "logo": "",
-            "logoRatio": null,
             "relation": null,
             "seriesId": 136315,
-            "slug": "the-bear",
             "title": "The Bear"
           },
           {
@@ -38,10 +37,8 @@ nonisolated enum DemoProfileData {
             "facts": ["3 seasons", "Ended", "23h 40m"],
             "inFavourites": true,
             "logo": "",
-            "logoRatio": null,
             "relation": null,
             "seriesId": 70523,
-            "slug": "dark",
             "title": "Dark"
           }
         ],
@@ -57,7 +54,6 @@ nonisolated enum DemoProfileData {
         "following": null,
         "followingCount": 8,
         "followsYou": false,
-        "id": "01STUBALEX0000000000000000",
         "isDayZero": false,
         "isOwner": true,
         "username": "alex",
@@ -75,14 +71,11 @@ nonisolated enum DemoProfileData {
               "backdropColor": "#282818",
               "code": "S03E10",
               "episode": 10,
-              "firstEpisodeNumber": 10,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
               "season": 3,
               "seasonDone": 9,
               "seasonTotal": 10,
               "seriesId": 136315,
-              "slug": "the-bear",
-              "timeLeftShort": "38m",
               "timeLeftText": "38m left",
               "title": "The Bear",
               "toGo": 1
@@ -94,8 +87,8 @@ nonisolated enum DemoProfileData {
             {
               "backdropColor": "#180818",
               "chips": [
-                { "code": "S02E05", "episode": 5, "label": "E5", "runtime": 46 },
-                { "code": "S02E06", "episode": 6, "label": "E6", "runtime": 48 }
+                { "code": "S02E05", "episode": 5, "label": "E5" },
+                { "code": "S02E06", "episode": 6, "label": "E6" }
               ],
               "nextCode": "S02E05",
               "nextSeasonChip": null,
@@ -111,7 +104,6 @@ nonisolated enum DemoProfileData {
               },
               "season": 2,
               "seriesId": 95396,
-              "slug": "severance",
               "title": "Severance",
               "waitingCount": 4
             }
@@ -124,14 +116,12 @@ nonisolated enum DemoProfileData {
               "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/sGbaYFECaPLnwSsYijbek9UsTGY.jpg",
               "backdropColor": "#1c2223",
               "logo": "",
-              "logoRatio": null,
               "people": [
-                { "level": "super", "sharedCount": 24, "username": "mara" }
+                { "level": "super", "username": "mara" }
               ],
               "reason": "@mara favourited this",
               "seasonsEpisodes": "2 seasons · 18 episodes",
               "seriesId": 250308,
-              "slug": "the-pitt",
               "title": "The Pitt",
               "year": "2025"
             }
@@ -147,7 +137,6 @@ nonisolated enum DemoProfileData {
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
               "progressFraction": 0.65,
               "seriesId": 79744,
-              "slug": "the-rookie",
               "title": "The Rookie"
             }
           ],
@@ -155,17 +144,12 @@ nonisolated enum DemoProfileData {
           "tickets": [
             {
               "airDate": "2026-12-10",
-              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg",
               "code": "S04E02",
               "color": "#603b20",
               "episode": 2,
               "facts": ["Thu Dec 10"],
-              "isFinale": false,
               "kind": "episode",
               "label": "Episode 2",
-              "logo": "",
-              "logoRatio": null,
-              "meta": [],
               "note": "Weekly",
               "onWatchlist": false,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
@@ -192,7 +176,6 @@ nonisolated enum DemoProfileData {
               "runtimeText": "52m",
               "season": 4,
               "seriesId": 303630,
-              "slug": "cupertino",
               "subtitle": "New today",
               "title": "Cupertino"
             }
@@ -207,7 +190,6 @@ nonisolated enum DemoProfileData {
               "lastWatchedAt": 1791000000000,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/jgfHT7oLJtBDlRABiTTEp2AEret.jpg",
               "seriesId": 273247,
-              "slug": "the-lowdown",
               "title": "The Lowdown"
             }
           ]
@@ -223,7 +205,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": true,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
               "seriesId": 70523,
-              "slug": "dark",
               "title": "Dark"
             },
             {
@@ -234,7 +215,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": true,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
               "seriesId": 87108,
-              "slug": "chernobyl",
               "title": "Chernobyl"
             },
             {
@@ -245,7 +225,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": true,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
               "seriesId": 95396,
-              "slug": "severance",
               "title": "Severance"
             },
             {
@@ -256,7 +235,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": true,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
               "seriesId": 136315,
-              "slug": "the-bear",
               "title": "The Bear"
             },
             {
@@ -267,7 +245,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": true,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
               "seriesId": 79744,
-              "slug": "the-rookie",
               "title": "The Rookie"
             }
           ],
@@ -282,8 +259,7 @@ nonisolated enum DemoProfileData {
                 "airDateText": "Aired Jun 2024",
                 "code": "S03E04",
                 "episode": 4,
-                "season": 3,
-                "title": "Violet"
+                "season": 3
               }
             ],
             "openCount": 1,
@@ -303,15 +279,11 @@ nonisolated enum DemoProfileData {
               }
             ],
             "seriesId": 136315,
-            "slug": "the-bear",
             "title": "The Bear"
           },
           "shows": [
             {
-              "openCount": 1,
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
               "seriesId": 136315,
-              "slug": "the-bear",
               "title": "The Bear"
             }
           ]
@@ -334,14 +306,11 @@ nonisolated enum DemoProfileData {
               "lastWatchedAt": 1794400000000,
               "lastWatchedCode": "S03E04",
               "logo": "",
-              "logoRatio": null,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
               "runtime": 32,
               "season": 3,
               "seasonDone": 4,
               "seriesId": 136315,
-              "slug": "the-bear",
-              "still": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg",
               "timeLeftMinutes": 180,
               "title": "The Bear",
               "totalCount": 10,
@@ -356,41 +325,38 @@ nonisolated enum DemoProfileData {
           "backdropColor": "#282818",
           "codeRange": "S03E02–04",
           "episodes": [
-            { "code": "S03E04", "episode": 4, "runtime": 35, "season": 3, "watchedAt": 1794400000000 },
-            { "code": "S03E03", "episode": 3, "runtime": 34, "season": 3, "watchedAt": 1794390000000 },
-            { "code": "S03E02", "episode": 2, "runtime": 31, "season": 3, "watchedAt": 1794380000000 }
+            { "code": "S03E04", "episode": 4, "season": 3, "watchedAt": 1794400000000 },
+            { "code": "S03E03", "episode": 3, "season": 3, "watchedAt": 1794390000000 },
+            { "code": "S03E02", "episode": 2, "season": 3, "watchedAt": 1794380000000 }
           ],
           "isNewToYou": false,
           "latestWatchedAt": 1794400000000,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
           "seriesId": 136315,
-          "slug": "the-bear",
           "title": "The Bear"
         },
         {
           "backdropColor": "#180818",
           "codeRange": "S02E04",
           "episodes": [
-            { "code": "S02E04", "episode": 4, "runtime": 51, "season": 2, "watchedAt": 1794300000000 }
+            { "code": "S02E04", "episode": 4, "season": 2, "watchedAt": 1794300000000 }
           ],
           "isNewToYou": false,
           "latestWatchedAt": 1794300000000,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
           "seriesId": 95396,
-          "slug": "severance",
           "title": "Severance"
         },
         {
           "backdropColor": "#1c2223",
           "codeRange": "S01E05",
           "episodes": [
-            { "code": "S01E05", "episode": 5, "runtime": 62, "season": 1, "watchedAt": 1794200000000 }
+            { "code": "S01E05", "episode": 5, "season": 1, "watchedAt": 1794200000000 }
           ],
           "isNewToYou": false,
           "latestWatchedAt": 1794200000000,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
           "seriesId": 87108,
-          "slug": "chernobyl",
           "title": "Chernobyl"
         }
       ],
@@ -405,65 +371,7 @@ nonisolated enum DemoProfileData {
     }
     """#
 
-    static let overviewDayZero = #"""
-    {
-      "favourites": { "items": [], "suggestions": [], "totalCount": 0 },
-      "identity": {
-        "createdAt": "2026-12-08T10:00:00.000Z",
-        "countsFailed": false,
-        "episodesCount": 0,
-        "finishedCount": 0,
-        "followersCount": 0,
-        "following": null,
-        "followingCount": 0,
-        "followsYou": false,
-        "id": "01STUBNINA0000000000000000",
-        "isDayZero": true,
-        "isOwner": true,
-        "username": "nina",
-        "watchesOn": [],
-        "watchesOnExtra": 0
-      },
-      "owner": {
-        "almostDone": { "closestText": null, "items": [] },
-        "catchingUp": { "items": [] },
-        "circle": { "followingCount": 0, "picks": [] },
-        "comingUp": { "later": [], "nothingAhead": true, "tickets": [] },
-        "setup": {"action": "Pick your services", "bars": [{"done": false, "part": "services"}, {"done": false, "part": "watching"}, {"done": false, "part": "watched"}, {"done": false, "part": "username"}, {"done": false, "part": "history"}], "body": "Choose where you watch so availability and recommendations start from yours.", "close": {"label": "Close Finish setting up", "toast": "Setup closed. You can connect a service any time in Settings.", "undo": "Undo"}, "count": "0 of 5", "doneCount": 0, "empty": {"thisWeek": {"action": "Add series you follow", "body": "Follow a series and its next episodes and premieres land on your calendar.", "part": "watching", "title": "Nothing coming up yet"}}, "handle": "nina", "heading": "Pick your streaming services", "line": "Your services next · 0 of 5 done", "next": "services", "posters": [], "preview": {"address": "tvseri.es/u/", "available": "Available · yours immediately", "code": "S02E05", "services": [], "you": "you"}, "title": "Finish setting up", "total": 5},
-        "outNow": { "items": [], "nextComingUpText": null },
-        "paused": { "items": [] },
-        "pickOne": {
-          "badge": "Popular this week",
-          "cards": [
-            {
-              "backdropColor": "#252728",
-              "metaLine": "2 seasons · Returning",
-              "networkLogo": null,
-              "networkName": null,
-              "onWatchlist": false,
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
-              "seriesId": 95396,
-              "slug": "severance",
-              "title": "Severance"
-            }
-          ],
-          "source": "trending",
-          "watchlistCount": 0
-        },
-        "seasonLedger": { "active": null, "shows": [] },
-        "upNext": { "borrowedPicks": [], "items": [] }
-      },
-      "recentlyWatched": [],
-      "visitor": null,
-      "yearSoFar": {
-        "currentWeekIndex": null,
-        "hasEpisodes": false,
-        "sentence": null,
-        "weeks": [],
-        "year": 2026
-      }
-    }
-    """#
+    static let overviewDayZero = DemoContract.answer("profile-overview/day-zero")
 
     static let overviewVisitor = #"""
     {
@@ -475,10 +383,8 @@ nonisolated enum DemoProfileData {
             "facts": ["2 seasons", "Returning", "15h 50m"],
             "inFavourites": true,
             "logo": "",
-            "logoRatio": null,
             "relation": { "kind": "both-love", "label": "You both like this" },
             "seriesId": 95396,
-            "slug": "severance",
             "title": "Severance"
           }
         ],
@@ -494,7 +400,6 @@ nonisolated enum DemoProfileData {
         "following": false,
         "followingCount": 9,
         "followsYou": true,
-        "id": "01STUBMARA0000000000000000",
         "isDayZero": false,
         "isOwner": false,
         "username": "mara",
@@ -509,13 +414,12 @@ nonisolated enum DemoProfileData {
           "backdropColor": "#1c2223",
           "codeRange": "S02E03",
           "episodes": [
-            { "code": "S02E03", "episode": 3, "runtime": 51, "season": 2, "watchedAt": 1794300000000 }
+            { "code": "S02E03", "episode": 3, "season": 2, "watchedAt": 1794300000000 }
           ],
           "isNewToYou": true,
           "latestWatchedAt": 1794300000000,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
           "seriesId": 136315,
-          "slug": "the-bear",
           "title": "The Bear"
         }
       ],
@@ -531,7 +435,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": false,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
               "seriesId": 87108,
-              "slug": "chernobyl",
               "title": "Chernobyl"
             }
           ]
@@ -546,23 +449,19 @@ nonisolated enum DemoProfileData {
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
               "relationLine": "Both watching The Bear",
               "seriesId": 136315,
-              "slug": "the-bear",
               "title": "The Bear"
             }
           ],
           "sharedCount": 4
         },
         "match": {
-          "lead": "Very strong taste overlap",
           "level": "super",
-          "levelWord": "Super match",
           "newToYou": [
             {
               "backdropColor": "#1c2223",
               "onWatchlist": false,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
               "seriesId": 70523,
-              "slug": "dark",
               "title": "Dark"
             },
             {
@@ -570,7 +469,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": true,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
               "seriesId": 87108,
-              "slug": "chernobyl",
               "title": "Chernobyl"
             },
             {
@@ -578,7 +476,6 @@ nonisolated enum DemoProfileData {
               "onWatchlist": false,
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
               "seriesId": 79744,
-              "slug": "the-rookie",
               "title": "The Rookie"
             }
           ],
@@ -622,49 +519,37 @@ nonisolated enum DemoProfileData {
           "facts": ["2 seasons", "Sci-Fi & Fantasy"],
           "isNewToYou": true,
           "logo": "",
-          "logoRatio": null,
           "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
           "seriesId": 95396,
-          "slug": "severance",
           "title": "Severance"
         },
         "watchlist": {
           "count": 8,
           "posters": [
             {
-              "backdropColor": "#1c2223",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
               "seriesId": 70523,
-              "slug": "dark",
               "title": "Dark"
             },
             {
-              "backdropColor": "#282818",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
               "seriesId": 87108,
-              "slug": "chernobyl",
               "title": "Chernobyl"
             },
             {
-              "backdropColor": "#084868",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
               "seriesId": 79744,
-              "slug": "the-rookie",
               "title": "The Rookie"
             },
             {
-              "backdropColor": "#603b20",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
               "seriesId": 130853,
-              "slug": "bad-monkey",
               "title": "Bad Monkey"
             },
             {
-              "backdropColor": "#1c2223",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
               "seriesId": 303630,
-              "slug": "cupertino",
               "title": "Cupertino"
             }
           ]
@@ -711,14 +596,10 @@ nonisolated enum DemoProfileData {
           "heart": true,
           "historySeason": 3,
           "id": 136315,
-          "initial": "b",
           "line": { "aired": 100, "watched": 40 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "6 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
-          "slug": "the-bear",
-          "snoozedUntil": null,
           "title": "The Bear",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -729,14 +610,10 @@ nonisolated enum DemoProfileData {
           "heart": true,
           "historySeason": 2,
           "id": 95396,
-          "initial": "s",
           "line": { "aired": 80, "watched": 45 },
           "meta": [{ "bare": false, "kind": "binge", "narrowText": "Binge · 4", "text": "Waiting to binge" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
-          "slug": "severance",
-          "snoozedUntil": null,
           "title": "Severance",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -747,14 +624,10 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 1,
           "id": 87108,
-          "initial": "c",
           "line": { "aired": 100, "watched": 60 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "2 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
-          "slug": "chernobyl",
-          "snoozedUntil": null,
           "title": "Chernobyl",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -765,14 +638,10 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 2,
           "id": 70523,
-          "initial": "d",
           "line": { "aired": 100, "watched": 50 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "4 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
-          "slug": "dark",
-          "snoozedUntil": null,
           "title": "Dark",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -783,14 +652,10 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 4,
           "id": 130853,
-          "initial": "b",
           "line": { "aired": 40, "watched": 20 },
           "meta": [{ "bare": false, "kind": "nextEpisode", "narrowText": "Thu", "text": "Thu Dec 10" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
-          "slug": "bad-monkey",
-          "snoozedUntil": null,
           "title": "Bad Monkey",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -801,14 +666,10 @@ nonisolated enum DemoProfileData {
           "heart": true,
           "historySeason": 2,
           "id": 250308,
-          "initial": "c",
           "line": { "aired": 100, "watched": 75 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "3 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
-          "slug": "cupertino",
-          "snoozedUntil": null,
           "title": "Cupertino",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -819,14 +680,10 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 1,
           "id": 259496,
-          "initial": "l",
           "line": { "aired": 100, "watched": 62 },
           "meta": [{ "bare": false, "kind": "snoozed", "narrowText": "Snoozed", "text": "Snoozed · 3m" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/jgfHT7oLJtBDlRABiTTEp2AEret.jpg",
-          "slug": "the-lowdown",
-          "snoozedUntil": 1798000000000,
           "title": "The Lowdown",
-          "undated": false,
           "visitorRelation": null
         },
         {
@@ -837,20 +694,15 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 4,
           "id": 79744,
-          "initial": "r",
           "line": { "aired": 70, "watched": 50 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "5 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
-          "slug": "the-rookie",
-          "snoozedUntil": null,
           "title": "The Rookie",
-          "undated": false,
           "visitorRelation": null
         }
       ],
       "letters": ["b", "c", "d", "l", "p", "r", "s"],
       "nextCursor": null,
-      "prevCursor": null,
       "q": "",
       "shelf": "watching",
       "sort": "last",
@@ -899,14 +751,10 @@ nonisolated enum DemoProfileData {
           "heart": true,
           "historySeason": 2,
           "id": 95396,
-          "initial": "s",
           "line": { "aired": 100, "watched": 50 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "5 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
-          "slug": "severance",
-          "snoozedUntil": null,
           "title": "Severance",
-          "undated": false,
           "visitorRelation": { "canAddWatchlist": true, "kind": "both-love", "label": "Both love this", "onWatchlist": false }
         },
         {
@@ -917,14 +765,10 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 1,
           "id": 87108,
-          "initial": "c",
           "line": { "aired": 100, "watched": 80 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "1 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
-          "slug": "chernobyl",
-          "snoozedUntil": null,
           "title": "Chernobyl",
-          "undated": false,
           "visitorRelation": { "canAddWatchlist": true, "kind": "new", "label": "New to you", "onWatchlist": true }
         },
         {
@@ -935,14 +779,10 @@ nonisolated enum DemoProfileData {
           "heart": true,
           "historySeason": 2,
           "id": 136315,
-          "initial": "b",
           "line": { "aired": 100, "watched": 35 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "9 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
-          "slug": "the-bear",
-          "snoozedUntil": null,
           "title": "The Bear",
-          "undated": false,
           "visitorRelation": { "canAddWatchlist": false, "kind": "watching", "label": "You’re watching", "onWatchlist": false }
         },
         {
@@ -953,20 +793,15 @@ nonisolated enum DemoProfileData {
           "heart": false,
           "historySeason": 1,
           "id": 70523,
-          "initial": "d",
           "line": { "aired": 100, "watched": 45 },
           "meta": [{ "bare": false, "kind": "plain", "narrowText": null, "text": "18 to go" }],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
-          "slug": "dark",
-          "snoozedUntil": null,
           "title": "Dark",
-          "undated": false,
           "visitorRelation": { "canAddWatchlist": true, "kind": "new", "label": "New to you", "onWatchlist": false }
         }
       ],
       "letters": ["b", "c", "d", "s"],
       "nextCursor": null,
-      "prevCursor": null,
       "q": "",
       "shelf": "watching",
       "sort": "last",
@@ -983,78 +818,38 @@ nonisolated enum DemoProfileData {
     }
     """#
 
-    static let libraryEmpty = #"""
-    {
-      "before": 0,
-      "bulkAction": null,
-      "counts": { "all": 0, "favourites": 0, "finished": 0, "stopped": 0, "upToDate": 0, "watching": 0, "watchlist": 0 },
-      "defaultShelf": "watching",
-      "description": "Every series you’re in the middle of, last watched first.",
-      "earlierLabel": null,
-      "empty": {
-        "body": "Start watching any series to see it on this shelf.",
-        "suggestions": [
-          {
-            "backdropColor": "#1c2223",
-            "inFavourites": false,
-            "onWatchlist": false,
-            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
-            "seriesId": 95396,
-            "slug": "severance",
-            "title": "Severance"
-          }
-        ],
-        "suggestionsKind": "popular",
-        "title": "Nothing here yet"
-      },
-      "episodesCount": 0,
-      "filter": null,
-      "finishedCount": 0,
-      "fromLetter": null,
-      "isOwner": true,
-      "items": [],
-      "letters": [],
-      "nextCursor": null,
-      "prevCursor": null,
-      "q": "",
-      "shelf": "watching",
-      "sort": "last",
-      "sorts": [],
-      "title": "Watching",
-      "total": 0,
-      "username": "nina",
-      "visitorFilters": null,
-      "watchingFilters": null,
-      "withFilter": null
+    /// The contract's empty shelf is a Watchlist; day zero opens on Watching.
+    static let libraryEmpty = DemoContract.answer("profile-library/empty") { answer in
+        answer["shelf"] = "watching"
+        answer["defaultShelf"] = "watching"
+        answer["title"] = "Watching"
+        answer["description"] = "Every series you’re in the middle of, last watched first."
+        answer["sort"] = "last"
+        answer["sorts"] = [Any]()
     }
-    """#
 
     /// Day zero's shelf as the App API answers it (`libraryAnswer.ts`): each
     /// shelf's own words and first step: Watchlist's popular series,
     /// Finished's "Seen any of these?", Favourites' finished series (none on
     /// day zero), Watching's Up next pick.
     static func libraryEmpty(for url: URL) -> String {
-        let shelf = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first { $0.name == "shelf" }?.value ?? "watching"
-        guard var answer = (try? JSONSerialization.jsonObject(with: Data(libraryEmpty.utf8))) as? [String: Any],
-              var empty = answer["empty"] as? [String: Any]
-        else { return libraryEmpty }
-        let popular = empty["suggestions"] ?? []
-        let (title, body, kind, suggestions): (String, String, Any, Any) = switch shelf {
-        case "watchlist": ("All clear. Everything you saved, you’ve started.", "", "popular", popular)
-        case "finished": ("Nothing finished yet", "Series you watch to the end land here.", "seen", popular)
-        case "favourites": ("No favourites yet", "Your favourite series lead your profile.", "favourites", [Any]())
-        case "stopped": ("Nothing stopped", "When you stop a series, it keeps your place here.", NSNull(), [Any]())
-        case "all": ("Nothing here yet", "Every series you mark, save or favourite lands here once.", NSNull(), [Any]())
-        default: ("Nothing in progress", "Start a series and it opens here.", "pick-hero", [Any]())
+        DemoContract.edited(libraryEmpty) { answer in
+            guard var empty = answer["empty"] as? [String: Any] else { return }
+            let popular = empty["suggestions"] ?? []
+            let (title, body, kind, suggestions): (String, String, Any, Any) = switch url.queryItem("shelf") {
+            case "watchlist": ("All clear. Everything you saved, you’ve started.", "", "popular", popular)
+            case "finished": ("Nothing finished yet", "Series you watch to the end land here.", "seen", popular)
+            case "favourites": ("No favourites yet", "Your favourite series lead your profile.", "favourites", [Any]())
+            case "stopped": ("Nothing stopped", "When you stop a series, it keeps your place here.", NSNull(), [Any]())
+            case "all": ("Nothing here yet", "Every series you mark, save or favourite lands here once.", NSNull(), [Any]())
+            default: ("Nothing in progress", "Start a series and it opens here.", "pick-hero", [Any]())
+            }
+            empty["title"] = title
+            empty["body"] = body
+            empty["suggestionsKind"] = kind
+            empty["suggestions"] = suggestions
+            answer["empty"] = empty
         }
-        empty["title"] = title
-        empty["body"] = body
-        empty["suggestionsKind"] = kind
-        empty["suggestions"] = suggestions
-        answer["empty"] = empty
-        guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return libraryEmpty }
-        return String(decoding: data, as: UTF8.self)
     }
 
     static let calendarOwner = #"""
@@ -1072,13 +867,11 @@ nonisolated enum DemoProfileData {
               "code": "S03E01",
               "dateText": "Fri Dec 4",
               "episode": 1,
-              "episodesCount": 3,
               "held": false,
               "kind": "premiere",
               "label": "Season 3 premiere",
               "note": "First 3 episodes",
               "onWatchlist": true,
-              "release": "weekly",
               "season": 3,
               "seriesId": 136315
             },
@@ -1086,13 +879,11 @@ nonisolated enum DemoProfileData {
               "code": "S01E05",
               "dateText": "Fri Dec 4",
               "episode": 5,
-              "episodesCount": 1,
               "held": false,
               "kind": "episode",
               "label": "Episode 5",
               "note": "Weekly",
               "onWatchlist": false,
-              "release": "weekly",
               "season": 1,
               "seriesId": 250308
             }
@@ -1110,13 +901,11 @@ nonisolated enum DemoProfileData {
               "code": "S04E01",
               "dateText": "Tue Dec 8",
               "episode": 1,
-              "episodesCount": 1,
               "held": true,
               "kind": "episode",
               "label": "Episode 1",
               "note": "Waiting to binge",
               "onWatchlist": false,
-              "release": "weekly",
               "season": 4,
               "seriesId": 79744
             }
@@ -1134,13 +923,11 @@ nonisolated enum DemoProfileData {
               "code": "S04E02",
               "dateText": "Thu Dec 10",
               "episode": 2,
-              "episodesCount": 1,
               "held": false,
               "kind": "premiere",
               "label": "Season 4 premiere",
               "note": "Weekly",
               "onWatchlist": true,
-              "release": "weekly",
               "season": 4,
               "seriesId": 130853
             }
@@ -1158,20 +945,17 @@ nonisolated enum DemoProfileData {
               "code": "S02E10",
               "dateText": "Mon Dec 14",
               "episode": 10,
-              "episodesCount": 1,
               "held": false,
               "kind": "finale",
               "label": "Season finale",
               "note": "Weekly",
               "onWatchlist": false,
-              "release": "weekly",
               "season": 2,
               "seriesId": 95396
             }
           ]
         }
       ],
-      "from": "2026-12-01",
       "isOwner": true,
       "months": [
         { "hasHeld": true, "key": "2026-12", "label": "December", "shows": 5, "summary": "5 series · 8 episodes · 2 premieres", "year": 2026 },
@@ -1186,7 +970,6 @@ nonisolated enum DemoProfileData {
             "lastAiredText": "Last aired Feb 2025",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
             "seriesId": 136315,
-            "slug": "the-bear",
             "title": "The Bear"
           },
           {
@@ -1196,7 +979,6 @@ nonisolated enum DemoProfileData {
             "lastAiredText": "Last aired May 2025",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
             "seriesId": 250308,
-            "slug": "cupertino",
             "title": "Cupertino"
           }
         ],
@@ -1208,7 +990,6 @@ nonisolated enum DemoProfileData {
             "lastAiredText": "Last aired Mar 2025",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
             "seriesId": 95396,
-            "slug": "severance",
             "title": "Severance"
           },
           {
@@ -1218,7 +999,6 @@ nonisolated enum DemoProfileData {
             "lastAiredText": "Last aired Jun 2024",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
             "seriesId": 70523,
-            "slug": "dark",
             "title": "Dark"
           },
           {
@@ -1228,7 +1008,6 @@ nonisolated enum DemoProfileData {
             "lastAiredText": "Last aired Jan 2024",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
             "seriesId": 87108,
-            "slug": "chernobyl",
             "title": "Chernobyl"
           },
           {
@@ -1238,7 +1017,6 @@ nonisolated enum DemoProfileData {
             "lastAiredText": "Last aired Nov 2025",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/jgfHT7oLJtBDlRABiTTEp2AEret.jpg",
             "seriesId": 259496,
-            "slug": "the-lowdown",
             "title": "The Lowdown"
           }
         ],
@@ -1247,57 +1025,40 @@ nonisolated enum DemoProfileData {
       "shows": [
         {
           "backdropColor": "#603b20",
-          "movedFrom": null,
-          "onWatchlist": true,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
           "provider": { "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg", "name": "Apple TV" },
           "seriesId": 130853,
-          "slug": "bad-monkey",
           "title": "Bad Monkey"
         },
         {
           "backdropColor": "#282818",
-          "movedFrom": null,
-          "onWatchlist": true,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
           "provider": { "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" },
           "seriesId": 136315,
-          "slug": "the-bear",
           "title": "The Bear"
         },
         {
           "backdropColor": "#1c2223",
-          "movedFrom": null,
-          "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
           "provider": { "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg", "name": "Apple TV" },
           "seriesId": 95396,
-          "slug": "severance",
           "title": "Severance"
         },
         {
           "backdropColor": "#18242c",
-          "movedFrom": null,
-          "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
           "provider": { "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" },
           "seriesId": 250308,
-          "slug": "cupertino",
           "title": "Cupertino"
         },
         {
           "backdropColor": "#242220",
-          "movedFrom": null,
-          "onWatchlist": false,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
           "provider": null,
           "seriesId": 79744,
-          "slug": "the-rookie",
           "title": "The Rookie"
         }
       ],
-      "summary": "5 series this month · 6 no date yet",
-      "to": "2027-01-31",
       "today": "2026-12-08",
       "username": "alex"
     }
@@ -1308,28 +1069,21 @@ nonisolated enum DemoProfileData {
       "cameFrom": {
         "active": null,
         "activeCount": null,
-        "activeLabel": null,
         "sources": [
           {
             "count": 14,
             "id": "appletv-sync",
-            "label": "Apple TV sync",
-            "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg",
-            "name": "Apple TV"
+            "label": "Apple TV sync"
           },
           {
             "count": 8,
             "id": "netflix-sync",
-            "label": "Netflix sync",
-            "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-            "name": "Netflix"
+            "label": "Netflix sync"
           },
           {
             "count": 4,
             "id": "here",
-            "label": "Marked here",
-            "logo": null,
-            "name": "Marked here"
+            "label": "Marked here"
           }
         ],
         "totalCount": 26,
@@ -1339,20 +1093,20 @@ nonisolated enum DemoProfileData {
       "filterZero": null,
       "isOwner": true,
       "jump": {
-        "thisWeek": { "count": 7, "latestLabel": "Today" },
+        "thisWeek": { "count": 7 },
         "years": [
           {
             "count": 118,
             "months": [
-              { "count": 8, "key": "2026-12", "label": "December 2026", "runtimeText": "6h 40m", "shortLabel": "Dec" },
-              { "count": 21, "key": "2026-11", "label": "November 2026", "runtimeText": "16h 10m", "shortLabel": "Nov" }
+              { "count": 8, "key": "2026-12", "label": "December 2026", "shortLabel": "Dec" },
+              { "count": 21, "key": "2026-11", "label": "November 2026", "shortLabel": "Nov" }
             ],
             "year": 2026
           },
           {
             "count": 50,
             "months": [
-              { "count": 19, "key": "2025-12", "label": "December 2025", "runtimeText": "14h 15m", "shortLabel": "Dec" }
+              { "count": 19, "key": "2025-12", "label": "December 2025", "shortLabel": "Dec" }
             ],
             "year": 2025
           }
@@ -1371,7 +1125,7 @@ nonisolated enum DemoProfileData {
                   "bulk": false,
                   "countText": null,
                   "episodes": [
-                    { "runtimeMinutes": 59, "code": "S02E03", "episode": 3, "key": "2:3:1", "runtimeText": "59m", "season": 2, "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" }, "title": "Episode 3" }
+                    { "runtimeMinutes": 59, "code": "S02E03", "episode": 3, "key": "2:3:1", "runtimeText": "59m", "season": 2, "source": { "label": "BBC iPlayer sync", "logo": null }, "title": "Episode 3" }
                   ],
                   "episodeTitle": "Episode 3",
                   "isNewToYou": false,
@@ -1382,8 +1136,7 @@ nonisolated enum DemoProfileData {
                   "runtimeText": "59m",
                   "season": 2,
                   "seriesId": 132400,
-                  "slug": "the-responder",
-                  "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" },
+                  "source": { "label": "BBC iPlayer sync", "logo": null },
                   "title": "The Responder"
                 },
                 {
@@ -1392,7 +1145,7 @@ nonisolated enum DemoProfileData {
                   "bulk": false,
                   "countText": null,
                   "episodes": [
-                    { "runtimeMinutes": 58, "code": "S01E04", "episode": 4, "key": "1:4:1", "runtimeText": "58m", "season": 1, "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" }, "title": "The Ferry Across the Mersey" }
+                    { "runtimeMinutes": 58, "code": "S01E04", "episode": 4, "key": "1:4:1", "runtimeText": "58m", "season": 1, "source": { "label": "BBC iPlayer sync", "logo": null }, "title": "The Ferry Across the Mersey" }
                   ],
                   "episodeTitle": "The Ferry Across the Mersey",
                   "isNewToYou": false,
@@ -1403,8 +1156,7 @@ nonisolated enum DemoProfileData {
                   "runtimeText": "58m",
                   "season": 1,
                   "seriesId": 250307,
-                  "slug": "this-city-is-ours",
-                  "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" },
+                  "source": { "label": "BBC iPlayer sync", "logo": null },
                   "title": "This City Is Ours"
                 },
                 {
@@ -1413,7 +1165,7 @@ nonisolated enum DemoProfileData {
                   "bulk": false,
                   "countText": null,
                   "episodes": [
-                    { "runtimeMinutes": 62, "code": "S01E07", "episode": 7, "key": "1:7:1", "runtimeText": "1h 2m", "season": 1, "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" }, "title": "Episode 7" }
+                    { "runtimeMinutes": 62, "code": "S01E07", "episode": 7, "key": "1:7:1", "runtimeText": "1h 2m", "season": 1, "source": { "label": "BBC iPlayer sync", "logo": null }, "title": "Episode 7" }
                   ],
                   "episodeTitle": "Episode 7",
                   "isNewToYou": false,
@@ -1424,8 +1176,7 @@ nonisolated enum DemoProfileData {
                   "runtimeText": "1h 2m",
                   "season": 1,
                   "seriesId": 222766,
-                  "slug": "the-day-of-the-jackal",
-                  "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" },
+                  "source": { "label": "BBC iPlayer sync", "logo": null },
                   "title": "The Day of the Jackal"
                 }
               ],
@@ -1441,8 +1192,8 @@ nonisolated enum DemoProfileData {
                   "bulk": false,
                   "countText": "2 episodes",
                   "episodes": [
-                    { "runtimeMinutes": 32, "code": "S03E03", "episode": 3, "key": "3:3:1", "runtimeText": "32m", "season": 3, "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" }, "title": "Doors" },
-                    { "runtimeMinutes": 35, "code": "S03E04", "episode": 4, "key": "3:4:2", "runtimeText": "35m", "season": 3, "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" }, "title": "Violet" }
+                    { "runtimeMinutes": 32, "code": "S03E03", "episode": 3, "key": "3:3:1", "runtimeText": "32m", "season": 3, "source": { "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg" }, "title": "Doors" },
+                    { "runtimeMinutes": 35, "code": "S03E04", "episode": 4, "key": "3:4:2", "runtimeText": "35m", "season": 3, "source": { "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg" }, "title": "Violet" }
                   ],
                   "episodeTitle": null,
                   "isNewToYou": false,
@@ -1453,8 +1204,7 @@ nonisolated enum DemoProfileData {
                   "runtimeText": "1h 7m",
                   "season": 3,
                   "seriesId": 136315,
-                  "slug": "the-bear",
-                  "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" },
+                  "source": { "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg" },
                   "title": "The Bear"
                 },
                 {
@@ -1478,8 +1228,7 @@ nonisolated enum DemoProfileData {
                   "runtimeText": "4h 8m",
                   "season": 2,
                   "seriesId": 95396,
-                  "slug": "severance",
-                  "source": { "id": "appletv-sync", "label": "Apple TV sync", "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg", "name": "Apple TV" },
+                  "source": { "label": "Apple TV sync", "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg" },
                   "title": "Severance"
                 }
               ],
@@ -1506,8 +1255,7 @@ nonisolated enum DemoProfileData {
                   "runtimeText": "1h 12m",
                   "season": 1,
                   "seriesId": 87108,
-                  "slug": "chernobyl",
-                  "source": { "id": "here", "label": "Marked here", "logo": null, "name": "Marked here" },
+                  "source": { "label": "Marked here", "logo": null },
                   "title": "Chernobyl"
                 }
               ],
@@ -1521,280 +1269,37 @@ nonisolated enum DemoProfileData {
       ],
       "newerMonth": null,
       "nextCursor": null,
-      "timeZone": "Europe/London",
-      "undatedCount": 0,
       "undatedLine": null,
       "username": "alex"
     }
     """#
 
-    static let circleOwner = #"""
-    {
-      "capped": false,
-      "copy": {
-        "capped": null,
-        "counts": "3 following · 2 followers",
-        "description": "The people you follow, closest taste first. A row opens their profile.",
-        "followers": null,
-        "following": {
-          "count": 3,
-          "empty": {
-            "line": "Follow someone from their profile; the two people below already follow you.",
-            "title": "You don’t follow anyone yet"
-          },
-          "title": "You follow"
-        },
-        "matchKey": {
-          "text": "Series you both favourited count 3, both finished 2, any other shared series 1. Under 5 shared series there is no level yet.",
-          "title": "How a match is made"
-        },
-        "title": "Circle"
-      },
-      "followerCount": 2,
-      "followingCount": 3,
-      "isOwner": true,
-      "kind": "owner",
-      "ownerGroups": [
-        {
-          "id": "both",
-          "rows": [
-            {
-              "following": true,
-              "followsYou": true,
-              "id": "01STUBMARA0000000000000000",
-              "level": "super",
-              "levelWord": "Super match",
-              "proofLine": "You both like Severance and watch The Bear",
-              "sharedCount": 24,
-              "sharedLine": "24 shared series",
-              "username": "mara",
-              "watching": {
-                "seriesId": 136315,
-                "slug": "the-bear",
-                "title": "The Bear"
-              }
-            }
-          ],
-          "title": "You follow each other"
-        },
-        {
-          "id": "following",
-          "rows": [
-            {
-              "following": true,
-              "followsYou": false,
-              "id": "01STUBIVO00000000000000000",
-              "level": "high",
-              "levelWord": "High match",
-              "proofLine": "You both finished Dark and Chernobyl",
-              "sharedCount": 14,
-              "sharedLine": "14 shared series",
-              "username": "ivo",
-              "watching": {
-                "seriesId": 70523,
-                "slug": "dark",
-                "title": "Dark"
-              }
-            },
-            {
-              "following": true,
-              "followsYou": false,
-              "id": "01STUBLENA0000000000000000",
-              "level": "medium",
-              "levelWord": "Medium match",
-              "proofLine": "7 series in common",
-              "sharedCount": 7,
-              "sharedLine": "7 shared series",
-              "username": "lena",
-              "watching": null
-            }
-          ],
-          "title": "You follow"
-        },
-        {
-          "id": "followers",
-          "rows": [
-            {
-              "following": false,
-              "followsYou": true,
-              "id": "01STUBSAM00000000000000000",
-              "level": null,
-              "levelWord": null,
-              "proofLine": "Not enough shared yet: 2 series",
-              "sharedCount": 2,
-              "sharedLine": "2 shared series",
-              "username": "sam",
-              "watching": {
-                "seriesId": 95396,
-                "slug": "severance",
-                "title": "Severance"
-              }
-            }
-          ],
-          "title": "Follows you"
-        }
-      ],
-      "username": "alex",
-      "visitorFollowers": null,
-      "visitorFollowing": null
-    }
-    """#
+    static let circleOwner = mara(DemoContract.answer("profile-circle/owner"))
 
-    static let circleVisitor = #"""
-    {
-      "capped": false,
-      "copy": {
-        "capped": null,
-        "counts": "1 following · 1 follower",
-        "description": "Who mara follows, and who follows them. Your own match with each person is on their profile.",
-        "followers": {
-          "count": 1,
-          "empty": {
-            "line": null,
-            "title": "Nobody follows mara yet"
-          },
-          "title": "Follows mara"
-        },
-        "following": {
-          "count": 1,
-          "empty": {
-            "line": null,
-            "title": "mara doesn’t follow anyone yet"
-          },
-          "title": "mara follows"
-        },
-        "matchKey": null,
-        "title": "mara’s circle"
-      },
-      "followerCount": 1,
-      "followingCount": 1,
-      "isOwner": false,
-      "kind": "visitor",
-      "ownerGroups": [],
-      "username": "mara",
-      "visitorFollowers": {
-        "items": [
-          {
-            "id": "01STUBALEX0000000000000000",
-            "isFollower": false,
-            "isFollowing": false,
-            "isMe": true,
-            "tags": [
-              "It’s you"
-            ],
-            "username": "alex",
-            "watching": {
-              "seriesId": 136315,
-              "slug": "the-bear",
-              "title": "The Bear"
-            }
-          }
-        ],
-        "nextCursor": null
-      },
-      "visitorFollowing": {
-        "items": [
-          {
-            "id": "01STUBIVO00000000000000000",
-            "isFollower": false,
-            "isFollowing": true,
-            "isMe": false,
-            "tags": [],
-            "username": "ivo",
-            "watching": {
-              "seriesId": 95396,
-              "slug": "severance",
-              "title": "Severance"
-            }
-          }
-        ],
-        "nextCursor": null
-      }
-    }
-    """#
+    static let circleVisitor = mara(DemoContract.answer("profile-circle/visitor"))
 
-    static let socialFollowing = #"""
-    {
-      "items": [
-        {
-          "id": "01STUBMARA0000000000000000",
-          "isFollower": true,
-          "isFollowing": true,
-          "isMe": false,
-          "tags": [],
-          "username": "mara",
-          "watching": { "seriesId": 95396, "slug": "severance", "title": "Severance" }
-        }
-      ],
-      "nextCursor": null
-    }
-    """#
+    static let socialFollowing = DemoContract.answer("profile-social/following")
 
-    static let socialFollowers = #"""
-    {
-      "items": [
-        {
-          "id": "01STUBSAM00000000000000000",
-          "isFollower": true,
-          "isFollowing": false,
-          "isMe": false,
-          "tags": [],
-          "username": "sam",
-          "watching": { "seriesId": 136315, "slug": "the-bear", "title": "The Bear" }
-        }
-      ],
-      "nextCursor": null
-    }
-    """#
+    static let socialFollowers = DemoContract.answer("profile-social/followers")
 
-    static let ledgerShow = #"""
-    {
-      "holes": [
-        {
-          "airDate": "2024-06-27",
-          "airDateText": "Aired Jun 2024",
-          "code": "S03E04",
-          "episode": 4,
-          "season": 3,
-          "title": "Violet"
-        }
-      ],
-      "openCount": 1,
-      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
-      "seasonCount": 3,
-      "seasons": [
-        { "episodeCount": 8, "runs": [{ "from": 1, "kind": "watched", "to": 8 }], "season": 1 },
-        { "episodeCount": 10, "runs": [{ "from": 1, "kind": "watched", "to": 10 }], "season": 2 },
-        {
-          "episodeCount": 10,
-          "runs": [
-            { "from": 1, "kind": "watched", "to": 3 },
-            { "from": 4, "kind": "gap", "to": 4 },
-            { "from": 5, "kind": "watched", "to": 10 }
-          ],
-          "season": 3
-        }
-      ],
-      "seriesId": 136315,
-      "slug": "the-bear",
-      "title": "The Bear"
-    }
-    """#
+    /// The show the owner's Season ledger opens on.
+    static let ledgerShow: String = {
+        var ledger: Any?
+        _ = DemoContract.edited(overviewOwner) { ledger = (($0["owner"] as? [String: Any])?["seasonLedger"] as? [String: Any])?["active"] }
+        return (try? JSONSerialization.data(withJSONObject: ledger ?? [:])).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+    }()
 
     /// The year's Stats: the current year's answer as `year`'s, so a year
     /// switch lands under the year asked for (the server's year, never 2026
     /// for every year).
     static func stats(year: Int?) -> String {
-        guard let year, year != 2026,
-              let data = statsCurrent.data(using: .utf8),
-              var answer = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        else { return statsCurrent }
-        answer["year"] = year
-        answer["isCurrentYear"] = false
-        answer["hasShareCard"] = false
-        answer["shareCardPath"] = NSNull()
-        guard let patched = try? JSONSerialization.data(withJSONObject: answer) else { return statsCurrent }
-        return String(decoding: patched, as: UTF8.self)
+        guard let year, year != 2026 else { return statsCurrent }
+        return DemoContract.edited(statsCurrent) { answer in
+            answer["year"] = year
+            answer["isCurrentYear"] = false
+            answer["hasShareCard"] = false
+            answer["shareCardPath"] = NSNull()
+        }
     }
 
     static let statsCurrent = #"""
@@ -1807,23 +1312,21 @@ nonisolated enum DemoProfileData {
         "countText": "6 episodes",
         "dateText": "Thu Jan 1",
         "logo": "",
-        "logoRatio": null,
         "nightLine": "Opening run of Season 2 in one evening",
         "range": "S02E01–E06",
         "runtimeText": "4h 48m",
         "seriesId": 95396,
-        "slug": "severance",
         "title": "Severance"
       },
       "countries": {
         "items": [
-          { "code": "US", "count": 28, "fraction": 1.0, "name": "United States" },
-          { "code": "GB", "count": 14, "fraction": 0.5, "name": "United Kingdom" },
-          { "code": "DE", "count": 6, "fraction": 0.21, "name": "Germany" },
-          { "code": "JP", "count": 4, "fraction": 0.14, "name": "Japan" },
-          { "code": "KR", "count": 3, "fraction": 0.11, "name": "South Korea" },
-          { "code": "NL", "count": 2, "fraction": 0.07, "name": "Netherlands" },
-          { "code": "FR", "count": 1, "fraction": 0.04, "name": "France" }
+          { "code": "US", "count": 28, "name": "United States" },
+          { "code": "GB", "count": 14, "name": "United Kingdom" },
+          { "code": "DE", "count": 6, "name": "Germany" },
+          { "code": "JP", "count": 4, "name": "Japan" },
+          { "code": "KR", "count": 3, "name": "South Korea" },
+          { "code": "NL", "count": 2, "name": "Netherlands" },
+          { "code": "FR", "count": 1, "name": "France" }
         ],
         "totalCount": 7
       },
@@ -1833,27 +1336,26 @@ nonisolated enum DemoProfileData {
         "busiestDayText": "Busiest day Thu Jan 1 · 6 episodes",
         "busiestWeekText": "Busiest week Sep 7–13 · 16 episodes",
         "days": [
-          { "count": 6, "date": "2026-01-01", "step": 4 },
-          { "count": 2, "date": "2026-01-03", "step": 2 },
-          { "count": 4, "date": "2026-01-08", "step": 3 },
-          { "count": 1, "date": "2026-01-12", "step": 1 },
-          { "count": 3, "date": "2026-02-04", "step": 3 },
-          { "count": 2, "date": "2026-02-14", "step": 2 },
-          { "count": 5, "date": "2026-03-08", "step": 4 },
-          { "count": 2, "date": "2026-03-12", "step": 2 },
-          { "count": 3, "date": "2026-04-06", "step": 3 },
-          { "count": 1, "date": "2026-05-19", "step": 1 },
-          { "count": 4, "date": "2026-06-21", "step": 3 },
-          { "count": 3, "date": "2026-07-11", "step": 3 },
-          { "count": 5, "date": "2026-08-15", "step": 4 },
-          { "count": 6, "date": "2026-09-09", "step": 4 },
-          { "count": 4, "date": "2026-09-10", "step": 3 },
-          { "count": 3, "date": "2026-10-17", "step": 3 },
-          { "count": 4, "date": "2026-11-18", "step": 3 },
-          { "count": 2, "date": "2026-12-06", "step": 2 },
-          { "count": 4, "date": "2026-12-08", "step": 3 }
+          { "date": "2026-01-01", "step": 4 },
+          { "date": "2026-01-03", "step": 2 },
+          { "date": "2026-01-08", "step": 3 },
+          { "date": "2026-01-12", "step": 1 },
+          { "date": "2026-02-04", "step": 3 },
+          { "date": "2026-02-14", "step": 2 },
+          { "date": "2026-03-08", "step": 4 },
+          { "date": "2026-03-12", "step": 2 },
+          { "date": "2026-04-06", "step": 3 },
+          { "date": "2026-05-19", "step": 1 },
+          { "date": "2026-06-21", "step": 3 },
+          { "date": "2026-07-11", "step": 3 },
+          { "date": "2026-08-15", "step": 4 },
+          { "date": "2026-09-09", "step": 4 },
+          { "date": "2026-09-10", "step": 3 },
+          { "date": "2026-10-17", "step": 3 },
+          { "date": "2026-11-18", "step": 3 },
+          { "date": "2026-12-06", "step": 2 },
+          { "date": "2026-12-08", "step": 3 }
         ],
-        "monthlyCounts": [28, 22, 34, 24, 18, 30, 32, 26, 42, 36, 31, 24],
         "streakText": "15 days in a row"
       },
       "finished": {
@@ -1864,10 +1366,8 @@ nonisolated enum DemoProfileData {
             "facts": ["1 season", "Miniseries"],
             "finishedDateText": "Finished Mar 12",
             "logo": "",
-            "logoRatio": null,
             "runtimeText": "5h 31m",
             "seriesId": 87108,
-            "slug": "chernobyl",
             "title": "Chernobyl"
           },
           {
@@ -1876,10 +1376,8 @@ nonisolated enum DemoProfileData {
             "facts": ["3 seasons", "Ended"],
             "finishedDateText": "Finished Jul 20",
             "logo": "",
-            "logoRatio": null,
             "runtimeText": "22h 40m",
             "seriesId": 70523,
-            "slug": "dark",
             "title": "Dark"
           },
           {
@@ -1888,10 +1386,8 @@ nonisolated enum DemoProfileData {
             "facts": ["3 seasons", "Returning"],
             "finishedDateText": "Finished Oct 17",
             "logo": "",
-            "logoRatio": null,
             "runtimeText": "16h 15m",
             "seriesId": 136315,
-            "slug": "the-bear",
             "title": "The Bear"
           }
         ],
@@ -1905,10 +1401,8 @@ nonisolated enum DemoProfileData {
           "dateText": "Jan 1",
           "episodeTitle": "Good News About Hell",
           "logo": "",
-          "providerLogo": null,
           "runtimeText": "57m",
           "seriesId": 95396,
-          "slug": "severance",
           "still": "",
           "title": "Severance"
         },
@@ -1919,10 +1413,8 @@ nonisolated enum DemoProfileData {
           "dateText": "Dec 8",
           "episodeTitle": "Violet",
           "logo": "",
-          "providerLogo": null,
           "runtimeText": "35m",
           "seriesId": 136315,
-          "slug": "the-bear",
           "still": "",
           "title": "The Bear"
         }
@@ -1966,7 +1458,6 @@ nonisolated enum DemoProfileData {
         "following": null,
         "followingCount": 8,
         "followsYou": false,
-        "id": "01STUBALEX0000000000000000",
         "isDayZero": false,
         "isOwner": true,
         "username": "alex",
@@ -1979,48 +1470,36 @@ nonisolated enum DemoProfileData {
         "backCount": 19,
         "backPosters": [
           {
-            "backdropColor": "#282818",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
             "seriesId": 136315,
-            "slug": "the-bear",
             "title": "The Bear"
           },
           {
-            "backdropColor": "#1c2223",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
             "seriesId": 95396,
-            "slug": "severance",
             "title": "Severance"
           },
           {
-            "backdropColor": "#1d2624",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
             "seriesId": 87108,
-            "slug": "chernobyl",
             "title": "Chernobyl"
           }
         ],
         "firstTimeCount": 29,
         "firstTimePosters": [
           {
-            "backdropColor": "#1c2223",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
             "seriesId": 70523,
-            "slug": "dark",
             "title": "Dark"
           },
           {
-            "backdropColor": "#603b20",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
             "seriesId": 130853,
-            "slug": "bad-monkey",
             "title": "Bad Monkey"
           },
           {
-            "backdropColor": "#242220",
             "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
             "seriesId": 79744,
-            "slug": "the-rookie",
             "title": "The Rookie"
           }
         ]
@@ -2030,7 +1509,6 @@ nonisolated enum DemoProfileData {
           "backdropColor": "#1c2223",
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
           "seriesId": 70523,
-          "slug": "dark",
           "title": "Dark",
           "year": "2017"
         },
@@ -2038,7 +1516,6 @@ nonisolated enum DemoProfileData {
           "backdropColor": "#18242c",
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
           "seriesId": 250308,
-          "slug": "cupertino",
           "title": "Cupertino",
           "year": "2026"
         },
@@ -2046,7 +1523,6 @@ nonisolated enum DemoProfileData {
           "backdropColor": "#242220",
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/jgfHT7oLJtBDlRABiTTEp2AEret.jpg",
           "seriesId": 259496,
-          "slug": "the-lowdown",
           "title": "The Lowdown",
           "year": "2025"
         }
@@ -2094,68 +1570,52 @@ nonisolated enum DemoProfileData {
             "rank": 1,
             "activeWeeks": [0, 1, 4, 8, 12, 16, 20, 26, 30, 36, 40, 48],
             "backdropColor": "#1c2223",
-            "episodeCount": 24,
             "firstWeek": 0,
             "lastWeek": 48,
             "orderIndex": 0,
-            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
             "runtimeText": "21h 20m",
             "seriesId": 95396,
-            "slug": "severance",
             "status": "still-watching",
-            "title": "Severance",
-            "totalMinutes": 1280
+            "title": "Severance"
           },
           {
             "months": "Feb – Nov",
             "rank": 2,
             "activeWeeks": [6, 7, 10, 14, 24, 38, 42, 46, 48],
             "backdropColor": "#282818",
-            "episodeCount": 18,
             "firstWeek": 6,
             "lastWeek": 48,
             "orderIndex": 1,
-            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
             "runtimeText": "11h 10m",
             "seriesId": 136315,
-            "slug": "the-bear",
             "status": "still-watching",
-            "title": "The Bear",
-            "totalMinutes": 670
+            "title": "The Bear"
           },
           {
             "months": "Feb – Mar",
             "rank": 3,
             "activeWeeks": [8, 9, 10, 11],
             "backdropColor": "#1d2624",
-            "episodeCount": 5,
             "firstWeek": 8,
             "lastWeek": 11,
             "orderIndex": 2,
-            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
             "runtimeText": "5h 31m",
             "seriesId": 87108,
-            "slug": "chernobyl",
             "status": "finished",
-            "title": "Chernobyl",
-            "totalMinutes": 331
+            "title": "Chernobyl"
           },
           {
             "months": "Jun – Jul",
             "rank": 0,
             "activeWeeks": [22, 23, 25, 26, 27, 29],
             "backdropColor": "#1c2223",
-            "episodeCount": 26,
             "firstWeek": 22,
             "lastWeek": 29,
             "orderIndex": 3,
-            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
             "runtimeText": "22h 40m",
             "seriesId": 70523,
-            "slug": "dark",
             "status": "finished",
-            "title": "Dark",
-            "totalMinutes": 1360
+            "title": "Dark"
           }
         ],
         "totalCount": 48
@@ -2178,15 +1638,14 @@ nonisolated enum DemoProfileData {
     """#
 
     static func followResult(following: Bool) -> String {
-        #"{"followerCount":6,"following":\#(following ? "true" : "false")}"#
+        DemoContract.answer(following ? "profile-follow/following" : "profile-follow/unfollowed")
     }
 
-    static let bulkResult = #"""
-    {
-      "counts": { "all": 12, "favourites": 5, "finished": 3, "stopped": 1, "upToDate": 2, "watching": 2, "watchlist": 4 },
-      "failed": [],
-      "updatedCount": 1
+    static let bulkResult = DemoContract.answer("profile-bulk/favourites-add")
+
+    /// The contract's other member, juno, under the demo's name for her.
+    private static func mara(_ answer: String) -> String {
+        answer.replacing("juno", with: "mara").replacing("JUNO", with: "MARA")
     }
-    """#
 }
 #endif

@@ -15,13 +15,6 @@ nonisolated final class DemoOutages: Sendable {
         case stoppedShelf
         /// History's next page and a member's Circle's next page: 503 until `heal()`.
         case nextPage
-        /// Stats for a year after 2026 (the demo's year): 404, as the route
-        /// answers a year still to come.
-        case futureStats
-        /// The visitor overview's match and year so far: unread (null).
-        case visitorBlocks
-        /// Every overview read: 503 (the profile's identity rides on it).
-        case overview
         /// The welcome's own answer (`GET /api/app/welcome`): 503 until
         /// `heal()`, so its failed screen and Try again can be reached.
         case welcome
@@ -64,19 +57,13 @@ nonisolated final class DemoOutages: Sendable {
             return (404, #"{"error":"NotFound"}"#)
         }
         let endpoint = parts.count > 4 ? parts[4] : ""
-        let query = Dictionary(
-            (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") },
-            uniquingKeysWith: { first, _ in first }
-        )
         let unavailable = (status: 503, body: #"{"error":"Unavailable"}"#)
         switch endpoint {
-        case "overview" where outages.contains(.overview):
-            return unavailable
         case "history":
-            if outages.contains(.nextPage), query["cursor"] != nil, !state.withLock({ $0.healed }) {
+            if outages.contains(.nextPage), url.queryItem("cursor") != nil, !state.withLock({ $0.healed }) {
                 return unavailable
             }
-            if outages.contains(.historyPickOnce), query["from"] != nil || query["month"] != nil {
+            if outages.contains(.historyPickOnce), url.queryItem("from") != nil || url.queryItem("month") != nil {
                 let first = state.withLock { state in
                     defer { state.pickFailed = true }
                     return !state.pickFailed
@@ -84,16 +71,12 @@ nonisolated final class DemoOutages: Sendable {
                 if first { return unavailable }
             }
         case "library":
-            if outages.contains(.stoppedShelf), query["shelf"] == "stopped" {
+            if outages.contains(.stoppedShelf), url.queryItem("shelf") == "stopped" {
                 return unavailable
             }
         case "social":
-            if outages.contains(.nextPage), query["cursor"] != nil, !state.withLock({ $0.healed }) {
+            if outages.contains(.nextPage), url.queryItem("cursor") != nil, !state.withLock({ $0.healed }) {
                 return unavailable
-            }
-        case "stats":
-            if outages.contains(.futureStats), let year = parts.count > 5 ? Int(parts[5]) : nil, year > 2026 {
-                return (404, #"{"error":"NotFound"}"#)
             }
         default:
             break
@@ -101,28 +84,19 @@ nonisolated final class DemoOutages: Sendable {
         return nil
     }
 
-    /// The demo's answer with this outage's parts taken out, or as it is.
+    /// The demo's answer with a next page while those fail, or as it is.
     func patch(_ body: String, for request: URLRequest) -> String {
         guard let url = request.url else { return body }
         let parts = url.path().split(separator: "/").map(String.init)
         guard parts.count >= 5, parts[2] == "u" else { return body }
         switch parts[4] {
-        case "overview" where outages.contains(.visitorBlocks):
-            return Self.patched(body) { answer in
-                answer["yearSoFar"] = NSNull()
-                if var visitor = answer["visitor"] as? [String: Any] {
-                    visitor["match"] = NSNull()
-                    answer["visitor"] = visitor
-                }
-            }
         case "history" where outages.contains(.nextPage):
             // The diary runs on past its first page.
-            let cursor = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "cursor" } ?? false
-            guard !cursor else { return body }
-            return Self.patched(body) { $0["nextCursor"] = "demo-history-2" }
+            guard url.queryItem("cursor") == nil else { return body }
+            return DemoContract.edited(body) { $0["nextCursor"] = "demo-history-2" }
         case "circle" where outages.contains(.nextPage):
             // A member's following runs on past its first page.
-            return Self.patched(body) { answer in
+            return DemoContract.edited(body) { answer in
                 if var following = answer["visitorFollowing"] as? [String: Any] {
                     following["nextCursor"] = "demo-following-2"
                     answer["visitorFollowing"] = following
@@ -131,13 +105,6 @@ nonisolated final class DemoOutages: Sendable {
         default:
             return body
         }
-    }
-
-    private static func patched(_ json: String, _ change: (inout [String: Any]) -> Void) -> String {
-        guard var answer = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return json }
-        change(&answer)
-        guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return json }
-        return String(decoding: data, as: UTF8.self)
     }
 }
 #endif

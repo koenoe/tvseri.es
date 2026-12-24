@@ -92,7 +92,7 @@ nonisolated enum DemoOutage {
         case ("GET", "discover"):
             return parts.last == missingSlug ? 404 : nil
         case ("GET", "me") where parts.last == "username-check":
-            let draft = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "username" }?.value
+            let draft = url.queryItem("username")
             return draft == uncheckedUsername || draft == takenUsername ? 503 : nil
         case ("PUT", "me") where parts.count == 3:
             struct Sent: Decodable { let username: String }

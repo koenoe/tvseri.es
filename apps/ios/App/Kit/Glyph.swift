@@ -4,431 +4,207 @@
 
 import SwiftUI
 
-/// tvseri.es's own line icons, the web's set, as template images at the
-/// boards' sizes: the tint colours them. Each has a heavier stroke for Bold
-/// Text, as SF Symbols step up a weight.
-enum Glyph: CaseIterable {
-    /// `binge.svg` at 13 pt
-    case binge13
-    /// `calendar.svg` at 13 pt
-    case calendar13
-    /// `clock.svg` at 13 pt
-    case clock13
-    /// `eye.svg` at 13 pt
-    case eye13
-    /// `network.svg` at 13 pt
-    case network13
-    /// `season.svg` at 13 pt
-    case season13
-    /// `skipped.svg` at 13 pt
-    case skipped13
-    /// `star.svg` at 13 pt
-    case star13
-    /// `tag.svg` at 13 pt
-    case tag13
-    /// `trending.svg` at 13 pt
-    case trending13
-    /// `user.svg` at 13 pt
-    case user13
-    /// `bookmark.svg` at 20 pt
-    case bookmark20
-    /// `eye.svg` at 20 pt
-    case eye20
-    /// `heart.svg` at 20 pt
-    case heart20
-    /// `history.svg` at 20 pt
-    case history20
-    /// `calendar.svg` at 22 pt
-    case calendar22
-    /// `check.svg` at 22 pt
-    case check22
-    /// `complete.svg` at 22 pt
-    case complete22
-    /// `filter.svg` at 22 pt
-    case filter22
-    /// `home.svg` at 22 pt
-    case home22
-    /// `layout-grid.svg` at 22 pt
-    case layoutGrid22
-    /// `library.svg` at 22 pt
-    case library22
-    /// `panel-left.svg` at 22 pt
-    case panelLeft22
-    /// `search.svg` at 22 pt
-    case search22
-    /// `settings.svg` at 22 pt
-    case settings22
-    /// `share.svg` at 22 pt
-    case share22
-    /// `user-round.svg` at 22 pt
-    case userRound22
-    /// `bookmark.svg` at 24 pt
-    case bookmark24
-    /// `bookmark-filled.svg` at 24 pt
-    case bookmarkFilled24
-    /// `eye.svg` at 24 pt
-    case eye24
-    /// `heart.svg` at 24 pt
-    case heart24
-    /// `heart-filled.svg` at 24 pt
-    case heartFilled24
-    /// `trending.svg` at 12 pt
-    case trending12
-    /// `variant-burst.svg` at 13 pt
-    case variantBurst13
-    /// `variant-dice.svg` at 16 pt
-    case variantDice16
-    /// `external.svg` at 13 pt
-    case external13
-    /// `chevron-down.svg` at 15 pt
-    case chevronDown15
-    /// `shuffle.svg` at 16 pt
-    case shuffle16
-    /// `link.svg` at 16 pt
-    case link16
-    /// `chevron-right.svg` at 16 pt
-    case chevronRight16
-    /// `chevron-left.svg` at 16 pt
-    case chevronLeft16
-    /// `chevron-down.svg` at 16 pt
-    case chevronDown16
-    /// `arrow-right.svg` at 16 pt
-    case arrowRight16
-    /// `tv.svg` at 16 pt
-    case tv16
-    /// `info.svg` at 14 pt
-    case info14
-    /// `variant-hourglass.svg` at 14 pt
-    case variantHourglass14
-    /// `refresh.svg` at 18 pt
-    case refresh18
-    /// `warning.svg` at 20 pt
-    case warning20
-    /// `show.svg` at 24 pt
-    case show24
-    /// `plus.svg` at 12 pt
-    case plus12
-    /// `user-check.svg` at 15 pt
-    case userCheck15
-    /// `user-plus.svg` at 15 pt
-    case userPlus15
-    /// `users.svg` at 15 pt
-    case users15
-    /// `calendar-days.svg` at 18 pt
-    case calendarDays18
-    /// `history.svg` at 18 pt
-    case history18
-    /// `library.svg` at 18 pt
-    case library18
-    /// `overview.svg` at 18 pt
-    case overview18
-    /// `stats.svg` at 18 pt
-    case stats18
-    /// `bookmark.svg` at 13 pt
-    case bookmark13
-    /// `check.svg` at 13 pt
-    case check13
-    /// `check.svg` at 16 pt
-    case check16
-    /// `chevron-right.svg` at 13 pt
-    case chevronRight13
-    /// `close.svg` at 16 pt
-    case close16
-    /// `complete.svg` at 13 pt
-    case complete13
-    /// `complete.svg` at 16 pt
-    case complete16
-    /// `eye.svg` at 16 pt
-    case eye16
-    /// `eye-filled.svg` at 16 pt
-    case eyeFilled16
-    /// `flag.svg` at 13 pt
-    case flag13
-    /// `flag.svg` at 16 pt
-    case flag16
-    /// `heart.svg` at 13 pt
-    case heart13
-    /// `heart.svg` at 16 pt
-    case heart16
-    /// `heart-filled.svg` at 16 pt
-    case heartFilled16
-    /// `history.svg` at 13 pt
-    case history13
-    /// `inbox.svg` at 16 pt
-    case inbox16
-    /// `copy.svg` at 16 pt
-    case copy16
-    /// `eye-off.svg` at 16 pt
-    case eyeOff16
-    /// `history.svg` at 16 pt
-    case history16
-    /// `on-air.svg` at 13 pt
-    case onAir13
-    /// `on-air.svg` at 16 pt
-    case onAir16
-    /// `pause-circle.svg` at 16 pt
-    case pauseCircle16
-    /// `play.svg` at 16 pt
-    case play16
-    /// `progress.svg` at 13 pt
-    case progress13
-    /// `ring.svg` at 13 pt
-    case ring13
-    /// `show.svg` at 13 pt
-    case show13
-    /// `sparkle.svg` at 10 pt
-    case sparkle10
-    /// `sparkle.svg` at 13 pt
-    case sparkle13
-    /// `stop.svg` at 13 pt
-    case stop13
-    /// `stop.svg` at 16 pt
-    case stop16
-    /// `users.svg` at 13 pt
-    case users13
-    /// `users.svg` at 16 pt
-    case users16
-    /// `database.svg` at 18 pt
-    case database18
-    /// `download-line.svg` at 18 pt
-    case downloadLine18
-    /// `info.svg` at 18 pt
-    case info18
-    /// `plug.svg` at 18 pt
-    case plug18
-    /// `share.svg` at 18 pt
-    case share18
-    /// `shield.svg` at 18 pt
-    case shield18
-    /// `user-round.svg` at 18 pt
-    case userRound18
-    /// `log-out.svg` at 16 pt
-    case logOut16
-    /// `external.svg` at 16 pt
-    case external16
-    /// `trash.svg` at 16 pt
-    case trash16
-    /// `tv.svg` at 13 pt
-    case tv13
-    /// `tv.svg` at 18 pt
-    case tv18
-    /// `lock.svg` at 16 pt
-    case lock16
-    /// `grip.svg` at 16 pt
-    case grip16
-    /// `move-top.svg` at 16 pt
-    case moveTop16
-    /// `arrow-up.svg` at 16 pt
-    case arrowUp16
-    /// `arrow-down.svg` at 16 pt
-    case arrowDown16
-    /// `move-bottom.svg` at 16 pt
-    case moveBottom16
-    /// `search.svg` at 16 pt
-    case search16
-    /// `calendar.svg` at 18 pt
-    case calendar18
-    /// `globe.svg` at 18 pt
-    case globe18
-    /// `language.svg` at 18 pt
-    case language18
-    /// `tag.svg` at 18 pt
-    case tag18
-    /// `variant-building.svg` at 18 pt
-    case variantBuilding18
-    /// `variant-hourglass.svg` at 18 pt
-    case variantHourglass18
-    /// `globe.svg` at 13 pt
-    case globe13
-    /// `language.svg` at 13 pt
-    case language13
-    /// `rule.svg` at 13 pt
-    case rule13
-    /// `ruler.svg` at 13 pt
-    case ruler13
-    /// `variant-building.svg` at 13 pt
-    case variantBuilding13
-    /// `variant-film-strip.svg` at 13 pt
-    case variantFilmStrip13
-    /// `variant-hourglass.svg` at 13 pt
-    case variantHourglass13
-    /// `variant-tv.svg` at 13 pt
-    case variantTv13
-    /// `variant-t.svg` at 13 pt
-    case variantT13
-    /// `pin.svg` at 13 pt
-    case pin13
-    /// `briefcase.svg` at 13 pt
-    case briefcase13
-    /// `award.svg` at 13 pt
-    case award13
-    /// `mic.svg` at 13 pt
-    case mic13
-    /// `film.svg` at 13 pt
-    case film13
-    /// `variant-grid-film.svg` at 13 pt
-    case variantGridFilm13
-    /// `user.svg` at 20 pt
-    case user20
-    /// `user.svg` at 24 pt
-    case user24
-    /// `instagram.svg` at 14 pt
-    case instagram14
-    /// `tiktok.svg` at 14 pt
-    case tiktok14
-    /// `x.svg` at 14 pt
-    case x14
-    /// `youtube.svg` at 14 pt
-    case youtube14
+/// The web's icons at the boards' sizes, each drawn as the SF Symbol that
+/// says the same (`symbol`). One without is the web's own line drawing, a
+/// template image the tint colours, with a heavier stroke for Bold Text, as
+/// SF Symbols step up a weight.
+enum Glyph: String, CaseIterable {
+    case binge13 = "glyph.binge.13"
+    case calendar13 = "glyph.calendar.13"
+    case clock13 = "glyph.clock.13"
+    case eye13 = "glyph.eye.13"
+    case network13 = "glyph.network.13"
+    case season13 = "glyph.season.13"
+    case skipped13 = "glyph.skipped.13"
+    case star13 = "glyph.star.13"
+    case tag13 = "glyph.tag.13"
+    case trending13 = "glyph.trending.13"
+    case user13 = "glyph.user.13"
+    case bookmark20 = "glyph.bookmark.20"
+    case eye20 = "glyph.eye.20"
+    case heart20 = "glyph.heart.20"
+    case history20 = "glyph.history.20"
+    case calendar22 = "glyph.calendar.22"
+    case check22 = "glyph.check.22"
+    case complete22 = "glyph.complete.22"
+    case filter22 = "glyph.filter.22"
+    case home22 = "glyph.home.22"
+    case layoutGrid22 = "glyph.layout-grid.22"
+    case library22 = "glyph.library.22"
+    case panelLeft22 = "glyph.panel-left.22"
+    case search22 = "glyph.search.22"
+    case settings22 = "glyph.settings.22"
+    case share22 = "glyph.share.22"
+    case bookmark24 = "glyph.bookmark.24"
+    case bookmarkFilled24 = "glyph.bookmark-filled.24"
+    case eye24 = "glyph.eye.24"
+    case heart24 = "glyph.heart.24"
+    case heartFilled24 = "glyph.heart-filled.24"
+    case trending12 = "glyph.trending.12"
+    case variantBurst13 = "glyph.variant-burst.13"
+    case variantDice16 = "glyph.variant-dice.16"
+    case external13 = "glyph.external.13"
+    case chevronDown15 = "glyph.chevron-down.15"
+    case shuffle16 = "glyph.shuffle.16"
+    case link16 = "glyph.link.16"
+    case chevronRight16 = "glyph.chevron-right.16"
+    case chevronLeft16 = "glyph.chevron-left.16"
+    case chevronDown16 = "glyph.chevron-down.16"
+    case arrowRight16 = "glyph.arrow-right.16"
+    case tv16 = "glyph.tv.16"
+    case info14 = "glyph.info.14"
+    case variantHourglass14 = "glyph.variant-hourglass.14"
+    case refresh18 = "glyph.refresh.18"
+    case warning20 = "glyph.warning.20"
+    case show24 = "glyph.show.24"
+    case plus12 = "glyph.plus.12"
+    case userCheck15 = "glyph.user-check.15"
+    case userPlus15 = "glyph.user-plus.15"
+    case users15 = "glyph.users.15"
+    case calendarDays18 = "glyph.calendar-days.18"
+    case history18 = "glyph.history.18"
+    case library18 = "glyph.library.18"
+    case overview18 = "glyph.overview.18"
+    case stats18 = "glyph.stats.18"
+    case bookmark13 = "glyph.bookmark.13"
+    case check13 = "glyph.check.13"
+    case check16 = "glyph.check.16"
+    case chevronRight13 = "glyph.chevron-right.13"
+    case close16 = "glyph.close.16"
+    case complete13 = "glyph.complete.13"
+    case complete16 = "glyph.complete.16"
+    case eye16 = "glyph.eye.16"
+    case eyeFilled16 = "glyph.eye-filled.16"
+    case flag13 = "glyph.flag.13"
+    case flag16 = "glyph.flag.16"
+    case heart13 = "glyph.heart.13"
+    case heart16 = "glyph.heart.16"
+    case heartFilled16 = "glyph.heart-filled.16"
+    case history13 = "glyph.history.13"
+    case inbox16 = "glyph.inbox.16"
+    case copy16 = "glyph.copy.16"
+    case eyeOff16 = "glyph.eye-off.16"
+    case onAir13 = "glyph.on-air.13"
+    case onAir16 = "glyph.on-air.16"
+    case pauseCircle16 = "glyph.pause-circle.16"
+    case play16 = "glyph.play.16"
+    case progress13 = "glyph.progress.13"
+    case ring13 = "glyph.ring.13"
+    case show13 = "glyph.show.13"
+    case sparkle10 = "glyph.sparkle.10"
+    case sparkle13 = "glyph.sparkle.13"
+    case stop13 = "glyph.stop.13"
+    case stop16 = "glyph.stop.16"
+    case users13 = "glyph.users.13"
+    case users16 = "glyph.users.16"
+    case database18 = "glyph.database.18"
+    case downloadLine18 = "glyph.download-line.18"
+    case info18 = "glyph.info.18"
+    case plug18 = "glyph.plug.18"
+    case share18 = "glyph.share.18"
+    case shield18 = "glyph.shield.18"
+    case userRound18 = "glyph.user-round.18"
+    case logOut16 = "glyph.log-out.16"
+    case external16 = "glyph.external.16"
+    case trash16 = "glyph.trash.16"
+    case tv18 = "glyph.tv.18"
+    case lock16 = "glyph.lock.16"
+    case grip16 = "glyph.grip.16"
+    case moveTop16 = "glyph.move-top.16"
+    case arrowUp16 = "glyph.arrow-up.16"
+    case arrowDown16 = "glyph.arrow-down.16"
+    case moveBottom16 = "glyph.move-bottom.16"
+    case search16 = "glyph.search.16"
+    case calendar18 = "glyph.calendar.18"
+    case globe18 = "glyph.globe.18"
+    case language18 = "glyph.language.18"
+    case tag18 = "glyph.tag.18"
+    case variantBuilding18 = "glyph.variant-building.18"
+    case variantHourglass18 = "glyph.variant-hourglass.18"
+    case globe13 = "glyph.globe.13"
+    case language13 = "glyph.language.13"
+    case rule13 = "glyph.rule.13"
+    case ruler13 = "glyph.ruler.13"
+    case variantBuilding13 = "glyph.variant-building.13"
+    case variantFilmStrip13 = "glyph.variant-film-strip.13"
+    case variantHourglass13 = "glyph.variant-hourglass.13"
+    case variantTv13 = "glyph.variant-tv.13"
+    case variantT13 = "glyph.variant-t.13"
+    case pin13 = "glyph.pin.13"
+    case briefcase13 = "glyph.briefcase.13"
+    case award13 = "glyph.award.13"
+    case mic13 = "glyph.mic.13"
+    case film13 = "glyph.film.13"
+    case variantGridFilm13 = "glyph.variant-grid-film.13"
+    case user20 = "glyph.user.20"
+    case user24 = "glyph.user.24"
+    case instagram14 = "glyph.instagram.14"
+    case tiktok14 = "glyph.tiktok.14"
+    case x14 = "glyph.x.14"
+    case youtube14 = "glyph.youtube.14"
 
-    /// The image for the reader's legibility weight.
+    var symbol: String? {
+        switch self {
+        case .calendar13, .calendar22: "calendar"
+        case .clock13: "clock"
+        case .eye13, .eye20, .eye24: "eye"
+        case .season13: "square.stack.3d.up"
+        case .star13: "star.fill"
+        case .tag13: "tag"
+        case .trending13, .trending12: "chart.line.uptrend.xyaxis"
+        case .user13: "person"
+        case .bookmark20, .bookmark24: "bookmark"
+        case .heart20, .heart24: "heart"
+        case .history20: "clock.arrow.circlepath"
+        case .home22: "house"
+        case .layoutGrid22: "square.grid.2x2"
+        case .library22: "books.vertical"
+        case .search22: "magnifyingglass"
+        case .settings22: "gearshape"
+        case .share22: "square.and.arrow.up"
+        case .bookmarkFilled24: "bookmark.fill"
+        case .heartFilled24: "heart.fill"
+        case .variantBurst13: "sparkles"
+        case .variantDice16: "die.face.5"
+        case .external13: "arrow.up.right"
+        case .chevronDown15, .chevronDown16: "chevron.down"
+        case .shuffle16: "shuffle"
+        case .link16: "link"
+        case .chevronRight16: "chevron.right"
+        case .chevronLeft16: "chevron.left"
+        case .arrowRight16: "arrow.right"
+        case .tv16: "tv"
+        case .info14: "info.circle"
+        case .variantHourglass14: "hourglass"
+        case .refresh18: "arrow.clockwise"
+        default: nil
+        }
+    }
+
+    /// The boards' size, in points.
+    var pointSize: CGFloat {
+        switch self {
+        case .binge13, .calendar13, .clock13, .eye13, .network13, .season13, .skipped13, .star13, .tag13, .trending13, .user13, .variantBurst13, .external13, .bookmark13, .check13, .chevronRight13, .complete13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .show13, .sparkle13, .stop13, .users13, .globe13, .language13, .rule13, .ruler13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantTv13, .variantT13, .pin13, .briefcase13, .award13, .mic13, .film13, .variantGridFilm13: 13
+        case .bookmark20, .eye20, .heart20, .history20, .warning20, .user20: 20
+        case .calendar22, .check22, .complete22, .filter22, .home22, .layoutGrid22, .library22, .panelLeft22, .search22, .settings22, .share22: 22
+        case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24, .show24, .user24: 24
+        case .trending12, .plus12: 12
+        case .variantDice16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .copy16, .eyeOff16, .onAir16, .pauseCircle16, .play16, .stop16, .users16, .logOut16, .external16, .trash16, .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: 16
+        case .chevronDown15, .userCheck15, .userPlus15, .users15: 15
+        case .info14, .variantHourglass14, .instagram14, .tiktok14, .x14, .youtube14: 14
+        case .refresh18, .calendarDays18, .history18, .library18, .overview18, .stats18, .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18, .calendar18, .globe18, .language18, .tag18, .variantBuilding18, .variantHourglass18: 18
+        case .sparkle10: 10
+        }
+    }
+
+    /// The drawing for the reader's legibility weight: only a glyph with no
+    /// `symbol`, or a tab's, has one.
     func image(bold: Bool) -> ImageResource {
         ImageResource(name: assetName(bold: bold), bundle: .main)
     }
 
     /// Its image's name in the asset catalog.
     func assetName(bold: Bool) -> String {
-        bold ? "\(name).bold" : name
-    }
-
-    private var name: String {
-        switch self {
-        case .binge13: "glyph.binge.13"
-        case .calendar13: "glyph.calendar.13"
-        case .clock13: "glyph.clock.13"
-        case .eye13: "glyph.eye.13"
-        case .network13: "glyph.network.13"
-        case .season13: "glyph.season.13"
-        case .skipped13: "glyph.skipped.13"
-        case .star13: "glyph.star.13"
-        case .tag13: "glyph.tag.13"
-        case .trending13: "glyph.trending.13"
-        case .user13: "glyph.user.13"
-        case .bookmark20: "glyph.bookmark.20"
-        case .eye20: "glyph.eye.20"
-        case .heart20: "glyph.heart.20"
-        case .history20: "glyph.history.20"
-        case .calendar22: "glyph.calendar.22"
-        case .check22: "glyph.check.22"
-        case .complete22: "glyph.complete.22"
-        case .filter22: "glyph.filter.22"
-        case .home22: "glyph.home.22"
-        case .layoutGrid22: "glyph.layout-grid.22"
-        case .library22: "glyph.library.22"
-        case .panelLeft22: "glyph.panel-left.22"
-        case .search22: "glyph.search.22"
-        case .settings22: "glyph.settings.22"
-        case .share22: "glyph.share.22"
-        case .userRound22: "glyph.user-round.22"
-        case .bookmark24: "glyph.bookmark.24"
-        case .bookmarkFilled24: "glyph.bookmark-filled.24"
-        case .eye24: "glyph.eye.24"
-        case .heart24: "glyph.heart.24"
-        case .heartFilled24: "glyph.heart-filled.24"
-        case .trending12: "glyph.trending.12"
-        case .variantBurst13: "glyph.variant-burst.13"
-        case .variantDice16: "glyph.variant-dice.16"
-        case .external13: "glyph.external.13"
-        case .chevronDown15: "glyph.chevron-down.15"
-        case .shuffle16: "glyph.shuffle.16"
-        case .link16: "glyph.link.16"
-        case .chevronRight16: "glyph.chevron-right.16"
-        case .chevronLeft16: "glyph.chevron-left.16"
-        case .chevronDown16: "glyph.chevron-down.16"
-        case .arrowRight16: "glyph.arrow-right.16"
-        case .tv16: "glyph.tv.16"
-        case .info14: "glyph.info.14"
-        case .variantHourglass14: "glyph.variant-hourglass.14"
-        case .refresh18: "glyph.refresh.18"
-        case .warning20: "glyph.warning.20"
-        case .show24: "glyph.show.24"
-        case .plus12: "glyph.plus.12"
-        case .userCheck15: "glyph.user-check.15"
-        case .userPlus15: "glyph.user-plus.15"
-        case .users15: "glyph.users.15"
-        case .calendarDays18: "glyph.calendar-days.18"
-        case .history18: "glyph.history.18"
-        case .library18: "glyph.library.18"
-        case .overview18: "glyph.overview.18"
-        case .stats18: "glyph.stats.18"
-        case .bookmark13: "glyph.bookmark.13"
-        case .check13: "glyph.check.13"
-        case .check16: "glyph.check.16"
-        case .chevronRight13: "glyph.chevron-right.13"
-        case .close16: "glyph.close.16"
-        case .complete13: "glyph.complete.13"
-        case .complete16: "glyph.complete.16"
-        case .eye16: "glyph.eye.16"
-        case .eyeFilled16: "glyph.eye-filled.16"
-        case .flag13: "glyph.flag.13"
-        case .flag16: "glyph.flag.16"
-        case .heart13: "glyph.heart.13"
-        case .heart16: "glyph.heart.16"
-        case .heartFilled16: "glyph.heart-filled.16"
-        case .history13: "glyph.history.13"
-        case .inbox16: "glyph.inbox.16"
-        case .copy16: "glyph.copy.16"
-        case .eyeOff16: "glyph.eye-off.16"
-        case .history16: "glyph.history.16"
-        case .onAir13: "glyph.on-air.13"
-        case .onAir16: "glyph.on-air.16"
-        case .pauseCircle16: "glyph.pause-circle.16"
-        case .play16: "glyph.play.16"
-        case .progress13: "glyph.progress.13"
-        case .ring13: "glyph.ring.13"
-        case .show13: "glyph.show.13"
-        case .sparkle10: "glyph.sparkle.10"
-        case .sparkle13: "glyph.sparkle.13"
-        case .stop13: "glyph.stop.13"
-        case .stop16: "glyph.stop.16"
-        case .users13: "glyph.users.13"
-        case .users16: "glyph.users.16"
-        case .database18: "glyph.database.18"
-        case .downloadLine18: "glyph.download-line.18"
-        case .info18: "glyph.info.18"
-        case .plug18: "glyph.plug.18"
-        case .share18: "glyph.share.18"
-        case .shield18: "glyph.shield.18"
-        case .userRound18: "glyph.user-round.18"
-        case .logOut16: "glyph.log-out.16"
-        case .external16: "glyph.external.16"
-        case .trash16: "glyph.trash.16"
-        case .tv13: "glyph.tv.13"
-        case .tv18: "glyph.tv.18"
-        case .lock16: "glyph.lock.16"
-        case .grip16: "glyph.grip.16"
-        case .moveTop16: "glyph.move-top.16"
-        case .arrowUp16: "glyph.arrow-up.16"
-        case .arrowDown16: "glyph.arrow-down.16"
-        case .moveBottom16: "glyph.move-bottom.16"
-        case .search16: "glyph.search.16"
-        case .calendar18: "glyph.calendar.18"
-        case .globe18: "glyph.globe.18"
-        case .language18: "glyph.language.18"
-        case .tag18: "glyph.tag.18"
-        case .variantBuilding18: "glyph.variant-building.18"
-        case .variantHourglass18: "glyph.variant-hourglass.18"
-        case .globe13: "glyph.globe.13"
-        case .language13: "glyph.language.13"
-        case .rule13: "glyph.rule.13"
-        case .ruler13: "glyph.ruler.13"
-        case .variantBuilding13: "glyph.variant-building.13"
-        case .variantFilmStrip13: "glyph.variant-film-strip.13"
-        case .variantHourglass13: "glyph.variant-hourglass.13"
-        case .variantTv13: "glyph.variant-tv.13"
-        case .variantT13: "glyph.variant-t.13"
-        case .pin13: "glyph.pin.13"
-        case .briefcase13: "glyph.briefcase.13"
-        case .award13: "glyph.award.13"
-        case .mic13: "glyph.mic.13"
-        case .film13: "glyph.film.13"
-        case .variantGridFilm13: "glyph.variant-grid-film.13"
-        case .user20: "glyph.user.20"
-        case .user24: "glyph.user.24"
-        case .instagram14: "glyph.instagram.14"
-        case .tiktok14: "glyph.tiktok.14"
-        case .x14: "glyph.x.14"
-        case .youtube14: "glyph.youtube.14"
-        }
+        bold ? "\(rawValue).bold" : rawValue
     }
 }

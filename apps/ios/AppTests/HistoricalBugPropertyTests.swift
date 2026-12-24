@@ -72,7 +72,7 @@ struct HistoricalBugPropertyTests {
             for typeSize in typeSizes {
                 let primaryHost = UIHostingController(
                     rootView: Button {} label: {
-                        CapsuleLabel(verbatim: "Sign in", glyph: .userRound22, size: size)
+                        CapsuleLabel(verbatim: "Sign in", glyph: .calendar22, size: size)
                     }
                     .buttonStyle(.primaryCapsule(size, leadingIcon: true, fullWidth: false))
                     .environment(\.dynamicTypeSize, typeSize)

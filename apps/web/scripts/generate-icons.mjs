@@ -199,67 +199,68 @@ ${body}
 
 // The iOS app's glyphs: the drawing (its file here) at the point size the
 // Duo boards draw it. A glyph needed at a second size gets a second entry.
+// `symbol` is the SF Symbol the app draws for it instead (apps/ios/DESIGN.md,
+// Icons), so it gets no image; the tab bar keeps the web's drawing (`tab`).
 const IOS_GLYPHS = [
   // Meta lines: year, seasons, genres, a Spotlight rank, a person's role and
   // known-for, a fact's network, as the web's MetaItem at 13 pt.
   ['binge', 13],
-  ['calendar', 13],
-  ['clock', 13],
-  ['eye', 13],
+  ['calendar', 13, { symbol: 'calendar' }],
+  ['clock', 13, { symbol: 'clock' }],
+  ['eye', 13, { symbol: 'eye' }],
   ['network', 13],
-  ['season', 13],
+  ['season', 13, { symbol: 'square.stack.3d.up' }],
   ['skipped', 13],
-  ['star', 13],
-  ['tag', 13],
-  ['trending', 13],
-  ['user', 13],
+  ['star', 13, { symbol: 'star.fill' }],
+  ['tag', 13, { symbol: 'tag' }],
+  ['trending', 13, { symbol: 'chart.line.uptrend.xyaxis' }],
+  ['user', 13, { symbol: 'person' }],
   // The Remote's keys (the web's BigKey eye and small keys at 20).
-  ['bookmark', 20],
-  ['eye', 20],
-  ['heart', 20],
-  ['history', 20],
+  ['bookmark', 20, { symbol: 'bookmark' }],
+  ['eye', 20, { symbol: 'eye' }],
+  ['heart', 20, { symbol: 'heart' }],
+  ['history', 20, { symbol: 'clock.arrow.circlepath' }],
   // Tabs, the bar's Share, the Library's Filter, Select and Done.
-  ['calendar', 22],
+  ['calendar', 22, { symbol: 'calendar' }],
   ['check', 22],
   ['complete', 22],
   ['filter', 22],
-  ['home', 22],
-  ['layout-grid', 22],
-  ['library', 22],
+  ['home', 22, { symbol: 'house', tab: true }],
+  ['layout-grid', 22, { symbol: 'square.grid.2x2', tab: true }],
+  ['library', 22, { symbol: 'books.vertical', tab: true }],
   ['panel-left', 22],
-  ['search', 22],
-  ['settings', 22],
-  ['share', 22],
-  ['user-round', 22],
+  ['search', 22, { symbol: 'magnifyingglass', tab: true }],
+  ['settings', 22, { symbol: 'gearshape' }],
+  ['share', 22, { symbol: 'square.and.arrow.up' }],
   // The series hero's glass circles: off outlined, on filled.
-  ['bookmark', 24],
-  ['bookmark-filled', 24],
-  ['eye', 24],
-  ['heart', 24],
-  ['heart-filled', 24],
+  ['bookmark', 24, { symbol: 'bookmark' }],
+  ['bookmark-filled', 24, { symbol: 'bookmark.fill' }],
+  ['eye', 24, { symbol: 'eye' }],
+  ['heart', 24, { symbol: 'heart' }],
+  ['heart-filled', 24, { symbol: 'heart.fill' }],
   // Home: the Spotlight's rank pill at 12; a row's subtitle at 13; the
   // bordered capsules' Roll again at 16 (the web's Button).
-  ['trending', 12],
-  ['variant-burst', 13],
-  ['variant-dice', 16],
+  ['trending', 12, { symbol: 'chart.line.uptrend.xyaxis' }],
+  ['variant-burst', 13, { symbol: 'sparkles' }],
+  ['variant-dice', 16, { symbol: 'die.face.5' }],
   // The series page: Information's outside links at 13 (the web's external
   // icon); the episode wall's "Show all" fold pill chevron at 15 (FOLD_PILL).
-  ['external', 13],
-  ['chevron-down', 15],
+  ['external', 13, { symbol: 'arrow.up.right' }],
+  ['chevron-down', 15, { symbol: 'chevron.down' }],
   // Home's controls at the buttons' and the Remote's 16 (labels and chips size
   // them by their text style): shuffle, link, the chevrons and the arrow, a
-  // TV. The app draws their SF Symbols (Glyph.symbol).
-  ['shuffle', 16],
-  ['link', 16],
-  ['chevron-right', 16],
-  ['chevron-left', 16],
-  ['chevron-down', 16],
-  ['arrow-right', 16],
-  ['tv', 16],
+  // TV.
+  ['shuffle', 16, { symbol: 'shuffle' }],
+  ['link', 16, { symbol: 'link' }],
+  ['chevron-right', 16, { symbol: 'chevron.right' }],
+  ['chevron-left', 16, { symbol: 'chevron.left' }],
+  ['chevron-down', 16, { symbol: 'chevron.down' }],
+  ['arrow-right', 16, { symbol: 'arrow.right' }],
+  ['tv', 16, { symbol: 'tv' }],
   // A note's mark and an hourglass at 14 (subheadline); a refresh at 18.
-  ['info', 14],
-  ['variant-hourglass', 14],
-  ['refresh', 18],
+  ['info', 14, { symbol: 'info.circle' }],
+  ['variant-hourglass', 14, { symbol: 'hourglass' }],
+  ['refresh', 18, { symbol: 'arrow.clockwise' }],
   // The failed state's marks: a block's warning, a row's series disc.
   ['warning', 20],
   ['show', 24],
@@ -293,7 +294,6 @@ const IOS_GLYPHS = [
   // Plex's card: the URL field's Show/Hide and Copy, New URL
   ['copy', 16],
   ['eye-off', 16],
-  ['history', 16],
   ['on-air', 13],
   // A landing's "Up to date" (the web's MarkSingle).
   ['on-air', 16],
@@ -321,10 +321,9 @@ const IOS_GLYPHS = [
   ['log-out', 16],
   ['external', 16],
   ['trash', 16],
-  // Settings' Profile and Streaming services: the hero's watched series at
-  // 13 and its row at 18; the email's lock, a service's grip and its Move
-  // menu, and Change region's search, at the buttons' 16.
-  ['tv', 13],
+  // Settings' Profile and Streaming services: the services' row at 18; the
+  // email's lock, a service's grip and its Move menu, and Change region's
+  // search, at the buttons' 16.
   ['tv', 18],
   ['lock', 16],
   ['grip', 16],
@@ -495,41 +494,61 @@ const iosCase = (file, size) => `${camel(file)}${size}`;
 const iosAsset = (file, size, weight) =>
   `glyph.${file}.${size}${weight === 'bold' ? '.bold' : ''}`;
 
+/** A Swift switch's cases: the glyphs that share a value on one of them */
+function iosSwitch(value) {
+  const groups = Map.groupBy(IOS_GLYPHS, value);
+  groups.delete(undefined);
+  return [...groups]
+    .map(([result, glyphs]) => {
+      const names = glyphs.map(([file, size]) => `.${iosCase(file, size)}`);
+      return `        case ${names.join(', ')}: ${result}`;
+    })
+    .join('\n');
+}
+
 function iosEnum() {
   const cases = IOS_GLYPHS.map(
     ([file, size]) =>
-      `    /// \`${file}.svg\` at ${size} pt\n    case ${iosCase(file, size)}`,
+      `    case ${iosCase(file, size)} = "${iosAsset(file, size)}"`,
   ).join('\n');
-  const names = IOS_GLYPHS.map(
-    ([file, size]) =>
-      `        case .${iosCase(file, size)}: "${iosAsset(file, size)}"`,
-  ).join('\n');
+  const symbols = iosSwitch(([, , drawn]) => drawn && `"${drawn.symbol}"`);
+  const sizes = iosSwitch(([, size]) => size);
   return `// Generated by apps/web/scripts/generate-icons.mjs from
 // apps/web/design/icons. Don't edit by hand: change IOS_GLYPHS there and
 // re-run the script.
 
 import SwiftUI
 
-/// tvseri.es's own line icons, the web's set, as template images at the
-/// boards' sizes: the tint colours them. Each has a heavier stroke for Bold
-/// Text, as SF Symbols step up a weight.
-enum Glyph: CaseIterable {
+/// The web's icons at the boards' sizes, each drawn as the SF Symbol that
+/// says the same (\`symbol\`). One without is the web's own line drawing, a
+/// template image the tint colours, with a heavier stroke for Bold Text, as
+/// SF Symbols step up a weight.
+enum Glyph: String, CaseIterable {
 ${cases}
 
-    /// The image for the reader's legibility weight.
+    var symbol: String? {
+        switch self {
+${symbols}
+        default: nil
+        }
+    }
+
+    /// The boards' size, in points.
+    var pointSize: CGFloat {
+        switch self {
+${sizes}
+        }
+    }
+
+    /// The drawing for the reader's legibility weight: only a glyph with no
+    /// \`symbol\`, or a tab's, has one.
     func image(bold: Bool) -> ImageResource {
         ImageResource(name: assetName(bold: bold), bundle: .main)
     }
 
     /// Its image's name in the asset catalog.
     func assetName(bold: Bool) -> String {
-        bold ? "\\(name).bold" : name
-    }
-
-    private var name: String {
-        switch self {
-${names}
-        }
+        bold ? "\\(rawValue).bold" : rawValue
     }
 }
 `;
@@ -540,7 +559,9 @@ export function renderIos() {
   const files = new Map();
   const catalog = path.relative(root, iosCatalog);
   files.set(`${catalog}/Contents.json`, json({ info: XCODE_INFO }));
-  for (const [file, size] of IOS_GLYPHS) {
+  for (const [file, size] of IOS_GLYPHS.filter(
+    ([, , drawn]) => !drawn || drawn.tab,
+  )) {
     for (const weight of ['regular', 'bold']) {
       const set = `${catalog}/${iosAsset(file, size, weight)}.imageset`;
       files.set(

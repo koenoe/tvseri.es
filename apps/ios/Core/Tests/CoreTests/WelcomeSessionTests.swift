@@ -211,6 +211,33 @@ struct WelcomeSessionTests {
         #expect(session.watchedList == .topRated)
     }
 
+    /// A services save that lands while Watched is on show: its grid reads
+    /// for the new catalogue, and until then it is loading. It went blank:
+    /// no ghost, no retry, until the member changed tab.
+    @Test(arguments: [true, false])
+    func aServicesSaveOnWatchedLeavesItsGridLoadedOrFailed(loads: Bool) async throws {
+        let welcome = try Contract.data("app/welcome/new-member.json")
+        let grid = try Self.page("top-rated", 1)
+        let (_, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/welcome": (200, [:], welcome)
+            case "/api/app/welcome/suggestions": loads ? (200, [:], grid) : (500, [:], Data())
+            default: (404, [:], Data())
+            }
+        }
+        let session = WelcomeSession(welcome: try JSONDecoder().decode(Welcome.self, from: welcome), at: .watched)
+        #expect(session.grid(.topRated).loading)
+
+        await session.servicesChanged(ServicesEditorTests.page(selected: []), model: model)
+
+        let shown = session.grid(session.watchedList)
+        #expect(!shown.loading)
+        #expect(shown.failed == !loads)
+        #expect(shown.tiles.isEmpty == !loads)
+        // A page already there stays the first: it never asks for the next.
+        #expect(!loads || shown.nextPage == 2)
+    }
+
     @Test func inSessionAnswerIsPreservedAcrossStalePagesAndSearch() async throws {
         let seriesJSON = try Contract.data("app/series/the-bear.json")
         let historyJSON = try Contract.data("app/series-history/new.json")

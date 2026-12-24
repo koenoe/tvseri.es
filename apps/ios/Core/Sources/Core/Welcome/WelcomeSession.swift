@@ -207,8 +207,13 @@ public final class WelcomeSession {
         }
     }
 
+    /// The list's tiles; loading while it has no answer yet, so a list on
+    /// show is never blank.
     public func grid(_ list: WelcomeList) -> Grid {
-        grids[list] ?? Grid()
+        if let grid = grids[list] { return grid }
+        var unread = Grid()
+        unread.loading = true
+        return unread
     }
 
     /// The list's first page if it has none yet, or its next (Show more).
@@ -321,6 +326,10 @@ public final class WelcomeSession {
                let fallback = answer.watched.tabs.first?.list {
                 watchedList = fallback
             }
+        }
+        // On show, nothing else asks for it: the step reads as its tab changes.
+        if epoch == servicesGeneration, flow.part == .watched, grids[watchedList] == nil {
+            await loadPage(watchedList, model: model)
         }
     }
 

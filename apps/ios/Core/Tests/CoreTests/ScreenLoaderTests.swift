@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Synchronization
 import Testing
@@ -255,6 +255,7 @@ struct ScreenLoaderTests {
         #expect(loader.stored(screen) == nil)
     }
 
+    /// 577b8481c: a late answer brought an ended session back to the disk.
     @Test func endSessionCancelsInFlightMemberLoadAndBlocksLateDiskWrite() async throws {
         let h = Harness()
         try await h.signIn()
@@ -296,7 +297,7 @@ struct ScreenLoaderTests {
         let peer = Task { try await loader.load(screen) }
         await entered.waitUntilEntered()
         let cancelled = Task { try await loader.load(screen) }
-        try await Task.sleep(for: .milliseconds(15))
+        try await waitUntil { loader.waiterCount(screen) == 2 }
         cancelled.cancel()
 
         // Cancelled caller unblocks immediately before the HTTP request returns.

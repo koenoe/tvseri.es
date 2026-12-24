@@ -205,7 +205,7 @@ struct ProfileSessionWriteTests {
             if path == "/api/app/u/juno/follow" { await gate.wait() }
         }
 
-        async let result = session.toggleFollow(model: model)
+        async let result = session.toggleFollow("juno", currentlyFollowing: before.following ?? false, model: model)
         await gate.waitUntilEntered()
         #expect(session.identity?.following == !(before.following ?? false))
         #expect(session.identity?.followersCount == before.followersCount + ((before.following ?? false) ? -1 : 1))

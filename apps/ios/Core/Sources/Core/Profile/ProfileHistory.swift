@@ -116,13 +116,6 @@ public struct ProfileHistory: Sendable, Equatable {
     }
 
     public struct JumpYear: Decodable, Sendable, Equatable, Identifiable {
-        /// A month's name under its year in the index: "November", not
-        /// "November 2026" again.
-        public func name(of month: JumpMonth) -> String {
-            let suffix = " \(year)"
-            return month.label.hasSuffix(suffix) ? String(month.label.dropLast(suffix.count)) : month.label
-        }
-
         public var id: Int { year }
         public var count: Int
         public var months: [JumpMonth]

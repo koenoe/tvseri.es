@@ -205,11 +205,6 @@ public enum SeriesMenu {
         return [progress, lists, [.share]].filter { !$0.isEmpty }
     }
 
-    /// The keys in order, without the sections.
-    public static func items(on surface: Surface, _ state: State) -> [Item] {
-        sections(on: surface, state).flatMap(\.self)
-    }
-
     /// The one step for where the viewer is: back to watching a stopped
     /// series, else the next mark while there's one to make.
     private static func step(_ state: State, on surface: Surface) -> Item? {

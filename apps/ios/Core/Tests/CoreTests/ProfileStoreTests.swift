@@ -56,21 +56,18 @@ struct ProfileStoreTests {
 
         let session = ProfileSession(username: "juno", region: "GB")
         await session.loadOverview(model: model)
-        let wasFollowing = session.identity?.following ?? false
-        let initialFollowers = session.identity?.followersCount ?? 0
 
-        let ok = await session.toggleFollow(model: model)
+        let ok = await session.toggleFollow("juno", currentlyFollowing: true, model: model)
         #expect(ok)
         #expect(model.profileStore.followState(for: "juno") != nil)
         let afterFollow = session.identity
 
         shouldFailFollow.withLock { $0 = true }
-        let failed = await session.toggleFollow(model: model)
+        let failed = await session.toggleFollow("juno", currentlyFollowing: false, model: model)
         #expect(!failed)
         // Rollback preserves the confirmed pre-failure follow state.
         #expect(session.identity?.following == afterFollow?.following)
         #expect(session.identity?.followersCount == afterFollow?.followersCount)
-        _ = (wasFollowing, initialFollowers)
     }
 
     @Test func libraryQueryFiltersAndBulkActionUpdateState() async throws {

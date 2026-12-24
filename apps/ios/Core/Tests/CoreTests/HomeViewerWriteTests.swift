@@ -147,6 +147,7 @@ struct HomeViewerWriteTests {
         #expect(!viewer.inProgressIds.contains(Self.series))
     }
 
+    /// 577b8481c: a failed write put back more than its own change.
     @Test func anEarlierWriteFailingUnderALaterOneKeepsTheLaterAndThenGoesBackToBeforeBoth() async throws {
         let (viewer, store, backend) = viewer(try decode(homeMe()))
         let mark = MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 1, episodeNumber: 1), when: .now)])])
@@ -284,17 +285,14 @@ struct HomeViewerWriteTests {
         try await h.signIn()
         await h.server.answerAPI { _ in (500, [:], Data()) }
         let model = h.model()
-        var failed = false
+        let (failure, failed) = AsyncStream.makeStream(of: Void.self)
 
-        let outcome = model.pressList(.watchlist, seriesID: Self.series, fallback: true) { failed = true }
+        let outcome = model.pressList(.watchlist, seriesID: Self.series, fallback: true) { failed.finish() }
 
         #expect(outcome == .started)
         #expect(model.listState(.watchlist, seriesID: Self.series, fallback: true) == ListState(isOn: false, isBusy: true))
         #expect(model.pressList(.watchlist, seriesID: Self.series, fallback: true) {} == .ignored)
-        for _ in 0..<80 where !failed {
-            try await Task.sleep(for: .milliseconds(25))
-        }
-        #expect(failed)
+        for await _ in failure {}
         #expect(model.listState(.watchlist, seriesID: Self.series, fallback: true) == ListState(isOn: true, isBusy: false))
     }
 

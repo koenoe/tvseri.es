@@ -27,6 +27,7 @@ struct HomeContractTests {
         #expect(home.sections.first { $0.kind == .premieres }?.subtitle == "New series and new seasons, next 60 days")
     }
 
+    /// 5e71f58cb: one new kind failed the whole of Home.
     @Test func aSectionOfANewKindIsSkipped() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app-future/home/new-kinds.json"))
 

@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Synchronization
 import Testing
 
 @MainActor
@@ -72,14 +73,7 @@ struct SearchSessionTests {
     @Test func handleQueryWhenSignedInCallsOnlySearchMe() async throws {
         let h = Harness()
         try await h.signIn()
-        let meBody = Data("""
-        {
-          "members": [
-            { "id": "u1", "username": "koen" }
-          ],
-          "watchedIds": [136315]
-        }
-        """.utf8)
+        let meBody = try Contract.data("app/search-me/handle.json")
         await h.server.answerAPI { request in
             if request.url?.path() == "/api/app/search/me" {
                 return (200, [:], meBody)
@@ -89,14 +83,46 @@ struct SearchSessionTests {
 
         let model = h.model()
         let session = makeSession(defaults: h.defaults)
-        session.updateQuery("@koen", model: model)
+        session.updateQuery("@juno", model: model)
         await session.settle()
 
-        #expect(session.members.map(\.username) == ["koen"])
+        #expect(session.members.map(\.username) == ["juno"])
         let publicCalls = await h.server.requests.filter { $0.url?.path() == "/api/app/search" }
         #expect(publicCalls.isEmpty)
         let announcement = SearchSession.announcement(for: try #require(session.results), memberCount: session.members.count)
         #expect(announcement == "1 member")
+
+        // The members a handle found are the signed-in member's to see.
+        session.syncAuthScope(signedIn: false)
+        #expect(session.members.isEmpty)
+    }
+
+    /// 577b8481c: a slow answer landing after a newer query's.
+    @Test func anAnswerToAnOlderQueryNeverReplacesTheNewerOnes() async throws {
+        let h = Harness()
+        let slow = try Fixture.data("app/search/results.json") { $0["query"] = "slow" }
+        let fast = try Fixture.data("app/search/results.json") { $0["query"] = "fast" }
+        await h.server.answerAPI { request in
+            (200, [:], request.url?.query()?.contains("q=slow") == true ? slow : fast)
+        }
+        let (first, second) = (ManualGate(), ManualGate())
+        let arrived = Mutex(0)
+        await second.release()
+        await h.server.onAPIRequest {
+            await (arrived.withLock { $0 += 1; return $0 } == 1 ? first : second).wait()
+        }
+
+        let model = h.model()
+        let session = makeSession(defaults: h.defaults)
+        session.updateQuery("slow", model: model)
+        await first.waitUntilEntered()
+        session.updateQuery("fast", model: model)
+        await second.waitUntilEntered()
+        await first.release()
+        await session.settle()
+
+        #expect(session.query == "fast")
+        #expect(session.results?.query == "fast")
     }
 
     /// Signed out, "Nothing for “@koen”" read as if nobody had that handle.
@@ -216,16 +242,7 @@ struct SearchSessionTests {
     @Test func returningToLastSubmittedKeyCancelsPendingDebounceTask() async throws {
         let h = Harness()
         let resultsBody = try Contract.data("app/search/results.json")
-        await h.server.answerAPI { request in
-            let q = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value ?? ""
-            if q == "bea" {
-                let bea = Data("""
-                {"first":"series","people":[],"query":"bea","series":[],"status":"Nothing for “bea”"}
-                """.utf8)
-                return (200, [:], bea)
-            }
-            return (200, [:], resultsBody)
-        }
+        await h.server.answerAPI { _ in (200, [:], resultsBody) }
 
         let model = h.model()
         let session = SearchSession(defaults: h.defaults, debounce: .milliseconds(40), ghostDelay: .seconds(5), staleDelay: .seconds(5))
@@ -236,8 +253,10 @@ struct SearchSessionTests {
         // Backspace to "bea" then quickly restore "bear" before debounce fires.
         session.updateQuery("bea", model: model)
         session.updateQuery("bear", model: model)
+        // Past the debounce: that nothing was asked leaves no event to wait for.
         try await Task.sleep(for: .milliseconds(70))
         await session.settle()
-        #expect(session.results?.query == "the bear" || session.results?.series.isEmpty == false)
+        #expect(await h.server.requests.map { $0.url?.query() ?? "" } == ["q=bear"])
+        #expect(session.results?.series.isEmpty == false)
     }
 }

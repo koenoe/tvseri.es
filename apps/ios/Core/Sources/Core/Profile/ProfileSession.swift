@@ -449,13 +449,6 @@ public final class ProfileSession {
 
     // MARK: - Follow Toggle
 
-    /// Follows or unfollows this profile's member from its header.
-    public func toggleFollow(model: AppModel) async -> Bool {
-        boundModel = model
-        guard let current = identity, !current.isOwner else { return false }
-        return await toggleFollow(username, currentlyFollowing: current.following ?? false, model: model)
-    }
-
     /// Follows or unfollows `target` (the header, a Circle row, a Social
     /// sheet row): every place showing them flips at once
     /// (`ProfileStore.pendingFollow`) and flips back if the write fails.

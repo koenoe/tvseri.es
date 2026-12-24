@@ -164,14 +164,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var title: String
         public var waiting: Bool
 
-        public func inferredHasAired(now: Date = .now) -> Bool {
-            if season > 1 || episode > 1 { return true }
-            if !airDate.isEmpty, let days = RelativeDate.daysTo(airDate: airDate, now: now) {
-                return days <= 0
-            }
-            return true
-        }
-
         private enum CodingKeys: String, CodingKey {
             case airDate, code, color, episode, facts, kind
             case label, note, onWatchlist, poster

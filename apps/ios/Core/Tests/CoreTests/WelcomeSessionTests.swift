@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Observation
 import Synchronization
@@ -146,7 +146,7 @@ struct WelcomeSessionTests {
         )
         session.receive(shown, list: .watching, page: 1)
 
-        await session.refreshStates([136_315, 1399], in: .watching, model: model)
+        await session.refreshStates([136_315, 1399], in: .watching, model: model, expectedRevisions: [:])
 
         #expect(session.count(.watching) == 1)
         let request = try #require(await h.server.requests.last)
@@ -266,7 +266,7 @@ struct WelcomeSessionTests {
         let id = try #require(page.items.first?.seriesId)
 
         session.apply(WelcomeState(kind: .watching, label: "Just started"), to: id, in: .watching)
-        #expect(session.answeredStep(id) == .watching)
+        #expect(session.answeredIn[id] == .watching)
         #expect(session.count(.watching) == 1)
         #expect(session.count(.watched) == 0)
 
@@ -280,7 +280,7 @@ struct WelcomeSessionTests {
 
         session.apply(WelcomeState(kind: .stopped, label: "Stopped after S2"), to: id, in: .watched)
         #expect(observedStateChange.withLock { $0 })
-        #expect(session.answeredStep(id) == .watched)
+        #expect(session.answeredIn[id] == .watched)
         // A stop lands on Stopped: Watched counts it now, not Watching
         #expect(session.count(.watching) == 0)
         #expect(session.count(.watched) == 1)
@@ -318,7 +318,7 @@ struct WelcomeSessionTests {
         served.withLock { $0 = #"{"kind":"watching","label":"Just started"}"# }
         await session.undo(result, page: page, in: .watched, model: model)
 
-        #expect(session.answeredStep(136_315) == .watching)
+        #expect(session.answeredIn[136_315] == .watching)
         #expect(session.standing(136_315, on: .watching) == .ticked)
         #expect(session.words(136_315, on: .watched) == .onWatching)
         #expect(session.count(.watching) == 1)

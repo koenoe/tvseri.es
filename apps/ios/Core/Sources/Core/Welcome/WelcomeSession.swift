@@ -46,7 +46,7 @@ public final class WelcomeSession {
     /// step it was answered in: the steps' counts and profile preview
     /// follow each one's state from the server.
     public private(set) var answered: [Int] = []
-    private var answeredIn: [Int: SetupPart] = [:]
+    private(set) var answeredIn: [Int: SetupPart] = [:]
     /// The series last tapped: the ground's art follows it.
     public var lastTapped: Int?
     /// What the grids are asked for: the member's region and services.
@@ -341,11 +341,6 @@ public final class WelcomeSession {
         answered.count { standing($0, on: part) == .ticked }
     }
 
-    /// Where `id` was answered, nil when it isn't picked.
-    public func answeredStep(_ id: Int) -> SetupPart? {
-        answeredIn[id]
-    }
-
     /// How `id` shows on `part`'s grid: ticked, held for the other step, or
     /// unpicked. By its shelf alone, so where it was picked (and an Undo)
     /// never moves its count.
@@ -389,20 +384,17 @@ public final class WelcomeSession {
         state.kind.part
     }
 
-    /// Reads the states of `ids` again after a mark, answered in `part`.
-    public func refreshStates(_ ids: [Int], in part: SetupPart, model: AppModel) async {
-        await refreshStates(ids, in: part, model: model, expectedRevisions: nil)
-    }
-
-    private func refreshStates(
+    /// Reads the states of `ids` again after a mark, answered in `part`; a
+    /// series answered again since `expectedRevisions` keeps its newer state.
+    func refreshStates(
         _ ids: [Int],
         in part: SetupPart,
         model: AppModel,
-        expectedRevisions: [Int: Int]?
+        expectedRevisions: [Int: Int]
     ) async {
         guard !ids.isEmpty, let answer = try? await model.load(.welcomeStates(ids), joining: false) else { return }
         for entry in answer.states {
-            if let expected = expectedRevisions?[entry.seriesId], answerRevisions[entry.seriesId] != expected {
+            if let expected = expectedRevisions[entry.seriesId], answerRevisions[entry.seriesId] != expected {
                 continue
             }
             apply(entry.state, to: entry.seriesId, in: part)

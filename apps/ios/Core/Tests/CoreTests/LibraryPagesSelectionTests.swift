@@ -208,15 +208,4 @@ struct LibraryPagesSelectionTests {
         #expect(session.historyIndexMonth == "2026-11")
         #expect(await lastHistoryQuery(h)?.contains("month=") == false)
     }
-
-    @Test func aMonthUnderItsYearDropsTheYear() throws {
-        let history = try JSONDecoder().decode(
-            ProfileHistory.self,
-            from: Contract.data("app/profile-history/owner.json")
-        )
-        let year = try #require(history.jump.years.first)
-        let month = try #require(year.months.first)
-        #expect(month.label == "November 2026")
-        #expect(year.name(of: month) == "November")
-    }
 }

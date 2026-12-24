@@ -188,12 +188,3 @@ struct AppIntegrityTests {
         #expect(server.state.withLock { $0.tokens } == 2)
     }
 }
-
-/// Polls `condition` for up to a second: a background flight landing.
-func waitUntil(_ condition: @Sendable () async -> Bool) async throws {
-    for _ in 0..<100 {
-        if await condition() { return }
-        try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("condition never held")
-}

@@ -133,6 +133,7 @@ struct RelativeDateTests {
         }
     }
 
+    /// 5af126815: the app said "Joined …" where the web says "Since …".
     @Test func memberSinceMatchesTheWeb() throws {
         for c in try cases("memberSince", as: MemberSinceCase.self) {
             #expect(RelativeDate.memberSince(from: c.createdAt, now: date(c.now)) == c.expected, "\(c.createdAt) at \(c.now)")

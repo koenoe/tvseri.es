@@ -3,229 +3,109 @@ import Foundation
 import Testing
 
 struct PromptVisibilityTests {
-    private func sampleSeriesMe(askFirstTracking: Bool) throws -> SeriesMe {
-        var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/new.json"))
-        me.askFirstTracking = askFirstTracking
-        return me
+    struct Entry: Sendable {
+        let name: String
+        var signedIn = true
+        var aired = true
+        /// The kept `/me`'s own answer; nil without one.
+        var asks: Bool?
+        var library = true
+        var done = false
+        var dismissed = false
+        let hint: PromptHint
     }
 
-    @Test func unairedSeriesStartsHiddenAndNeverShowsPromptOrGhost() throws {
-        let signedOutHint = PromptVisibility.initialHint(
-            signedIn: false,
-            hasAiredHint: false,
-            cachedMe: nil,
-            hasPromptLibrary: false,
-            isPromptDone: false,
-            visitorDismissed: false
-        )
-        #expect(signedOutHint == .hide)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: false,
-                seriesLoading: true,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: signedOutHint,
-                visitorDismissed: false
-            ) == .hidden
-        )
+    @Test(arguments: [
+        Entry(name: "unaired, signed out", signedIn: false, aired: false, library: false, hint: .hide),
+        Entry(name: "unaired, signed in", aired: false, hint: .hide),
+        Entry(name: "a visitor", signedIn: false, library: false, hint: .show),
+        Entry(name: "a visitor who dismissed it", signedIn: false, library: false, dismissed: true, hint: .hide),
+        Entry(name: "a library not known yet", library: false, hint: .unknown),
+        Entry(name: "answered before", done: true, hint: .hide),
+        Entry(name: "a member ignores a visitor's dismissal", dismissed: true, hint: .show),
+        Entry(name: "the kept answer asks", asks: true, library: false, hint: .show),
+        Entry(name: "the kept answer doesn't ask", asks: false, hint: .hide),
+    ])
+    func theHintOnEntry(_ entry: Entry) throws {
+        let cached = try entry.asks.map { asks in
+            try Fixture.decode(SeriesMe.self, "app/series-me/new.json") { $0["askFirstTracking"] = asks }
+        }
 
-        let signedInHint = PromptVisibility.initialHint(
-            signedIn: true,
-            hasAiredHint: false,
-            cachedMe: nil,
-            hasPromptLibrary: true,
-            isPromptDone: false,
-            visitorDismissed: false
-        )
-        #expect(signedInHint == .hide)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: true,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: signedInHint,
-                visitorDismissed: false
-            ) == .hidden
-        )
+        #expect(PromptVisibility.initialHint(
+            signedIn: entry.signedIn,
+            hasAiredHint: entry.aired,
+            cachedMe: cached,
+            hasPromptLibrary: entry.library,
+            isPromptDone: entry.done,
+            visitorDismissed: entry.dismissed
+        ) == entry.hint, "\(entry.name)")
     }
 
-    @Test func signedOutFollowsVisitorDismissal() {
-        let shownHint = PromptVisibility.initialHint(
-            signedIn: false,
-            hasAiredHint: true,
-            cachedMe: nil,
-            hasPromptLibrary: false,
-            isPromptDone: false,
-            visitorDismissed: false
-        )
-        #expect(shownHint == .show)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: false,
-                seriesLoading: true,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: shownHint,
-                visitorDismissed: false
-            ) == .ghost
-        )
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: false,
-                seriesLoading: false,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: shownHint,
-                visitorDismissed: false
-            ) == .card
-        )
+    /// 3b9a506cf: every combination of what the slot knows.
+    @Test func everyStateShowsTheCardTheGhostOrNothing() throws {
+        let baseMe = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/new.json"))
+        let askStates: [Bool?] = [nil, false, true]
+        let hints: [PromptHint] = [.show, .hide, .unknown]
 
-        let dismissedHint = PromptVisibility.initialHint(
-            signedIn: false,
-            hasAiredHint: true,
-            cachedMe: nil,
-            hasPromptLibrary: false,
-            isPromptDone: false,
-            visitorDismissed: true
-        )
-        #expect(dismissedHint == .hide)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: false,
-                seriesLoading: true,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: dismissedHint,
-                visitorDismissed: true
-            ) == .hidden
-        )
+        for signedIn in [false, true] {
+            for seriesLoading in [false, true] {
+                for hasPrompt in [false, true] {
+                    for askFirstTracking in askStates {
+                        for meFailed in [false, true] {
+                            for hint in hints {
+                                for visitorDismissed in [false, true] {
+                                    let me: SeriesMe? = askFirstTracking.map { ask in
+                                        var copy = baseMe
+                                        copy.askFirstTracking = ask
+                                        return copy
+                                    }
+                                    let outcome = PromptVisibility.presentation(
+                                        signedIn: signedIn,
+                                        seriesLoading: seriesLoading,
+                                        hasPrompt: hasPrompt,
+                                        me: me,
+                                        meFailed: meFailed,
+                                        hint: hint,
+                                        visitorDismissed: visitorDismissed
+                                    )
+
+                                    if !hasPrompt {
+                                        #expect(outcome == .hidden)
+                                    } else if !signedIn {
+                                        if visitorDismissed {
+                                            #expect(outcome == .hidden)
+                                        } else if seriesLoading {
+                                            #expect(outcome == (hint == .show ? .ghost : .hidden))
+                                        } else {
+                                            #expect(outcome == .card)
+                                        }
+                                    } else if let me {
+                                        if !me.askFirstTracking || hint == .unknown {
+                                            #expect(outcome == .hidden)
+                                        } else if seriesLoading {
+                                            #expect(outcome == (hint == .show ? .ghost : .hidden))
+                                        } else {
+                                            #expect(outcome == .card)
+                                        }
+                                    } else {
+                                        // Signed-in awaiting /me: never show the interactive card prematurely.
+                                        #expect(outcome != .card)
+                                        if meFailed {
+                                            #expect(outcome == .hidden)
+                                        } else {
+                                            #expect(outcome == (hint == .show ? .ghost : .hidden))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    @Test func signedInUnknownLibraryLocksHiddenEvenAfterMeArrives() throws {
-        let hint = PromptVisibility.initialHint(
-            signedIn: true,
-            hasAiredHint: true,
-            cachedMe: nil,
-            hasPromptLibrary: false,
-            isPromptDone: false,
-            visitorDismissed: false
-        )
-        #expect(hint == .unknown)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: true,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: hint,
-                visitorDismissed: false
-            ) == .hidden
-        )
-        let loadedMe = try sampleSeriesMe(askFirstTracking: true)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: false,
-                hasPrompt: true,
-                me: loadedMe,
-                meFailed: false,
-                hint: hint,
-                visitorDismissed: false
-            ) == .hidden
-        )
-    }
-
-    @Test func signedInKnownLibraryUsesGhostWhileLoadingAndIgnoresVisitorDismissal() throws {
-        let doneHint = PromptVisibility.initialHint(
-            signedIn: true,
-            hasAiredHint: true,
-            cachedMe: nil,
-            hasPromptLibrary: true,
-            isPromptDone: true,
-            visitorDismissed: false
-        )
-        #expect(doneHint == .hide)
-
-        let showHint = PromptVisibility.initialHint(
-            signedIn: true,
-            hasAiredHint: true,
-            cachedMe: nil,
-            hasPromptLibrary: true,
-            isPromptDone: false,
-            visitorDismissed: true
-        )
-        #expect(showHint == .show)
-
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: true,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: showHint,
-                visitorDismissed: true
-            ) == .ghost
-        )
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: false,
-                hasPrompt: true,
-                me: nil,
-                meFailed: false,
-                hint: showHint,
-                visitorDismissed: true
-            ) == .ghost
-        )
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: false,
-                hasPrompt: true,
-                me: nil,
-                meFailed: true,
-                hint: showHint,
-                visitorDismissed: true
-            ) == .hidden
-        )
-
-        let askMe = try sampleSeriesMe(askFirstTracking: true)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: false,
-                hasPrompt: true,
-                me: askMe,
-                meFailed: false,
-                hint: showHint,
-                visitorDismissed: true
-            ) == .card
-        )
-
-        let skipMe = try sampleSeriesMe(askFirstTracking: false)
-        #expect(
-            PromptVisibility.presentation(
-                signedIn: true,
-                seriesLoading: false,
-                hasPrompt: true,
-                me: skipMe,
-                meFailed: false,
-                hint: showHint,
-                visitorDismissed: false
-            ) == .hidden
-        )
-    }
-
-    @Test func inferredHasAiredHandlesTileThisWeekAndSearch() throws {
+    @Test func inferredHasAiredHandlesTileAndSearch() throws {
         let now = Date(timeIntervalSince1970: 1_781_049_600) // 2026-06-10T00:00:00Z
         let futureTileJSON = Data("""
         {
@@ -263,29 +143,6 @@ struct PromptVisibilityTests {
         """.utf8)
         let explicitTile = try JSONDecoder().decode(Home.Tile.self, from: explicitFalseJSON)
         #expect(!explicitTile.inferredHasAired(now: now))
-
-        let thisWeekFutureJSON = Data("""
-        {
-          "airDate": "2099-01-01",
-          "backdrop": "",
-          "color": "",
-          "episode": 1,
-          "facts": [],
-          "isFinale": false,
-          "kind": "premiere",
-          "label": "S01E01",
-          "logo": "",
-          "meta": [],
-          "onWatchlist": false,
-          "poster": "",
-          "season": 1,
-          "seriesId": 3,
-          "title": "Premiere",
-          "waiting": false
-        }
-        """.utf8)
-        let thisWeekItem = try JSONDecoder().decode(HomeMe.ThisWeekItem.self, from: thisWeekFutureJSON)
-        #expect(!thisWeekItem.inferredHasAired(now: now))
 
         let searchFuture = SearchResults.SeriesResult(id: 4, poster: "", title: "Future", year: "2099")
         #expect(!searchFuture.inferredHasAired(now: now))

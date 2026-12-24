@@ -1,3 +1,5 @@
+import Testing
+
 /// Holds callers until `count` have arrived or `timeout` passes, then lets
 /// them all through.
 actor Gate {
@@ -69,4 +71,14 @@ actor ManualGate {
         releaseWaiters.removeAll()
         waiters.forEach { $0.resume() }
     }
+}
+
+/// Polls `condition` for up to five seconds: something in the background
+/// that signals nobody when it lands.
+func waitUntil(_ condition: @Sendable () async -> Bool) async throws {
+    for _ in 0..<500 {
+        if await condition() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    Issue.record("condition never held")
 }

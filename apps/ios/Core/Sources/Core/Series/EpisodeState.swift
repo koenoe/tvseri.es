@@ -10,11 +10,6 @@ public struct EpisodeState: Sendable, Equatable {
         self.ref = ref
         self.mark = mark
     }
-
-    /// An open episode: what "before too" marks.
-    public static func open(_ ref: Episode.Ref) -> EpisodeState {
-        EpisodeState(ref: ref, mark: .open)
-    }
 }
 
 extension EpisodeTile {

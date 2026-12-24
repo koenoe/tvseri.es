@@ -3,11 +3,10 @@ import 'server-only';
 import type { SeriesDetails } from '@tvseri.es/schemas';
 
 import { isTmdbId } from '@/app/api/handlers';
-import { ApiError } from '@/lib/api/client';
-import { isUnavailable } from '@/lib/cache/unavailable';
 import { loadShow } from '@/lib/series/pageLoaders';
 
 import { AppNotFound } from '../appRoute';
+import { loaded } from '../loaded';
 
 /**
  * The series at `/series/:id` as the page reads it (`loadShow`, the one
@@ -19,10 +18,7 @@ export async function seriesFor(id: string): Promise<SeriesDetails> {
   if (!isTmdbId(id)) {
     throw new AppNotFound();
   }
-  const show = await loadShow(Number(id));
-  if (isUnavailable(show)) {
-    throw new ApiError(503, 'Unavailable');
-  }
+  const show = loaded(await loadShow(Number(id)));
   if (show.status === 'not-found') {
     throw new AppNotFound();
   }

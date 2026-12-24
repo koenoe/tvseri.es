@@ -1,8 +1,6 @@
 import type { AppCredits } from '@tvseri.es/schemas';
 
 import { isTmdbId } from '@/app/api/handlers';
-import { ApiError } from '@/lib/api/client';
-import { isUnavailable } from '@/lib/cache/unavailable';
 import type { CastCrewPerson } from '@/lib/series/castAndCrew';
 import {
   countPeople,
@@ -12,6 +10,7 @@ import {
 import { loadSeriesCredits } from '@/lib/series/loaders';
 
 import { publicAppRoute } from '../../../_lib/appRoute';
+import { loaded } from '../../../_lib/loaded';
 import { seriesFor } from '../../../_lib/series/seriesFor';
 
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
@@ -32,13 +31,11 @@ export const GET = publicAppRoute(
   'short',
   async (_req, { params }: Context): Promise<AppCredits> => {
     const { id } = await params;
-    const [series, credits] = await Promise.all([
+    const [series, creditsRead] = await Promise.all([
       seriesFor(id),
       isTmdbId(id) ? loadSeriesCredits(Number(id)) : null,
     ]);
-    if (isUnavailable(credits)) {
-      throw new ApiError(503, 'Unavailable');
-    }
+    const credits = loaded(creditsRead);
     const cast = credits?.cast ?? [];
     const crew = credits?.crew ?? [];
     const sheet = toCastAndCrew(series.createdBy, cast, crew);

@@ -3,11 +3,10 @@ import 'server-only';
 import type { Person } from '@tvseri.es/schemas';
 
 import { isTmdbId } from '@/app/api/handlers';
-import { ApiError } from '@/lib/api/client';
-import { isUnavailable } from '@/lib/cache/unavailable';
 import { loadPerson } from '@/lib/person/loaders';
 
 import { AppNotFound } from '../appRoute';
+import { loaded } from '../loaded';
 
 /**
  * The person at `/person/:id` as the page reads them (`loadPerson`, the one
@@ -19,10 +18,7 @@ export async function personFor(id: string): Promise<Person> {
   if (!isTmdbId(id)) {
     throw new AppNotFound();
   }
-  const result = await loadPerson(Number(id));
-  if (isUnavailable(result)) {
-    throw new ApiError(503, 'Unavailable');
-  }
+  const result = loaded(await loadPerson(Number(id)));
   if (result.status === 'not-found') {
     throw new AppNotFound();
   }

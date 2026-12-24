@@ -1,6 +1,5 @@
 import Core
 import SwiftUI
-import UIKit
 
 /// The episode modal (`episode-modal/EpisodeModal.tsx`), made native: a
 /// sheet zoomed out of its tile at the large detent with a grabber, ‹ › as
@@ -84,15 +83,6 @@ struct EpisodeSheet: View {
         .sensoryFeedback(.selection, trigger: current)
     }
 
-    private func handleHorizontalDragEnded(_ translationX: CGFloat, velocityX: CGFloat) {
-        let active = resolvedEpisode.episode
-        if (translationX < -48 || velocityX < -320), let next = active?.next {
-            step(to: next)
-        } else if (translationX > 48 || velocityX > 320), let previous = active?.previous {
-            step(to: previous)
-        }
-    }
-
     private func step(to target: Episode.Ref) {
         let origin = resolvedEpisode.episode?.ref ?? current
         let forward = (target.seasonNumber, target.episodeNumber) >= (origin.seasonNumber, origin.episodeNumber)
@@ -144,14 +134,7 @@ struct EpisodeSheet: View {
     private var marks: SeriesEntry { model.seriesStore.entry(series.id) }
 
     @ViewBuilder private func content(resolved: (episode: Episode?, loadingExtras: Bool)) -> some View {
-        let slideTransition: AnyTransition = if stepped && !reduceMotion {
-            .asymmetric(
-                insertion: AnyTransition(EpisodeSlideTransition(offset: stepDirection * 40)),
-                removal: AnyTransition(EpisodeSlideTransition(offset: -stepDirection * 40))
-            )
-        } else {
-            .opacity
-        }
+        let slideTransition = PageSlideTransition.directional(stepped: stepped, direction: stepDirection, reduceMotion: reduceMotion)
 
         ZStack {
             if failed && resolved.episode == nil {
@@ -190,14 +173,12 @@ struct EpisodeSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
         .gesture(
-            EpisodeHorizontalSwipe(onEnded: handleHorizontalDragEnded)
+            HorizontalPageSwipe { step in
+                let shown = resolvedEpisode.episode
+                if let target = step > 0 ? shown?.next : shown?.previous { self.step(to: target) }
+            }
         )
-        .animation(
-            stepped && !reduceMotion
-                ? .timingCurve(0.22, 1, 0.36, 1, duration: 0.28)
-                : .easeOut(duration: 0.2),
-            value: resolved.episode?.ref
-        )
+        .animation(PageSlideTransition.animation(stepped: stepped, reduceMotion: reduceMotion), value: resolved.episode?.ref)
     }
 
     private func load(_ target: Episode.Ref) async {
@@ -269,63 +250,5 @@ struct EpisodeSheet: View {
             defer { savingMark = false }
             await page.press(plan, toast: toast)
         }
-    }
-}
-
-/// Directional horizontal slide + opacity fade matching web's `PAGE_SLIDE`
-/// (`±40 pt`, `0.28 s` ease-out) when stepping between episodes with `‹ ›`.
-private struct EpisodeSlideTransition: Transition {
-    let offset: CGFloat
-
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        content
-            .offset(x: phase.isIdentity ? 0 : offset)
-            .opacity(phase.isIdentity ? 1 : 0)
-    }
-}
-
-/// UIKit horizontal pan gesture (`UIGestureRecognizerRepresentable`) that only
-/// begins on predominantly horizontal drags (`|vx| > |vy| * 1.2`), so vertical
-/// `CreditsRoll` scrolling and downward sheet dismissal stay untouched while
-/// left/right swipes work reliably everywhere across Closed, Held Tall, and
-/// Open Wide episode modals.
-private struct EpisodeHorizontalSwipe: UIGestureRecognizerRepresentable {
-    let onEnded: (CGFloat, CGFloat) -> Void
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
-            let v = pan.velocity(in: pan.view)
-            return abs(v.x) > abs(v.y) * 1.2
-        }
-
-        func gestureRecognizer(
-            _ gestureRecognizer: UIGestureRecognizer,
-            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
-        ) -> Bool {
-            // Once horizontal swipe begins, prevent nested vertical scroll views
-            // from hijacking the horizontal swipe.
-            otherGestureRecognizer is UIPanGestureRecognizer
-        }
-    }
-
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
-        Coordinator()
-    }
-
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
-        pan.delegate = context.coordinator
-        pan.cancelsTouchesInView = false
-        return pan
-    }
-
-    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {}
-
-    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        guard recognizer.state == .ended else { return }
-        let tx = recognizer.translation(in: recognizer.view).x
-        let vx = recognizer.velocity(in: recognizer.view).x
-        onEnded(tx, vx)
     }
 }

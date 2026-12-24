@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Directional horizontal slide + opacity fade matching `EpisodeSheet` (`±40 pt`,
-/// `0.28 s` ease-out) when stepping between Calendar months or days.
+/// Directional horizontal slide + opacity fade (the web's `PAGE_SLIDE`: `±40 pt`,
+/// `0.28 s` ease-out) when stepping between episodes, Calendar months or days.
 struct PageSlideTransition: Transition {
     static let distance: CGFloat = 40
     static let curve: Animation = .timingCurve(0.22, 1, 0.36, 1, duration: 0.28)

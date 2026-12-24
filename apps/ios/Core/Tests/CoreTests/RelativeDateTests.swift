@@ -13,6 +13,11 @@ struct RelativeDateTests {
         let now: Double
     }
 
+    private struct MonthDayCase: Decodable {
+        let at: Double
+        let expected: String
+    }
+
     /// `syncedWhen` and `syncedNight`
     private struct SyncedCase: Decodable {
         let at: Double
@@ -71,6 +76,14 @@ struct RelativeDateTests {
     @Test func formatWhenMatchesTheWeb() throws {
         for c in try Contract.cases("relative-date/formatWhen", as: WhenCase.self) {
             #expect(RelativeDate.when(date(c.at), now: date(c.now), capital: c.capital) == c.expected, "at \(c.at), now \(c.now)")
+        }
+    }
+
+    /// The Snooze key named the device's day, the toast the server's, a day
+    /// apart for an evening west of London (24 Dec).
+    @Test func monthDayMatchesTheWeb() throws {
+        for c in try Contract.cases("relative-date/formatMonthDay", as: MonthDayCase.self) {
+            #expect(RelativeDate.monthDay(date(c.at)) == c.expected, "at \(c.at)")
         }
     }
 

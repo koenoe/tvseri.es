@@ -20,9 +20,9 @@ public struct DatePick: Sendable, Equatable {
         DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: day, now: now, calendar: calendar)), choice)
     }
 
-    /// "Yesterday": yesterday evening.
+    /// "Yesterday": the same time a day earlier, as the website saves it.
     public static func yesterday(now: Date = .now, calendar: Calendar = WatchDateCalendar.mondayCalendar()) -> DatePick {
-        day(WatchDateCalendar.yesterday(before: now, calendar: calendar), choice: .yesterday, now: now, calendar: calendar)
+        DatePick(.date(WatchDateCalendar.timestampMs(for: WatchDateCalendar.yesterday(before: now, calendar: calendar))), .yesterday)
     }
 
     /// "Last weekend": the last Saturday's evening.
@@ -57,13 +57,6 @@ public enum WatchDateCalendar {
         fmt.locale = posixLocale
         fmt.timeZone = .gmt
         fmt.dateFormat = "EEE MMM d, yyyy"
-        return fmt
-    }()
-    private static let monthDayFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = posixLocale
-        fmt.timeZone = .autoupdatingCurrent
-        fmt.dateFormat = "MMM d"
         return fmt
     }()
     private static let spokenDayFormatter: DateFormatter = {
@@ -147,11 +140,6 @@ public enum WatchDateCalendar {
 
     public static func timestampMs(for date: Date) -> Int64 {
         Int64(date.timeIntervalSince1970 * 1000)
-    }
-
-    /// Formats a date in US English (`"Mar 4"`), matching web regardless of device locale.
-    public static func formatMonthDay(_ date: Date) -> String {
-        monthDayFormatter.string(from: date)
     }
 
     /// Spoken date label for VoiceOver calendar grid cells (e.g. "December 7, 2026").

@@ -16,6 +16,7 @@ import {
   withReasked,
 } from '@/lib/connections/review/serviceReview';
 import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
+import { formatMonthDay } from '@/lib/format/calendarDay';
 import { countdownOf } from '@/lib/format/countdown';
 import { zonedDayKey } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
@@ -27,6 +28,7 @@ import {
   wallShortName,
 } from '@/lib/home/bingeWall/words';
 import { syncedNight } from '@/lib/home/syncNoteWords';
+import { toMarkWhen, type WhenChoice } from '@/lib/marking/when';
 import {
   OWNER_LANES,
   ownerLanesOf,
@@ -105,6 +107,22 @@ describe('contract/rules/relative-date', () => {
         expected: formatWhen(when, now, { capital }),
         now,
       })),
+    );
+  });
+
+  it('formatMonthDay: the day a snooze ends, a UTC day', async () => {
+    const table = [
+      at('2027-03-04T12:00:00Z'),
+      // Mar 5 already in Amsterdam
+      at('2027-03-04T23:30:00Z'),
+      // still Mar 3 in New York
+      at('2027-03-04T00:30:00Z'),
+      at('2027-01-01T00:00:00Z'),
+    ];
+    await expectRule(
+      'formatMonthDay',
+      '"Mar 4", with no year: the Snooze key\'s "Back Mar 4". The day is a UTC day, whatever the device\'s zone. at is epoch ms.',
+      table.map((when) => ({ at: when, expected: formatMonthDay(when) })),
     );
   });
 
@@ -840,6 +858,64 @@ describe('contract/rules/profile-lanes', () => {
         }),
       ),
       'profile-lanes',
+    );
+  });
+});
+
+describe('contract/rules/mark-when', () => {
+  it('toMarkWhen: the instant each of the date picker’s answers saves', async () => {
+    const picks: ReadonlyArray<Exclude<WhenChoice['kind'], 'day'>> = [
+      'now',
+      'yesterday',
+      'weekend',
+      'release',
+      'unknown',
+    ];
+    const table: ReadonlyArray<readonly [string, string]> = [
+      ['2026-11-12T08:15:30.250Z', 'Europe/London'],
+      ['2026-11-12T22:40:00Z', 'Europe/Amsterdam'],
+      // still Wednesday there
+      ['2026-11-12T02:40:00Z', 'America/New_York'],
+      // Sunday: this weekend isn't over
+      ['2026-11-15T12:00:00Z', 'UTC'],
+      // the day after the clocks went back, and after they went forward
+      ['2026-10-25T20:00:00Z', 'Europe/London'],
+      ['2026-03-29T20:00:00Z', 'Europe/London'],
+      // the first of a month
+      ['2027-01-01T10:00:00Z', 'Asia/Kolkata'],
+    ];
+    // Noon on the picked day, and one picked today before its evening
+    const days: ReadonlyArray<readonly [string, string, string]> = [
+      ['2026-11-03T12:00:00Z', '2026-11-12T08:15:00Z', 'Europe/London'],
+      ['2026-11-12T07:00:00Z', '2026-11-12T08:15:00Z', 'Europe/London'],
+      ['2026-07-04T16:00:00Z', '2026-11-12T08:15:00Z', 'America/New_York'],
+    ];
+    await expectRule(
+      'toMarkWhen',
+      "What a pick in the date panel saves: Yesterday the same time a day earlier, Last weekend and a picked day (day, an instant in it) 21:00 that day and never later than now, release the zone's offset (minutes west). now and watchedAt are epoch ms, zone is the viewer's (IANA).",
+      [
+        ...table.flatMap(([now, zone]) =>
+          picks.map((pick) => ({
+            day: null,
+            expected: toMarkWhen({ kind: pick }, at(now), zone),
+            now: at(now),
+            pick,
+            zone,
+          })),
+        ),
+        ...days.map(([day, now, zone]) => ({
+          day: at(day),
+          expected: toMarkWhen(
+            { day: new Date(at(day)), kind: 'day' },
+            at(now),
+            zone,
+          ),
+          now: at(now),
+          pick: 'day',
+          zone,
+        })),
+      ],
+      'mark-when',
     );
   });
 });

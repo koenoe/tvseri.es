@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "at": 1804161600000,
+      "expected": "Mar 4"
+    },
+    {
+      "at": 1804203000000,
+      "expected": "Mar 4"
+    },
+    {
+      "at": 1804120200000,
+      "expected": "Mar 4"
+    },
+    {
+      "at": 1798761600000,
+      "expected": "Jan 1"
+    }
+  ],
+  "description": "\"Mar 4\", with no year: the Snooze key's \"Back Mar 4\". The day is a UTC day, whatever the device's zone. at is epoch ms.",
+  "rule": "formatMonthDay"
+}

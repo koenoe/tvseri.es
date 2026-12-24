@@ -48,6 +48,13 @@ public enum RelativeDate {
         return words.lowercased()
     }
 
+    /// `formatMonthDay`: "Mar 4", a UTC day: the server words the same snooze
+    /// in its toast.
+    public static func monthDay(_ date: Date) -> String {
+        let parts = utc.dateComponents([.month, .day], from: date)
+        return "\(shortMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
+    }
+
     /// `syncedWhen`: when a synced watch came in, beside its service in
     /// running text ("Netflix, last night"): `when` lower case, with
     /// "yesterday" said "last night". UTC days, as `when`'s.

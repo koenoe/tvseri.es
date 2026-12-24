@@ -341,7 +341,7 @@ struct RemoteKeys: View {
         } else {
             Date.now.addingTimeInterval(90 * 86_400)
         }
-        return "Back \(WatchDateCalendar.formatMonthDay(target))"
+        return "Back \(RelativeDate.monthDay(target))"
     }
 
     // MARK: - Signed out

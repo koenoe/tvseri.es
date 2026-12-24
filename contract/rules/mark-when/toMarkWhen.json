@@ -1,0 +1,372 @@
+{
+  "cases": [
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1794471330250,
+      "pick": "now",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794384930250
+      },
+      "now": 1794471330250,
+      "pick": "yesterday",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794085200000
+      },
+      "now": 1794471330250,
+      "pick": "weekend",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": 0
+      },
+      "now": 1794471330250,
+      "pick": "release",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1794471330250,
+      "pick": "unknown",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1794523200000,
+      "pick": "now",
+      "zone": "Europe/Amsterdam"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794436800000
+      },
+      "now": 1794523200000,
+      "pick": "yesterday",
+      "zone": "Europe/Amsterdam"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794081600000
+      },
+      "now": 1794523200000,
+      "pick": "weekend",
+      "zone": "Europe/Amsterdam"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": -60
+      },
+      "now": 1794523200000,
+      "pick": "release",
+      "zone": "Europe/Amsterdam"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1794523200000,
+      "pick": "unknown",
+      "zone": "Europe/Amsterdam"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1794451200000,
+      "pick": "now",
+      "zone": "America/New_York"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794364800000
+      },
+      "now": 1794451200000,
+      "pick": "yesterday",
+      "zone": "America/New_York"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794103200000
+      },
+      "now": 1794451200000,
+      "pick": "weekend",
+      "zone": "America/New_York"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": 300
+      },
+      "now": 1794451200000,
+      "pick": "release",
+      "zone": "America/New_York"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1794451200000,
+      "pick": "unknown",
+      "zone": "America/New_York"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1794744000000,
+      "pick": "now",
+      "zone": "UTC"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794657600000
+      },
+      "now": 1794744000000,
+      "pick": "yesterday",
+      "zone": "UTC"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794085200000
+      },
+      "now": 1794744000000,
+      "pick": "weekend",
+      "zone": "UTC"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": 0
+      },
+      "now": 1794744000000,
+      "pick": "release",
+      "zone": "UTC"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1794744000000,
+      "pick": "unknown",
+      "zone": "UTC"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1792958400000,
+      "pick": "now",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1792868400000
+      },
+      "now": 1792958400000,
+      "pick": "yesterday",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1792267200000
+      },
+      "now": 1792958400000,
+      "pick": "weekend",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": 0
+      },
+      "now": 1792958400000,
+      "pick": "release",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1792958400000,
+      "pick": "unknown",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1774814400000,
+      "pick": "now",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1774731600000
+      },
+      "now": 1774814400000,
+      "pick": "yesterday",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1774126800000
+      },
+      "now": 1774814400000,
+      "pick": "weekend",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": -60
+      },
+      "now": 1774814400000,
+      "pick": "release",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1774814400000,
+      "pick": "unknown",
+      "zone": "Europe/London"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "now"
+      },
+      "now": 1798797600000,
+      "pick": "now",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1798711200000
+      },
+      "now": 1798797600000,
+      "pick": "yesterday",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1798299000000
+      },
+      "now": 1798797600000,
+      "pick": "weekend",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "release",
+        "tzOffsetMinutes": -330
+      },
+      "now": 1798797600000,
+      "pick": "release",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": null,
+      "expected": {
+        "kind": "unknown"
+      },
+      "now": 1798797600000,
+      "pick": "unknown",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": 1793707200000,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1793739600000
+      },
+      "now": 1794471300000,
+      "pick": "day",
+      "zone": "Europe/London"
+    },
+    {
+      "day": 1794466800000,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1794471300000
+      },
+      "now": 1794471300000,
+      "pick": "day",
+      "zone": "Europe/London"
+    },
+    {
+      "day": 1783180800000,
+      "expected": {
+        "kind": "date",
+        "watchedAt": 1783213200000
+      },
+      "now": 1794471300000,
+      "pick": "day",
+      "zone": "America/New_York"
+    }
+  ],
+  "description": "What a pick in the date panel saves: Yesterday the same time a day earlier, Last weekend and a picked day (day, an instant in it) 21:00 that day and never later than now, release the zone's offset (minutes west). now and watchedAt are epoch ms, zone is the viewer's (IANA).",
+  "rule": "toMarkWhen"
+}

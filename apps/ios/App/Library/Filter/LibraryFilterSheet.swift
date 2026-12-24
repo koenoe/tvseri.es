@@ -46,7 +46,6 @@ struct LibraryFilterSheet<Sections: View>: View {
                 }
             }
             .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
             .duoSheetPlacement()
         } else {
             // The closed card gives a fixed height (medium, then full), so

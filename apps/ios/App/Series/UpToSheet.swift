@@ -36,15 +36,9 @@ struct UpToSheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .measuresSheetBar($bar)
-            .navigationTitle("Which episode did you watch last?")
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
-            }
+            .sheetChrome(Text("Which episode did you watch last?"), onClose: onClose)
         }
         .presentationDetents([FittedSheet.detent(content: height, bar: bar), .large])
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
         .overlay {
             ToastOverlay(center: toast)

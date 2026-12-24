@@ -219,7 +219,6 @@ private struct ProfileCalendarDaySheetView: View {
             }
         }
         .presentationDetents([.height(410), .medium, .large], selection: $detent)
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 }

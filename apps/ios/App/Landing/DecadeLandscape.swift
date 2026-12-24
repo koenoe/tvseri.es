@@ -303,7 +303,6 @@ struct DecadeSheet: View {
             }
         }
         .presentationDetents([FittedSheet.detent(content: height, bar: bar)])
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
         // The landing's host hides its own under a sheet.
         .overlay {

@@ -17,13 +17,9 @@ struct HowItWorksSheet: View {
                     .padding(.top, Spacing.s8)
                     .padding(.bottom, Spacing.s32)
             }
-            .navigationTitle(Text(verbatim: words.title))
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar { SheetClose { dismiss() } }
+            .sheetChrome(Text(verbatim: words.title)) { dismiss() }
         }
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
         .presentationBackground(Color(.ground))
         .duoSheetPlacement()
     }

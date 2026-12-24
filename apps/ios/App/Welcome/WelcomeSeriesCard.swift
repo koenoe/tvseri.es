@@ -112,7 +112,6 @@ struct WelcomeSeriesCard: View {
                     estimate: sheetEstimate,
                     resizing: reduceMotion ? nil : PageSwap.resize
                 )
-                .presentationDragIndicator(.visible)
                 .duoSheetPlacement()
                 .presentationContentInteraction(.scrolls)
                 .presentationBackground { backdrop }

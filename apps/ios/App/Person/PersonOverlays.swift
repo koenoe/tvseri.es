@@ -29,15 +29,9 @@ struct PersonOverlays {
         case .awards:
             NavigationStack {
                 PersonAwardsBody(personID: page.id, inset: Spacing.s24)
-                    .navigationTitle(Text(verbatim: title(sheet)))
-                    .toolbarTitleDisplayMode(.inline)
-                    .sheetChrome()
-                    .toolbar {
-                        SheetClose(action: onClose)
-                    }
+                    .sheetChrome(Text(verbatim: title(sheet)), onClose: onClose)
             }
             .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
             .duoSheetPlacement()
         case .seriesFilter:
             PersonSeriesFilterSheet(filters: page.series.filters, filter: filter, onClose: onClose)

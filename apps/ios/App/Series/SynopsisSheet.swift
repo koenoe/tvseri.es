@@ -50,15 +50,9 @@ struct SynopsisSheet: View {
             .scrollIndicators(.hidden)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sheetFrame = $0 }
             .measuresSheetBar($bar)
-            .navigationTitle(Text(verbatim: title))
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
-            }
+            .sheetChrome(Text(verbatim: title), onClose: onClose)
         }
         .presentationDetents(detents)
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 

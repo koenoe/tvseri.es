@@ -18,9 +18,18 @@ extension View {
         modifier(SheetChrome(fullScreen: fullScreen))
     }
 
-    /// Places partial sheets on the leading edge when the Duo is closed so the
-    /// right vertical tab bar remains clear, matching `Overlays · Panels`;
-    /// an iPhone with its bar at the foot keeps the system's place.
+    /// The bar of a sheet with a title and Close alone.
+    func sheetChrome(_ title: Text, onClose: @escaping () -> Void) -> some View {
+        navigationTitle(title)
+            .toolbarTitleDisplayMode(.inline)
+            .sheetChrome()
+            .toolbar { SheetClose(action: onClose) }
+    }
+
+    /// A partial sheet: its grabber, and its place on the leading edge when
+    /// the Duo is closed so the right vertical tab bar remains clear, matching
+    /// `Overlays · Panels`; an iPhone with its bar at the foot keeps the
+    /// system's place.
     func duoSheetPlacement() -> some View {
         modifier(DuoSheetPlacement())
     }
@@ -35,7 +44,9 @@ private struct DuoSheetPlacement: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.presentationPlacement(besideBar ? .leading : .automatic)
+        content
+            .presentationDragIndicator(.visible)
+            .presentationPlacement(besideBar ? .leading : .automatic)
     }
 }
 

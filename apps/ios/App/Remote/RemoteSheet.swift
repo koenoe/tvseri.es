@@ -28,19 +28,13 @@ struct RemoteSheet: View {
             } action: { _, measured in
                 height = measured
             }
-            .navigationTitle(series.title)
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose { dismiss() }
-            }
+            .sheetChrome(Text(verbatim: series.title)) { dismiss() }
         }
         .environment(\.remoteDensity, .sheet)
         .environment(\.colorScheme, .light)
         .tint(Color(.ink))
         .presentationBackground(.white)
         .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
         .overlay {
             ToastOverlay(center: toast)

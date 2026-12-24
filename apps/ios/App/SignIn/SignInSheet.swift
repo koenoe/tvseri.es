@@ -29,18 +29,12 @@ struct SignInSheet: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .measuresFittedSheet($measuredHeight, wholePoints: true)
-            .navigationTitle(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)))
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
-            }
+            .sheetChrome(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)), onClose: onClose)
         }
         // The measure lands after the sheet has started to rise, so an
         // estimate off by a point is a jump on the way up (16 Dec: every way
         // counted as two lines, 33 pt too tall).
         .fittedSheetDetents(measured: measuredHeight, estimate: estimate, resizing: nil)
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 

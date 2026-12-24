@@ -20,15 +20,9 @@ struct SeasonSheet: View {
         NavigationStack {
             list(measuring: $measuredHeight)
                 .measuresSheetBar($bar)
-                .navigationTitle(Text(.seriesSeasonMenu))
-                .toolbarTitleDisplayMode(.inline)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose(action: onClose)
-                }
+                .sheetChrome(Text(.seriesSeasonMenu), onClose: onClose)
         }
         .presentationDetents([FittedSheet.detent(content: height, bar: bar), .large])
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 

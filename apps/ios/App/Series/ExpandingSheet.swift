@@ -22,15 +22,9 @@ struct ExpandingSheet<Content: View>: View {
                         .animation(.easeInOut(duration: 0.24), value: expanded)
                 }
                 .containerBackground(.clear, for: .navigation)
-                .navigationTitle(title)
-                .toolbarTitleDisplayMode(.inline)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose(action: onClose)
-                }
+                .sheetChrome(title, onClose: onClose)
         }
         .presentationDetents([.medium, .large], selection: $detent)
-        .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 }

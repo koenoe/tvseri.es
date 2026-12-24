@@ -161,7 +161,8 @@ public actor AuthSession {
             return .failure(.unavailable)
         }
         // The session ended while this refresh was out: don't bring it back.
-        guard !Task.isCancelled else { return .failure(.signedOut) }
+        // With a new one begun since, it is no verdict on that one.
+        guard !Task.isCancelled else { return .failure(current == nil ? .signedOut : .unavailable) }
         let next = Tokens(
             accessToken: grant.accessToken,
             refreshToken: grant.refreshToken,

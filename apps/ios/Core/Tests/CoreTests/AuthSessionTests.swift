@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Testing
 
@@ -154,5 +154,49 @@ struct AuthSessionTests {
         _ = try await h.session.accessToken()
 
         #expect(h.background.events.isEmpty)
+    }
+
+    /// The refresh's grant had arrived when a new sign-in replaced the
+    /// session: those who waited on it hear no verdict, never the end of the
+    /// session that has just begun.
+    @Test func aRefreshThatLandsAfterANewSessionBeganNeverSignsItOut() async throws {
+        let refresher = ArrivedGrant()
+        let store = InMemoryTokenStore(Tokens(accessToken: "old", refreshToken: "old-refresh", expiresAt: .distantPast))
+        let session = AuthSession(store: store, refresher: refresher, onEnd: { Issue.record("ended the new session") })
+
+        let waiting = Task { try await session.accessToken() }
+        await refresher.gate.waitUntilEntered()
+        #expect(await session.begin(TokenGrant(accessToken: "new", refreshToken: "new-refresh", expiresIn: 3600)))
+        await refresher.gate.release()
+
+        await #expect(throws: AuthError.unavailable) { try await waiting.value }
+        #expect(try store.read()?.accessToken == "new")
+        #expect(try await session.accessToken() == "new")
+    }
+
+    /// The same moment at a sign-out: there is no session left to keep.
+    @Test func aRefreshThatLandsAfterTheSessionEndedIsSignedOut() async throws {
+        let refresher = ArrivedGrant()
+        let store = InMemoryTokenStore(Tokens(accessToken: "old", refreshToken: "old-refresh", expiresAt: .distantPast))
+        let session = AuthSession(store: store, refresher: refresher)
+
+        let waiting = Task { try await session.accessToken() }
+        await refresher.gate.waitUntilEntered()
+        await session.end()
+        await refresher.gate.release()
+
+        await #expect(throws: AuthError.signedOut) { try await waiting.value }
+        #expect(try store.read() == nil)
+    }
+}
+
+/// The auth server's grant, held until the test lets it through whether or
+/// not the refresh was called off meanwhile.
+private struct ArrivedGrant: TokenRefreshing {
+    let gate = ManualGate()
+
+    func refresh(_: String) async -> TokenGrant {
+        await gate.wait()
+        return TokenGrant(accessToken: "refreshed", refreshToken: "refreshed-refresh", expiresIn: 3600)
     }
 }

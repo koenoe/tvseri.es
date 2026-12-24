@@ -26,6 +26,7 @@ struct UpToSeasonSelector: View {
                 HStack(spacing: Spacing.s4) {
                     ForEach(seasons) { season in
                         let selected = season.seasonNumber == activeNumber
+                        let progress = Progress(of: season)
                         Button {
                             withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
                                 onSelect(season.seasonNumber)
@@ -33,7 +34,7 @@ struct UpToSeasonSelector: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Circle()
-                                    .fill(dotColor(for: season))
+                                    .fill(progress.dot)
                                     .frame(width: 6, height: 6)
                                 Text(verbatim: label(season.seasonNumber))
                                     .kitFont(.bodySm, weight: .medium)
@@ -48,6 +49,7 @@ struct UpToSeasonSelector: View {
                         }
                         .buttonStyle(.plain)
                         .id(season.seasonNumber)
+                        .accessibilityValue(progress.spoken)
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
@@ -69,13 +71,28 @@ struct UpToSeasonSelector: View {
         }
     }
 
-    private func dotColor(for season: SeriesHistory.SeasonGroup) -> Color {
-        if season.allAiredWatched {
-            return .white
+    /// How far a season is watched: its dot, and the same for VoiceOver.
+    private enum Progress {
+        case none, partly, watched
+
+        init(of season: SeriesHistory.SeasonGroup) {
+            self = season.allAiredWatched ? .watched : season.watchedCount > 0 ? .partly : .none
         }
-        if season.watchedCount > 0 {
-            return .white.opacity(0.6)
+
+        var dot: Color {
+            switch self {
+            case .none: .white.opacity(0.25)
+            case .partly: .white.opacity(0.6)
+            case .watched: .white
+            }
         }
-        return .white.opacity(0.25)
+
+        var spoken: Text {
+            switch self {
+            case .none: Text(verbatim: "")
+            case .partly: Text(.seasonPartlyWatched)
+            case .watched: Text(.seasonWatched)
+            }
+        }
     }
 }

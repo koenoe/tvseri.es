@@ -1225,6 +1225,18 @@
         }
       }
     },
+    "seasonPartlyWatched": {
+      "comment": "Spoken after a season in I’m up to’s season row: its dot is half lit.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partly watched"
+          }
+        }
+      }
+    },
     "seasonUnavailable": {
       "comment": "The episode wall when its season failed.",
       "extractionState": "manual",
@@ -1233,6 +1245,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "This season didn’t load."
+          }
+        }
+      }
+    },
+    "seasonWatched": {
+      "comment": "Spoken after a season in I’m up to’s season row: its dot is lit.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched"
           }
         }
       }

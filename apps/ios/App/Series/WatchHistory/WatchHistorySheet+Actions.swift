@@ -37,7 +37,7 @@ extension WatchHistorySheet {
 
     func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
         switch commit {
-        case let .paint(refs, direction, _):
+        case let .paint(refs, direction):
             let command: SeriesMarkCommand = direction == .mark
                 ? .markEpisodes(refs.map { .init(ref: $0, when: .now) })
                 : .unmarkEpisodes(refs)
@@ -88,12 +88,7 @@ extension WatchHistorySheet {
                 // Specials sit outside "Up to here" (web `useSeasonSection.ts`): tap toggles.
                 toggleWatch(episode, season: season)
             } else {
-                let target = UpToTarget(ref: Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber))
-                if asSheet {
-                    navUpToTarget = target
-                } else {
-                    inlineUpToTarget = target
-                }
+                upToTarget = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
             }
         case .date:
             withAnimation(.snappy(duration: 0.25)) {

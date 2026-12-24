@@ -16,11 +16,6 @@ import SwiftUI
 ///   stretches or pushes cards in the opposite column.
 /// - **Closed & Held tall:** single-column stack.
 struct WatchHistorySheet: View {
-    struct UpToTarget: Identifiable, Hashable {
-        let id = UUID()
-        let ref: Episode.Ref
-    }
-
     enum UnmarkScopeTarget: Equatable {
         case all
         case season(number: Int, name: String)
@@ -75,8 +70,9 @@ struct WatchHistorySheet: View {
     @State var selectedBySeason: [Int: String] = [:]
     @State var beforeAskTarget: Episode.Ref?
     @State var inlineDate: InlineDateTarget?
-    @State var navUpToTarget: UpToTarget?
-    @State var inlineUpToTarget: UpToTarget?
+    /// The episode "Up to here" asks about: pushed in the sheet, in the
+    /// editor's place in a card or the modal.
+    @State var upToTarget: Episode.Ref?
     @State var pendingUnmarkScope: UnmarkScopeTarget?
     @State var confirmingUnmarkScope = false
     @State var isPainting = false
@@ -110,26 +106,12 @@ struct WatchHistorySheet: View {
                         .toolbar {
                             SheetClose(action: onClose)
                         }
-                        .navigationDestination(item: $navUpToTarget) { target in
-                            ScrollView {
-                                UpToPanelBody(
-                                    page: page,
-                                    series: resolvedSeries,
-                                    initialTarget: target.ref,
-                                    defaultWhen: .now,
-                                    horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
-                                    toast: toast
-                                ) {
-                                    navUpToTarget = nil
-                                    Task { await loadHistory(force: true) }
-                                }
-                            }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .scrollIndicators(.hidden)
-                            .containerBackground(AnyShapeStyle(ground), for: .navigation)
-                            .navigationTitle("Which episode did you watch last?")
-                            .toolbarTitleDisplayMode(.inline)
-                            .sheetChrome()
+                        .navigationDestination(item: $upToTarget) { target in
+                            upToBody(target, horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20)
+                                .containerBackground(AnyShapeStyle(ground), for: .navigation)
+                                .navigationTitle("Which episode did you watch last?")
+                                .toolbarTitleDisplayMode(.inline)
+                                .sheetChrome()
                         }
                 }
             } else {
@@ -139,30 +121,16 @@ struct WatchHistorySheet: View {
                 // `UpToPanelBody` rather than stacking a `.sheet`.
                 VStack(spacing: 0) {
                     modalBar
-                    if let target = inlineUpToTarget {
-                        ScrollView {
-                            UpToPanelBody(
-                                page: page,
-                                series: resolvedSeries,
-                                initialTarget: target.ref,
-                                defaultWhen: .now,
-                                horizontalPadding: horizontalPadding,
-                                toast: toast
-                            ) {
-                                inlineUpToTarget = nil
-                                Task { await loadHistory(force: true) }
+                    if let upToTarget {
+                        upToBody(upToTarget, horizontalPadding: horizontalPadding)
+                            .onScrollGeometryChange(for: Bool.self) { geometry in
+                                geometry.contentOffset.y + geometry.contentInsets.top > 12
+                            } action: { _, scrolled in
+                                if scrolled {
+                                    closedCardDrag?.onExpand?()
+                                }
                             }
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .scrollIndicators(.hidden)
-                        .onScrollGeometryChange(for: Bool.self) { geometry in
-                            geometry.contentOffset.y + geometry.contentInsets.top > 12
-                        } action: { _, scrolled in
-                            if scrolled {
-                                closedCardDrag?.onExpand?()
-                            }
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         sheetBody(ground: ground)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -193,16 +161,25 @@ struct WatchHistorySheet: View {
         .sensoryFeedback(.selection, trigger: hapticTick)
         .sensoryFeedback(.selection, trigger: mode)
         .sensoryFeedback(.selection, trigger: inlineDate != nil) { _, open in open }
-        .onChange(of: asSheet) { _, isSheet in
-            if isSheet, let target = inlineUpToTarget {
-                inlineUpToTarget = nil
-                navUpToTarget = target
-            } else if !isSheet, let target = navUpToTarget {
-                navUpToTarget = nil
-                inlineUpToTarget = target
+        .task { await loadHistory() }
+    }
+
+    private func upToBody(_ target: Episode.Ref, horizontalPadding: CGFloat) -> some View {
+        ScrollView {
+            UpToPanelBody(
+                page: page,
+                series: resolvedSeries,
+                initialTarget: target,
+                defaultWhen: .now,
+                horizontalPadding: horizontalPadding,
+                toast: toast
+            ) {
+                upToTarget = nil
+                Task { await loadHistory(force: true) }
             }
         }
-        .task { await loadHistory() }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
     }
 
     private var failedPart: String {
@@ -231,7 +208,7 @@ struct WatchHistorySheet: View {
     }
 
     private var modalBar: some View {
-        let showingUpTo = inlineUpToTarget != nil
+        let showingUpTo = upToTarget != nil
         return ZStack {
             // "Watch history" is the web's `SideSheet` title (`text-title-2`);
             // the up-to question keeps the bar's 16 to fit between its buttons.
@@ -244,7 +221,7 @@ struct WatchHistorySheet: View {
             HStack {
                 if showingUpTo {
                     Button {
-                        inlineUpToTarget = nil
+                        upToTarget = nil
                     } label: {
                         HStack(spacing: Spacing.s4) {
                             Image(systemName: "chevron.left")

@@ -28,9 +28,11 @@ struct ChipPaintRun: Equatable {
 
 /// The result of releasing a drag-to-paint run (`RunCommit` in `paint.ts`).
 enum ChipPaintCommit {
-    case paint(refs: [Episode.Ref], direction: ChipPaintDirection, rangeText: String)
+    case paint(refs: [Episode.Ref], direction: ChipPaintDirection)
     case dateRun(refs: [Episode.Ref], rangeText: String)
 }
+
+nonisolated private let chipGridSpace = "tvseries.chipPaintGrid"
 
 /// 5-column equal-width `MarkChip` grid with native drag-to-paint runs:
 /// - **Horizontal drag** across chips (`|vx| > |vy| * 0.85`) OR **press-and-hold
@@ -56,8 +58,6 @@ struct ChipPaintGrid: View {
     @State private var run: ChipPaintRun?
     @State private var hapticStep = 0
 
-    nonisolated private static let gridSpace = "tvseries.chipPaintGrid"
-
     var body: some View {
         let tight = pose == .closed
         let columns = Array(repeating: GridItem(.flexible(), spacing: tight ? Spacing.s6 : Spacing.s8), count: 5)
@@ -68,87 +68,64 @@ struct ChipPaintGrid: View {
         let unmarking = activePlan?.direction == .unmark
 
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            ZStack(alignment: .top) {
-                LazyVGrid(columns: columns, spacing: tight ? 10 : 14) {
-                    ForEach(Array(season.episodes.enumerated()), id: \.element.id) { index, episode in
-                        let isNext = nextUp?.seasonNumber == season.seasonNumber
-                            && nextUp?.episodeNumber == episode.episodeNumber
-                        let chipState = MarkChip.State.from(episode, isNextUp: isNext)
-                        let busy = busyCodes.contains(episode.code)
-                        let painted = activeSpan?.contains(index) == true && episode.isAired
-                        let overlay: MarkChip.Overlay? = if painted {
-                            unmarking ? .unrun : .run
-                        } else if highlightedCodes.contains(episode.code) {
-                            .run
-                        } else {
-                            nil
-                        }
-
-                        Button {
-                            guard run == nil else { return }
-                            onTap(episode)
-                        } label: {
-                            MarkChip(
-                                label: MarkChip.episodeLabel(episode.episodeNumber),
-                                state: chipState,
-                                overlay: overlay,
-                                groundColor: groundColor,
-                                busy: busy,
-                                tight: tight
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!episode.isAired || busy)
-                        .onGeometryChange(for: CGRect.self) { proxy in
-                            proxy.frame(in: .named(Self.gridSpace))
-                        } action: { rect in
-                            frames[index] = rect
-                        }
-                        .accessibilityLabel("\(episode.code) \(episode.title)")
+            LazyVGrid(columns: columns, spacing: tight ? 10 : 14) {
+                ForEach(Array(season.episodes.enumerated()), id: \.element.id) { index, episode in
+                    let isNext = nextUp?.seasonNumber == season.seasonNumber
+                        && nextUp?.episodeNumber == episode.episodeNumber
+                    let chipState = MarkChip.State.from(episode, isNextUp: isNext)
+                    let busy = busyCodes.contains(episode.code)
+                    let painted = activeSpan?.contains(index) == true && episode.isAired
+                    let overlay: MarkChip.Overlay? = if painted {
+                        unmarking ? .unrun : .run
+                    } else if highlightedCodes.contains(episode.code) {
+                        .run
+                    } else {
+                        nil
                     }
+
+                    Button {
+                        guard run == nil else { return }
+                        onTap(episode)
+                    } label: {
+                        MarkChip(
+                            label: MarkChip.episodeLabel(episode.episodeNumber),
+                            state: chipState,
+                            overlay: overlay,
+                            groundColor: groundColor,
+                            busy: busy,
+                            tight: tight
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!episode.isAired || busy)
+                    .onGeometryChange(for: CGRect.self) { proxy in
+                        proxy.frame(in: .named(chipGridSpace))
+                    } action: { rect in
+                        frames[index] = rect
+                    }
+                    .accessibilityLabel("\(episode.code) \(episode.title)")
                 }
-                .coordinateSpace(.named(Self.gridSpace))
-                .contentShape(.rect)
-                .gesture(
-                    ChipPaintPanGesture(
-                        gridSpace: Self.gridSpace,
-                        canStartAt: { point in
-                            guard let idx = hitChip(at: point) else { return false }
-                            return season.episodes[idx].isAired
-                        },
-                        onStart: { point in startRun(at: point) },
-                        onMove: { point in moveRun(to: point) },
-                        onEnd: { finishRun(commit: true) },
-                        onCancel: { finishRun(commit: false) }
-                    )
-                )
-                .gesture(
-                    ChipPaintLongPressGesture(
-                        gridSpace: Self.gridSpace,
-                        canStartAt: { point in
-                            guard let idx = hitChip(at: point) else { return false }
-                            return season.episodes[idx].isAired
-                        },
-                        onStart: { point in startRun(at: point) },
-                        onMove: { point in moveRun(to: point) },
-                        onEnd: { finishRun(commit: true) },
-                        onCancel: { finishRun(commit: false) }
-                    )
-                )
             }
+            .coordinateSpace(.named(chipGridSpace))
+            .contentShape(.rect)
+            .gesture(paintGesture { UIPanGestureRecognizer() })
+            .gesture(paintGesture {
+                let press = UILongPressGestureRecognizer()
+                press.minimumPressDuration = 0.20
+                press.allowableMovement = 14
+                return press
+            })
 
             if let activePlan {
-                HStack(spacing: Spacing.s6) {
-                    Text(activePlan.previewText)
-                        .kitFont(.caption, weight: .semibold)
-                        .monospacedDigit()
-                        .foregroundStyle(Color(.ink))
-                }
-                .padding(.horizontal, Spacing.s12 + Spacing.s2)
-                .frame(height: 32)
-                .background(.white, in: .capsule)
-                .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                Text(activePlan.previewText)
+                    .kitFont(.caption, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(Color(.ink))
+                    .padding(.horizontal, Spacing.s12 + Spacing.s2)
+                    .frame(height: 32)
+                    .background(.white, in: .capsule)
+                    .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
         .sensoryFeedback(.selection, trigger: hapticStep)
@@ -161,6 +138,21 @@ struct ChipPaintGrid: View {
     }
 
     // MARK: - Paint logic (`paint.ts`)
+
+    private func paintGesture<Recognizer: UIGestureRecognizer>(
+        _ make: @escaping () -> Recognizer
+    ) -> ChipPaintGesture<Recognizer> {
+        ChipPaintGesture(
+            make: make,
+            canStartAt: { point in
+                guard let index = hitChip(at: point) else { return false }
+                return season.episodes[index].isAired
+            },
+            onStart: startRun,
+            onMove: moveRun,
+            onEnd: finishRun
+        )
+    }
 
     private func hitChip(at point: CGPoint) -> Int? {
         // Exact frame match first, then slight gap tolerance (6 pt) so dragging
@@ -204,154 +196,86 @@ struct ChipPaintGrid: View {
         }
 
         guard !plan.todo.isEmpty else { return }
-        onCommit(.paint(refs: plan.todo, direction: plan.direction, rangeText: plan.rangeText))
+        onCommit(.paint(refs: plan.todo, direction: plan.direction))
     }
 }
 
 // MARK: - UIKit gesture recognizers (never fight vertical ScrollView)
 
-/// Horizontal-start pan gesture (`|vx| > |vy| * 0.85`) that starts painting
-/// immediately when swiping sideways across chips, while yielding vertical
-/// drags cleanly to the enclosing `ScrollView`. Uses `CoordinateSpaceConverter`
-/// so hit-testing always runs in `ChipPaintGrid`'s named coordinate space.
-private struct ChipPaintPanGesture: UIGestureRecognizerRepresentable {
-    let gridSpace: String
+/// One of the grid's two ways to start painting: a sideways pan, or a short
+/// press-and-hold (0.20 s) and then a drag in any direction, so a run over
+/// several rows doesn't scroll the page. Uses `CoordinateSpaceConverter` so
+/// hit-testing always runs in the grid's own space.
+private struct ChipPaintGesture<Recognizer: UIGestureRecognizer>: UIGestureRecognizerRepresentable {
+    let make: () -> Recognizer
     let canStartAt: (CGPoint) -> Bool
     let onStart: (CGPoint) -> Void
     let onMove: (CGPoint) -> Void
-    let onEnd: () -> Void
-    let onCancel: () -> Void
+    let onEnd: (_ commit: Bool) -> Void
 
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        let converter: CoordinateSpaceConverter
-        var gridSpace: String
-        var canStartAt: (CGPoint) -> Bool = { _ in false }
-
-        init(converter: CoordinateSpaceConverter, gridSpace: String) {
-            self.converter = converter
-            self.gridSpace = gridSpace
-        }
-
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = gestureRecognizer as? UIPanGestureRecognizer,
-                  let view = pan.view
-            else { return false }
-            let v = pan.velocity(in: view)
-            guard abs(v.x) > abs(v.y) * 0.85 else { return false }
-            let startPoint = converter.location(in: .named(gridSpace))
-            return canStartAt(startPoint)
-        }
-
-        func gestureRecognizer(
-            _ gestureRecognizer: UIGestureRecognizer,
-            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
-        ) -> Bool {
-            otherGestureRecognizer is UIPanGestureRecognizer
-        }
-
-        func gestureRecognizer(
-            _ gestureRecognizer: UIGestureRecognizer,
-            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
-        ) -> Bool {
-            otherGestureRecognizer is UILongPressGestureRecognizer
-        }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> ChipPaintCoordinator {
+        ChipPaintCoordinator(converter: converter, canStartAt: canStartAt)
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
-        let coordinator = Coordinator(converter: converter, gridSpace: gridSpace)
-        coordinator.canStartAt = canStartAt
-        return coordinator
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let recognizer = make()
+        recognizer.cancelsTouchesInView = true
+        recognizer.delegate = context.coordinator
+        return recognizer
     }
 
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
-        pan.cancelsTouchesInView = true
-        pan.delegate = context.coordinator
-        return pan
-    }
-
-    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        context.coordinator.gridSpace = gridSpace
+    func updateUIGestureRecognizer(_ recognizer: Recognizer, context: Context) {
         context.coordinator.canStartAt = canStartAt
     }
 
-    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        let point = context.converter.location(in: .named(gridSpace))
+    func handleUIGestureRecognizerAction(_ recognizer: Recognizer, context: Context) {
+        let point = context.converter.location(in: .named(chipGridSpace))
         switch recognizer.state {
         case .began:
             onStart(point)
         case .changed:
             onMove(point)
         case .ended:
-            onEnd()
+            onEnd(true)
         case .cancelled, .failed:
-            onCancel()
+            onEnd(false)
         default:
             break
         }
     }
 }
 
-/// Short press-and-hold (0.20 s) + drag in ANY direction (including across
-/// multiple rows of a season) so users can paint multi-row runs without the
-/// enclosing `ScrollView` stealing vertical drags.
-private struct ChipPaintLongPressGesture: UIGestureRecognizerRepresentable {
-    let gridSpace: String
-    let canStartAt: (CGPoint) -> Bool
-    let onStart: (CGPoint) -> Void
-    let onMove: (CGPoint) -> Void
-    let onEnd: () -> Void
-    let onCancel: () -> Void
+/// Lets a gesture begin only on an aired chip, and the pan only sideways
+/// (`|vx| > |vy| * 0.85`), so a vertical drag stays the page's.
+private final class ChipPaintCoordinator: NSObject, UIGestureRecognizerDelegate {
+    private let converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter
+    var canStartAt: (CGPoint) -> Bool
 
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        let converter: CoordinateSpaceConverter
-        var gridSpace: String
-        var canStartAt: (CGPoint) -> Bool = { _ in false }
+    init(converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter, canStartAt: @escaping (CGPoint) -> Bool) {
+        self.converter = converter
+        self.canStartAt = canStartAt
+    }
 
-        init(converter: CoordinateSpaceConverter, gridSpace: String) {
-            self.converter = converter
-            self.gridSpace = gridSpace
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if let pan = gestureRecognizer as? UIPanGestureRecognizer {
+            let v = pan.velocity(in: pan.view)
+            guard abs(v.x) > abs(v.y) * 0.85 else { return false }
         }
-
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            let startPoint = converter.location(in: .named(gridSpace))
-            return canStartAt(startPoint)
-        }
+        return canStartAt(converter.location(in: .named(chipGridSpace)))
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
-        let coordinator = Coordinator(converter: converter, gridSpace: gridSpace)
-        coordinator.canStartAt = canStartAt
-        return coordinator
+    /// The page's scrolling waits for the sideways pan to fail.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer is UIPanGestureRecognizer
     }
 
-    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
-        let press = UILongPressGestureRecognizer()
-        press.minimumPressDuration = 0.20
-        press.allowableMovement = 14
-        press.cancelsTouchesInView = true
-        press.delegate = context.coordinator
-        return press
-    }
-
-    func updateUIGestureRecognizer(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        context.coordinator.gridSpace = gridSpace
-        context.coordinator.canStartAt = canStartAt
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        let point = context.converter.location(in: .named(gridSpace))
-        switch recognizer.state {
-        case .began:
-            onStart(point)
-        case .changed:
-            onMove(point)
-        case .ended:
-            onEnd()
-        case .cancelled, .failed:
-            onCancel()
-        default:
-            break
-        }
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer is UILongPressGestureRecognizer
     }
 }

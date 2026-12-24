@@ -4,7 +4,7 @@ import { plusGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
 import { ON_WATCHLIST, WATCHLIST } from '@/lib/marking/faceWords';
 
-/** 138 wide for the 36px toggle (the ticket's) */
+/** 138 wide for the 36px toggle: "On watchlist" fits, and a press moves nothing */
 const MIN_WIDTH: Partial<Record<ButtonSize, string>> = {
   sm: 'min-w-[138px]',
 };

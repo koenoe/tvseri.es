@@ -9,7 +9,7 @@ import CreatedBy from './cast/CreatedBy';
 import EpisodeModalIsland from './episode-modal/EpisodeModalIsland';
 import EpisodesSection from './episodes/EpisodesSection';
 import type { ShowQuery } from './episodes/ViewerWall';
-import { CAST_FRAME, RECOMMENDATIONS_FRAME } from './frames';
+import { CAST_FRAME, FIRST_SCREEN, RECOMMENDATIONS_FRAME } from './frames';
 import Hero from './hero/Hero';
 import HistorySheetIsland from './history/HistorySheetIsland';
 import Storyline from './info/Storyline';
@@ -44,12 +44,14 @@ export default function ShowContent({
         backgroundPriority
       >
         <div data-slot="show" data-testid="route-show">
-          <Hero series={series} />
-          <div className={CAST_FRAME} data-slot="cast-block">
-            <CreatedBy creators={series.createdBy} />
-            <Suspense fallback={<CastSkeleton />}>
-              <Cast creators={series.createdBy} seriesId={series.id} />
-            </Suspense>
+          <div className={FIRST_SCREEN}>
+            <Hero series={series} />
+            <div className={CAST_FRAME} data-slot="cast-block">
+              <CreatedBy creators={series.createdBy} />
+              <Suspense fallback={<CastSkeleton />}>
+                <Cast creators={series.createdBy} seriesId={series.id} />
+              </Suspense>
+            </div>
           </div>
           <EpisodesSection query={query} series={series} />
           <div className={RECOMMENDATIONS_FRAME} data-slot="recommendations">

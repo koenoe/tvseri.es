@@ -17,7 +17,7 @@ export default function HeroGrid({
   const docked = useAdminState((state) => state.request?.seriesId === seriesId);
   return (
     <div
-      className="group/hero relative mx-auto grid max-w-page grid-cols-1 grid-rows-[1fr_auto] px-gutter"
+      className="group/hero relative mx-auto grid w-full max-w-page grid-cols-1 grid-rows-[1fr_auto] px-gutter md:flex-1"
       data-docked={docked ? '' : undefined}
     >
       {children}

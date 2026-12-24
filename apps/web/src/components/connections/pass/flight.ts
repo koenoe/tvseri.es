@@ -63,8 +63,6 @@ export const panelAt = (o: number) => clamp(o * 1.15);
 export const haloAt = (o: number) => clamp((o - 0.7) * 3.4);
 /** The pass that flies there: into its row only where the two lie as one */
 export const copyAt = (o: number) => clamp(o * 200);
-/** What a scrolled panel hides of it is out before it's over the list */
-export const hiddenAt = (o: number) => clamp((o - 0.55) / 0.45);
 /** How much of its height is still shut */
 export const footAt = (o: number) => clamp(1 - o * 1.25);
 

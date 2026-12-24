@@ -8,6 +8,7 @@ import {
   ROLL_GLYPH,
   ROLL_LABEL,
   ROLL_STEADY,
+  ROLL_WIDTH,
 } from '@/components/ui/button/roll';
 import {
   calendarGlyph,
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import cn from '@/lib/cn';
 import { openLabel } from '@/lib/home/homeCopy';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
@@ -28,6 +30,8 @@ import {
   RESULT_WHY,
 } from './layout';
 import type { PickCardItem } from './PickDeck';
+
+const ROLL = cn(ROLL_STEADY, ROLL_WIDTH);
 
 type Props = Readonly<{
   card: PickCardItem;
@@ -77,7 +81,7 @@ export default function PickResult({ card, onRoll, rolling, states }: Props) {
         {onRoll ? (
           <Button
             aria-disabled={settling}
-            className={ROLL_STEADY}
+            className={ROLL}
             icon={ROLL_GLYPH}
             onClick={onRoll}
             size="sm"

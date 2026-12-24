@@ -23,9 +23,8 @@ import useMediaQuery from '@/lib/media/useMediaQuery';
 import Pass from './Pass';
 import type { WalletSlot } from './WalletContext';
 
-/** The bar's foot from the top of what scrolls: the window, or the panel from 1280 */
+/** The bar's foot from the window's top, where it stays under 1280 */
 const BAR_FOOT = 52;
-const PANEL_BAR_FOOT = 60;
 
 /** The pass's top and foot, for the bar to see go under it */
 const EDGE = 'pointer-events-none col-start-1 h-px self-start';
@@ -40,7 +39,8 @@ export const BAR_BUTTON =
 /**
  * An opened pass's bar: the way back and what you came to do, on the ground's
  * own colour once something scrolls under it. The service's name is there only once the pass itself has scrolled under it; on a phone
- * Sync now then leaves its words out, so the name fits.
+ * Sync now then leaves its words out, so the name fits. From 1280 it is the
+ * panel's first line and goes with it: the pass says its own name right below.
  */
 function PassBar({
   action,
@@ -56,16 +56,20 @@ function PassBar({
   // Its top is under the bar: the bar needs a ground, or words run through
   // its buttons. Its foot too: the name is the bar's to say
   const [under, setUnder] = useState(false);
-  const [away, setAway] = useState(false);
+  const [gone, setAway] = useState(false);
   const wide = useMediaQuery(WIDE_XL);
+  const away = gone && !wide;
   // What the viewer scrolled, not an event of ours
   useEffect(() => {
-    if (!head.current || !foot.current || !('IntersectionObserver' in window)) {
+    if (
+      wide ||
+      !head.current ||
+      !foot.current ||
+      !('IntersectionObserver' in window)
+    ) {
       return;
     }
     const page = head.current.closest('[data-pass-page]');
-    const root = wide ? foot.current.closest('[data-pass-inner]') : null;
-    const top = wide ? PANEL_BAR_FOOT : BAR_FOOT;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -75,26 +79,26 @@ function PassBar({
           set(
             page?.hasAttribute('data-on') === true &&
               !entry.isIntersecting &&
-              box.top < (entry.rootBounds?.top ?? top) + 8,
+              box.top < (entry.rootBounds?.top ?? BAR_FOOT) + 8,
           );
         }
       },
-      { root, rootMargin: `-${top}px 0px 0px 0px` },
+      { rootMargin: `-${BAR_FOOT}px 0px 0px 0px` },
     );
     observer.observe(head.current);
     observer.observe(foot.current);
     return () => observer.disconnect();
   }, [wide]);
   const scrim = cn(
-    'before:pointer-events-none before:absolute before:-inset-x-gutter xl:before:-inset-x-6 before:-top-5 before:-bottom-4 before:-z-1 before:bg-linear-to-b before:from-(--pass-bar) before:from-70% before:to-transparent before:transition-opacity before:duration-180',
-    under ? 'before:opacity-100' : 'before:opacity-0',
+    'before:pointer-events-none before:absolute before:-inset-x-gutter before:-top-5 before:-bottom-4 before:-z-1 before:bg-linear-to-b before:from-(--pass-bar) before:from-70% before:to-transparent before:transition-opacity before:duration-180',
+    under && !wide ? 'before:opacity-100' : 'before:opacity-0',
   );
   const title = cn(
     'truncate px-2 text-center text-[17px]/6 font-semibold transition-opacity duration-180',
     away ? 'opacity-100' : 'opacity-0',
   );
   const bar = cn(
-    'sticky top-2 z-2 col-start-1 row-span-full row-start-1 grid h-11 grid-cols-[1fr_auto_1fr] items-center self-start transition-[translate] duration-300 ease-out header-floating:max-xl:translate-y-17 header-floating:max-xl:md:translate-y-20 xl:top-0',
+    'sticky top-2 z-2 col-start-1 row-span-full row-start-1 grid h-11 grid-cols-[1fr_auto_1fr] items-center self-start transition-[translate] duration-300 ease-out header-floating:max-xl:translate-y-17 header-floating:max-xl:md:translate-y-20 xl:relative xl:top-0',
     scrim,
   );
   const label = `Put ${name} back`;
@@ -178,16 +182,17 @@ export default function OpenedPass({
         inert={shut}
         style={style}
       >
-        <div className="max-xl:contents xl:sticky xl:top-8 xl:h-[calc(100svh-64px)] xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
+        <div className="max-xl:contents xl:sticky xl:top-(--panel-top) xl:bottom-(--panel-bottom) xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
           <i
             aria-hidden="true"
             className="pass-opened absolute inset-0 rounded-[22px] max-xl:hidden"
             data-pass-panel=""
           />
           {/* It reaches 412 to the left (`ROOM`), over the list, and is cut
-              to the panel: the pass flies in from its row inside it */}
+              to the panel: the pass flies in from its row inside it. Never a
+              scroller: the panel is as high as this, and the page scrolls */}
           <div
-            className="max-xl:contents xl:relative xl:z-0 xl:-ml-[412px] xl:grid xl:h-full xl:scrollbar-none xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-[44px_20px_auto_12px_auto] xl:content-start xl:overflow-x-clip xl:overflow-y-auto xl:overscroll-contain xl:pt-4 xl:pr-6 xl:pb-8 xl:pl-[436px] xl:[clip-path:inset(0_0_0_412px_round_22px)]"
+            className="max-xl:contents xl:relative xl:z-0 xl:-ml-[412px] xl:grid xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-[44px_20px_auto_12px_auto] xl:content-start xl:pt-4 xl:pr-6 xl:pb-8 xl:pl-[436px] xl:[clip-path:inset(0_0_0_412px_round_22px)]"
             data-pass-inner=""
           >
             <PassBar action={action} name={name} onBack={back} />

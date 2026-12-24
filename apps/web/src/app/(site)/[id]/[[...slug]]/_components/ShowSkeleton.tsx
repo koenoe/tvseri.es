@@ -10,6 +10,7 @@ import {
   CAST_FRAME,
   CREATED_BY_LINE,
   EPISODES_SECTION,
+  FIRST_SCREEN,
   RECOMMENDATIONS_FRAME,
 } from './frames';
 import HeroSkeleton from './hero/HeroSkeleton';
@@ -35,12 +36,14 @@ export default function ShowSkeleton() {
     >
       <div className="relative z-10">
         <div data-placeholder="show">
-          <HeroSkeleton />
-          <div className={CAST_FRAME} data-placeholder="cast-block">
-            <p aria-hidden="true" className={CREATED_BY_GHOST}>
-              <span className={CAST_TITLE_GHOST} />
-            </p>
-            <CastSkeleton />
+          <div className={FIRST_SCREEN}>
+            <HeroSkeleton />
+            <div className={CAST_FRAME} data-placeholder="cast-block">
+              <p aria-hidden="true" className={CREATED_BY_GHOST}>
+                <span className={CAST_TITLE_GHOST} />
+              </p>
+              <CastSkeleton />
+            </div>
           </div>
           <section
             aria-hidden="true"

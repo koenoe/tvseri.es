@@ -153,3 +153,21 @@ test.describe('viewer', () => {
     ).toBeDisabled();
   });
 });
+
+// Owner rule 24 Dec 2026: the title sits as low as the first screen allows,
+// the cast's faces still in it
+for (const height of [800, 1100]) {
+  test(`at 1440×${height} the first screen ends with the cast's faces`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height, width: 1440 });
+    await page.goto('/136315/the-bear');
+    const face = page.locator('[data-slot="cast-block"] img').first();
+    await expect(face).toBeAttached();
+    const foot = await face.evaluate(
+      (image) => image.getBoundingClientRect().bottom,
+    );
+    expect(foot).toBeLessThan(height);
+    expect(foot).toBeGreaterThan(height - 100);
+  });
+}

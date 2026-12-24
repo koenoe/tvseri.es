@@ -5,7 +5,8 @@ import cn from '@/lib/cn';
  * The hero's grid cells, shared by the hero and the page's loading shell so
  * both draw the same boxes. The spacer has a set height, so what streams into
  * the title group never moves the page below. Desktop: rows 1 and 2 share it,
- * 60% of the window (the title group's foot), at least 400px so a 720px laptop
+ * 60% of the window at the least (the title group's foot; lower where
+ * `FIRST_SCREEN` has room to spare), and at least 400px so a 720px laptop
  * keeps the actions in the first screen. Phones: row 1 alone (414px), so the
  * title starts about 272px down, low on the 520px band of art
  * (`PhoneBackdrop`), with the art's faces above it; the prompt and synopsis

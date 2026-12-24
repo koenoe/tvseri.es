@@ -62,7 +62,7 @@ export default function ServicesSkeleton() {
         data-services-ghost="page"
         inert
       >
-        <div className="xl:sticky xl:top-8 xl:h-[calc(100svh-64px)] xl:overflow-clip xl:rounded-[22px] xl:bg-white/3 xl:px-6 xl:pt-4">
+        <div className="xl:sticky xl:top-8 xl:rounded-[22px] xl:bg-white/3 xl:px-6 xl:pt-4 xl:pb-8">
           <OpenedGhost />
         </div>
       </div>

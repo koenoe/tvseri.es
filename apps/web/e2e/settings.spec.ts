@@ -488,8 +488,60 @@ test('Connected apps: an open pass’s page ends with the passes, not with the l
   expect(await height()).toBeLessThan(1700);
 });
 
+// Reported twice (Dec 2026): a panel as high as the window hid the foot of a
+// long page behind a scroll of its own, and ended a short one in empty ground
+for (const [app, viewer] of [
+  ['netflix', 'alex'],
+  ['plex', 'rae'],
+] as const) {
+  for (const height of [560, 1400]) {
+    test(`Connected apps at 1440×${height}: ${app}'s panel is as high as what's in it`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize({ height, width: 1440 });
+      await signInAs(context, viewer);
+      if (app === 'netflix') {
+        await linkFive();
+      }
+      await page.goto('/settings/connected-apps');
+      const head = page.locator(
+        `[data-wallet-pass="${app}"] a[href*="app=${app}"]`,
+      );
+      await expectHydrated(head);
+      await head.click();
+      await expect(page.locator('[data-wallet="open"]')).toBeVisible();
+      // Its foot in sight once the page is scrolled to its end
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      await twoFrames(page);
+      const panel = await page
+        .locator(`[data-pass-page="${app}"] [data-pass-inner]`)
+        .evaluate((inner) => ({
+          air:
+            inner.getBoundingClientRect().bottom -
+            Math.max(
+              ...[...inner.querySelectorAll('section, li, button')].map(
+                (part) => part.getBoundingClientRect().bottom,
+              ),
+            ),
+          bottom: inner.getBoundingClientRect().bottom,
+          hidden: inner.scrollHeight - inner.clientHeight,
+          scrolls: getComputedStyle(inner).overflowY,
+        }));
+      expect(panel.scrolls).toBe('visible');
+      expect(panel.hidden).toBe(0);
+      // Its own 32 under the last block, and no more
+      expect(panel.air).toBeGreaterThanOrEqual(24);
+      expect(panel.air).toBeLessThanOrEqual(56);
+      expect(panel.bottom).toBeLessThanOrEqual(height);
+    });
+  }
+}
+
 // The confirm is taller than the row it replaces: at the foot of the view its
-// button was cut off. The panel scrolls from 1280, the page under it
+// button was cut off. The page scrolls it into view
 for (const width of [390, 1440]) {
   test(`Connected apps at ${width}: Disconnect at the foot of the view shows its whole confirm`, async ({
     context,
@@ -502,7 +554,6 @@ for (const width of [390, 1440]) {
     const ask = opened.getByRole('button', { name: 'Disconnect' });
     await expectHydrated(ask);
     await ask.evaluate((node) => node.scrollIntoView({ block: 'end' }));
-    const pageAt = await page.evaluate(() => window.scrollY);
     await ask.click();
     await expect(opened.getByRole('button', { name: 'Cancel' })).toBeFocused();
     const confirm = opened.getByRole('button', { name: 'Disconnect' });
@@ -512,9 +563,6 @@ for (const width of [390, 1440]) {
         return box ? 560 - box.y - box.height : Number.NaN;
       })
       .toBeGreaterThanOrEqual(24);
-    if (width === 1440) {
-      expect(await page.evaluate(() => window.scrollY)).toBe(pageAt);
-    }
   });
 }
 

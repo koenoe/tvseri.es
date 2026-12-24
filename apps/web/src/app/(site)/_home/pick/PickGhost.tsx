@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 import WatchlistToggleGhost from '@/components/marking/WatchlistToggleGhost';
-import { ROLL_GLYPH, ROLL_LABEL } from '@/components/ui/button/roll';
+import {
+  ROLL_GLYPH,
+  ROLL_LABEL,
+  ROLL_WIDTH,
+} from '@/components/ui/button/roll';
 import {
   ButtonFace,
   FLAT,
@@ -65,7 +69,11 @@ export default function PickGhost() {
             </span>
             <div className={ACTIONS}>
               <WatchlistToggleGhost />
-              <ButtonFace icon={ROLL_GLYPH} variant="outline">
+              <ButtonFace
+                className={ROLL_WIDTH}
+                icon={ROLL_GLYPH}
+                variant="outline"
+              >
                 {ROLL_LABEL}
               </ButtonFace>
             </div>

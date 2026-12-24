@@ -393,10 +393,17 @@
   }
 }
 
-/* Beside the list: the panel is laid over Brought in's column, stays in view
-   and scrolls by itself. The list never moves; the open one sticks out and
-   closes to its head, as its face is in the panel */
+/* Beside the list: the panel is laid over Brought in's column, as high as
+   what's in it, and stays in view. One taller than the window goes with the
+   page until its foot is in sight, and until its top is on the way back. The
+   list never moves; the open one sticks out and closes to its head, as its
+   face is in the panel */
 @variant xl {
+  [data-pass-page] {
+    --panel-top: min(32px, 100svh - var(--panel-h, 0px) - 32px);
+    --panel-bottom: calc(100svh - var(--panel-h, 100svh) - 32px);
+  }
+
   [data-pass-page][data-on] {
     display: block;
     z-index: 2;
@@ -404,10 +411,22 @@
     inset-block: 0;
     left: calc(100% + 32px);
     width: 532px;
+
+    /* Opened from a page scrolled down, it starts there (`passFlight`) */
+    &::before {
+      content: '';
+      display: block;
+      height: clamp(0px, var(--panel-at, 0px), 100% - var(--panel-h, 100%));
+    }
   }
 
+  /* Room for the panel, and never less than the stack made it (`passFlight`) */
   [data-wallet-column]:has([data-wallet]:not([data-wallet='stack'])) {
-    min-height: calc(100svh - 64px);
+    min-height: max(
+      var(--panel-h, 0px),
+      var(--column-h, 0px),
+      100svh - 64px
+    );
   }
 
   [data-connected-apps]:has([data-wallet='open'])

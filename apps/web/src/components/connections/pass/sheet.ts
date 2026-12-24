@@ -3,7 +3,7 @@ import { type Spring, springAt } from './flight';
 
 /** A head in the stack */
 export const HEAD = 72;
-/** What scrolls in the panel reaches this far left of it, cut away at rest
+/** What's in the panel reaches this far left of it, cut away at rest
     (`OpenedPass`): over the list (340), the gap (32) and a shadow's room */
 export const ROOM = 412;
 
@@ -31,6 +31,8 @@ export type Way = Readonly<{
   halo: readonly [number, number, number, number];
   height: number;
   left: number;
+  /** The panel's own height: as high as what's in it */
+  panel: number;
   row: Readonly<{ height: number; left: number; top: number; width: number }>;
   top: number;
   width: number;
@@ -104,7 +106,7 @@ export const partsOf = (root: HTMLElement, id: AppBrand): Parts | null => {
   };
 };
 
-/** Read each frame, as the list and the panel scroll apart; nothing the flight writes is in it */
+/** Read each frame, as the panel sticks while the list scrolls; nothing the flight writes is in it */
 export const wayOf = (
   root: HTMLElement,
   { copy, halo, inner, panel, place }: Parts,
@@ -115,7 +117,7 @@ export const wayOf = (
   const from = panel.getBoundingClientRect();
   const list = root.getBoundingClientRect();
   const at = all(root, '[data-wallet-pass]').indexOf(place);
-  const above = inner.scrollTop - halo.offsetTop;
+  const above = -halo.offsetTop;
   const before = ROOM - halo.offsetLeft;
   return {
     halo: [
@@ -126,13 +128,14 @@ export const wayOf = (
     ],
     height: copy.offsetHeight,
     left: copy.offsetLeft - ROOM,
+    panel: panel.offsetHeight,
     row: {
       height: place.hasAttribute('data-last') ? place.offsetHeight : HEAD,
       left: list.left - from.left,
       top: list.top + at * HEAD - from.top,
       width: place.offsetWidth,
     },
-    top: copy.offsetTop - inner.scrollTop,
+    top: copy.offsetTop,
     width: copy.offsetWidth,
   };
 };

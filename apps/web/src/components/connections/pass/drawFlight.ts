@@ -7,7 +7,6 @@ import {
   dropAt,
   footAt,
   haloAt,
-  hiddenAt,
   panelAt,
   textAt,
   uncutAt,
@@ -116,8 +115,8 @@ const between = (from: number, to: number, o: number) => from + (to - from) * o;
 
 /**
  * The pass leaves its row, travels to its place in the panel and opens on
- * the way: it only translates, and its cut lets go of the rest of it. What
- * scrolls in the panel is cut to it, so the list stays in reach.
+ * the way: it only translates, and its cut lets go of the rest of it. The
+ * panel's page is cut to the panel, so the list stays in reach.
  */
 const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
   const { copy, halo, inner } = parts;
@@ -126,10 +125,8 @@ const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
     return;
   }
   const { height, row, width } = way;
-  // Scrolled out of sight, it comes from just above
-  const hidden = Math.min(0, Math.max(way.top, -height));
   const x = between(row.left + OUT * picked.x, way.left, o);
-  const y = between(row.top, Math.max(0, way.top), o) + hidden * hiddenAt(o);
+  const y = between(row.top, way.top, o);
   move(copy, x - way.left, y - way.top);
   fade(copy, copyAt(o));
   const side = (width - row.width) * (1 - o);
@@ -141,10 +138,12 @@ const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
     halo.style.clipPath = `inset(${cut} round ${TUCK}px)`;
   }
   const left = Math.min(ROOM, ROOM + x - SHADE);
+  // A short panel can end above the row it comes from
+  const under = Math.max(0, y + height - foot + SHADE - way.panel);
   inner.style.clipPath =
     o < ALONE
       ? `inset(${y - SHADE}px ${way.left + way.width - x - width + side - SHADE}px calc(100% - ${y + height - foot + SHADE}px) ${left}px)`
-      : `inset(0 0 0 ${left}px round ${TUCK}px)`;
+      : `inset(0 0 ${-under}px ${left}px round ${TUCK}px)`;
 };
 
 /** From 1280: the pass flies into a panel beside a list that stays */

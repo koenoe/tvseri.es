@@ -4,6 +4,9 @@ import { variantDiceGlyph } from '@/components/ui/icon/glyphs';
 export const ROLL_LABEL = 'Roll again';
 export const ROLL_GLYPH = variantDiceGlyph;
 
+/** As wide as the Watchlist beside it (`ToggleSizers`), so the two are a pair */
+export const ROLL_WIDTH = 'min-w-[138px]';
+
 /**
  * Roll again is `aria-disabled` while the cards shuffle, yet looks as it did:
  * the shuffle itself shows the press landed, and a pill that dimmed and

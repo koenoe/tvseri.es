@@ -39,6 +39,8 @@ import {
 
 /** Above the section on a phone: the bar sits right under the site's header */
 const LIFT = 20;
+/** The panel's air over it, from 1280 (`pass.css`) */
+const PANEL_TOP = 32;
 
 const FADE_IN = { duration: 220, easing: EASE_OUT_CSS } as const;
 const FADE_OUT = { duration: 160, easing: EASE_OUT_CSS } as const;
@@ -213,12 +215,49 @@ export function createPassFlight(
   /** From 1280 the column stays as high as the stack made it: the last pass
       closing to its head would take the panel, and the page's scroll, along */
   const holdColumn = (height: number | null) => {
-    const column = find(section, '[data-wallet-column]');
-    if (column) {
-      // Never less than the panel's own height (`pass.css`)
-      column.style.minHeight =
-        height === null ? '' : `max(${height}px, calc(100svh - 64px))`;
+    find(section, '[data-wallet-column]')?.style.setProperty(
+      '--column-h',
+      height === null ? '' : `${height}px`,
+    );
+  };
+
+  /** Each panel's height, and the column's room for the tallest: `pass.css`
+      keeps its foot in sight as the page scrolls */
+  const heights = new Map<HTMLElement, number>();
+  const fitPanels = () => {
+    let tallest = 0;
+    for (const { parts } of sheets) {
+      const height = (parts.inner && heights.get(parts.inner)) ?? 0;
+      parts.page?.style.setProperty('--panel-h', `${height}px`);
+      tallest = Math.max(tallest, height);
     }
+    find(section, '[data-wallet-column]')?.style.setProperty(
+      '--panel-h',
+      `${tallest}px`,
+    );
+  };
+  const sizes =
+    'ResizeObserver' in window
+      ? new ResizeObserver((entries) => {
+          for (const { target: inner } of entries) {
+            if (inner instanceof HTMLElement) {
+              heights.set(inner, inner.offsetHeight);
+            }
+          }
+          fitPanels();
+        })
+      : null;
+  const watch = ({ parts: { inner } }: Sheet) => {
+    if (inner) {
+      sizes?.observe(inner);
+    }
+  };
+
+  /** From 1280, where a panel taller than the window starts in the column: at
+      the window's top as it opens (`pass.css`), so its pass is in sight */
+  const windowAt = () => {
+    const column = find(section, '[data-wallet-column]');
+    return column ? PANEL_TOP - column.getBoundingClientRect().top : 0;
   };
 
   /** The footer stays under the edge, however short the page over it */
@@ -310,14 +349,11 @@ export function createPassFlight(
     const open = target !== null;
     for (const sheet of sheets) {
       if (sheet !== target) {
-        // It opens at its top the next time
-        if (sheet.parts.inner) {
-          sheet.parts.inner.scrollTop = 0;
-        }
         show(sheet, false);
       }
     }
     sheets = target ? [target] : [];
+    fitPanels();
     const scrolled = window.scrollY - here;
     clean();
     if (open) {
@@ -458,6 +494,7 @@ export function createPassFlight(
       // Not on the page
       return;
     }
+    const at = fresh && wide ? windowAt() : 0;
     lift(from);
     const taken = fresh ? sheetOf(root, id, from) : null;
     if (taken) {
@@ -470,6 +507,21 @@ export function createPassFlight(
     for (const sheet of sheets) {
       pathOf(sheet);
       show(sheet, true);
+    }
+    if (taken) {
+      watch(taken);
+    }
+    if (wide && taken) {
+      taken.parts.page?.style.setProperty('--panel-at', `${at}px`);
+      if (at > 0) {
+        // It moves down to the window: read again before the first frame
+        const { inner } = taken.parts;
+        if (inner) {
+          heights.set(inner, inner.offsetHeight);
+        }
+        fitPanels();
+        taken.way = null;
+      }
     }
     if (wide) {
       aimWide(next);
@@ -505,6 +557,7 @@ export function createPassFlight(
       sheet.picked = springAt(1);
       sheets = [sheet];
       target = sheet;
+      watch(sheet);
       cover();
     }
   }
@@ -583,6 +636,7 @@ export function createPassFlight(
       }
       owed?.();
       covering?.();
+      sizes?.disconnect();
       kept.settle();
       cancelAnimationFrame(frame);
       signal.abort();

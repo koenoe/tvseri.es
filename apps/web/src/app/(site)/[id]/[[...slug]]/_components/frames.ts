@@ -3,7 +3,7 @@
  * (`ShowSkeleton`), so both draw the same boxes.
  */
 
-export const CAST_FRAME = 'mx-auto max-w-page px-gutter';
+export const CAST_FRAME = 'mx-auto w-full max-w-page px-gutter';
 
 /**
  * "Created by"'s line, at every width. Desktop's actions row carries its own
@@ -44,3 +44,14 @@ export const INFORMATION_GRID =
  */
 export const PROGRESS_LINE_SPACE =
   '-ml-2.5 mb-2 w-[calc(100%+20px)] py-3 max-md:-mt-3 md:mb-4 md:w-[730px] md:max-w-[calc(100%+20px)] md:py-2.5';
+
+/**
+ * The hero with its cast: from md at least the window's height, so the faces
+ * end just above its foot whatever the synopsis' length and the title sits as
+ * low as that allows. What is left over goes above the title (`HeroGrid`).
+ * The air under the faces grows with the window (32px at 850, 82px at 1200),
+ * and a window too low for it all keeps `HERO_SPACER`'s place. The docked
+ * tray places the hero itself.
+ */
+export const FIRST_SCREEN =
+  'md:flex md:min-h-[calc(100svh-80px-max(5px,14svh-113px))] md:flex-col md:has-data-docked:min-h-0';

@@ -2,8 +2,6 @@
 
 import { Component, createRef, type ReactNode } from 'react';
 
-import { scrollParent } from '@/lib/dom/keepInView';
-
 type Props = Readonly<{
   children: ReactNode;
   className?: string;
@@ -44,11 +42,7 @@ export default class HoldsPlace extends Component<Props> {
     if (!block || was === null || top === null || top === was) {
       return;
     }
-    // From 1280 the panel scrolls, not the page
-    (scrollParent(block) ?? window).scrollBy({
-      behavior: 'instant',
-      top: top - was,
-    });
+    window.scrollBy({ behavior: 'instant', top: top - was });
   }
 
   override render() {

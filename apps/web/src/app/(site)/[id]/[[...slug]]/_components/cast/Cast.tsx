@@ -20,17 +20,17 @@ import CastStack, { CastStackSkeleton } from './CastStack';
 /**
  * Desktop: the names show on hover only and hang 56px below the faces without
  * taking space (`-mb-14` on each face cancels their 12px + 44px), so the row
- * keeps 16px between a hovered name and the season header; the 67px bottom
- * margin collapses with the episodes section's 40px (plus the header's 5px
- * inset). A face that is left stays above its neighbours until it has shrunk
- * back. md to lg: the -8px margin collapses with the section's 40px to 32 (plus
+ * keeps 16px between a hovered name and the season header: 27px under it and
+ * the episodes section's 40px (plus the header's 5px inset). A face that is
+ * left stays above its neighbours until it has shrunk back. md to lg: -8px and
+ * the section's 40px make 32 (plus
  * the 8px inset of the role line and the header). With no "Created by" (no
  * creators) the faces are the block's first line and take its place, 24px under
  * the hero, instead of keeping the gap meant for the line above them. Phones:
  * the hero's actions carry no space of their own there.
  */
 const CAST_SPACE =
-  'mt-8 -mb-2 md:mt-9 md:first:mt-6 lg:mt-13 lg:mb-[67px] lg:first:mt-6';
+  'mt-8 -mb-2 md:mt-9 md:first:mt-6 lg:mt-13 lg:mb-[27px] lg:first:mt-6';
 
 const ROW =
   'grid gap-4 max-md:hidden md:grid-cols-6 lg:flex lg:w-[973px] lg:max-w-full lg:flex-wrap lg:gap-0 lg:pt-4';

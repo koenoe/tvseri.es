@@ -229,6 +229,45 @@ describe('passFlight', () => {
     expect(halo?.style.clipPath).toBe('inset(116px 242px -192px round 22px)');
   });
 
+  // Reported twice (Dec 2026): a panel of a fixed height hid the foot of a
+  // long page and left a short one's empty
+  it('at 1440, the column makes room for a panel as high as what is in it', () => {
+    let measured: ResizeObserverCallback = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          measured = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    stack(1440, { still: true });
+    const column = document.createElement('div');
+    column.dataset.walletColumn = '';
+    root.replaceWith(column);
+    column.append(root);
+    const page = root.querySelector<HTMLElement>('[data-pass-page="bbc"]');
+    if (!page) {
+      throw new Error('no page');
+    }
+    page.innerHTML = '<div data-pass-inner></div>';
+    const inner = page.querySelector<HTMLElement>('[data-pass-inner]');
+    flight.go('bbc');
+    for (const height of [1240, 520]) {
+      vi.spyOn(inner as HTMLElement, 'offsetHeight', 'get').mockReturnValue(
+        height,
+      );
+      measured(
+        [{ target: inner } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+      expect(page.style.getPropertyValue('--panel-h')).toBe(`${height}px`);
+      expect(column.style.getPropertyValue('--panel-h')).toBe(`${height}px`);
+    }
+  });
+
   it('a phone’s toolbar coming or going leaves a pass moving; another width lands it', () => {
     stack(390);
     flight.go('netflix');

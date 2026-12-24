@@ -114,7 +114,6 @@ private struct ProfileOverlayHost: ViewModifier {
     private func calendarDaySheet(_ target: ProfileCalendarDayTarget) -> some View {
         ProfileCalendarDaySheetView(
             session: session,
-            target: target,
             activeDate: selectedDay(default: target.date),
             onClose: { presentation.close() }
         )
@@ -169,7 +168,6 @@ private struct ProfileOverlayHost: ViewModifier {
 
 private struct ProfileCalendarDaySheetView: View {
     let session: ProfileSession
-    let target: ProfileCalendarDayTarget
     @Binding var activeDate: String
     let onClose: () -> Void
 

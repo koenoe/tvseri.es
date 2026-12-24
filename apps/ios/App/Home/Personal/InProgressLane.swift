@@ -5,14 +5,12 @@ import SwiftUI
 /// `• In progress` with its count, then a row per series after the one the
 /// Up next card holds: poster, title and `N to go`, the segment bar, the
 /// episode code with the drip fact or time to finish, and `⋯` for the Remote.
-/// Home's Continue watching.
+/// A synced watch of the last week takes the fact's place ("BBC iPlayer,
+/// Mon", the web's `InProgressRow`).
 struct InProgressLane: View {
     let count: Int
     let rows: [HomeMe.ContinueItem]
-    var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    /// Name a synced watch of the last week in place of a row's fact ("BBC
-    /// iPlayer, Mon", the web's `InProgressRow`).
-    var showsRecentSync = false
+    let onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void
     /// When true (3 rows beside the Up next card open wide), fills the row's
     /// height and distributes the 3 rows evenly across it.
     var stretchToFill = false
@@ -98,7 +96,7 @@ struct InProgressLane: View {
                             // `CodeBadge size="home"`: 50 × 20.
                             BadgePill(text: item.code, variant: .code(minWidth: 50, height: 20))
 
-                            if showsRecentSync, let recent = item.recentSyncLine(now: today) {
+                            if let recent = item.recentSyncLine(now: today) {
                                 // The web's row: the words alone, no glyph. A row too
                                 // narrow for the day draws the service alone, never a
                                 // cut-off "Prime Video, M…" (owner, 16 Dec).

@@ -27,7 +27,6 @@ struct OwnerLibrary: View {
         navigator.attach(Bindable(navigation).path)
         _navigator = State(initialValue: navigator)
     }
-    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.libraryClosedMenuInShell) private var closedMenuInShell
 

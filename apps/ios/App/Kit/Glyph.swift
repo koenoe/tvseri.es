@@ -64,7 +64,6 @@ enum Glyph: String, CaseIterable {
     case calendarDays18 = "glyph.calendar-days.18"
     case history18 = "glyph.history.18"
     case library18 = "glyph.library.18"
-    case overview18 = "glyph.overview.18"
     case stats18 = "glyph.stats.18"
     case bookmark13 = "glyph.bookmark.13"
     case check13 = "glyph.check.13"
@@ -192,7 +191,7 @@ enum Glyph: String, CaseIterable {
         case .variantDice16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .copy16, .eyeOff16, .onAir16, .pauseCircle16, .play16, .stop16, .users16, .logOut16, .external16, .trash16, .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: 16
         case .chevronDown15, .userCheck15, .userPlus15, .users15: 15
         case .info14, .variantHourglass14, .instagram14, .tiktok14, .x14, .youtube14: 14
-        case .refresh18, .calendarDays18, .history18, .library18, .overview18, .stats18, .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18, .calendar18, .globe18, .language18, .tag18, .variantBuilding18, .variantHourglass18: 18
+        case .refresh18, .calendarDays18, .history18, .library18, .stats18, .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18, .calendar18, .globe18, .language18, .tag18, .variantBuilding18, .variantHourglass18: 18
         case .sparkle10: 10
         }
     }

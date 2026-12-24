@@ -111,7 +111,6 @@ private struct HeroBlock: View {
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     @Environment(\.seriesHasAiredHint) private var hasAiredHint
     @AppStorage("promptDismissed") private var visitorDismissed = ""

@@ -73,15 +73,13 @@ struct GhostLine: View {
 struct GhostText: View {
     let token: KitFont
     let lines: Int
-    var weight: Font.Weight? = nil
-    var last: CGFloat = 0.6
     var look: GhostLook = .loading
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<lines, id: \.self) { index in
-                let share = index == lines - 1 && lines > 1 ? last : 1
-                GhostLine(token, weight: weight, width: .fraction(share), look: look)
+                let share = index == lines - 1 && lines > 1 ? 0.6 : 1
+                GhostLine(token, width: .fraction(share), look: look)
             }
         }
     }

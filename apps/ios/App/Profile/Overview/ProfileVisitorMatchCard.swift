@@ -14,7 +14,6 @@ struct ProfileVisitorMatchCard: View {
     /// state sat outside the path, and the next link's append (its cast's
     /// person) rebuilt the stack with it back on top.
     @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
-    @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility

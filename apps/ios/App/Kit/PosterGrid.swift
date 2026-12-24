@@ -16,7 +16,6 @@ struct PosterGrid: View {
 
     let items: [Item]
     let source: String
-    var factGlyph: Glyph = .clock13
 
     @Environment(\.pose) private var pose
     @Environment(AppModel.self) private var model: AppModel?
@@ -52,7 +51,7 @@ struct PosterGrid: View {
                                 isWatched: watched.contains(item.id),
                                 width: tileWidth
                             )
-                            PosterCaption(title: item.title, fact: item.fact, glyph: factGlyph)
+                            PosterCaption(title: item.title, fact: item.fact, glyph: .clock13)
                                 .frame(width: tileWidth, alignment: .leading)
                                 .accessibilityHidden(true)
                         }

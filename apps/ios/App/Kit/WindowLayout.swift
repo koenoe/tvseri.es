@@ -29,8 +29,6 @@ nonisolated struct WindowLayout: Equatable {
     /// (`reservedRegions(kind: .occlusion)`), for aligning the floating wordmark.
     var cameraLine: CGFloat?
 
-    init() {}
-
     /// - Parameters:
     ///   - size: the root's size inside the safe area.
     ///   - insets: the root's safe area (status bar, home indicator, the
@@ -84,9 +82,7 @@ extension View {
 
 private struct WindowLayoutReader: ViewModifier {
     /// Nil until the window is measured: the content mounts with the real
-    /// pose, never a guessed closed one corrected a frame later (9 Dec: the
-    /// Library mounted in its closed form held tall, and the change could
-    /// leave the menu open over the page).
+    /// pose, never a guessed closed one corrected a frame later.
     @State private var layout: WindowLayout?
 
     func body(content: Content) -> some View {

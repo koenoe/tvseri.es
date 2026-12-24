@@ -10,7 +10,7 @@ extension EnvironmentValues {
 
 extension View {
     /// The page's toolbar, there only while its tab is on show. A tab the
-    /// viewer left keeps its stack and split view alive, and the Duo's
+    /// viewer left keeps its stack alive, and the Duo's
     /// vertical bar took a hidden Library's page actions over Home (owner,
     /// 11 Dec: Your year's Filter and Share, which did nothing there). The
     /// items stay mounted and are switched with `.hidden()`, as every page

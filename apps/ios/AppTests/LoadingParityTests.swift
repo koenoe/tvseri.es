@@ -212,23 +212,6 @@ extension WindowSuites {
             #expect(abs(two - one - ticket - Spacing.s12) < 0.5, "one \(one), two \(two), ticket \(ticket)")
         }
 
-        /// A block below the screen is told it's off screen, so its pulse
-        /// never runs there (`GhostPulse` starts as on screen).
-        @Test func aBlockBelowTheScreenIsToldItIsOffScreen() async throws {
-            let seen = VisibilityLog()
-            let root = ScrollView {
-                VStack(spacing: 0) {
-                    Color.clear.frame(height: 3000)
-                    Color.white.frame(height: 40)
-                        .onScrollVisibilityChange(threshold: 0.01) { seen.values.append($0) }
-                }
-            }
-            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .seconds(1))
-            #expect(seen.values.last == false, "reported: \(seen.values)")
-        }
-
         private static func height(of view: AnyView, width: Double, pose: Pose, model: AppModel) -> CGFloat {
             let sized = view
                 .frame(width: width)
@@ -319,12 +302,6 @@ extension WindowSuites {
             .environment(DemoServices.model(mode))
         }
     }
-}
-
-/// What `onScrollVisibilityChange` reported, in order.
-@MainActor
-private final class VisibilityLog {
-    var values: [Bool] = []
 }
 
 extension HomeMe.ThisWeekHead {

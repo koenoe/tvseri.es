@@ -1,5 +1,5 @@
 #if DEBUG
-/// Debug builds: how often a fold re-evaluates the Library's split view and
+/// Debug builds: how often a fold re-evaluates the Library's root and
 /// Overview and writes the navigation's layout state, for `LibraryFoldTests`
 /// (a fold froze the device on Overview, 10 Dec). Main thread only.
 @MainActor

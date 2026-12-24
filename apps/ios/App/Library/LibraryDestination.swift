@@ -72,7 +72,8 @@ enum LibraryDestination: CaseIterable, Hashable {
     /// The menu row's glyph: the app's own set, as the prototype draws it.
     var glyph: Glyph {
         switch self {
-        case .overview: .overview18
+        // The identity pill leads to it: no row draws this one.
+        case .overview: .userRound18
         case .watching: .play16
         // The landing's up-to-date mark (`LandingMarkPair`): the tiles' check
         // would twin Finished's row.

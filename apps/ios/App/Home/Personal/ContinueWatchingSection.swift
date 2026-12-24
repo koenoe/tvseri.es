@@ -73,7 +73,6 @@ struct ContinueWatchingSection: View {
                     count: data.laneCount,
                     rows: rest,
                     onOpenRemote: onOpenRemote,
-                    showsRecentSync: true,
                     stretchToFill: stretchLane
                 )
             )

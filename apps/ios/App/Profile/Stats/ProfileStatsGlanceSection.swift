@@ -96,10 +96,10 @@ struct ProfileStatsGlanceSection: View {
         }
     }
 
-    /// The bars' gap: the form's, or less where 53 bars of `minBar` (the
+    /// The bars' gap: the form's, or less where 53 bars of 2 pt (the
     /// web's line) wouldn't fit beside it, so a bar never loses its width.
-    nonisolated static func barGap(width: CGFloat, nominal: CGFloat, minBar: CGFloat = 2) -> CGFloat {
-        max(0, min(nominal, (width - 53 * minBar) / 52))
+    nonisolated static func barGap(width: CGFloat, nominal: CGFloat) -> CGFloat {
+        max(0, min(nominal, (width - 53 * 2) / 52))
     }
 
     private func streakBracketRow(_ bracket: ProfileStats.StreakBracket?) -> some View {

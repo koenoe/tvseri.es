@@ -19,14 +19,12 @@ struct PasskeysSettingsView: View {
     @State private var removing: Passkey?
     @State private var isRemoving = false
 
-    /// The web's words from the last answer, else the app's own.
-    private var words: PasskeyWords {
-        data.passkeys?.words ?? .local
-    }
+    /// The web's words, from the last answer.
+    private var words: PasskeyWords? { data.passkeys?.words }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            SettingsPageHeader(title: String(localized: .passkeys), lede: words.lede)
+            SettingsPageHeader(title: String(localized: .passkeys), lede: words?.lede ?? String(localized: .passkeysLede))
             content
         }
         .alert(Text(.renamePasskeyTitle), isPresented: $isRenaming, presenting: renaming) { passkey in
@@ -37,9 +35,11 @@ struct PasskeysSettingsView: View {
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .confirmationDialog(Text(.removePasskeyTitle(removing?.name ?? "")), isPresented: $isRemoving, titleVisibility: .visible, presenting: removing) { passkey in
-            Button(role: .destructive) { remove(passkey) } label: { Text(verbatim: words.remove.confirm) }
+            if let words {
+                Button(role: .destructive) { remove(passkey) } label: { Text(verbatim: words.remove.confirm) }
+            }
         } message: { _ in
-            Text(verbatim: words.remove.message)
+            if let words { Text(verbatim: words.remove.message) }
         }
         .task { await data.loadPasskeys(model) }
         .onChange(of: name) { _, typed in
@@ -57,21 +57,47 @@ struct PasskeysSettingsView: View {
                 await data.loadPasskeys(model)
             }
         } else {
-            passkeys(Self.placeholder)
+            placeholder
                 .placeholderState()
                 .allowsHitTesting(false)
         }
     }
 
     private func passkeys(_ list: Passkeys) -> some View {
-        let now = Date.now
         let words = list.words
-        return VStack(alignment: .leading, spacing: Spacing.s8) {
+        return page(list.passkeys, dates: words.dates, add: words.add, canAdd: list.canAdd) {
             if list.passkeys.isEmpty {
                 PasskeysEmptyCard(words: words.empty)
             }
-            ForEach(list.passkeys) { passkey in
-                PasskeyRow(passkey: passkey, now: now, dates: words.dates) {
+        }
+    }
+
+    /// The loading page: two passkeys' boxes and the Add card, in words that
+    /// give them their size.
+    private var placeholder: some View {
+        page([
+            Passkey(id: "a", name: "iPhone", createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: "2026-01-02T00:00:00.000Z"),
+            Passkey(id: "b", name: "Mac", createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: nil),
+        ], dates: .fallback, add: PasskeyWords.Add(
+            action: String(localized: .addPasskeyButton),
+            limit: "",
+            line: String(localized: .addPasskeyLine),
+            title: String(localized: .addPasskey)
+        ), canAdd: true) {}
+    }
+
+    private func page(
+        _ passkeys: [Passkey],
+        dates: PasskeyWords.Dates,
+        add words: PasskeyWords.Add,
+        canAdd: Bool,
+        @ViewBuilder empty: () -> some View
+    ) -> some View {
+        let now = Date.now
+        return VStack(alignment: .leading, spacing: Spacing.s8) {
+            empty()
+            ForEach(passkeys) { passkey in
+                PasskeyRow(passkey: passkey, now: now, dates: dates) {
                     name = passkey.name
                     renaming = passkey
                     isRenaming = true
@@ -80,7 +106,7 @@ struct PasskeysSettingsView: View {
                     isRemoving = true
                 }
             }
-            AddPasskeyCard(canAdd: list.canAdd, isAdding: isAdding, words: words.add, onAdd: add)
+            AddPasskeyCard(canAdd: canAdd, isAdding: isAdding, words: words, onAdd: add)
                 .padding(.top, Spacing.s16)
         }
         .recordsSnapshotFrame("settings-passkeys")
@@ -93,7 +119,7 @@ struct PasskeysSettingsView: View {
         Task {
             let outcome = await model.addPasskey(name: UIDevice.current.model, through: PasskeySheets.register)
             isAdding = false
-            let words = self.words
+            guard let words else { return }
             switch outcome {
             case let .added(list):
                 data.passkeys = list
@@ -138,7 +164,7 @@ struct PasskeysSettingsView: View {
     private func rename(_ passkey: Passkey) {
         let typed = name
         Task {
-            let words = self.words
+            guard let words else { return }
             switch await model.renamePasskey(passkey.id, to: typed) {
             case let .changed(list):
                 data.passkeys = list
@@ -158,7 +184,7 @@ struct PasskeysSettingsView: View {
     /// too, as the removal wanted (the web's).
     private func remove(_ passkey: Passkey) {
         Task {
-            let words = self.words
+            guard let words else { return }
             switch await model.removePasskey(passkey.id) {
             case let .changed(list):
                 data.passkeys = list
@@ -173,10 +199,4 @@ struct PasskeysSettingsView: View {
             }
         }
     }
-
-    /// The loading page: two passkeys' boxes and the Add card.
-    private static let placeholder = Passkeys(canAdd: true, offer: false, passkeys: [
-        Passkey(id: "a", name: "iPhone", createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: "2026-01-02T00:00:00.000Z"),
-        Passkey(id: "b", name: "Mac", createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: nil),
-    ], words: .local)
 }

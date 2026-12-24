@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     /// Debug builds: where a Home section lands in the window, by its kind,
-    /// for the snapshot tests' crops (`HomeSnapshotTests`).
+    /// for the window tests.
     @ViewBuilder func recordsSnapshotFrame(_ name: String) -> some View {
         #if DEBUG
         modifier(SnapshotFrameRecorder(name: name))

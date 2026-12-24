@@ -2293,18 +2293,6 @@
         }
       }
     },
-    "passkeyLimitLine": {
-      "comment": "The web’s words (passkeyCopy.ts). Passkeys: the Add card at the account’s limit, and the toast when an add meets it.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You have 10 passkeys, the most an account can have. Remove one to add another."
-          }
-        }
-      }
-    },
     "addPasskeyButton": {
       "comment": "Passkeys: the Add card’s button.",
       "extractionState": "manual",
@@ -2377,114 +2365,6 @@
         }
       }
     },
-    "removePasskeyMessage": {
-      "comment": "The web’s words (passkeyCopy.ts). Passkeys: the remove confirm’s message.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You won’t be able to sign in with it any more. Your device keeps it until you delete it there too."
-          }
-        }
-      }
-    },
-    "passkeyAdded": {
-      "comment": "Toast after adding a passkey.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passkey added"
-          }
-        }
-      }
-    },
-    "passkeyRenamed": {
-      "comment": "Toast after renaming a passkey.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passkey renamed"
-          }
-        }
-      }
-    },
-    "passkeyRemoved": {
-      "comment": "Toast after removing a passkey.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passkey removed"
-          }
-        }
-      }
-    },
-    "passkeyAlreadyAdded": {
-      "comment": "The web’s words (passkeyCopy.ts). Toast: 409 PasskeyAlreadyAdded, or this iPhone holds one.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device already has a passkey for your account."
-          }
-        }
-      }
-    },
-    "passkeyNotVerified": {
-      "comment": "The web’s words (passkeyCopy.ts). Toast: 400 PasskeyNotVerified.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That passkey couldn’t be checked. Try adding it again."
-          }
-        }
-      }
-    },
-    "passkeyAddFailed": {
-      "comment": "Toast: adding a passkey failed.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t add the passkey. Try again."
-          }
-        }
-      }
-    },
-    "passkeyRemoveFailed": {
-      "comment": "Toast: removing a passkey failed.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t remove the passkey. Try again."
-          }
-        }
-      }
-    },
-    "passkeyGone": {
-      "comment": "Toast: the passkey was removed elsewhere (404).",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That passkey was already removed."
-          }
-        }
-      }
-    },
     "passkeysUnavailable": {
       "comment": "Passkeys: the page’s failed state.",
       "extractionState": "manual",
@@ -2509,54 +2389,6 @@
         }
       }
     },
-    "removePasskeyConfirm": {
-      "comment": "The web’s words (passkeyCopy.ts). Passkeys: the remove confirm’s button.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove passkey"
-          }
-        }
-      }
-    },
-    "passkeyRenameFailed": {
-      "comment": "The web’s words (passkeyCopy.ts). Toast: renaming a passkey failed.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t rename the passkey. Try again."
-          }
-        }
-      }
-    },
-    "passkeysEmptyTitle": {
-      "comment": "The web’s words (passkeyCopy.ts). Passkeys: the empty list’s title.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No passkeys yet"
-          }
-        }
-      }
-    },
-    "passkeysEmptyBody": {
-      "comment": "The web’s words (passkeyCopy.ts). Passkeys: the empty list’s line.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add one on each phone or computer you sign in on."
-          }
-        }
-      }
-    },
     "passkeysLine": {
       "comment": "The web’s words (passkeyCopy.ts). Settings’ Passkeys row: its static line.",
       "extractionState": "manual",
@@ -2565,30 +2397,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in without a code"
-          }
-        }
-      }
-    },
-    "passkeyReauth": {
-      "comment": "The web’s words (passkeyCopy.ts). Toast: 403 ReauthRequired, adding a passkey wants a recent sign-in.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For your security, adding a passkey needs a recent sign-in."
-          }
-        }
-      }
-    },
-    "signInAgain": {
-      "comment": "The web’s words (passkeyCopy.ts). The ReauthRequired toast’s action: a fresh sign-in, then the add again.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in again"
           }
         }
       }

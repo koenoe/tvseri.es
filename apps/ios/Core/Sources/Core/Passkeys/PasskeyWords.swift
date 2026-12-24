@@ -35,22 +35,11 @@ public struct PasskeyWords: Codable, Sendable, Equatable {
         public var add: String
         public var remove: String
         public var rename: String
-
-        public init(add: String, remove: String, rename: String) {
-            self.add = add
-            self.remove = remove
-            self.rename = rename
-        }
     }
 
     public struct Empty: Codable, Sendable, Equatable {
         public var body: String
         public var title: String
-
-        public init(body: String, title: String) {
-            self.body = body
-            self.title = title
-        }
     }
 
     /// The toast when a step fails.
@@ -63,35 +52,12 @@ public struct PasskeyWords: Codable, Sendable, Equatable {
         public var reauth: String
         public var removeFailed: String
         public var renameFailed: String
-
-        public init(
-            addFailed: String,
-            alreadyAdded: String,
-            gone: String,
-            notVerified: String,
-            reauth: String,
-            removeFailed: String,
-            renameFailed: String
-        ) {
-            self.addFailed = addFailed
-            self.alreadyAdded = alreadyAdded
-            self.gone = gone
-            self.notVerified = notVerified
-            self.reauth = reauth
-            self.removeFailed = removeFailed
-            self.renameFailed = renameFailed
-        }
     }
 
     /// Remove's confirm: its button and its message.
     public struct Remove: Codable, Sendable, Equatable {
         public var confirm: String
         public var message: String
-
-        public init(confirm: String, message: String) {
-            self.confirm = confirm
-            self.message = message
-        }
     }
 
     public var add: Add
@@ -103,24 +69,4 @@ public struct PasskeyWords: Codable, Sendable, Equatable {
     /// The action beside `errors.reauth`: a fresh sign-in.
     public var reauthAction: String
     public var remove: Remove
-
-    public init(
-        add: Add,
-        dates: Dates,
-        done: Done,
-        empty: Empty,
-        errors: Errors,
-        lede: String,
-        reauthAction: String,
-        remove: Remove
-    ) {
-        self.add = add
-        self.dates = dates
-        self.done = done
-        self.empty = empty
-        self.errors = errors
-        self.lede = lede
-        self.reauthAction = reauthAction
-        self.remove = remove
-    }
 }

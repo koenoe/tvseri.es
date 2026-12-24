@@ -35,7 +35,8 @@ extension WindowSuites {
             let window = try await show(.signedIn, pose: pose, answers: ["/api/app/me/passkeys": DemoPasskeysData.full])
             defer { window.isHidden = true }
 
-            let line = await AccessibilityTree.element(in: window) { $0.contains(String(localized: .passkeyLimitLine)) }
+            let words = try JSONDecoder().decode(Passkeys.self, from: Data(DemoPasskeysData.full.utf8)).words
+            let line = await AccessibilityTree.element(in: window) { $0.contains(words.add.limit) }
             #expect(line != nil, "\(pose.name): no line saying why Add is off")
             let add = try #require(AccessibilityTree.element(labelled: String(localized: .addPasskey), in: window), "\(pose.name): Add left")
             #expect(add.accessibilityTraits.contains(.notEnabled), "\(pose.name): Add pressable at the limit")

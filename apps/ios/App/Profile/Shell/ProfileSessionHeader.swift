@@ -4,7 +4,7 @@ import SwiftUI
 /// The Library menu's head from its session: the compact identity, one tree,
 /// the real header on a placeholder identity until a shelf or the profile
 /// answers (`ProfileHeaderPlaceholder`). A member's Follow is a toolbar item
-/// (`LibraryProfileActions`).
+/// (`LibraryFollowItem`).
 struct ProfileSessionHeader: View {
     @Bindable var session: ProfileSession
 

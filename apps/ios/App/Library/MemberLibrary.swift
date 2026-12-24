@@ -21,7 +21,6 @@ struct MemberLibraryScreen: View {
     @Environment(\.memberNavigator) private var navigator
     /// The tab stack's push (`memberNavigation()` hands it on).
     @Environment(DiscoverNavigator.self) private var stackNavigator: DiscoverNavigator?
-    @Environment(\.legibilityWeight) private var legibility
     @Environment(\.dismiss) private var dismiss
 
     /// Their picks onto the stack they're on (`MemberLibraries.route`).
@@ -42,14 +41,6 @@ struct MemberLibraryScreen: View {
         let layout = LibraryNavigation.layout(for: pose)
         let isOwner = session.isOwnProfile(model: model)
         let signedIn = model.phase == .signedIn
-        let actions = LibraryProfileActions(
-            presenter: entry.presenter,
-            isOwner: isOwner,
-            model: model,
-            shown: navigation.shown,
-            bold: legibility == .bold
-        )
-
         Group {
             if session.memberGone {
                 // No such member (an unknown handle, or an account deleted
@@ -60,8 +51,7 @@ struct MemberLibraryScreen: View {
                 LibraryColumns(
                     navigation: navigation,
                     session: session,
-                    layout: layout,
-                    actions: actions
+                    layout: layout
                 )
             }
         }

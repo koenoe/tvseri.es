@@ -5,7 +5,7 @@ import SwiftUI
 /// one counts line, at the head of the Library's menu. The rest of the
 /// identity (Member since, followers, Watches on) is the menu's detail rows
 /// (`LibraryIdentityDetails`); a member's Follow is a toolbar item
-/// (`LibraryProfileActions`).
+/// (`LibraryFollowItem`).
 struct ProfileHeaderView: View {
     let identity: ProfileIdentity
 

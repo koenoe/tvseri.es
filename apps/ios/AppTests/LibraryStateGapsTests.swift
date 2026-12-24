@@ -470,7 +470,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
 
-            // The toolbar's Follow (`LibraryProfileActions`), disabled.
+            // The toolbar's Follow, disabled.
             let unavailable = { BarItems.shown(in: window).first { $0.label == "Follow, unavailable right now" } }
             #expect(await SnapshotWindow.frames(until: { session.identity != nil && unavailable() != nil }, limit: 300), "\(BarItems.shown(in: window).map(\.label))")
             #expect(unavailable()?.enabled == false)

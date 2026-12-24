@@ -29,7 +29,6 @@ struct OwnerLibrary: View {
     }
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.legibilityWeight) private var legibility
     @Environment(\.libraryClosedMenuInShell) private var closedMenuInShell
 
     var body: some View {
@@ -44,7 +43,6 @@ struct OwnerLibrary: View {
                 navigation: navigation,
                 session: session,
                 layout: layout,
-                actions: profileActions,
                 inTab: true
             )
             .seriesNavigation()
@@ -70,15 +68,5 @@ struct OwnerLibrary: View {
         // This render's path, as `landingNavigation` hands its own: one
         // attached once read an old path and a push replaced the stack.
         .onChange(of: navigation.path.count) { _, _ in navigator.attach($navigation.path) }
-    }
-
-    private var profileActions: LibraryProfileActions {
-        LibraryProfileActions(
-            presenter: presenter,
-            isOwner: true,
-            model: model,
-            shown: navigation.shown,
-            bold: legibility == .bold
-        )
     }
 }

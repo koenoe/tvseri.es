@@ -16,12 +16,12 @@ struct LibraryColumns: View {
     @Bindable var navigation: LibraryNavigation
     let session: ProfileSession
     let layout: LibraryNavigation.Layout
-    let actions: LibraryProfileActions
     /// Your Library's tab: closed its menu is the shell's card over the tab
     /// view (`LibraryClosedMenu`), not a panel of the page's own.
     var inTab = false
 
     @Environment(AppModel.self) private var model
+    @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.tabOnShow) private var tabOnShow
     @Environment(\.libraryIsOwner) private var isOwner
 
@@ -69,7 +69,13 @@ struct LibraryColumns: View {
         .librarySidePanel(isOpen: closedPanel, width: LibrarySidebarSurface.systemSidebarWidth) {
             LibraryMenu(session: session)
         }
-        .tabToolbar { actions }
+        .tabToolbar {
+            LibraryFollowItem(
+                session: session,
+                toast: presenter.toast,
+                isShown: !isOwner && signedIn && !session.isUnnamed && navigation.shown == .overview
+            )
+        }
         // A menu over the page is modal (owner, 11 Dec): the page's actions
         // leave the bar while it shows, as on a tab not on show, so the
         // Duo's vertical bar offers nothing under it.

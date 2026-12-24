@@ -69,25 +69,3 @@ private struct LibraryScope: ViewModifier {
             }
     }
 }
-
-extension LibraryProfileActions {
-    /// The landing's actions for `presenter`'s Library: a member's Follow,
-    /// signed in (the profile header's until 10 Dec); none on yours.
-    @MainActor
-    init(presenter: ProfilePresenter, isOwner: Bool, model: AppModel, shown: LibraryDestination, bold: Bool) {
-        let session = presenter.session
-        var follow: Follow?
-        if !isOwner, model.phase == .signedIn, !session.username.isEmpty {
-            let state: Follow.State = if let identity = session.identity {
-                identity.following.map { .following($0) } ?? .unavailable
-            } else {
-                .loading
-            }
-            let toast = presenter.toast
-            follow = Follow(state: state, busy: session.isTogglingFollow) { [model] in
-                Task { await session.pressFollow(model: model, toast: toast) }
-            }
-        }
-        self.init(follow: follow, isShown: shown == .overview, bold: bold)
-    }
-}

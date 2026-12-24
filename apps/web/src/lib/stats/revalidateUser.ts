@@ -9,8 +9,8 @@ import { tags } from '@/lib/cache/tags';
  * and the new username) or a delete-account request. Their cached lookup,
  * profile reads and Stats pages and cards (`user:`, `username:`, `stats:`),
  * so the next visit renders fresh (a deleted user's Stats page becomes the
- * 404). CDN copies of the share card live out their own Cache-Control (a
- * day, plus a day stale at most). One tag list; each adapter below expires
+ * 404). CDN copies of the share card and of the app's Stats answer live out
+ * their own Cache-Control (a day, plus a day stale at most). One tag list; each adapter below expires
  * it the way its caller can.
  */
 const userTags = (

@@ -10,7 +10,9 @@ type Context = Readonly<{
 
 const STATS_CACHE = {
   current: cacheControlHeader('statsCurrent', { scope: 'cdn' }),
-  past: cacheControlHeader('stats', { scope: 'cdn' }),
+  // a day stale at most, as the share card: no tag reaches the CDN's copy
+  // when the account goes (`revalidateUser.ts`)
+  past: cacheControlHeader('statsCard', { scope: 'cdn' }),
 } as const;
 
 const statsLife = (data: AppProfileStats) =>

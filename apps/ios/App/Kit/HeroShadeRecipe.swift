@@ -12,13 +12,8 @@ import CoreGraphics
 /// is a fraction of the hero's height, so a pose change rescales the shade
 /// rather than swapping it.
 nonisolated struct HeroShadeRecipe: Equatable {
-    /// `[alpha, at]` stops, `at` from 0 to 1 along the gradient.
+    typealias Stop = GlassDrawing.Stop
     typealias Stops = [Stop]
-
-    nonisolated struct Stop: Equatable {
-        let alpha: Double
-        let at: Double
-    }
 
     let kind: HeroShade.Kind
     /// The hero's height (the sharp art's), at least 1.
@@ -78,6 +73,15 @@ nonisolated struct HeroShadeRecipe: Equatable {
             Stop(alpha: 0, at: max(0, (height - fadeAbove) / box)),
             Stop(alpha: 0.55, at: (height + fadeBelow) / box),
             Stop(alpha: 1, at: 1),
+        ]
+    }
+
+    /// The header tint's stops along the box, so the bars read on bright art.
+    var header: Stops {
+        [
+            Stop(alpha: 0.5, at: 0),
+            Stop(alpha: 0.3, at: headerMid / box),
+            Stop(alpha: 0, at: headerEnd / box),
         ]
     }
 

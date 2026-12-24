@@ -1,5 +1,4 @@
 import Artwork
-import Core
 import SwiftUI
 
 /// The web's hero shade (`components/background/heroShade.ts`, G1 "Ambient")
@@ -61,12 +60,8 @@ struct HeroShade: View {
     /// landscape; they run to the ambient's foot so the glow never shows a
     /// hard line.
     private func tints(_ recipe: HeroShadeRecipe, frameHeight: CGFloat) -> some View {
-        let box = recipe.box
-        let header: HeroShadeRecipe.Stops = [
-            .init(alpha: 0.5, at: 0),
-            .init(alpha: 0.3, at: recipe.headerMid / box),
-            .init(alpha: 0, at: recipe.headerEnd / box),
-        ]
+        // Worked out here, not in the ink layer, which a drag re-runs.
+        let header = recipe.header
         return HeroInkLayer(ink: ink) { ink in
             ZStack {
                 Self.gradient(header) { ink.half.opacity($0) }
@@ -75,7 +70,7 @@ struct HeroShade: View {
                 }
             }
         }
-        .frame(height: box)
+        .frame(height: recipe.box)
         .frame(height: frameHeight, alignment: .top)
     }
 
@@ -141,10 +136,6 @@ extension Color {
     /// The API colour at half brightness (the web's `halfBrightness`), for
     /// the header tint; the ground's when the colour isn't six hex digits.
     init(halfInk hex: String) {
-        if let color = HexColor(hex) {
-            self.init(.sRGB, red: color.red / 2, green: color.green / 2, blue: color.blue / 2)
-        } else {
-            self.init(.groundDeep)
-        }
+        self.init(cgColor: GlassDrawing.halfInk(hex))
     }
 }

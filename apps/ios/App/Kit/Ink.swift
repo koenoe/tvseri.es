@@ -5,11 +5,7 @@ extension Color {
     /// A series' ink, the page ground, from the API's `#rrggbb` (already
     /// clamped for contrast there), or the app's ground without one.
     init(ink hex: String) {
-        if let color = HexColor(hex) {
-            self.init(.sRGB, red: color.red, green: color.green, blue: color.blue)
-        } else {
-            self.init(.ground)
-        }
+        self.init(hex: hex, fallback: Color(.ground))
     }
 
     /// A colour the API sends as `#rrggbb` (a service's brand), or

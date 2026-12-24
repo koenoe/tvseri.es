@@ -49,7 +49,7 @@ struct HeroGlass: View {
     nonisolated static let inkPad = 3 * PanelGlass.blurRadius
 
     nonisolated static func bakeSize(width: CGFloat, height: CGFloat, recipe: HeroShadeRecipe) -> CGSize {
-        CGSize(width: width, height: height + recipe.reach + inkPad)
+        CGSize(width: width, height: recipe.box + inkPad)
     }
 
     nonisolated static func key(_ hero: PanelGlass.Backdrop, recipe: HeroShadeRecipe, size: CGSize) -> GlassBake.Key {
@@ -107,7 +107,7 @@ struct HeroGlass: View {
         ambient: CGImage?
     ) -> CGImage? {
         let height = hero.height
-        let box = height + recipe.reach
+        let box = recipe.box
         // Twice the pad drawn, one kept: the kept rows blur into more ink.
         let drawn = CGSize(width: width, height: box + 2 * inkPad)
         guard width >= 1, height >= 1 else { return nil }
@@ -125,45 +125,25 @@ struct HeroGlass: View {
                 GlassDrawing.filling(context, ambient, in: grown)
                 context.restoreGState()
             }
-            GlassDrawing.linear(
-                context,
-                [
-                    .init(alpha: 0, at: max(0, (height - recipe.fadeAbove) / box)),
-                    .init(alpha: 0.55, at: (height + recipe.fadeBelow) / box),
-                    .init(alpha: 1, at: 1),
-                ],
-                color: ink, in: boxRect, from: .top, to: .bottom
-            )
+            GlassDrawing.linear(context, recipe.fade, color: ink, in: boxRect, from: .top, to: .bottom)
             if let sharp {
                 // The art through its mask: kept where the gradient is opaque.
                 context.beginTransparencyLayer(auxiliaryInfo: nil)
                 GlassDrawing.filling(context, sharp, in: artRect)
                 context.saveGState()
                 context.setBlendMode(.destinationIn)
-                GlassDrawing.linear(context, stops(recipe.mask), color: CGColor(gray: 0, alpha: 1), in: artRect, from: .top, to: .bottom)
+                GlassDrawing.linear(context, recipe.mask, color: CGColor(gray: 0, alpha: 1), in: artRect, from: .top, to: .bottom)
                 context.restoreGState()
                 context.endTransparencyLayer()
             }
-            GlassDrawing.linear(
-                context,
-                [
-                    .init(alpha: 0.5, at: 0),
-                    .init(alpha: 0.3, at: recipe.headerMid / box),
-                    .init(alpha: 0, at: recipe.headerEnd / box),
-                ],
-                color: half, in: boxRect, from: .top, to: .bottom
-            )
+            GlassDrawing.linear(context, recipe.header, color: half, in: boxRect, from: .top, to: .bottom)
             if recipe.sideStrength > 0 {
-                let side = recipe.side.map { GlassDrawing.Stop(alpha: $0.alpha * recipe.sideStrength, at: $0.at) }
+                let side = recipe.side.map { HeroShadeRecipe.Stop(alpha: $0.alpha * recipe.sideStrength, at: $0.at) }
                 GlassDrawing.linear(context, side, color: ink, in: boxRect, from: .leading, to: .trailing)
             }
         }) else { return nil }
         guard let blurred = GlassBake.blurred(source, radius: PanelGlass.blurRadius, over: nil) else { return nil }
         let kept = CGRect(x: 0, y: 0, width: blurred.width, height: Int((box + inkPad).rounded()))
         return blurred.cropping(to: kept)
-    }
-
-    private nonisolated static func stops(_ stops: HeroShadeRecipe.Stops) -> [GlassDrawing.Stop] {
-        stops.map { GlassDrawing.Stop(alpha: $0.alpha, at: $0.at) }
     }
 }

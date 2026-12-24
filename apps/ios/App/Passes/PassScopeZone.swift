@@ -99,7 +99,8 @@ struct PassScopeZone: View {
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 36)
                         .background(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.black.opacity(0.26)), in: .capsule)
-                        .contentShape(.capsule)
+                        // 36 drawn, 44 pressed: 4 into the gap on each side
+                        .contentShape(.capsule.inset(by: -4))
                 }
                 .buttonStyle(PassPress())
                 .accessibilityValue(Text(verbatim: SyncScope.dayWords(quick.day)))

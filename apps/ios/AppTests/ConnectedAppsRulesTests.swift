@@ -89,9 +89,21 @@ extension WindowSuites {
             #expect((AccessibilityTree.first(in: window) { $0 == whole } != nil) == shows, "\(from): the token shows unasked")
         }
 
-        // MARK: A pressed day
-
         // MARK: Larger type, and what a finger reaches
+
+        /// How far back's days: 36 tall, and 44 to press, as every small control
+        @Test func theDaysReachAFinger() async throws {
+            let answer = TestPictures.answer("connections/first-sync")
+            let scope = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first?.scope)
+            let window = try await settings(answers: ["/api/app/me/connections": answer])
+            defer { window.isHidden = true }
+            _ = await element(in: window) { $0 == "Sync now" }
+            _ = await SnapshotWindow.settle()
+            for choice in scope.choices {
+                let chip = try #require(AccessibilityTree.first(in: window) { $0 == choice.label }, "no \(choice.label)")
+                #expect(AccessibilityTree.frame(of: chip, in: window).height >= 44, "\(choice.label): \(AccessibilityTree.frame(of: chip, in: window))")
+            }
+        }
 
         // MARK: Helpers
 

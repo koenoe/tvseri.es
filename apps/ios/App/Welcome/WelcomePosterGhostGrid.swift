@@ -3,7 +3,9 @@ import SwiftUI
 /// The poster grid still to come, in the real grid's columns and gaps: the
 /// step's loading, a page still to come, and the welcome's own skeleton.
 struct WelcomePosterGhostGrid: View {
-    /// Whether the grid's tiles carry a subline (`WelcomeLayout.posterSubline`).
+    /// Whether the grid's tiles carry a subline: a list that reads the
+    /// member's services names the one a suggestion is on
+    /// (`WelcomeList.readsServices`), a search the first air year
     let subline: Bool
     var count = 12
 

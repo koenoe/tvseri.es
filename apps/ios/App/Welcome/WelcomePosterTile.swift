@@ -1,8 +1,7 @@
 import Core
 import SwiftUI
 
-/// One poster in the Watching or Watched grid, matching prototype `watchTile` /
-/// `seenTile` and web `WelcomeTile`: any answered poster dims (`brightness(.35)
+/// One poster in the Watching or Watched grid, as the web's `WelcomeTile`: any answered poster dims (`brightness(.35)
 /// saturate(.5)`) with its answer label so labels never clash with poster
 /// art; only one counted on this step gets the centred white check disc
 /// (`WelcomeStanding`), one held for the other step its words instead.
@@ -81,12 +80,7 @@ private struct WelcomePosterAnswer: View {
     var body: some View {
         VStack(spacing: Spacing.s6) {
             if ticked {
-                ZStack {
-                    Circle().fill(Color.white)
-                    GlyphIcon(glyph: .check13, size: 13)
-                        .foregroundStyle(Color(.ink))
-                }
-                .frame(width: 28, height: 28)
+                PickCheckBadge(diameter: 28, glyphSize: 13)
             }
 
             Text(verbatim: label)

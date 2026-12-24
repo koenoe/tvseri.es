@@ -20,7 +20,7 @@ struct SetupPosterFan: View {
     var body: some View {
         if redactionReasons.isGhost {
             ZStack {
-                ForEach([-1, 1], id: \.self) { sign in
+                ForEach([-1, 1] as [CGFloat], id: \.self) { sign in
                     behind(sign, RoundedRectangle(cornerRadius: Self.corner).fill(.white.opacity(0.08)))
                 }
                 RoundedRectangle(cornerRadius: Self.corner)

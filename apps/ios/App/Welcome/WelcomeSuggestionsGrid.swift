@@ -18,7 +18,7 @@ struct WelcomeSuggestionsGrid<Grid: View>: View {
     var body: some View {
         let page = session.grid(list)
         if page.loading && page.tiles.isEmpty {
-            WelcomePosterGhostGrid(subline: WelcomeLayout.posterSubline(list))
+            WelcomePosterGhostGrid(subline: list.readsServices)
         } else if page.failed && page.tiles.isEmpty {
             RetryLine(message: "\(welcome.search.suggestionsFailed)") {
                 await session.loadPage(list, model: model)
@@ -28,7 +28,7 @@ struct WelcomeSuggestionsGrid<Grid: View>: View {
                 VStack(spacing: WelcomeLayout.posterRowSpacing(for: pose)) {
                     grid(session.suggestions(page.tiles, for: part), page.nextPage == nil && !page.loading)
                     if page.loading && !page.tiles.isEmpty {
-                        WelcomePosterGhostGrid(subline: WelcomeLayout.posterSubline(list))
+                        WelcomePosterGhostGrid(subline: list.readsServices)
                     }
                 }
                 foot(page)

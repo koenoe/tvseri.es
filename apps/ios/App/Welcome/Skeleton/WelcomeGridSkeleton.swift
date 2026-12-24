@@ -23,7 +23,7 @@ struct WelcomeGridSkeleton: View {
                 }
                 // Before the answer names Watched's first tab: the list the
                 // step opens on until then.
-                WelcomePosterGhostGrid(subline: WelcomeLayout.posterSubline(part == .watching ? .watching : WelcomeSession.firstWatchedList))
+                WelcomePosterGhostGrid(subline: (part == .watching ? .watching : WelcomeSession.firstWatchedList).readsServices)
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)

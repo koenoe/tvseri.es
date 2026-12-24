@@ -54,13 +54,12 @@ extension WindowSuites {
 
         /// The ghosts draw a subline where the list's tiles carry one (the
         /// suggestions contracts): the service on the lists that read the
-        /// member's, the year on a search, none on Top rated and Trending.
+        /// member's, none on Top rated and Trending.
         @Test func theGhostsDrawASublineWhereTheListsTilesCarryOne() {
-            #expect(WelcomeLayout.posterSubline(.watching))
-            #expect(WelcomeLayout.posterSubline(.onYourServices))
-            #expect(!WelcomeLayout.posterSubline(.topRated))
-            #expect(!WelcomeLayout.posterSubline(.trending))
-            #expect(WelcomeLayout.searchSubline)
+            #expect(WelcomeList.watching.readsServices)
+            #expect(WelcomeList.onYourServices.readsServices)
+            #expect(!WelcomeList.topRated.readsServices)
+            #expect(!WelcomeList.trending.readsServices)
         }
 
         @Test(arguments: ["closed", "wide"])

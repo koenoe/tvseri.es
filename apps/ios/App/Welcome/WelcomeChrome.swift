@@ -46,6 +46,14 @@ enum WelcomeLayout {
         pose == .closed ? Spacing.s24 : Spacing.page
     }
 
+    static func introBottomInset(for pose: Pose) -> CGFloat {
+        switch pose {
+        case .closed: 36
+        case .tall: Spacing.s40
+        case .wide: Spacing.s48
+        }
+    }
+
     /// The services' and posters' grids: even counts on unfolded and wide
     /// displays, so a grid splits cleanly across the Duo's centre fold.
     static func columnCount(for pose: Pose, kitWide: Bool) -> Int {
@@ -66,18 +74,6 @@ enum WelcomeLayout {
         Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
     }
 
-    /// Whether a list's poster tiles carry a subline: the service a
-    /// suggestion is on, where the list reads the member's services
-    /// (Watching, On your services); Top rated and Trending have none. Its
-    /// ghosts draw the line only there. A search's tiles always carry their
-    /// year (`searchSubline`).
-    static func posterSubline(_ list: WelcomeList) -> Bool {
-        list.readsServices
-    }
-
-    /// A search's tiles carry their first air year under the title.
-    static let searchSubline = true
-
     /// The poster grid's row gap: the gutter, never under 20.
     static func posterRowSpacing(for pose: Pose) -> CGFloat {
         max(pose.gutter, Spacing.s20)
@@ -92,9 +88,9 @@ enum WelcomeLayout {
     }
 }
 
-/// Glass pill step indicator matching prototype `.stepind.dots`: `16 × 6` white
-/// pill for the active step, `6 × 6` dots for completed (`white/60`) and open
-/// (`white/20`), inside a `24 pt` Liquid Glass capsule.
+/// The step indicator: a `16 × 6` white pill for the active step, `6 × 6`
+/// dots for completed (`white/60`) and open (`white/20`), inside a `24 pt`
+/// glass capsule.
 struct WelcomeStepIndicator: View {
     let index: Int
     let total: Int
@@ -132,7 +128,8 @@ struct WelcomeStepIndicator: View {
     }
 }
 
-/// Centred step heading (display title + body line) shared by all five steps.
+/// The centred heading (display title + body line) of every step and of the
+/// failed screen.
 struct WelcomeStepHead: View {
     let title: String
     let bodyText: String

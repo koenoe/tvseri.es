@@ -26,7 +26,7 @@ private struct SetupCloseStyle: ButtonStyle {
             .foregroundStyle(.white.opacity(pressed ? 0.8 : 0.4))
             .background(.white.opacity(pressed ? 0.08 : 0), in: .circle)
             .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
-            .animation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.14), value: pressed)
+            .animation(PassMotion.easeOut(0.14), value: pressed)
             .padding(8)
             .contentShape(.circle)
             .padding(-8)
@@ -39,7 +39,7 @@ extension AnyTransition {
     /// (160 ms out, 220 ms in). What's under it moves with the close's
     /// own `move`.
     static func setupCard(reduceMotion: Bool) -> AnyTransition {
-        let ease = { (duration: Double) in Animation.timingCurve(0.23, 1, 0.32, 1, duration: duration) }
+        let ease = PassMotion.easeOut
         if reduceMotion {
             return .asymmetric(insertion: .opacity.animation(ease(0.22)), removal: .opacity.animation(ease(0.16)))
         }

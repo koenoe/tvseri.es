@@ -23,15 +23,20 @@ final class WelcomeRun: Identifiable {
     let cardPresenter = OverlayPresenter<WelcomeCardOverlay>()
     let stepDirection = WelcomeStepDirection()
 
-    init(at part: SetupPart?, model: AppModel?) {
+    init(at part: SetupPart?, model: AppModel) {
         startPart = part
-        steps = model?.config.welcome.steps ?? []
+        steps = model.config.welcome.steps
         session = WelcomeSession(at: part)
-        if let model {
-            session.paint(model: model)
-            settings.paint(model)
-        }
+        session.paint(model: model)
+        settings.paint(model)
     }
+}
+
+/// Where the cover's answer stands: every piece of the cover (the step, its
+/// bars, the ground, the wordmark) reads this one state, so the failed
+/// screen, Try again's skeleton and the landed step stand in one frame.
+enum WelcomeCoverPhase {
+    case loading, failed, loaded
 }
 
 extension WelcomeRun {

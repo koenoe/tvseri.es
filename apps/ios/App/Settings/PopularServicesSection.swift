@@ -71,7 +71,7 @@ struct PopularServicesSection: View {
 /// in Settings' Popular grid and the welcome's services step. When `picked` is
 /// non-nil (Welcome), draws the rounded-16 card surface (`white/3` + `white/7`
 /// rim, brightening to `white/8` + `1.5 pt white/55` rim with a top-right white
-/// checkmark circle when picked), matching prototype `.stile` / `.stile.on`.
+/// checkmark circle when picked).
 struct ServiceTileFace: View {
     let service: StreamingService
     /// Welcome's toggle: `false` unpicked, `true` picked; `nil` in Settings.
@@ -131,15 +131,19 @@ struct ServiceTileFace: View {
     }
 }
 
-/// Top-right white checkmark circle on a picked service tile (prototype `.stile.on .splus`).
-private struct PickCheckBadge: View {
+/// The white check disc of a picked service's tile, and of a poster counted
+/// in the welcome.
+struct PickCheckBadge: View {
+    var diameter: CGFloat = 20
+    var glyphSize: CGFloat = 11
+
     var body: some View {
         ZStack {
             Circle().fill(Color.white)
-            GlyphIcon(glyph: .check13, size: 11)
+            GlyphIcon(glyph: .check13, size: glyphSize)
                 .foregroundStyle(Color(.ink))
         }
-        .frame(width: 20, height: 20)
+        .frame(width: diameter, height: diameter)
         .accessibilityHidden(true)
     }
 }

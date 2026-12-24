@@ -19,7 +19,7 @@ struct WelcomeGridSearchResults<Grid: View>: View {
                 Text(verbatim: welcome.search.searching)
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
-                WelcomePosterGhostGrid(subline: WelcomeLayout.searchSubline)
+                WelcomePosterGhostGrid(subline: true)
             }
         case let .results(query, items):
             if items.isEmpty {

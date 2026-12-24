@@ -23,7 +23,7 @@ struct WelcomeIntroSkeleton: View {
                 .padding(.top, Spacing.s8)
         }
         .padding(.horizontal, WelcomeLayout.introHorizontalInset(for: pose))
-        .padding(.bottom, pose == .closed ? 36 : pose == .tall ? Spacing.s40 : Spacing.s48)
+        .padding(.bottom, WelcomeLayout.introBottomInset(for: pose))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .ghostPulse()
         .accessibilityHidden(true)

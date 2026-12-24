@@ -3,7 +3,7 @@ import SwiftUI
 /// A poster tile's caption: the title over its subline (the service a
 /// suggestion is on), one line each. The ghost tile draws the same box in
 /// bars, with the subline's bar where its grid's tiles carry one
-/// (`WelcomeLayout.posterSubline`), so no tile moves as its page lands.
+/// (`WelcomePosterGhostGrid.subline`), so no tile moves as its page lands.
 struct WelcomePosterCaption: View {
     enum Content {
         case words(title: String, subline: String?)

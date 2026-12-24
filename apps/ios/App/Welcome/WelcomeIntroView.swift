@@ -1,10 +1,9 @@
 import Core
 import SwiftUI
 
-/// Spotlight opening of `Final · D · Stage`, structured identically to
-/// `SignedOutScreen` / `SignedOutWords`: bottom-pinned scrollable words +
-/// primary `Start` capsule over `WelcomeCover`'s full-bleed backdrop and
-/// scrims (dismissing / "Set up later" lives in the native toolbar `×`).
+/// The welcome's opening: scrollable words resting on the foot and the white
+/// Start over `WelcomeCover`'s full-bleed backdrop and scrims. Set up later is
+/// `WelcomeTopChrome`'s capsule, floating over the art.
 struct WelcomeIntroView: View {
     let welcome: Welcome
     let top: WelcomeTop?
@@ -47,8 +46,8 @@ struct WelcomeIntroView: View {
                 .padding(.top, Spacing.s24)
             }
             .frame(maxWidth: wordsWidth, alignment: .leading)
-            .padding(.horizontal, horizontalPadding)
-            .padding(.bottom, bottomPadding)
+            .padding(.horizontal, WelcomeLayout.introHorizontalInset(for: pose))
+            .padding(.bottom, WelcomeLayout.introBottomInset(for: pose))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
@@ -56,18 +55,6 @@ struct WelcomeIntroView: View {
         // Words shorter than the window rest on its foot, in one layout
         // pass: no measured height fed back as a minimum.
         .defaultScrollAnchor(.bottom, for: .alignment)
-    }
-
-    private var horizontalPadding: CGFloat {
-        pose == .closed ? Spacing.s24 : Spacing.page
-    }
-
-    private var bottomPadding: CGFloat {
-        switch pose {
-        case .closed: 36
-        case .tall: Spacing.s40
-        case .wide: Spacing.s48
-        }
     }
 
     private var wordsWidth: CGFloat {

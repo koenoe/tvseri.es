@@ -228,7 +228,8 @@ extension WindowSuites {
             }
         }
 
-        /// One menu card in every pose, only its width differing (owner,
+        /// One menu card in every pose, only its width differing (open wide
+        /// the system's own 320, held tall the 400 it asks for: owner, 10 and
         /// 11 Dec): the shared surface's card, inset 8 from the window's
         /// top, foot and leading edge, rounded, the same fill; the menu
         /// button at its top leading corner and Settings at its top

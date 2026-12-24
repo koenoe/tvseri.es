@@ -25,7 +25,7 @@ extension WindowSuites {
             #expect(shown.message == "Following @kai")
             #expect(!shown.isError)
 
-            let undo = try #require(shown.undo)
+            let undo = try #require(shown.actions.last?.run)
             await undo()
             #expect(!model.profileStore.isFollowing("kai", fallback: true))
         }
@@ -40,7 +40,7 @@ extension WindowSuites {
             let shown = try #require(toast.current)
             #expect(shown.message == "Unfollowed @mara")
 
-            let undo = try #require(shown.undo)
+            let undo = try #require(shown.actions.last?.run)
             await undo()
             #expect(model.profileStore.isFollowing("mara", fallback: false))
         }
@@ -66,7 +66,7 @@ extension WindowSuites {
             #expect(toast.current?.message == "Couldn’t unfollow mara. Try again.")
 
             await session.pressFollow("lena", currentlyFollowing: false, model: model, toast: toast)
-            let undo = try #require(toast.current?.undo)
+            let undo = try #require(toast.current?.actions.last?.run)
             await undo()
             #expect(toast.current?.message == "Couldn’t unfollow lena. Try again.")
         }

@@ -6,32 +6,18 @@ import SwiftUI
 /// auto-dismiss, swipe away, optional Undo and secondary action like
 /// "Mark the N before too").
 struct ToastItem: Identifiable, Equatable {
+    struct Action {
+        let label: String
+        /// nil asks to sign in, where the toast is drawn (`SignInActions`),
+        /// so it goes through that screen's overlay.
+        let run: (@MainActor () async -> Void)?
+    }
+
     let id = UUID()
     let message: String
-    let isError: Bool
-    let undoLabel: String?
-    let undo: (@MainActor () async -> Void)?
-    let extraLabel: String?
-    let extra: (@MainActor () async -> Void)?
-    /// Its action asks to sign in, where the toast is drawn
-    /// (`SignInActions`), so it goes through that screen's overlay.
-    var asksToSignIn = false
-
-    init(
-        message: String,
-        isError: Bool = false,
-        undoLabel: String? = nil,
-        undo: (@MainActor () async -> Void)? = nil,
-        extraLabel: String? = nil,
-        extra: (@MainActor () async -> Void)? = nil
-    ) {
-        self.message = message
-        self.isError = isError
-        self.undoLabel = undoLabel
-        self.undo = undo
-        self.extraLabel = extraLabel
-        self.extra = extra
-    }
+    var isError = false
+    /// In the order they're drawn: Undo last.
+    var actions: [Action] = []
 
     static func == (lhs: ToastItem, rhs: ToastItem) -> Bool {
         lhs.id == rhs.id
@@ -53,39 +39,24 @@ final class ToastCenter {
 
     func show(
         _ message: String,
-        isError: Bool? = nil,
+        isError: Bool = false,
         undoLabel: String? = nil,
         undo: (@MainActor () async -> Void)? = nil,
         extraLabel: String? = nil,
         extra: (@MainActor () async -> Void)? = nil
     ) {
-        dismissTask?.cancel()
-        let resolvedError = isError ?? (message.hasPrefix("Couldn’t") || message.hasPrefix("Couldn't"))
-        let item = ToastItem(
-            message: message,
-            isError: resolvedError,
-            undoLabel: undoLabel,
-            undo: undo,
-            extraLabel: extraLabel,
-            extra: extra
-        )
-        withAnimation(.snappy(duration: 0.25)) {
-            current = item
-        }
-        AccessibilityNotification.Announcement(message).post()
-        scheduleDismiss(for: item.id)
+        var actions: [ToastItem.Action] = []
+        if let extra, let extraLabel { actions.append(.init(label: extraLabel, run: extra)) }
+        if let undo { actions.append(.init(label: undoLabel ?? "Undo", run: undo)) }
+        present(ToastItem(message: message, isError: isError, actions: actions))
     }
 
     /// Shows a toast once the one on screen has left, so it never replaces
     /// it (the passkey offer after the Welcome toast); at once when none is.
     /// Only the latest waits.
-    func showNext(_ message: String, undoLabel: String? = nil, undo: (@MainActor () async -> Void)? = nil) {
-        let item = ToastItem(message: message, undoLabel: undoLabel, undo: undo)
-        guard current != nil else {
-            show(item.message, isError: false, undoLabel: item.undoLabel, undo: item.undo)
-            return
-        }
-        queued = item
+    func showNext(_ message: String, undoLabel: String, undo: @escaping @MainActor () async -> Void) {
+        let item = ToastItem(message: message, actions: [.init(label: undoLabel, run: undo)])
+        if current == nil { present(item) } else { queued = item }
     }
 
     /// Drops the toast waiting to show (the session it was for ended).
@@ -96,8 +67,19 @@ final class ToastCenter {
     /// A write met an ended session (the web's `promptSignIn`): the toast
     /// asks to sign in, its action opening where sign-in starts.
     func showSignIn() {
-        show(MarkingCopy.signInMessage, isError: true, undoLabel: MarkingCopy.signInLabel, undo: {})
-        current?.asksToSignIn = true
+        present(ToastItem(
+            message: MarkingCopy.signInMessage,
+            isError: true,
+            actions: [.init(label: MarkingCopy.signInLabel, run: nil)]
+        ))
+    }
+
+    private func present(_ item: ToastItem) {
+        withAnimation(.snappy(duration: 0.25)) {
+            current = item
+        }
+        AccessibilityNotification.Announcement(item.message).post()
+        scheduleDismiss(for: item.id)
     }
 
     func pause() {
@@ -119,7 +101,7 @@ final class ToastCenter {
         }
         if let next = queued {
             queued = nil
-            show(next.message, isError: false, undoLabel: next.undoLabel, undo: next.undo)
+            present(next)
         }
     }
 
@@ -186,12 +168,12 @@ struct ToastOverlay: View {
         VStack {
             Spacer(minLength: 0)
             if !isCovered, let item = center.current {
-                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
+                let hasAction = !item.actions.isEmpty
+                let hasMultipleLines = item.actions.count > 1 || (typeSize.isAccessibilitySize && hasAction)
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
                 let fullWidth = fillsClosedWidth && pose == .closed
                 // One line is a 48 pt capsule: the words take 12 above and
                 // below, the action its own 44 target, no padding stacked on it.
-                let hasAction = item.undo != nil || item.extra != nil
                 toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
                     .padding(.leading, Spacing.s24)
                     .padding(.trailing, !hasMultipleLines && hasAction ? Spacing.s16 : Spacing.s24)
@@ -214,10 +196,7 @@ struct ToastOverlay: View {
                                     dragY = 0
                                     center.dismiss(id: item.id)
                                 } else {
-                                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.2)) { dragY = 0 }
-                                    if !voiceOverEnabled {
-                                        center.resume(id: item.id)
-                                    }
+                                    dragStopped()
                                 }
                             }
                     )
@@ -273,59 +252,48 @@ struct ToastOverlay: View {
 
     @ViewBuilder
     private func toastBody(_ item: ToastItem, stackActions: Bool, fullWidth: Bool) -> some View {
-        let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
         if stackActions {
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text(item.message)
-                    .kitFont(.bodySm, weight: .medium)
-                    .foregroundStyle(.white)
-                    .lineLimit(lines)
+                message(item)
                     .padding(.top, Spacing.s12)
-                HStack(spacing: Spacing.s12) {
-                    if let extra = item.extra, let extraLabel = item.extraLabel {
-                        actionButton(extraLabel, itemID: item.id, action: extra)
-                    }
-                    if let undo = item.undo {
-                        actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
-                    }
-                }
-                .padding(.bottom, Spacing.s4)
+                buttons(item)
+                    .padding(.bottom, Spacing.s4)
             }
         } else {
             HStack(spacing: Spacing.s12) {
-                Text(item.message)
-                    .kitFont(.bodySm, weight: .medium)
-                    .foregroundStyle(.white)
-                    .lineLimit(lines)
+                message(item)
                     .padding(.vertical, Spacing.s12)
-                if fullWidth, item.extra != nil || item.undo != nil {
-                    Spacer(minLength: 0)
-                }
-                if let extra = item.extra, let extraLabel = item.extraLabel {
-                    actionButton(extraLabel, itemID: item.id, action: extra)
-                }
-                if let undo = item.undo {
-                    actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
+                if !item.actions.isEmpty {
+                    if fullWidth { Spacer(minLength: 0) }
+                    buttons(item)
                 }
             }
         }
     }
 
-    /// A sign-in toast's action asks where this toast is drawn.
-    private func action(of item: ToastItem, undo: @escaping @MainActor () async -> Void) -> @MainActor () async -> Void {
-        if item.asksToSignIn {
-            let signIn = signInActions
-            return { signIn.ask() }
-        }
-        return undo
+    private func message(_ item: ToastItem) -> some View {
+        Text(item.message)
+            .kitFont(.bodySm, weight: .medium)
+            .foregroundStyle(.white)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
     }
 
-    private func actionButton(_ label: String, itemID: UUID, action: @escaping @MainActor () async -> Void) -> some View {
+    private func buttons(_ item: ToastItem) -> some View {
+        HStack(spacing: Spacing.s12) {
+            ForEach(item.actions.indices, id: \.self) { index in
+                button(item.actions[index], itemID: item.id)
+            }
+        }
+    }
+
+    private func button(_ action: ToastItem.Action, itemID: UUID) -> some View {
         Button {
             center.dismiss(id: itemID)
-            Task { await action() }
+            Task {
+                if let run = action.run { await run() } else { signInActions.ask() }
+            }
         } label: {
-            Text(label)
+            Text(action.label)
                 .kitFont(.bodySm, weight: .semibold)
                 .foregroundStyle(.white)
                 .padding(.horizontal, Spacing.s8)

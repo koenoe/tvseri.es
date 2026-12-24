@@ -25,9 +25,6 @@ struct ConnectedAppsList: View {
     @Environment(\.passFlight) private var flight
     @Environment(\.redactionReasons) private var redaction
     @State private var hasGhostRows = false
-    /// The row already brought into view: not again as another tab or page
-    /// uncovers the list
-    @State private var brought: String?
     @State private var linking = ConnectionLinking()
     /// The welcome's cards past `shown`, unfolded
     @State private var expanded = false
@@ -58,22 +55,13 @@ struct ConnectedAppsList: View {
         #if DEBUG
         let _ = LayoutProbe.hit(.connectedAppsBody)
         #endif
-        ScrollViewReader { proxy in
-            groups
-                // Asked from elsewhere (Home's first sync), its pass opens;
-                // a service not connected is a row, brought into view. The
-                // answer kept may be older than the link: the pass opens
-                // once the fresh one has it (opening forgets the asking)
-                .task(id: askedIsPass) {
-                    guard let asked else { return }
-                    if askedIsPass { return onOpenPass(asked) }
-                    guard brought != asked else { return }
-                    brought = asked
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
-                        proxy.scrollTo(asked, anchor: .top)
-                    }
-                }
-        }
+        groups
+            // Asked from elsewhere (Home's first sync), its pass opens. The
+            // answer kept may be older than the link: it opens once the
+            // fresh one has it (opening forgets the asking)
+            .task(id: askedIsPass) {
+                if askedIsPass, let asked { onOpenPass(asked) }
+            }
             // From here, not the stack: with nothing linked there is none
             .onChange(of: redaction.isGhost ? nil : passIDs, initial: true) { flight?.knows($1) }
             .connectionSyncPoll(running: running) { await reload() }

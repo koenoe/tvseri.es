@@ -82,7 +82,7 @@ struct PassScopeZone: View {
     }
 
     private var chips: some View {
-        let columns = Array(repeating: GridItem(wide ? .flexible(minimum: 0) : .flexible(), spacing: Spacing.s8), count: typeSize.isAccessibilitySize ? 1 : wide ? 4 : 2)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: typeSize.isAccessibilitySize ? 1 : wide ? 4 : 2)
         let off = shown == .everything
         let quicks = SyncScope.choices(scope, now: now)
         return LazyVGrid(columns: columns, spacing: Spacing.s8) {

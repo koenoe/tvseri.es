@@ -281,7 +281,7 @@ final class PassFlightDriver {
             step: step,
             count: ids?.count ?? 0,
             openTop: room.openTop,
-            foot: room.foot,
+            foot: room.height,
             head: room.bleed.top,
             // Open wide the pass stands still beside what scrolls
             scrolled: room.isBeside ? [:] : scrolls,

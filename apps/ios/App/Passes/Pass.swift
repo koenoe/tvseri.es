@@ -119,8 +119,10 @@ extension AnyTransition {
 /// behind) into its place and grows from .96 (`hero`); under Reduce
 /// Motion it fades in. The caller inserts it with `PassMotion.hero`.
 struct PassIssue: ViewModifier {
-    let from: CGFloat
     let issued: Bool
+
+    /// How far below its place it starts
+    private static let rise: CGFloat = 240
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -130,15 +132,15 @@ struct PassIssue: ViewModifier {
         } else {
             content
                 .scaleEffect(issued ? 1 : 0.96)
-                .offset(y: issued ? 0 : from)
+                .offset(y: issued ? 0 : Self.rise)
         }
     }
 }
 
 extension AnyTransition {
-    static func passIssue(from: CGFloat) -> AnyTransition {
+    static var passIssue: AnyTransition {
         .asymmetric(
-            insertion: .modifier(active: PassIssue(from: from, issued: false), identity: PassIssue(from: from, issued: true)),
+            insertion: .modifier(active: PassIssue(issued: false), identity: PassIssue(issued: true)),
             removal: .opacity.animation(PassMotion.easeOut(0.14))
         )
     }

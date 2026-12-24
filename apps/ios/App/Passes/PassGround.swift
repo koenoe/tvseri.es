@@ -9,12 +9,11 @@ import SwiftUI
 /// is issued, in every state. Drawn once per size: nothing in it moves.
 struct PassGround: View {
     let look: PassLook
-    /// The rim's light
-    var rim: Double = 0.14
-    /// Home's strip: radius 16, the lit corner 130% × 120%, no second glow
+    /// Home's strip: radius 16, the lit corner 130% × 120%, no second glow, a
+    /// fainter rim
     var strip = false
 
-    static let radius: CGFloat = 22
+    nonisolated static let radius: CGFloat = 22
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: strip ? 16 : Self.radius, style: .continuous) }
@@ -39,7 +38,7 @@ struct PassGround: View {
             .overlay {
                 // inset 0 1 white: the top edge's light, thinning into the corners
                 shape
-                    .strokeBorder(.white.opacity(rim), lineWidth: 1)
+                    .strokeBorder(.white.opacity(strip ? 0.12 : 0.14), lineWidth: 1)
                     .mask {
                         LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .clear, location: 0.06)], startPoint: .top, endPoint: .bottom)
                     }

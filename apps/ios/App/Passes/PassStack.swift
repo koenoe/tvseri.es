@@ -10,8 +10,6 @@ struct PassStack<Zone: View>: View {
     let faces: [PassFace]
     /// Passes being issued
     var issuing: Set<PassFace.ID> = []
-    /// How far below its place a new pass starts its rise
-    var riseFrom: CGFloat = 240
     var onOpen: ((PassFace.ID) -> Void)?
     /// A pass's right-slot button
     var onSlot: ((PassFace.ID) -> Void)?
@@ -49,7 +47,7 @@ struct PassStack<Zone: View>: View {
                     .modifier(PassTravel(id: face.id, index: index, cover: after == 0 ? nil : CGFloat(after) * step + lastHeight - PassGround.radius, last: (faces.count - 1, faces.last?.id ?? "")))
                     .offset(y: CGFloat(index) * step)
                     .zIndex(Double(index))
-                    .transition(.passIssue(from: riseFrom))
+                    .transition(.passIssue)
             }
         }
         .frame(maxWidth: .infinity)

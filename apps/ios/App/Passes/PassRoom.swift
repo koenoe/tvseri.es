@@ -26,7 +26,6 @@ struct PassRoom: Equatable {
     /// Where an opened pass's page starts: right under the bar, open wide
     /// too, where it's empty but takes the touches
     var openTop: Double { bleed.top + Spacing.s8 }
-    var foot: Double { height }
 }
 
 extension EnvironmentValues {

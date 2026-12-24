@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// A card's zone, as `PassZoneKind` picks it. The issuing bar and the head
-/// alone each leave the pass at 122 (spec §1.1).
+/// alone are both 2 high, so a pass keeps its height as its sign-in lands.
 struct PassZone: View {
     let card: ConnectionCard
     let kind: PassZoneKind
@@ -28,8 +28,6 @@ struct PassZone: View {
     private var zone: some View {
         switch kind {
         case .issuing:
-            // 8 + 3 + 16 under the 96 head, less the 1 the bar's own line
-            // box rounds up to: 122
             PassBar().padding(.top, 1).padding(.bottom, -2)
         case .headOnly:
             Color.clear.frame(height: 2)
@@ -49,6 +47,7 @@ struct PassZone: View {
             // does. The last watched 16 below
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 VStack(alignment: .leading, spacing: 0) {
+                    // Always there: `PassZoneKind` picks this zone by it
                     if let reconnect = card.reconnect {
                         Text(verbatim: reconnect)
                             .kitFont(.bodySm)
@@ -60,9 +59,9 @@ struct PassZone: View {
                             .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.8))
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, card.reconnect == nil ? 0 : Spacing.s8)
+                            .padding(.top, Spacing.s8)
                     }
-                    if card.reconnect != nil, card.signIn != nil, let connect = card.connect {
+                    if card.signIn != nil, let connect = card.connect {
                         PassOpenedOnly {
                             Button(action: onConnect) {
                                 CapsuleLabel(verbatim: connect, glyph: .refresh18, size: .pass)

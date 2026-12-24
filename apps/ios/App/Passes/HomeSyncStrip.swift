@@ -58,7 +58,7 @@ struct HomeSyncStrip: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 14, trailing: 12))
-            .background { PassGround(look: look, rim: 0.12, strip: true) }
+            .background { PassGround(look: look, strip: true) }
             .background {
                 // 0 10 24 −14 black/80
                 RoundedRectangle(cornerRadius: 16, style: .continuous)

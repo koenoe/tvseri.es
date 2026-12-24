@@ -94,7 +94,7 @@ struct PassGroundGrows: View {
         let height: Double
 
         nonisolated func path(in rect: CGRect) -> Path {
-            RoundedRectangle(cornerRadius: 22, style: .continuous).path(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: height))
+            RoundedRectangle(cornerRadius: PassGround.radius, style: .continuous).path(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: height))
         }
     }
 }

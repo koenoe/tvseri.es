@@ -1,15 +1,16 @@
 import SwiftUI
 
 extension View {
-    /// The first SwiftUI update of a stack taking a pass costs 26–39 ms, so a screen that issues passes pays it unseen, at rest.
+    /// The first SwiftUI update of a stack taking a pass costs 26–39 ms, so
+    /// a screen that issues passes pays it unseen, at rest.
     ///
     /// Measured 17 Dec (closed, Debug, cold process) against 4–11 ms warm,
     /// whatever the pass's logo, loops or animation. Once the screen's
     /// presentation has come to rest (never inside its push or sheet), an
     /// unseen stack starts empty, issues a pass and a second, then leaves
-    /// the tree. It asks
-    /// for no picture (an empty logo), writes nothing but its own stage,
-    /// takes no touches and is hidden from VoiceOver; once per appearance.
+    /// the tree. It asks for no picture (an empty logo), writes nothing but
+    /// its own stage, takes no touches and is hidden from VoiceOver; once per
+    /// appearance.
     /// An opened page's first parts cost as much (18 Dec, 36 and 39 ms): in
     /// Settings the same turn makes one, the pass then its blocks.
     func passPrewarm(_ candidate: PassFace?, @ViewBuilder pass: @escaping () -> some View = { EmptyView() }, @ViewBuilder blocks: @escaping () -> some View = { EmptyView() }) -> some View {
@@ -83,7 +84,6 @@ private struct PassPrewarm<Opened: View, Blocks: View>: View {
         return PassStack(faces: faces, issuing: [second.id, first.id]) { _ in
             VStack(spacing: Spacing.s8) {
                 PassBar()
-                PassBar(progress: 0.5)
                 HStack {
                     ForEach(dots.indices, id: \.self) { StatusDot(kind: dots[$0]) }
                 }

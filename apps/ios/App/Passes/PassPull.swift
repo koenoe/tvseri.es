@@ -70,7 +70,7 @@ struct PassPull: UIGestureRecognizerRepresentable {
             return flight?.takes(pan.velocity(in: pan.view)) ?? false
         }
 
-        /// The page's scroll, and the sheet's own pull, wait for the answer
+        /// The page's scroll waits for the answer
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
             other is UIPanGestureRecognizer && flight?.mayTake ?? false
         }

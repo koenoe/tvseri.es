@@ -77,12 +77,9 @@ struct PassIssuingSweep: View {
     }
 }
 
-/// The 3 high bar: indeterminate (a third of it travelling −100% → 300%,
-/// 1.4 s ease-in-out, looped), or `progress` when the run knows it.
-/// Reduce Motion: full width at .5.
+/// The 3 high bar: indeterminate, a third of it travelling −100% → 300%,
+/// 1.4 s ease-in-out, looped. Reduce Motion: full width at .5.
 struct PassBar: View {
-    var progress: Double?
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var across = false
 
@@ -91,10 +88,7 @@ struct PassBar: View {
             .fill(.white.opacity(0.14))
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    if let progress {
-                        Capsule().fill(.white).frame(width: proxy.size.width * progress)
-                            .animation(PassMotion.move, value: progress)
-                    } else if reduceMotion {
+                    if reduceMotion {
                         Capsule().fill(.white.opacity(0.5))
                     } else {
                         let width = proxy.size.width / 3

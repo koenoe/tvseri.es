@@ -19,8 +19,6 @@ nonisolated struct ClosedCardStyle: Equatable, Sendable {
     /// Content runs under the grabber to the card's top edge (full-bleed
     /// cards: Episode, Watch history) instead of below a grabber strip.
     var overlayGrabber = false
-    /// The grabber and swipe-down-to-dismiss.
-    var allowsDragDismiss = true
 }
 
 /// Resolution of a release gesture on a `ClosedBottomCard`.
@@ -120,52 +118,41 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
 
                 if let item {
                     let shape = RoundedRectangle(cornerRadius: 34)
-                    let itemStyle = style(item)
-                    let isLight = itemStyle.lightSurface
-                    let itemSizing = itemStyle.sizing
-                    let dragEnabled = itemStyle.allowsDragDismiss
-                    let grabberOverlaid = itemStyle.overlayGrabber
+                    let style = style(item)
+                    let sizing = style.sizing
 
-                    cardBody(
-                        item: item,
-                        sizing: itemSizing,
-                        lightSurface: isLight,
-                        dragEnabled: dragEnabled,
-                        grabberOverlaid: grabberOverlaid,
-                        maxHeight: maxHeight,
-                        mediumHeight: mediumHeight
-                    )
-                    .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
-                        onChanged: { handleDragChanged($0, sizing: itemSizing) },
-                        onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
-                        onStopped: { drag.gestureStopped(snapBack) },
-                        onExpand: itemSizing == .expandable ? {
-                            if !expanded {
-                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
-                                    expanded = true
+                    cardBody(item, style: style, maxHeight: maxHeight, mediumHeight: mediumHeight)
+                        .environment(\.closedCardDrag, ClosedCardDrag(
+                            onChanged: { handleDragChanged($0, sizing: sizing) },
+                            onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: sizing) },
+                            onStopped: { drag.gestureStopped(snapBack) },
+                            onExpand: sizing == .expandable ? {
+                                if !expanded {
+                                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                                        expanded = true
+                                    }
                                 }
-                            }
-                        } : nil
-                    ) : nil)
-                    .overlay { shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false) }
-                    .clipShape(shape)
-                    // The card's own frame, for the window tests.
-                    .recordsSnapshotFrame("overlay-surface")
-                    .background {
-                        background(item, expanded)
-                            .clipShape(shape)
-                            .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
-                    }
-                    .modifier(FollowsDrag(drag: drag, axis: .vertical))
-                    .padding(.leading, Spacing.s8)
-                    .padding(.trailing, trailingPadding)
-                    .padding(.bottom, Spacing.s8)
-                    .environment(\.colorScheme, isLight ? .light : .dark)
-                    .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
-                    .accessibilityAddTraits(.isModal)
-                    .accessibilityAction(.escape) { onClose() }
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
-                    .zIndex(1)
+                            } : nil
+                        ))
+                        .overlay { shape.strokeBorder(style.lightSurface ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false) }
+                        .clipShape(shape)
+                        // The card's own frame, for the window tests.
+                        .recordsSnapshotFrame("overlay-surface")
+                        .background {
+                            background(item, expanded)
+                                .clipShape(shape)
+                                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
+                        }
+                        .modifier(FollowsDrag(drag: drag, axis: .vertical))
+                        .padding(.leading, Spacing.s8)
+                        .padding(.trailing, trailingPadding)
+                        .padding(.bottom, Spacing.s8)
+                        .environment(\.colorScheme, style.lightSurface ? .light : .dark)
+                        .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { onClose() }
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                        .zIndex(1)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -184,94 +171,44 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     }
 
     @ViewBuilder
-    private func cardBody(
-        item: Item,
-        sizing: ClosedBottomCardSizing,
-        lightSurface: Bool,
-        dragEnabled: Bool,
-        grabberOverlaid: Bool,
-        maxHeight: CGFloat,
-        mediumHeight: CGFloat
-    ) -> some View {
-        let maxContentHeight = max(160, maxHeight - 72)
-        switch sizing {
+    private func cardBody(_ item: Item, style: ClosedCardStyle, maxHeight: CGFloat, mediumHeight: CGFloat) -> some View {
+        let underHeader = maxHeight - 72
+        switch style.sizing {
         case .fit:
             // `CappedHeightLayout` measures the card's natural content height
             // (with height proposal = nil) and caps it at `maxHeight` without
             // expanding shorter content like `.frame(maxHeight:)` does.
             CappedHeightLayout(maxHeight: maxHeight) {
-                if grabberOverlaid {
-                    // The welcome's series card: no header and the grabber
-                    // over its art, so its content may take the whole height.
-                    ZStack(alignment: .top) {
-                        content(item, max(160, maxHeight))
-                        if dragEnabled {
-                            grabber(lightSurface: lightSurface)
-                                .modifier(ClosedCardDragGesture())
-                        }
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        if dragEnabled {
-                            grabber(lightSurface: lightSurface)
-                                .modifier(ClosedCardDragGesture())
-                        }
-                        header(item)
-                            .contentShape(.rect)
-                            .modifier(ClosedCardDragGesture())
-                        content(item, maxContentHeight)
-                    }
-                }
+                // The welcome's series card has no header, so its content may
+                // take the whole height.
+                cardStack(item, style: style, contentHeight: style.overlayGrabber ? maxHeight : underHeader)
             }
         case .expandable:
-            Group {
-                if grabberOverlaid {
-                    ZStack(alignment: .top) {
-                        content(item, maxContentHeight)
-                        if dragEnabled {
-                            grabber(lightSurface: lightSurface)
-                                .modifier(ClosedCardDragGesture())
-                        }
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        if dragEnabled {
-                            grabber(lightSurface: lightSurface)
-                                .modifier(ClosedCardDragGesture())
-                        }
-                        header(item)
-                            .contentShape(.rect)
-                            .modifier(ClosedCardDragGesture())
-                        content(item, maxContentHeight)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: expanded ? maxHeight : mediumHeight, alignment: .top)
+            cardStack(item, style: style, contentHeight: underHeader)
+                .frame(maxWidth: .infinity)
+                .frame(height: expanded ? maxHeight : mediumHeight, alignment: .top)
         case .large:
-            if grabberOverlaid {
-                ZStack(alignment: .top) {
-                    content(item, maxContentHeight)
-                    if dragEnabled {
-                        grabber(lightSurface: lightSurface)
-                            .modifier(ClosedCardDragGesture())
-                    }
-                }
+            cardStack(item, style: style, contentHeight: underHeader)
                 .frame(maxWidth: .infinity)
                 .frame(height: maxHeight)
-            } else {
-                VStack(spacing: 0) {
-                    if dragEnabled {
-                        grabber(lightSurface: lightSurface)
-                            .modifier(ClosedCardDragGesture())
-                    }
-                    header(item)
-                        .contentShape(.rect)
-                        .modifier(ClosedCardDragGesture())
-                    content(item, maxContentHeight)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: maxHeight)
+        }
+    }
+
+    @ViewBuilder
+    private func cardStack(_ item: Item, style: ClosedCardStyle, contentHeight: CGFloat) -> some View {
+        let content = content(item, max(160, contentHeight))
+        if style.overlayGrabber {
+            ZStack(alignment: .top) {
+                content
+                grabber(lightSurface: style.lightSurface)
+            }
+        } else {
+            VStack(spacing: 0) {
+                grabber(lightSurface: style.lightSurface)
+                header(item)
+                    .contentShape(.rect)
+                    .modifier(ClosedCardDragGesture())
+                content
             }
         }
     }
@@ -304,6 +241,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
             .accessibilityHidden(true)
+            .modifier(ClosedCardDragGesture())
     }
 
     private var snapBack: Animation? {

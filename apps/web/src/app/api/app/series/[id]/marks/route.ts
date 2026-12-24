@@ -32,59 +32,24 @@ const nextOf = (prior: SeriesBase) => {
   );
 };
 
+/** The write to do; null when Mark next has nothing left to mark */
 function toCommand(
   seriesId: number,
-  input: AppSeriesMarkInput,
+  { via: _via, ...command }: AppSeriesMarkInput,
   next: EpisodeRef | null,
 ) {
-  switch (input.kind) {
-    case 'mark-episodes':
-      return {
-        episodes: input.episodes,
-        kind: 'mark-episodes' as const,
-        seriesId,
-      };
-    case 'unmark-episodes':
-      return {
-        episodes: input.episodes,
-        kind: 'unmark-episodes' as const,
-        seriesId,
-      };
-    case 'mark-scope':
-      return {
-        kind: 'mark-scope' as const,
-        seasonNumber: input.seasonNumber,
-        seriesId,
-        when: input.when,
-      };
-    case 'unmark-scope':
-      return {
-        kind: 'unmark-scope' as const,
-        seasonNumber: input.seasonNumber,
-        seriesId,
-      };
-    case 'mark-next':
-      // as `writeMarks`' own mark-next, from the marks this route read
-      // already instead of reading them again
-      return next
-        ? {
-            episodes: [{ ...next, when: { kind: 'now' as const } }],
-            kind: 'mark-episodes' as const,
-            seriesId,
-          }
-        : null;
-    case 'set-in-list':
-      return {
-        kind: 'set-in-list' as const,
-        list: input.list,
-        seriesId,
-        value: input.value,
-      };
-    case 'prefs':
-      return { kind: 'prefs' as const, patch: input.patch, seriesId };
-    case 'stop-at':
-      return { kind: 'stop-at' as const, seriesId, upTo: input.upTo };
+  if (command.kind !== 'mark-next') {
+    return { ...command, seriesId };
   }
+  // as `writeMarks`' own mark-next, from the marks this route read already
+  // instead of reading them again
+  return (
+    next && {
+      episodes: [{ ...next, when: { kind: 'now' as const } }],
+      kind: 'mark-episodes' as const,
+      seriesId,
+    }
+  );
 }
 
 const failure = (error: string) =>

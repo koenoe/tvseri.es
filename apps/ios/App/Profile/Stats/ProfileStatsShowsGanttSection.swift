@@ -18,6 +18,27 @@ struct ProfileStatsShowsGanttSection: View {
     let isCurrentYear: Bool
     var currentWeekIndex: Int? = nil
 
+    var body: some View {
+        ShowsTimeline(
+            prepared: TimelinePreparedData(shows: shows, year: year, sortMode: sortMode),
+            totalCount: shows.totalCount,
+            year: year,
+            isCurrentYear: isCurrentYear,
+            currentWeekIndex: currentWeekIndex
+        )
+    }
+}
+
+/// The timeline in both its forms. The scroller's place is held here, over the
+/// two, so it survives open wide's chart; and its rows are worked out outside,
+/// so a scroll step doesn't sort them again.
+private struct ShowsTimeline: View {
+    let prepared: TimelinePreparedData
+    let totalCount: Int
+    let year: Int
+    let isCurrentYear: Bool
+    let currentWeekIndex: Int?
+
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,104 +59,64 @@ struct ProfileStatsShowsGanttSection: View {
     @State private var scrollPosition = ScrollPosition(edge: .leading)
     @State private var hasInitializedScroll = false
     @State private var scrollContentReady = false
-    /// The quarter the scroll position picked: the switch follows the
-    /// scroller there, and its `onChange` must not scroll back to that
-    /// quarter's start. A flag set around the write can't do it, since
-    /// `onChange` runs after the update, when the flag is already down.
-    @State private var quarterFromScroll: Int?
-    @State private var targetQuarter: Int? = nil
-    @State private var prepared: TimelinePreparedData?
+    /// The quarter `jump(to:)` is gliding to: until it is there the switch
+    /// doesn't follow the scroller through the quarters between.
+    @State private var targetQuarter: Int?
 
     private static let laneEdgeGround = Color(.sRGB, red: 22 / 255, green: 27 / 255, blue: 28 / 255)
 
     var body: some View {
-        let resolved = resolvedPreparedData
         let initialCap = kitWide ? StatsTimelineMath.wideRowLimit : StatsTimelineMath.phoneRowLimit
         let visible = expandedAll
-            ? resolved.allSorted
-            : (kitWide ? resolved.wideTopRows : resolved.phoneTopRows)
+            ? prepared.allSorted
+            : (kitWide ? prepared.wideTopRows : prepared.phoneTopRows)
         let shape = RoundedRectangle(cornerRadius: 16)
 
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            ProfileSectionHead(title: "The year in series", count: shows.totalCount)
+            ProfileSectionHead(title: "The year in series", count: totalCount)
 
             VStack(alignment: .leading, spacing: 0) {
                 if kitWide {
-                    wideHeader(monthTicks: resolved.monthTicks)
+                    wideHeader(monthTicks: prepared.monthTicks)
                         .padding(.bottom, Spacing.s8)
 
                     VStack(spacing: 4) {
                         ForEach(visible) { row in
-                            wideRow(row, monthTicks: resolved.monthTicks)
+                            wideRow(row, monthTicks: prepared.monthTicks)
                         }
                     }
 
                     wideLegendRow
                         .padding(.top, Spacing.s12)
                 } else {
-                    phoneTimelineCardBody(
-                        prepared: resolved,
-                        visible: visible
-                    )
+                    phoneTimelineCardBody(visible: visible)
                 }
             }
             .padding(.horizontal, kitWide ? 10 : Spacing.s12)
             .padding(.vertical, 14)
             .background(.black.opacity(0.22), in: shape)
 
-            if resolved.allSorted.count > initialCap {
-                FoldPill(totalCount: resolved.allSorted.count, expanded: $expandedAll)
+            if prepared.allSorted.count > initialCap {
+                FoldPill(totalCount: prepared.allSorted.count, expanded: $expandedAll)
             }
         }
-        .onAppear {
-            syncPreparedIfNeeded()
-        }
-        .onChange(of: shows) { _, _ in
-            syncPreparedIfNeeded()
-        }
-        .onChange(of: sortMode) { _, _ in
-            syncPreparedIfNeeded()
-        }
         .onChange(of: year) { _, _ in
-            syncPreparedIfNeeded()
             hasInitializedScroll = false
             targetQuarter = nil
             initializePhoneQuarterIfReady()
         }
     }
 
-    private var resolvedPreparedData: TimelinePreparedData {
-        if let prepared,
-           prepared.shows == shows,
-           prepared.year == year,
-           prepared.sortMode == sortMode {
-            return prepared
-        }
-        return TimelinePreparedData(shows: shows, year: year, sortMode: sortMode)
-    }
-
-    private func syncPreparedIfNeeded() {
-        if prepared?.shows != shows || prepared?.year != year || prepared?.sortMode != sortMode {
-            prepared = TimelinePreparedData(shows: shows, year: year, sortMode: sortMode)
-        }
-    }
-
     // MARK: - Small (`!kitWide`): Minimap Zoom & Drag + Quarter Picker + Horizontal Scroller
 
     @ViewBuilder
-    private func phoneTimelineCardBody(
-        prepared: TimelinePreparedData,
-        visible: [ProfileStats.ShowRow]
-    ) -> some View {
+    private func phoneTimelineCardBody(visible: [ProfileStats.ShowRow]) -> some View {
         let trackWidth = CGFloat(StatsTimelineMath.phoneTrackWidth)
         let effectiveViewport = max(1, viewportWidth)
-        let maxScroll = max(0, trackWidth - effectiveViewport)
-        let overviewRows = prepared.phoneTopRows
-        let startsPx = prepared.startsPx
         let rowHeight: CGFloat = typeSize.isAccessibilitySize ? 68 : 56
 
         ProfileStatsShowsOverviewSlider(
-            rows: overviewRows,
+            rows: prepared.phoneTopRows,
             year: year,
             viewportWidth: effectiveViewport,
             scroll: scroll,
@@ -145,7 +126,7 @@ struct ProfileStatsShowsGanttSection: View {
                 let clamped = max(0, min(maxScroll, targetX))
                 moveScroll(to: clamped)
                 scrollPosition.scrollTo(x: clamped)
-                syncQuarter(for: Double(clamped), startsPx: startsPx, maxScroll: Double(maxScroll))
+                followQuarter(at: clamped)
             },
             onTapJump: { targetX in
                 targetQuarter = nil
@@ -154,35 +135,20 @@ struct ProfileStatsShowsGanttSection: View {
                     scrollPosition.scrollTo(x: clamped)
                 }
             },
-            onScrubEnd: {
-                targetQuarter = nil
-            },
             onStepQuarter: { delta in
                 let next = max(0, min(3, selectedQuarter + delta))
-                selectedQuarter = next
+                if next != selectedQuarter { jump(to: next) }
             }
         )
         .padding(.bottom, Spacing.s6)
 
-        Picker("Quarter", selection: $selectedQuarter) {
+        Picker("Quarter", selection: Binding(get: { selectedQuarter }, set: { jump(to: $0) })) {
             ForEach(0..<4, id: \.self) { index in
                 Text(StatsTimelineMath.quarters[index]).tag(index)
             }
         }
         .pickerStyle(.segmented)
         .ghostFace(Capsule(), active: redaction.isGhost)
-        .onChange(of: selectedQuarter) { _, next in
-            // Cleared on every change: a mark two crossings left behind
-            // would swallow a later tap on that quarter.
-            let fromScroll = next == quarterFromScroll
-            quarterFromScroll = nil
-            if fromScroll { return }
-            let targetX = CGFloat(min(startsPx[next], Double(maxScroll)))
-            targetQuarter = next
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
-                scrollPosition.scrollTo(x: targetX)
-            }
-        }
         .padding(.bottom, Spacing.s12)
 
         ScrollView(.horizontal) {
@@ -221,12 +187,11 @@ struct ProfileStatsShowsGanttSection: View {
             guard abs(CGFloat(scroll.x) - clamped) > 0.5 else { return }
             moveScroll(to: clamped)
             if let target = targetQuarter {
-                let targetX = CGFloat(min(startsPx[target], Double(maxScroll)))
-                if abs(clamped - targetX) <= 2 {
+                if abs(clamped - start(of: target)) <= 2 {
                     targetQuarter = nil
                 }
             } else {
-                syncQuarter(for: Double(clamped), startsPx: startsPx, maxScroll: Double(maxScroll))
+                followQuarter(at: clamped)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -291,10 +256,9 @@ struct ProfileStatsShowsGanttSection: View {
                 Spacer().frame(height: 20)
 
                 ForEach(visible) { row in
-                    let startWeek = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
-                    let endWeek = max(startWeek + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
-                    let offLeft = window.hasPassed(week: endWeek)
-                    let offRight = window.isBefore(week: startWeek)
+                    let weeks = row.trackWeeks
+                    let offLeft = window.hasPassed(week: weeks.upperBound)
+                    let offRight = window.isBefore(week: weeks.lowerBound)
                     let spanText = row.months
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -471,51 +435,60 @@ struct ProfileStatsShowsGanttSection: View {
     private func initializePhoneQuarterIfReady() {
         guard !kitWide, !hasInitializedScroll, viewportWidth > 0, scrollContentReady else { return }
         hasInitializedScroll = true
-        let resolved = resolvedPreparedData
-        let trackWidth = CGFloat(StatsTimelineMath.phoneTrackWidth)
-        let maxScroll = max(0, trackWidth - viewportWidth)
-        let startsPx = resolved.startsPx
         let opening = StatsTimelineMath.openingQuarter(
             year: year,
             isCurrentYear: isCurrentYear,
             currentWeekIndex: currentWeekIndex
         )
-        let startX = CGFloat(min(startsPx[opening], Double(maxScroll)))
-        targetQuarter = opening
-        // Unmarked: the switch's `onChange` glides the scroller there.
-        selectedQuarter = opening
-        moveScroll(to: startX)
-        scrollPosition.scrollTo(x: startX)
+        moveScroll(to: start(of: opening))
+        if opening == selectedQuarter {
+            targetQuarter = opening
+            scrollPosition.scrollTo(x: start(of: opening))
+        } else {
+            jump(to: opening)
+        }
+    }
+
+    private var maxScroll: CGFloat {
+        max(0, CGFloat(StatsTimelineMath.phoneTrackWidth) - max(1, viewportWidth))
+    }
+
+    /// Where the scroller sits with `quarter` in view.
+    private func start(of quarter: Int) -> CGFloat {
+        CGFloat(min(prepared.startsPx[quarter], Double(maxScroll)))
+    }
+
+    /// Picks `quarter` and glides the scroller there: a tap on the switch, a
+    /// VoiceOver step, the opening.
+    private func jump(to quarter: Int) {
+        selectedQuarter = quarter
+        targetQuarter = quarter
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+            scrollPosition.scrollTo(x: start(of: quarter))
+        }
     }
 
     /// Moves the scroll model to `x` at the viewport measured now.
     private func moveScroll(to x: CGFloat) {
-        let viewport = max(1, viewportWidth)
-        let maxScroll = max(0, CGFloat(StatsTimelineMath.phoneTrackWidth) - viewport)
-        scroll.move(to: Double(x), viewportWidth: Double(viewport), maxScroll: Double(maxScroll))
+        scroll.move(to: Double(x), viewportWidth: Double(max(1, viewportWidth)), maxScroll: Double(maxScroll))
     }
 
-    private func syncQuarter(for scrollX: Double, startsPx: [Double], maxScroll: Double) {
-        let nearest = StatsTimelineMath.activeQuarter(
-            scrollX: scrollX,
-            startsPx: startsPx,
-            maxScroll: maxScroll
-        )
-        showQuarter(nearest)
-    }
-
-    /// Selects `quarter` on the switch for where the scroller already is.
-    private func showQuarter(_ quarter: Int) {
-        guard selectedQuarter != quarter else { return }
-        quarterFromScroll = quarter
-        selectedQuarter = quarter
+    /// The switch follows the scroller; the scroller stays where it is.
+    private func followQuarter(at x: CGFloat) {
+        let nearest = StatsTimelineMath.activeQuarter(scrollX: Double(x), startsPx: prepared.startsPx, maxScroll: Double(maxScroll))
+        if selectedQuarter != nearest { selectedQuarter = nearest }
     }
 }
 
-private nonisolated struct TimelinePreparedData: Equatable, Sendable {
-    let shows: ProfileStats.Shows
-    let year: Int
-    let sortMode: ProfileStatsShowsGanttSection.SortMode
+extension ProfileStats.ShowRow {
+    /// The weeks from its first to its last, kept on the 53-week track.
+    nonisolated var trackWeeks: Range<Int> {
+        let first = max(0, min(StatsTimelineMath.weeksCount - 1, firstWeek))
+        return first..<max(first + 1, min(StatsTimelineMath.weeksCount, lastWeek))
+    }
+}
+
+private nonisolated struct TimelinePreparedData {
     let allSorted: [ProfileStats.ShowRow]
     let phoneTopRows: [ProfileStats.ShowRow]
     let wideTopRows: [ProfileStats.ShowRow]
@@ -527,9 +500,6 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
         year: Int,
         sortMode: ProfileStatsShowsGanttSection.SortMode
     ) {
-        self.shows = shows
-        self.year = year
-        self.sortMode = sortMode
         let sortByHours = sortMode == .hours
         self.allSorted = StatsTimelineMath.visibleRows(
             from: shows.items,
@@ -546,8 +516,7 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
             sortByHours: sortByHours,
             cap: StatsTimelineMath.wideRowLimit
         )
-        let ticks = StatsTimelineMath.monthStarts(year: year)
-        self.monthTicks = ticks
+        self.monthTicks = StatsTimelineMath.monthStarts(year: year)
         self.startsPx = StatsTimelineMath.quarterStartsPx(year: year)
     }
 }
@@ -558,14 +527,6 @@ private nonisolated struct PhoneGanttTrackContent: View, Equatable {
     let trackWidth: CGFloat
     let rowHeight: CGFloat
     let ghost: Bool
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.visible == rhs.visible
-            && lhs.monthTicks == rhs.monthTicks
-            && lhs.trackWidth == rhs.trackWidth
-            && lhs.rowHeight == rhs.rowHeight
-            && lhs.ghost == rhs.ghost
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -645,17 +606,6 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
     /// no weeks, tick or cyan dot.
     var ghost = false
 
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.row == rhs.row
-            && lhs.monthTicks == rhs.monthTicks
-            && lhs.gridLineOpacity == rhs.gridLineOpacity
-            && lhs.barHeight == rhs.barHeight
-            && lhs.dotSize == rhs.dotSize
-            && lhs.tickHeight == rhs.tickHeight
-            && lhs.insetPerSide == rhs.insetPerSide
-            && lhs.ghost == rhs.ghost
-    }
-
     var body: some View {
         Canvas { context, size in
             if gridLineOpacity > 0 && !monthTicks.isEmpty {
@@ -674,10 +624,9 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
                 return
             }
             let weekWidth = width / CGFloat(StatsTimelineMath.weeksCount)
-            let first = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
-            let last = max(first + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
-            let spanX = CGFloat(first) * weekWidth
-            let spanW = max(weekWidth, CGFloat(last - first) * weekWidth)
+            let weeks = row.trackWeeks
+            let spanX = CGFloat(weeks.lowerBound) * weekWidth
+            let spanW = max(weekWidth, CGFloat(weeks.count) * weekWidth)
             let barY = (size.height - barHeight) / 2
             let barRadius = CGSize(width: barHeight / 2, height: barHeight / 2)
 
@@ -698,7 +647,7 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
             }
             context.fill(activePath, with: .color(.white))
 
-            let endX = CGFloat(last) * weekWidth - (row.status == .stillWatching ? dotSize / 2 : 2)
+            let endX = CGFloat(weeks.upperBound) * weekWidth - (row.status == .stillWatching ? dotSize / 2 : 2)
             let clampedEndX = max(0, min(width - (row.status == .stillWatching ? dotSize : 2), endX))
             if row.status == .finished {
                 let tickY = (size.height - tickHeight) / 2

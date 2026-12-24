@@ -14,7 +14,6 @@ struct ProfileStatsShowsOverviewSlider: View {
     let maxScroll: CGFloat
     var onScrub: (CGFloat) -> Void
     var onTapJump: (CGFloat) -> Void
-    var onScrubEnd: () -> Void
     var onStepQuarter: (Int) -> Void
 
     @Environment(\.redactionReasons) private var redaction
@@ -109,12 +108,8 @@ struct ProfileStatsShowsOverviewSlider: View {
                     onScrub(targetScroll)
                 }
                 .onEnded { _ in
-                    let wasDragging = activeGrabOffset != nil
                     activeGrabOffset = nil
                     isDragging = false
-                    if wasDragging {
-                        onScrubEnd()
-                    }
                 }
         )
         .accessibilityElement(children: .ignore)
@@ -170,10 +165,6 @@ private nonisolated struct MinimapBarcodeCanvas: View, Equatable {
     let rows: [ProfileStats.ShowRow]
     let trackHeight: CGFloat
 
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.rows == rhs.rows && lhs.trackHeight == rhs.trackHeight
-    }
-
     var body: some View {
         Canvas { context, size in
             let totalWeeks = CGFloat(StatsTimelineMath.weeksCount)
@@ -189,11 +180,9 @@ private nonisolated struct MinimapBarcodeCanvas: View, Equatable {
 
             for (rowIndex, row) in rows.enumerated() {
                 let y = topOffset + CGFloat(rowIndex) * rowPitch
-                let startWeek = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
-                let endWeek = max(startWeek + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
-
-                let spanX = CGFloat(startWeek) * weekWidth
-                let spanW = max(weekWidth, CGFloat(endWeek - startWeek) * weekWidth)
+                let weeks = row.trackWeeks
+                let spanX = CGFloat(weeks.lowerBound) * weekWidth
+                let spanW = max(weekWidth, CGFloat(weeks.count) * weekWidth)
                 spanPath.addRoundedRect(
                     in: CGRect(x: spanX, y: y, width: spanW, height: barHeight),
                     cornerSize: CGSize(width: 1, height: 1)
@@ -209,7 +198,7 @@ private nonisolated struct MinimapBarcodeCanvas: View, Equatable {
                 }
 
                 if row.status == .stillWatching {
-                    let liveX = max(0, min(size.width - 3, CGFloat(endWeek) * weekWidth - 3))
+                    let liveX = max(0, min(size.width - 3, CGFloat(weeks.upperBound) * weekWidth - 3))
                     livePath.addRoundedRect(
                         in: CGRect(x: liveX, y: y, width: 3, height: barHeight),
                         cornerSize: CGSize(width: 1, height: 1)

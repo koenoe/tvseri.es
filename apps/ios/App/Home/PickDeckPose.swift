@@ -25,7 +25,7 @@ nonisolated struct PickDeckPose: Equatable {
         return offset
     }
 
-    static func rest(pick: Int, card: Int, count: Int, fanSpread: CGFloat = 1) -> PickDeckPose {
+    static func rest(pick: Int, card: Int, count: Int, fanSpread: CGFloat) -> PickDeckPose {
         let offset = Self.offset(pick: pick, card: card, count: count)
         let away = abs(offset)
         let sign: CGFloat = offset == 0 ? 0 : (offset > 0 ? 1 : -1)

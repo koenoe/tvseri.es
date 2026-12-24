@@ -3,7 +3,7 @@ import SwiftUI
 
 /// One slide: the backdrop under the web's hero shade (spotlight), its glow
 /// running on into the page, and the words at the foot: centred between the
-/// page margins in portrait, a 560 column on the left open wide (the web's
+/// page margins in portrait, a 720 column on the left open wide (the web's
 /// `SLIDE_BODY`). Both the ambient glow and the ScrollView hold the full
 /// `stageHeight + reach` height so UIKit can never clip the glow at `stageHeight`
 /// with a hard line during or after a zoom transition.

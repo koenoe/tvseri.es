@@ -35,7 +35,6 @@ struct HomeScreen: View {
     @Environment(\.today) var today
     @Environment(\.openSettings) var openSettings
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.kitWide) var kitWide
 
     var body: some View {
         let forms = overlayForms

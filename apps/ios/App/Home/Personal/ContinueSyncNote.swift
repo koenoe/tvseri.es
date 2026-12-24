@@ -2,13 +2,12 @@ import Core
 import SwiftUI
 
 /// The web's `SyncNoteLink`: Continue watching's line about the viewer's
-/// streaming syncs, in the title row open wide (or alone in the slot when
-/// nothing is in progress). The refresh glyph (the warning one when a
-/// service needs the viewer), the server's words in one truncating line
-/// (bold parts white semibold, the " · " white/40), a chevron. `bodySm`
-/// medium at white/60 (white when a service needs the viewer), white/6
-/// under a press; 36 tall but laid out 24 (`-my-1.5`), so the row it sits in
-/// keeps its height.
+/// streaming syncs, in the title row open wide. The refresh glyph (the
+/// warning one when a service needs the viewer), the server's words in one
+/// truncating line (bold parts white semibold, the " · " white/40), a
+/// chevron. `bodySm` medium at white/60 (white when a service needs the
+/// viewer), white/6 under a press; 36 tall but laid out 24 (`-my-1.5`), so
+/// the row it sits in keeps its height.
 struct ContinueSyncNote: View {
     let note: HomeMe.SyncNote
     let action: () -> Void

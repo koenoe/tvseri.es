@@ -6,7 +6,7 @@ extension Home {
     /// `Sections.tsx` / `PosterRow.tsx`). Signed in, an empty Spotlight stays as the place
     /// of the member's own rows under it (the web's separate Continue
     /// watching and This week slots), drawing no slides.
-    func drawnSections(for me: HomeMe?, signedIn: Bool = false) -> [Section] {
+    func drawnSections(for me: HomeMe?, signedIn: Bool) -> [Section] {
         sections(for: me).filter { $0.isDrawn || (signedIn && $0.kind == .spotlight) }
     }
 }

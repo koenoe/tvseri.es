@@ -6,19 +6,19 @@ import Testing
 
 extension WindowSuites {
     /// Continue watching: beside each other (open wide) the Up next card and
-    /// the In progress lane start on one line, the lane only as tall as its
-    /// rows (owner, 12 Dec: never stretched to the card); its badge counts
-    /// the series after the Up next one, whatever rows the pose draws; and
-    /// the title
-    /// row's sync note, from `md` only (`SYNC_NOTE_BOX`: `hidden md:…`), so
-    /// open wide only, alone in the slot when nothing is in progress.
+    /// the In progress lane start on one line, a lane of one or two rows only
+    /// as tall as they are, one of three as tall as the card (#1018); its
+    /// badge counts the series after the Up next one, whatever rows the pose
+    /// draws; and the title row's sync note, from `md` only (`SYNC_NOTE_BOX`:
+    /// `hidden md:…`), so open wide only.
     @MainActor
     @Suite struct ContinueWatchingLayoutTests {
         // MARK: - The lane
 
         /// 1 row (two series), 2 rows, and 4 in progress (the lane's cap of
         /// three rows), each with a long title too: the lane starts with the
-        /// card and is its rows' height, loaded and as a ghost.
+        /// card and is its rows' height, at three the card's, loaded and as a
+        /// ghost.
         @Test(arguments: [2, 3, 5])
         func theLaneBesideTheCardIsItsRowsHeight(_ series: Int) async throws {
             for (longTitle, synced) in [(false, false), (true, false), (false, true)] {

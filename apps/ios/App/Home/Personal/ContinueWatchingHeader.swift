@@ -1,14 +1,10 @@
 import SwiftUI
 
-/// "Continue watching", with the profile link on its line held tall and open
-/// wide, and open wide the sync note before it (the web's `CONTINUE_HEAD`:
-/// the title, a flexible gap, the note, Your profile). The note takes the
-/// line's room left over and ends in an ellipsis, so it never makes the row
-/// taller or moves the link; only at large text sizes, where the title and
-/// the link can't share the line, do the note and the link go under the
-/// title (`SectionHeader`'s rule). Closed, the link sits under the lane
-/// instead (`ContinueWatchingPanes`' footer), so the header is the words
-/// alone. One tree in every pose: only the note and the link come and go.
+/// "Continue watching", with the profile link on its line, and open wide the
+/// sync note before it (the web's `CONTINUE_HEAD`: the title, a flexible gap,
+/// the note, Your profile). The note takes the line's room left over and ends
+/// in an ellipsis, so it never makes the row taller or moves the link. One
+/// tree in every pose: only the note and the link come and go.
 struct ContinueWatchingHeader<Note: View, Link: View>: View {
     @ViewBuilder let note: Note
     @ViewBuilder let link: Link
@@ -52,11 +48,5 @@ struct ContinueWatchingHeader<Note: View, Link: View>: View {
             .foregroundStyle(.white)
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-extension ContinueWatchingHeader where Note == EmptyView {
-    init(@ViewBuilder link: () -> Link) {
-        self.init(note: { EmptyView() }, link: link)
     }
 }

@@ -11,7 +11,7 @@ struct PickDeck: View {
     let pick: Int
     let phase: PickPhase
     let seed: Int
-    var fanSpread: CGFloat = 1
+    let fanSpread: CGFloat
 
     /// The web's `PickGhost`: flat ghost cards in the fan, with no shade,
     /// ring, edge or shadow (a black, shadowed fan read as holes, 11 Dec).

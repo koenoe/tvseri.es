@@ -3,7 +3,8 @@ import SwiftUI
 
 /// A Home section under its header (the web's `RowHeader`: title2 alone,
 /// no rule, `headGap` to the content): each kind drawn as its board
-/// draws it, or the web's failed line with Try again. The header and cards
+/// draws it, or the web's failed line with Try again. One with nothing to
+/// draw never gets here (`drawnSections`). The header and cards
 /// keep the page margin; rows run edge to edge (`EdgeRow`). The cards (Pick
 /// one, What to binge) have no header: they head themselves, as the web
 /// draws them.
@@ -21,7 +22,7 @@ struct HomeSectionView: View {
             } else {
                 Self.selfHeadedCard(section)
             }
-        } else if section.failed || !section.items.isEmpty {
+        } else {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
                 SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph, style: .row)
                     .padding(.horizontal, Spacing.page)
@@ -37,17 +38,12 @@ struct HomeSectionView: View {
     @ViewBuilder private static func selfHeadedCard(_ section: Home.Section) -> some View {
         switch section.kind {
         case .bingeWall:
-            let walls = section.walls
-            if !walls.isEmpty {
-                BingeWallSection(walls: walls)
-            }
+            BingeWallSection(walls: section.walls)
         case .pickOne:
-            if !section.items.isEmpty {
-                PickOneCard(items: section.items)
-                    .padding(.horizontal, Spacing.page)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(section.title)
-            }
+            PickOneCard(items: section.items)
+                .padding(.horizontal, Spacing.page)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(section.title)
         default:
             EmptyView()
         }

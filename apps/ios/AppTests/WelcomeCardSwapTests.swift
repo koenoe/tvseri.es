@@ -6,60 +6,9 @@ import UIKit
 @testable import tvseries
 
 /// The welcome's series card swaps to its "I'm up to…" picker one page at a
-/// time (`PageSwap`): the owner's recording (16 Dec, closed) showed the
+/// time (`PageSwapStage`): the owner's recording (16 Dec, closed) showed the
 /// series page and the picker crossfading, both legible at once, the logo
 /// cut under the header and the card holding the taller page's height.
-@MainActor
-struct PageSwapTests {
-    /// The progress points the owner's frames were read at.
-    static let checkpoints: [Double] = [0, 0.25, 0.5, 0.75, 1]
-
-    /// At no moment are both pages drawn: the page that leaves is gone
-    /// before the one that arrives shows, with and without Reduce Motion.
-    @Test(arguments: [false, true])
-    func neverTwoPagesAtOnce(reduceMotion: Bool) {
-        let samples = Self.checkpoints + Array(stride(from: 0.0, through: 1.0, by: 0.01))
-        for progress in samples {
-            let frame = PageSwap.frame(at: progress, reduceMotion: reduceMotion)
-            let both = min(frame.leaving, frame.arriving)
-            #expect(both <= 0.05, "at \(progress): the leaving page at \(frame.leaving), the arriving one at \(frame.arriving)")
-        }
-    }
-
-    /// It starts on the page it leaves, fully drawn, and ends on the new
-    /// one, fully drawn and in place.
-    @Test(arguments: [false, true])
-    func startsAndEndsOnOnePage(reduceMotion: Bool) {
-        let start = PageSwap.frame(at: 0, reduceMotion: reduceMotion)
-        #expect(!start.showsTarget && abs(start.opacity - 1) < 0.001 && start.rise == 0)
-        let end = PageSwap.frame(at: 1, reduceMotion: reduceMotion)
-        #expect(end.showsTarget && abs(end.opacity - 1) < 0.001 && abs(end.rise) < 0.001)
-    }
-
-    /// The leave fades out, then the arrival fades in: never back up mid-way.
-    @Test(arguments: [false, true])
-    func eachSideFadesOneWay(reduceMotion: Bool) {
-        var leaving = 1.0
-        var arriving = 0.0
-        for progress in stride(from: 0.0, through: 1.0, by: 0.01) {
-            let frame = PageSwap.frame(at: progress, reduceMotion: reduceMotion)
-            #expect(frame.leaving <= leaving + 0.000_1, "at \(progress): the leaving page came back")
-            #expect(frame.arriving + 0.000_1 >= arriving, "at \(progress): the arriving page faded back")
-            leaving = frame.leaving
-            arriving = frame.arriving
-        }
-    }
-
-    /// With motion the page rises from `Swap.rise` below; Reduce Motion: nothing travels.
-    @Test func onlyMotionRises() {
-        for progress in stride(from: 0.0, through: 1.0, by: 0.01) {
-            let moving = PageSwap.frame(at: progress, reduceMotion: false)
-            #expect(moving.rise >= 0 && moving.rise <= Swap.rise)
-            #expect(PageSwap.frame(at: progress, reduceMotion: true).rise == 0)
-        }
-    }
-}
-
 extension WindowSuites {
     /// The series card's swap, through the welcome's own host in every pose
     /// (held tall the sheet, closed the fitted card, open wide the modal).
@@ -69,7 +18,8 @@ extension WindowSuites {
 
         /// Pressing "I'm up to…" and Back: at no frame are the series page
         /// and the picker both mounted (the crossfade mounted both for its
-        /// 0.28 s), and each press lands on the other page.
+        /// 0.28 s), and each press lands on the other page, clear of the
+        /// card's header and foot.
         @Test(arguments: SnapshotWindow.welcomePoses)
         func thePagesTakeTurns(_ pose: SnapshotWindow.Pose) async throws {
             let stage = try await Self.show(in: pose)
@@ -79,59 +29,21 @@ extension WindowSuites {
 
             #expect(await SnapshotWindow.frames(until: { WelcomeWindow.mounted("welcome-card-series") }, limit: 600), "\(pose.name): the series page never showed")
             await SnapshotWindow.frames(untilStill: { Self.surface(in: window) })
+            try await Self.expectClearOfTheEdges("welcome-card-series", in: window, label: "\(pose.name) first")
 
             let upTo = welcome.watching.answers.upTo
             let open = try #require(await stage.control(on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) }, "\(pose.name): no \(upTo)")
             #expect(open.accessibilityActivate(), "\(pose.name): \(upTo) didn't take the press")
             try await Self.watchTurns(to: "welcome-card-picker", label: "\(pose.name) open")
+            try await Self.expectClearOfTheEdges("welcome-card-picker", in: window, label: "\(pose.name) open")
 
             let back = welcome.actions.back
             let close = try #require(await stage.control(on: "welcome-card-picker") { $0 == back }, "\(pose.name): no \(back) on the picker")
+            // The series page mounts anew, and records its own again
+            for name in ["welcome-card-series", "welcome-card-logo"] { SnapshotFrames.frames[name] = nil }
             #expect(close.accessibilityActivate(), "\(pose.name): \(back) didn't take the press")
             try await Self.watchTurns(to: "welcome-card-series", label: "\(pose.name) back")
-        }
-
-        /// The swap held at 0, 25, 50, 75 and 100%: one page drawn, its top
-        /// (and the logo's) under the card's header, never cut by it, and
-        /// its foot inside the card, so nothing runs under the welcome's
-        /// floating foot (the card covers it closed) or off the sheet.
-        @Test(arguments: SnapshotWindow.welcomePoses)
-        func everyStillHasOnePageClearOfTheEdges(_ pose: SnapshotWindow.Pose) async throws {
-            for progress in PageSwapTests.checkpoints {
-                let percent = Int(progress * 100)
-                let label = "\(pose.name) \(percent)%"
-                let expected = PageSwap.frame(at: progress, reduceMotion: false).showsTarget ? Self.pages[1] : Self.pages[0]
-                let stage = try await Self.show(in: pose, still: progress)
-                defer { stage.hide() }
-                let window = stage.window
-
-                let isSeries = expected == Self.pages[0]
-                #expect(
-                    await SnapshotWindow.frames(until: {
-                        WelcomeWindow.mounted(expected) && SnapshotFrames.frames[expected] != nil
-                            && (!isSeries || SnapshotFrames.frames["welcome-card-logo"] != nil)
-                    }, limit: 600),
-                    "\(label): \(expected) (and its logo) never showed"
-                )
-                await SnapshotWindow.settle()
-                try await Task.sleep(for: .milliseconds(400))
-
-                // Written first, so a still that fails is still there to see.
-                SnapshotPNG.save(window, as: "welcome-card-swap-\(pose.name)-\(percent)")
-
-                let drawn = Self.pages.filter(WelcomeWindow.mounted)
-                #expect(drawn == [expected], "\(label): drew \(drawn)")
-
-                let page = try #require(SnapshotFrames.frames[expected])
-                let header = try #require(Self.headerBottom(in: window), "\(label): no header")
-                let surface = try #require(Self.surface(in: window), "\(label): no card surface")
-                #expect(page.minY >= header - 0.5, "\(label): the page's top \(page.minY) is under the header (\(header))")
-                if isSeries {
-                    let logo = try #require(SnapshotFrames.frames["welcome-card-logo"], "\(label): no logo")
-                    #expect(logo.minY >= header - 0.5, "\(label): the logo's top \(logo.minY) is cut by the header (\(header))")
-                }
-                #expect(page.maxY <= surface.maxY + 0.5, "\(label): the page's foot \(page.maxY) runs past the card's (\(surface.maxY))")
-            }
+            try await Self.expectClearOfTheEdges("welcome-card-series", in: window, label: "\(pose.name) back")
         }
 
         /// The card never gets smaller while it's open (owner, 16 and 21
@@ -375,8 +287,8 @@ extension WindowSuites {
         }
 
         /// The welcome on Watching with the series card just asked for.
-        private static func show(in pose: SnapshotWindow.Pose, still: Double? = nil, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws -> WelcomeWindow {
-            let stage = try await WelcomeWindow(at: .watching, in: pose, still: still, gates: gates, answers: answers)
+        private static func show(in pose: SnapshotWindow.Pose, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws -> WelcomeWindow {
+            let stage = try await WelcomeWindow(at: .watching, in: pose, gates: gates, answers: answers)
             stage.openCard(.watching, tile: .tulsaKing())
             return stage
         }
@@ -394,6 +306,31 @@ extension WindowSuites {
             }
             #expect(landed, "\(label): never reached \(target)")
             #expect(pages.filter(WelcomeWindow.mounted) == [target], "\(label): didn't settle on \(target)")
+        }
+
+        /// At rest, the page's top (and the logo's) is under the card's
+        /// header, never cut by it, and its foot inside the card, so nothing
+        /// runs under the welcome's floating foot (the card covers it
+        /// closed) or off the sheet.
+        private static func expectClearOfTheEdges(_ page: String, in window: UIWindow, label: String) async throws {
+            let isSeries = page == "welcome-card-series"
+            #expect(
+                await SnapshotWindow.frames(until: {
+                    SnapshotFrames.frames[page] != nil && (!isSeries || SnapshotFrames.frames["welcome-card-logo"] != nil)
+                }, limit: 600),
+                "\(label): \(page) (and its logo) never showed"
+            )
+            await SnapshotWindow.settle()
+            try await Task.sleep(for: .milliseconds(400))
+            let frame = try #require(SnapshotFrames.frames[page])
+            let header = try #require(headerBottom(in: window), "\(label): no header")
+            let surface = try #require(surface(in: window), "\(label): no card surface")
+            #expect(frame.minY >= header - 0.5, "\(label): the page's top \(frame.minY) is under the header (\(header))")
+            if isSeries {
+                let logo = try #require(SnapshotFrames.frames["welcome-card-logo"], "\(label): no logo")
+                #expect(logo.minY >= header - 0.5, "\(label): the logo's top \(logo.minY) is cut by the header (\(header))")
+            }
+            #expect(frame.maxY <= surface.maxY + 0.5, "\(label): the page's foot \(frame.maxY) runs past the card's (\(surface.maxY))")
         }
 
         /// The foot of the card's header: closed and open wide its Close row,

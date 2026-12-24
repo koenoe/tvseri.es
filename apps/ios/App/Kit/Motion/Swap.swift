@@ -7,14 +7,10 @@ import SwiftUI
 enum Swap {
     /// `SWAP_FROM.y`.
     static let rise: CGFloat = 6
-    /// `SWAP_IN`'s and `SWAP_OUT`'s lengths, for a swap drawn frame by frame
-    /// (`PageSwap.frame(at:reduceMotion:)`).
-    static let arriveDuration = 0.2
-    static let leaveDuration = 0.12
     /// `SWAP_IN`.
-    static let arrive = Animation.easeOut(duration: arriveDuration)
+    static let arrive = Animation.easeOut(duration: 0.2)
     /// `SWAP_OUT`.
-    static let leave = Animation.easeOut(duration: leaveDuration)
+    static let leave = Animation.easeOut(duration: 0.12)
 
     /// The transition a swapped part takes: in with the rise, out with the fade.
     static func transition(reduceMotion: Bool) -> AnyTransition {

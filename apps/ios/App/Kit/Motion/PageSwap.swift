@@ -13,42 +13,6 @@ enum PageSwap {
     /// The card's height between the two pages: the spring its overlays
     /// already resize with.
     static let resize = Animation.snappy(duration: 0.28)
-
-    /// The swap's length, the leave then the arrival.
-    static let duration = Swap.leaveDuration + Swap.arriveDuration
-
-    /// What the swap draws at one moment: which page, how opaque, how far
-    /// below its place.
-    struct Frame: Equatable {
-        /// The page it goes to; the one it leaves otherwise.
-        let showsTarget: Bool
-        let opacity: Double
-        let rise: CGFloat
-
-        /// Each side's opacity: the side not drawn is 0.
-        var leaving: Double { showsTarget ? 0 : opacity }
-        var arriving: Double { showsTarget ? opacity : 0 }
-    }
-
-    /// The swap at `progress` (0 to 1) of its length, on the curves its
-    /// animations run: `Swap`'s ease-out.
-    static func frame(at progress: Double, reduceMotion: Bool) -> Frame {
-        let time = min(max(progress, 0), 1) * duration
-        if time < Swap.leaveDuration {
-            let leave = UnitCurve.easeOut.value(at: time / Swap.leaveDuration)
-            return Frame(showsTarget: false, opacity: 1 - leave, rise: 0)
-        }
-        let arrive = UnitCurve.easeOut.value(at: (time - Swap.leaveDuration) / Swap.arriveDuration)
-        let rise = reduceMotion ? 0 : Swap.rise * (1 - arrive)
-        return Frame(showsTarget: true, opacity: arrive, rise: rise)
-    }
-
-    /// A swap held still for a window test's frames: from `from` to the
-    /// stage's page, at `progress`.
-    struct Still<Page: Hashable> {
-        let from: Page
-        let progress: Double
-    }
 }
 
 /// Draws `content` for `page`, one page at a time, swapping by `PageSwap`.
@@ -59,8 +23,6 @@ enum PageSwap {
 /// touch and is hidden from VoiceOver.
 struct PageSwapStage<Page: Hashable, Content: View>: View {
     let page: Page
-    /// Window tests: the swap drawn still, no animation.
-    var still: PageSwap.Still<Page>?
     @ViewBuilder let content: (Page) -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -70,43 +32,34 @@ struct PageSwapStage<Page: Hashable, Content: View>: View {
     /// Each swap; a completion from an earlier one does nothing.
     @State private var run = 0
 
-    init(page: Page, still: PageSwap.Still<Page>? = nil, @ViewBuilder content: @escaping (Page) -> Content) {
+    init(page: Page, @ViewBuilder content: @escaping (Page) -> Content) {
         self.page = page
-        self.still = still
         self.content = content
         _mounted = State(initialValue: page)
     }
 
     var body: some View {
-        let frame = still.map { PageSwap.frame(at: $0.progress, reduceMotion: reduceMotion) }
-        let drawn = still.map { frame?.showsTarget == true ? page : $0.from } ?? mounted
-        let shownOpacity = frame?.opacity ?? opacity
-        let shownRise = frame?.rise ?? rise
-        let settled = still == nil ? mounted == page : frame?.showsTarget == true
+        let settled = mounted == page
 
-        content(drawn)
+        content(mounted)
             // The page itself never fades in or out by a transition: its
             // opacity below is the swap's. Set on both sides of the
             // identity, so the page replaced inside the resize's animation
             // goes at once whichever one governs it.
             .transition(.identity)
-            .id(drawn)
+            .id(mounted)
             .transition(.identity)
             // One layer fades, so nothing inside shows through another.
             .compositingGroup()
-            .opacity(shownOpacity)
+            .opacity(opacity)
             // A visual effect, so nothing relays out as it rises.
-            .visualEffect { view, _ in view.offset(y: shownRise) }
+            .visualEffect { [rise] view, _ in view.offset(y: rise) }
             .allowsHitTesting(settled)
             .accessibilityHidden(!settled)
-            .onChange(of: page) { _, next in
-                guard still == nil else { return }
-                go(to: next)
-            }
+            .onChange(of: page) { _, next in go(to: next) }
             // The new page has drawn once, out of sight and below its place;
             // the fade and rise start from that frame.
             .onChange(of: mounted) {
-                guard still == nil else { return }
                 withAnimation(Swap.arrive) {
                     opacity = 1
                     rise = 0

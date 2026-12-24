@@ -50,7 +50,6 @@ struct WelcomeSeriesCard: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
-    @Environment(\.welcomeCardSwapStill) private var swapStill
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
@@ -196,9 +195,7 @@ struct WelcomeSeriesCard: View {
     /// in, so no two pages of text are ever drawn over each other. The card
     /// keeps its height (`heldHeight`): it never shrinks while it's open.
     private var cardStage: some View {
-        let still = swapStill.map { PageSwap.Still(from: CardPage.series, progress: $0) }
-        let shown: CardPage = still != nil || pickingUpTo ? .picker : .series
-        return PageSwapStage(page: shown, still: still) { drawn in
+        PageSwapStage(page: pickingUpTo ? CardPage.picker : .series) { drawn in
             switch drawn {
             case .series:
                 seriesPage
@@ -313,10 +310,4 @@ struct WelcomeSeriesCard: View {
             dismiss()
         }
     }
-}
-
-extension EnvironmentValues {
-    /// Window tests: the series card's swap to its picker, held at this
-    /// progress (`PageSwap.Still`); nil, the card swaps live.
-    @Entry var welcomeCardSwapStill: Double?
 }

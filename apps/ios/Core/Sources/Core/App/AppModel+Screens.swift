@@ -213,17 +213,13 @@ extension AppModel {
         struct Payload: Encodable {
             let providerIds: [Int]
         }
-        // Where the phone is: with no saved country, the server names the
-        // picks from that region's list, the one the screens listed them from
-        let code = Locale.regionCode(region)
         let result = try await sendProfileRequest(ProfileWatchProvidersResult.self) {
             try await services.client.put(
                 "/api/app/me/watch-providers",
-                query: ["region": code],
                 json: Payload(providerIds: providerIds)
             )
         }
-        recordSavedServices(result, region: code)
+        recordSavedServices(result, region: Locale.regionCode(region))
         return result
     }
 

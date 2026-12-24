@@ -327,7 +327,7 @@ struct SettingsSectionsTests {
         #expect(model.stored(.settingsServices(region: "GB"))?.region.code == "GB")
     }
 
-    @Test func savingServicesNamesThePicksFromWhereThePhoneIs() async throws {
+    @Test func savingServicesSendsThePicksAlone() async throws {
         let h = Harness()
         try await h.signIn()
         let updated = try Contract.data("app/profile-watch-providers/updated.json")
@@ -338,8 +338,7 @@ struct SettingsSectionsTests {
 
         let request = try #require(await h.server.requests.last { $0.httpMethod == "PUT" })
         #expect(request.url?.path() == "/api/app/me/watch-providers")
-        // The server names picks from the region the page listed them for
-        #expect(Self.query(request) == [URLQueryItem(name: "region", value: "DE")])
+        #expect(Self.query(request) == nil)
     }
 
     @Test func theCountsAndServicesAreTheMembersOwnScreens() {

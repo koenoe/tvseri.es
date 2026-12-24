@@ -57,7 +57,7 @@ struct PlexCardTests {
         let first = try await model.plexURL()
         let second = try await model.plexURL()
         #expect(first == second && first.hasPrefix("https://"))
-        let reads = await h.server.requests.filter { $0.url?.path() == "/api/app/me/plex/url" }
+        let reads = await h.server.requests(to: "/api/app/me/plex/url")
         #expect(reads.count == 2)
         #expect(reads.allSatisfy { $0.httpMethod == "POST" })
     }

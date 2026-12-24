@@ -47,12 +47,12 @@ struct SearchSessionTests {
         await session.settle()
         #expect(session.results != nil)
         #expect(!session.showsRecents)
-        let callsAfterFirst = await h.server.requests.filter { $0.url?.path() == "/api/app/search" }.count
+        let callsAfterFirst = await h.server.requests(to: "/api/app/search").count
 
         // Re-typing the same normalised query hits in-memory cache (zero extra requests).
         session.updateQuery("  THE   BEAR ", model: model)
         await session.settle()
-        let callsAfterCacheHit = await h.server.requests.filter { $0.url?.path() == "/api/app/search" }.count
+        let callsAfterCacheHit = await h.server.requests(to: "/api/app/search").count
         #expect(callsAfterCacheHit == callsAfterFirst)
 
         // Network failure clears stale results so they never linger under the error banner.
@@ -87,7 +87,7 @@ struct SearchSessionTests {
         await session.settle()
 
         #expect(session.members.map(\.username) == ["juno"])
-        let publicCalls = await h.server.requests.filter { $0.url?.path() == "/api/app/search" }
+        let publicCalls = await h.server.requests(to: "/api/app/search")
         #expect(publicCalls.isEmpty)
         let announcement = SearchSession.announcement(for: try #require(session.results), memberCount: session.members.count)
         #expect(announcement == "1 member")

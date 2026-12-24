@@ -9,13 +9,6 @@ import Testing
 /// its own write. Home is never read again for a mark.
 @MainActor
 struct HomeViewerWriteTests {
-    /// How many times `/home/me` was read.
-    private final class Reads: Sendable {
-        private let count = Mutex(0)
-        func add() { count.withLock { $0 += 1 } }
-        var value: Int { count.withLock { $0 } }
-    }
-
     private static let series = 136_315
 
     private func homeMe(watchlist: [Int] = [], watched: [Int] = []) -> Data {
@@ -320,14 +313,11 @@ struct HomeViewerWriteTests {
     @Test func aBulkWriteIsDrawnOnEachSeriesAndReloadsHomeOnce() async throws {
         let h = Harness()
         try await h.signIn()
-        let reads = Reads()
         let bulk = try Contract.data("app/profile-bulk/favourites-add.json")
         let home = homeMe()
         await h.server.answerAPI { request in
             switch request.url?.path() {
-            case "/api/app/home/me":
-                reads.add()
-                return (200, [:], home)
+            case "/api/app/home/me": return (200, [:], home)
             case "/api/app/me/library/bulk": return (200, [:], bulk)
             default: return (500, [:], Data())
             }
@@ -343,6 +333,6 @@ struct HomeViewerWriteTests {
         #expect(model.listState(.favorites, seriesID: Self.series).isOn == true)
 
         await model.homeViewer.writeReloadFinished()
-        #expect(reads.value == 2)
+        #expect(await h.server.requests(to: "/api/app/home/me").count == 2)
     }
 }

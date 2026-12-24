@@ -38,12 +38,10 @@ struct ProfileStoreTests {
 
         let libraryData = try Contract.data("app/profile-library/owner.json")
         let bulkData = try Contract.data("app/profile-bulk/favourites-add.json")
-        let requestedQueries = Mutex([String]())
 
         await h.server.answerAPI { request in
             switch (request.httpMethod, request.url?.path()) {
             case ("GET", "/api/app/u/alex/library"):
-                requestedQueries.withLock { $0.append(request.url?.query() ?? "") }
                 return (200, [:], libraryData)
             case ("POST", "/api/app/me/library/bulk"):
                 return (200, [:], bulkData)
@@ -56,7 +54,7 @@ struct ProfileStoreTests {
         await session.loadLibrary(model: model, shelf: .watching, filter: .waitingToBinge, sort: "az", q: "bear", fromLetter: "B")
         #expect(session.libraryError == nil)
         #expect(session.library?.isOwner == true)
-        let lastQuery = requestedQueries.withLock { $0.last ?? "" }
+        let lastQuery = try #require(await h.server.queries("/api/app/u/alex/library").last)
         #expect(lastQuery.contains("shelf=watching"))
         #expect(lastQuery.contains("filter=waiting"))
         #expect(lastQuery.contains("sort=az"))

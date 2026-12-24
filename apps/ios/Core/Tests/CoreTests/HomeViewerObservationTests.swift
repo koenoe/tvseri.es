@@ -138,7 +138,7 @@ struct HomeViewerObservationTests {
     // MARK: Freshness
 
     private func homeMeReads(_ h: Harness) async -> Int {
-        await h.server.requests.filter { $0.url?.path() == "/api/app/home/me" }.count
+        await h.server.requests(to: "/api/app/home/me").count
     }
 
     @Test func aReturnToHomeWithinTheFreshnessWindowAsksNothing() async throws {

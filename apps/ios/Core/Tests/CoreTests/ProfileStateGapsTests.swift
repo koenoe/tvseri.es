@@ -248,11 +248,8 @@ struct ProfileStateGapsTests {
         try await h.signIn()
         let model = h.model()
         let answer = try history()
-        let queries = Mutex([String]())
         await h.server.answerAPI { request in
-            let query = request.url?.query() ?? ""
-            queries.withLock { $0.append(query) }
-            return query.contains("from=") ? (503, [:], Data()) : (200, [:], answer)
+            request.url?.query()?.contains("from=") == true ? (503, [:], Data()) : (200, [:], answer)
         }
         let session = ProfileSession(username: "alex", region: "GB")
         await session.loadHistory(model: model)
@@ -260,7 +257,7 @@ struct ProfileStateGapsTests {
 
         await session.loadMoreHistory(model: model)
 
-        let older = try #require(queries.withLock { $0.last })
+        let older = try #require(await h.server.queries("/api/app/u/alex/history").last)
         #expect(older.contains("cursor=100"))
         #expect(!older.contains("from="))
     }
@@ -326,11 +323,8 @@ struct ProfileStateGapsTests {
         try await h.signIn()
         let model = h.model()
         let watching = try shelf("watching", nextCursor: "w2")
-        let queries = Mutex([String]())
         await h.server.answerAPI { request in
-            let query = request.url?.query() ?? ""
-            queries.withLock { $0.append(query) }
-            return query.contains("shelf=stopped") ? (503, [:], Data()) : (200, [:], watching)
+            request.url?.query()?.contains("shelf=stopped") == true ? (503, [:], Data()) : (200, [:], watching)
         }
         let session = ProfileSession(username: "alex", region: "GB")
         await session.selectShelf(.watching, model: model)
@@ -338,7 +332,7 @@ struct ProfileStateGapsTests {
 
         await session.loadMoreLibrary(model: model)
 
-        let more = try #require(queries.withLock { $0.last })
+        let more = try #require(await h.server.queries("/api/app/u/alex/library").last)
         #expect(more.contains("cursor=w2"))
         #expect(more.contains("shelf=watching"))
     }
@@ -350,16 +344,12 @@ struct ProfileStateGapsTests {
         try await h.signIn()
         let model = h.model()
         let calendar = try Contract.data("app/profile-calendar/owner.json")
-        let queries = Mutex([String]())
-        await h.server.answerAPI { request in
-            queries.withLock { $0.append(request.url?.query() ?? "") }
-            return (200, [:], calendar)
-        }
+        await h.server.answerAPI { _ in (200, [:], calendar) }
         let session = ProfileSession(username: "alex", region: "nl")
 
         await session.loadCalendar(model: model)
 
-        #expect(queries.withLock { $0 } == ["region=NL"])
+        #expect(await h.server.queries("/api/app/u/alex/calendar") == ["region=NL"])
         #expect(Screen<ProfileCalendar>.profileCalendar(username: "alex", region: "NL").key
             != Screen<ProfileCalendar>.profileCalendar(username: "alex", region: "GB").key)
     }

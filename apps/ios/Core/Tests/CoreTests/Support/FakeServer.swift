@@ -53,6 +53,16 @@ actor FakeServer: HTTPTransport {
     /// The passkey the auth server knows, as the platform names it.
     static let passkeyID = Data("tvseri.es passkey".utf8)
 
+    /// The API requests for `path` so far, answered or not.
+    func requests(to path: String) -> [URLRequest] {
+        requests.filter { $0.url?.path() == path }
+    }
+
+    /// Their queries, in order.
+    func queries(_ path: String) -> [String] {
+        requests(to: path).map { $0.url?.query() ?? "" }
+    }
+
     // MARK: Setup
 
     /// A signed-in pair the server knows: the access token is valid at the API.

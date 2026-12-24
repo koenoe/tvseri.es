@@ -8,24 +8,15 @@ import Testing
 /// (architecture #6); a diary row split by a page keeps both halves' facts.
 @MainActor
 struct ProfileSessionWriteTests {
-    /// Reads per path.
-    private final class Reads: Sendable {
-        private let paths = Mutex<[String: Int]>([:])
-        func add(_ path: String) { paths.withLock { $0[path, default: 0] += 1 } }
-        func count(_ path: String) -> Int { paths.withLock { $0[path] ?? 0 } }
-    }
-
     private static let overviewPath = "/api/app/u/juno/overview"
     private static let calendarPath = "/api/app/u/juno/calendar"
 
-    private func answering(_ h: Harness, reads: Reads, follow: @escaping @Sendable () -> Int = { 200 }) async throws {
+    private func answering(_ h: Harness, follow: @escaping @Sendable () -> Int = { 200 }) async throws {
         let overview = try Contract.data("app/profile-overview/visitor.json")
         let calendar = try Contract.data("app/profile-calendar/visitor.json")
         let followed = try Contract.data("app/profile-follow/following.json")
         await h.server.answerAPI { request in
-            let path = request.url?.path() ?? ""
-            reads.add(path)
-            switch path {
+            switch request.url?.path() {
             case Self.overviewPath: return (200, [:], overview)
             case Self.calendarPath: return (200, [:], calendar)
             case "/api/app/u/kai/follow", "/api/app/u/juno/follow":
@@ -41,8 +32,7 @@ struct ProfileSessionWriteTests {
     @Test func eachPageKeepsItsOwnWriteGeneration() async throws {
         let h = Harness()
         try await h.signIn()
-        let reads = Reads()
-        try await answering(h, reads: reads)
+        try await answering(h)
         let model = h.model()
         let session = ProfileSession(username: "juno", region: "GB")
 
@@ -52,22 +42,21 @@ struct ProfileSessionWriteTests {
 
         // Overview reloads and takes the new generation...
         await session.loadOverview(model: model)
-        #expect(reads.count(Self.overviewPath) == 2)
+        #expect(await h.server.requests(to: Self.overviewPath).count == 2)
         // ...which never marks the calendar's older answer as seen.
         await session.loadCalendar(model: model)
-        #expect(reads.count(Self.calendarPath) == 2)
+        #expect(await h.server.requests(to: Self.calendarPath).count == 2)
         // Both current now: no more reads.
         await session.loadOverview(model: model)
         await session.loadCalendar(model: model)
-        #expect(reads.count(Self.overviewPath) == 2)
-        #expect(reads.count(Self.calendarPath) == 2)
+        #expect(await h.server.requests(to: Self.overviewPath).count == 2)
+        #expect(await h.server.requests(to: Self.calendarPath).count == 2)
     }
 
     @Test func aWriteLandingWhileAReadIsOutIsNotSeenByIt() async throws {
         let h = Harness()
         try await h.signIn()
-        let reads = Reads()
-        try await answering(h, reads: reads)
+        try await answering(h)
         let model = h.model()
         let session = ProfileSession(username: "juno", region: "GB")
         let gate = ManualGate()
@@ -82,7 +71,7 @@ struct ProfileSessionWriteTests {
 
         #expect(session.isStale(.overview, model: model))
         await session.loadOverview(model: model)
-        #expect(reads.count(Self.overviewPath) == 2)
+        #expect(await h.server.requests(to: Self.overviewPath).count == 2)
     }
 
     enum Page: CaseIterable, Sendable {
@@ -167,9 +156,8 @@ struct ProfileSessionWriteTests {
     @Test func aFollowFlipsEveryPlaceAtOnceAndBackWhenItFails() async throws {
         let h = Harness()
         try await h.signIn()
-        let reads = Reads()
         let status = Mutex(502)
-        try await answering(h, reads: reads) { status.withLock { $0 } }
+        try await answering(h) { status.withLock { $0 } }
         let model = h.model()
         let session = ProfileSession(username: "juno", region: "GB")
         await session.loadOverview(model: model)
@@ -194,9 +182,8 @@ struct ProfileSessionWriteTests {
     @Test func theHeaderCountMovesByOneWhileItsFollowIsOut() async throws {
         let h = Harness()
         try await h.signIn()
-        let reads = Reads()
         let status = Mutex(200)
-        try await answering(h, reads: reads) { status.withLock { $0 } }
+        try await answering(h) { status.withLock { $0 } }
         let model = h.model()
         let session = ProfileSession(username: "juno", region: "GB")
         await session.loadOverview(model: model)

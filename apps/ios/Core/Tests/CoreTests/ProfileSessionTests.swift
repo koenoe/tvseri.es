@@ -1,6 +1,5 @@
 @testable import Core
 import Foundation
-import Synchronization
 import Testing
 
 /// What a profile page shows as its reads land: pages that split a day, years
@@ -26,11 +25,7 @@ struct ProfileSessionTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        let paths = Mutex([String]())
-        await h.server.answerAPI { request in
-            paths.withLock { $0.append(request.url?.path() ?? "") }
-            return (404, [:], Data())
-        }
+        await h.server.answerAPI { _ in (404, [:], Data()) }
 
         let session = ProfileSession(username: "", region: "GB")
         #expect(session.isUnnamed)
@@ -42,7 +37,7 @@ struct ProfileSessionTests {
         await session.loadCircle(model: model)
         await session.loadStats(model: model)
 
-        #expect(paths.withLock { $0 }.filter { $0.contains("/u/") }.isEmpty)
+        #expect(await h.server.requests.filter { $0.url?.path().contains("/u/") == true }.isEmpty)
         #expect(session.overviewError == nil)
         #expect(session.libraryError == nil)
     }
@@ -54,24 +49,20 @@ struct ProfileSessionTests {
         try await h.signIn()
         let model = h.model()
         let answer = try Contract.data("app/profile-library/owner.json")
-        let queries = Mutex([String]())
-        await h.server.answerAPI { request in
-            guard request.url?.path() == "/api/app/u/alex/library" else { return (404, [:], Data()) }
-            queries.withLock { $0.append(request.url?.query() ?? "") }
-            return (200, [:], answer)
-        }
+        await h.server.answerAPI { _ in (200, [:], answer) }
+        let path = "/api/app/u/alex/library"
 
         let session = ProfileSession(username: "alex", region: "GB")
         await session.selectShelf(.watching, model: model)
         await session.loadLibrary(model: model, filter: .snoozed, sort: "az", q: "bear")
-        let filtered = try #require(queries.withLock { $0.last })
+        let filtered = try #require(await h.server.queries(path).last)
         #expect(filtered.contains("filter=snoozed") && filtered.contains("sort=az") && filtered.contains("q=bear"))
 
         await session.resetLibraryFilters(model: model)
         #expect(session.libraryShelf == .watching)
         #expect(session.libraryFilter == nil)
         #expect(session.libraryQuery.isEmpty)
-        let last = try #require(queries.withLock { $0.last })
+        let last = try #require(await h.server.queries(path).last)
         #expect(last.contains("shelf=watching"))
         #expect(!last.contains("filter="))
         #expect(!last.contains("sort="))
@@ -126,21 +117,17 @@ struct ProfileSessionTests {
         var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-library/owner.json")) as? [String: Any])
         json["shelf"] = "favourites"
         let answer = try JSONSerialization.data(withJSONObject: json)
-        let queries = Mutex([String]())
-        await h.server.answerAPI { request in
-            guard request.url?.path() == "/api/app/u/mara/library" else { return (404, [:], Data()) }
-            queries.withLock { $0.append(request.url?.query() ?? "") }
-            return (200, [:], answer)
-        }
+        await h.server.answerAPI { _ in (200, [:], answer) }
+        let path = "/api/app/u/mara/library"
 
         let session = ProfileSession(username: "mara", region: "GB")
         await session.selectShelf(.favourites, withFilter: .new, model: model)
-        #expect(try #require(queries.withLock { $0.last }).contains("with=new"))
+        #expect(try #require(await h.server.queries(path).last).contains("with=new"))
 
         await session.resetLibraryFilters(model: model)
         #expect(session.libraryWith == nil)
         #expect(session.libraryShelf == .favourites)
-        #expect(!(try #require(queries.withLock { $0.last }).contains("with=")))
+        #expect(!(try #require(await h.server.queries(path).last).contains("with=")))
     }
 
     // MARK: - History pages
@@ -520,21 +507,17 @@ struct LibrarySelectionTests {
         try await h.signIn()
         let model = h.model()
         let bulkData = try Contract.data("app/profile-bulk/favourites-add.json")
-        let bulkCalls = Mutex(0)
-        await h.server.answerAPI { request in
-            guard request.url?.path() == "/api/app/me/library/bulk" else { return (404, [:], Data()) }
-            bulkCalls.withLock { $0 += 1 }
-            return (200, [:], bulkData)
-        }
+        await h.server.answerAPI { _ in (200, [:], bulkData) }
+        let path = "/api/app/me/library/bulk"
 
         let session = ProfileSession(username: "alex", region: "GB")
         let tooMany = await session.applyBulk(action: .stop, seriesIds: Array(1...(LibrarySelection.max + 1)), model: model)
         #expect(tooMany == nil)
-        #expect(bulkCalls.withLock { $0 } == 0)
+        #expect(await h.server.requests(to: path).isEmpty)
 
         let full = await session.applyBulk(action: .stop, seriesIds: Array(1...LibrarySelection.max), model: model)
         #expect(full != nil)
-        #expect(bulkCalls.withLock { $0 } == 1)
+        #expect(await h.server.requests(to: path).count == 1)
     }
 
     /// The Paused lane's Undo of Stop all: one bulk `unstop`, as the web's
@@ -546,11 +529,7 @@ struct LibrarySelectionTests {
         let model = h.model()
         let answer = Data(try String(decoding: Contract.data("app/profile-bulk/favourites-add.json"), as: UTF8.self)
             .replacingOccurrences(of: #""updatedCount": 1"#, with: #""updatedCount": 2"#).utf8)
-        let requests = Mutex([URLRequest]())
-        await h.server.answerAPI { request in
-            requests.withLock { $0.append(request) }
-            return (200, [:], answer)
-        }
+        await h.server.answerAPI { _ in (200, [:], answer) }
         var stopped = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
         stopped.remote.stop.latched = true
         model.seriesStore.seed(11, me: stopped)
@@ -560,7 +539,7 @@ struct LibrarySelectionTests {
         let result = await session.applyBulk(action: .unstop, seriesIds: [11, 12], model: model)
 
         #expect(result?.updatedCount == 2)
-        let sent = requests.withLock { $0 }
+        let sent = await h.server.requests
         #expect(sent.map { $0.url?.path() } == ["/api/app/me/library/bulk"])
         let body = try JSONSerialization.jsonObject(with: sent.first?.httpBody ?? Data()) as? NSDictionary
         #expect(body == ["action": "unstop", "seriesIds": [11, 12]])

@@ -357,7 +357,7 @@ struct WelcomeSessionTests {
         #expect(session.state(136_315)?.kind == .stopped)
         #expect(session.count(.watched) == 1)
         #expect(session.count(.watching) == 0)
-        let stops = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/marks" }
+        let stops = await h.server.requests(to: "/api/app/series/136315/marks")
         try #require(stops.count == 1)
         let posted = try #require(JSONSerialization.jsonObject(with: stops[0].httpBody ?? Data()) as? [String: Any])
         #expect(posted["kind"] as? String == "stop-at")
@@ -369,7 +369,7 @@ struct WelcomeSessionTests {
 
         served.withLock { $0 = before.map { #"{"kind":"finished","label":"\#($0.label)"}"# } ?? "null" }
         await session.undo(result, page: page, in: .watched, model: model)
-        let marks = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/marks" }
+        let marks = await h.server.requests(to: "/api/app/series/136315/marks")
         let kinds = try marks.dropFirst().map { try #require(JSONSerialization.jsonObject(with: $0.httpBody ?? Data()) as? [String: Any])["kind"] as? String }
         #expect(kinds == offered?.map { $0["kind"] as? String })
         #expect(session.state(136_315) == before)
@@ -410,7 +410,7 @@ struct WelcomeSessionTests {
         await gate.waitUntilEntered()
         #expect(session.state(136_315) == drawn)
         #expect(session.standing(136_315, on: .watched) == .ticked)
-        let posted = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/marks" }
+        let posted = await h.server.requests(to: "/api/app/series/136315/marks")
         let posting = try #require(posted.last?.httpBody)
         let body = try #require(JSONSerialization.jsonObject(with: posting) as? [String: Any])
         #expect(body["kind"] as? String == kind)

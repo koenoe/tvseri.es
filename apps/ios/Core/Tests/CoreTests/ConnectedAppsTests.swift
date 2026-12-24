@@ -46,7 +46,7 @@ struct ConnectedAppsTests {
     }
 
     private func links(_ h: Harness) async -> [URLRequest] {
-        await h.server.requests.filter { $0.url?.path() == "/api/app/me/connections/netflix/link" }
+        await h.server.requests(to: "/api/app/me/connections/netflix/link")
     }
 
     // MARK: Contract

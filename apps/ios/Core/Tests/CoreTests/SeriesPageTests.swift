@@ -130,7 +130,7 @@ struct SeriesPageTests {
             }
         }
 
-        let meReads = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/me" }.count
+        let meReads = await h.server.requests(to: "/api/app/series/136315/me").count
         // The read it owes runs on its own: held, so what the press drew is what's checked.
         let reread = ManualGate()
         await h.server.onAPIPath { path in
@@ -144,10 +144,10 @@ struct SeriesPageTests {
         #expect(page.me?.watchedCount == 22, "kept as drawn, never taken back")
         await reread.release()
         for _ in 0..<50 {
-            if await h.server.requests.filter({ $0.url?.path() == "/api/app/series/136315/me" }).count > meReads { break }
+            if await h.server.requests(to: "/api/app/series/136315/me").count > meReads { break }
             try await Task.sleep(for: .milliseconds(10))
         }
-        #expect(await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/me" }.count == meReads + 1)
+        #expect(await h.server.requests(to: "/api/app/series/136315/me").count == meReads + 1)
     }
 
     @Test func aRefusedWriteIsTakenBackWithTheErrorWords() async throws {

@@ -1,6 +1,5 @@
 @testable import Core
 import Foundation
-import Synchronization
 import Testing
 
 @MainActor
@@ -358,13 +357,10 @@ struct HomeViewerTests {
             }
             object["sections"] = sections
         }
-        let reads = Mutex(0)
         let marked = try Contract.data("app/series-marks/mark-episodes.json")
         await h.server.answerAPI { request in
             switch request.url?.path() {
-            case "/api/app/home/me":
-                reads.withLock { $0 += 1 }
-                return (200, [:], planned)
+            case "/api/app/home/me": return (200, [:], planned)
             case "/api/app/series/136315/marks": return (200, [:], marked)
             default: return (404, [:], Data())
             }
@@ -372,13 +368,13 @@ struct HomeViewerTests {
         let model = h.model()
         model.homeViewer.writeReloadDelay = .zero
         await model.homeViewer.load(model: model, region: "GB")
-        #expect(reads.withLock { $0 } == 1)
+        #expect(await h.server.requests(to: "/api/app/home/me").count == 1)
 
         // Watchlisted from Top Picks: the server leaves it out and refills the row.
         _ = await model.seriesStore.press(136_315, MarkPlan(commands: [.setInList(list: .watchlist, value: true)]))
         await model.homeViewer.writeReloadFinished()
 
-        #expect(reads.withLock { $0 } == 2)
+        #expect(await h.server.requests(to: "/api/app/home/me").count == 2)
     }
 
     @Test func promptSuppressionFollowsLibraryHintTrackedAndAnsweredStateAcrossReloads() async throws {
@@ -506,14 +502,10 @@ struct HomeViewerTests {
         let h = Harness()
         try await h.signIn()
         let gate = ManualGate()
-        let requestCount = Mutex(0)
         let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
 
         await h.server.onAPIPath { path in
-            if path == "/api/app/home/me" {
-                requestCount.withLock { $0 += 1 }
-                await gate.wait()
-            }
+            if path == "/api/app/home/me" { await gate.wait() }
         }
         await h.server.answerAPI { request in
             if request.url?.path() == "/api/app/home/me" {
@@ -542,7 +534,7 @@ struct HomeViewerTests {
         #expect(model.homeViewer.loadedOnce)
         #expect(!model.homeViewer.personalFailed)
         #expect(model.homeViewer.watchedIds == [136315])
-        #expect(requestCount.withLock { $0 } == 1)
+        #expect(await h.server.requests(to: "/api/app/home/me").count == 1)
     }
 }
 

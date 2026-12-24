@@ -28,12 +28,12 @@ struct PasskeyOfferTests {
         let model = try await signedIn(h, offer: true)
 
         #expect(await model.takePasskeyOffer())
-        let asked = await h.server.requests.filter { $0.url?.path() == "/api/app/me/passkeys" }.count
+        let asked = await h.server.requests(to: "/api/app/me/passkeys").count
         #expect(asked == 1)
 
         #expect(await model.takePasskeyOffer() == false)
         // Once said, never asked again.
-        #expect(await h.server.requests.filter { $0.url?.path() == "/api/app/me/passkeys" }.count == asked)
+        #expect(await h.server.requests(to: "/api/app/me/passkeys").count == asked)
     }
 
     @Test func noOfferFromTheServerIsNoOffer() async throws {

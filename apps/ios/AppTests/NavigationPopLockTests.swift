@@ -77,8 +77,9 @@ extension WindowSuites {
             }
             let window = try SnapshotWindow.show(root, in: pose)
             defer { window.isHidden = true }
-            await SnapshotWindow.frames(until: { SceneTurnTests.deepestStack(in: window) != nil }, limit: 240)
-            let nav = try #require(SceneTurnTests.deepestStack(in: window), "\(pose.name): no pushed page")
+            await SnapshotWindow.frames(until: { (NavigationBars.deepestStack(in: window)?.viewControllers.count ?? 0) > 1 }, limit: 240)
+            let nav = try #require(NavigationBars.deepestStack(in: window), "\(pose.name): no stack")
+            try #require(nav.viewControllers.count > 1, "\(pose.name): no pushed page")
             await SnapshotWindow.frames(until: { nav.transitionCoordinator == nil }, limit: 240)
             #expect(Self.popEnabled(nav), "\(pose.name): locked with nothing open")
 

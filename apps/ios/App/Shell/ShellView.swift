@@ -10,7 +10,6 @@ struct ShellView: View {
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.legibilityWeight) private var legibility
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
     /// Where each tab is.
     @State private var places: ShellPlaces
@@ -231,7 +230,7 @@ struct ShellView: View {
 
     private func closeSearch() {
         guard search.isOpen else { return }
-        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) { search.close() }
+        withAnimation(searchMotion) { search.close() }
     }
 
     /// Selecting `.search` toggles the Search overlay while keeping the active
@@ -325,16 +324,22 @@ struct ShellView: View {
         if !search.isOpen {
             overlays.close()
         }
-        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
+        withAnimation(searchMotion) {
             search.toggle()
         }
+    }
+
+    /// Asked for as Search moves: a screen's `askShell` is the shell as it was
+    /// first drawn (it's equal to itself), its environment with it.
+    private var searchMotion: Animation? {
+        SearchState.motion(reduceMotion: UIAccessibility.isReduceMotionEnabled)
     }
 
     private func openSearch(with query: String) {
         overlays.close()
         search.session.query = query
         search.session.updateQuery(query, model: model)
-        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
+        withAnimation(searchMotion) {
             search.open(focus: true)
         }
     }
@@ -352,7 +357,7 @@ struct ShellView: View {
     /// a member's Library brings Search back with its query.
     private func openFromSearch(_ target: SearchTarget) {
         let place = places[tab]
-        let motion = SearchState.motion(reduceMotion: reduceMotion)
+        let motion = searchMotion
         switch target {
         case let .series(id, title, poster, year, hasAired):
             search.recordOpened(id: id, title: title, poster: poster, year: year, from: place.tab, priorDepth: place.path.count)

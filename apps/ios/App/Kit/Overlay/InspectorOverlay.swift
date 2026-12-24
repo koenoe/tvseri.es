@@ -23,8 +23,7 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
         ZStack {
             if item != nil {
                 // Dims the page left of the inspector and blocks it; a tap closes.
-                let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, drag.offset) / 300))
-                DismissScrim(opacity: scrimOpacity, onClose: onClose)
+                DragScrim(drag: drag, clearAfter: 300, onClose: onClose)
                     .transition(.opacity)
                     .zIndex(0)
             }
@@ -51,7 +50,7 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
                 .allowsHitTesting(false)
             panel(item)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(x: max(0, drag.offset))
+                .modifier(FollowsDrag(drag: drag, axis: .horizontal))
                 .simultaneousGesture(rightSwipe)
         }
         .accessibilityElement(children: .contain)

@@ -113,7 +113,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     // sheet's sole "Close" control (matching native UIKit
                     // sheets, while `.accessibilityAction(.escape)` covers the
                     // scrub gesture). Fades in place, never slides.
-                    ClosedCardScrim(drag: drag, onClose: onClose)
+                    DragScrim(drag: drag, clearAfter: 260, onClose: onClose)
                         .transition(.opacity)
                         .zIndex(0)
                 }
@@ -126,38 +126,37 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     let dragEnabled = itemStyle.allowsDragDismiss
                     let grabberOverlaid = itemStyle.overlayGrabber
 
-                    ClosedCardDragTransform(drag: drag) {
-                        cardBody(
-                            item: item,
-                            sizing: itemSizing,
-                            lightSurface: isLight,
-                            dragEnabled: dragEnabled,
-                            grabberOverlaid: grabberOverlaid,
-                            maxHeight: maxHeight,
-                            mediumHeight: mediumHeight
-                        )
-                        .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
-                            onChanged: { handleDragChanged($0, sizing: itemSizing) },
-                            onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
-                            onStopped: { drag.gestureStopped(snapBack) },
-                            onExpand: itemSizing == .expandable ? {
-                                if !expanded {
-                                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
-                                        expanded = true
-                                    }
+                    cardBody(
+                        item: item,
+                        sizing: itemSizing,
+                        lightSurface: isLight,
+                        dragEnabled: dragEnabled,
+                        grabberOverlaid: grabberOverlaid,
+                        maxHeight: maxHeight,
+                        mediumHeight: mediumHeight
+                    )
+                    .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
+                        onChanged: { handleDragChanged($0, sizing: itemSizing) },
+                        onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
+                        onStopped: { drag.gestureStopped(snapBack) },
+                        onExpand: itemSizing == .expandable ? {
+                            if !expanded {
+                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                                    expanded = true
                                 }
-                            } : nil
-                        ) : nil)
-                        .overlay { shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false) }
-                        .clipShape(shape)
-                        // The card's own frame, for the window tests.
-                        .recordsSnapshotFrame("overlay-surface")
-                        .background {
-                            background(item, expanded)
-                                .clipShape(shape)
-                                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
-                        }
+                            }
+                        } : nil
+                    ) : nil)
+                    .overlay { shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false) }
+                    .clipShape(shape)
+                    // The card's own frame, for the window tests.
+                    .recordsSnapshotFrame("overlay-surface")
+                    .background {
+                        background(item, expanded)
+                            .clipShape(shape)
+                            .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
                     }
+                    .modifier(FollowsDrag(drag: drag, axis: .vertical))
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
@@ -340,26 +339,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 drag.putBack()
             }
         }
-    }
-}
-
-private struct ClosedCardScrim: View {
-    let drag: OverlayDrag
-    let onClose: () -> Void
-
-    var body: some View {
-        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, drag.offset) / 260))
-        DismissScrim(opacity: scrimOpacity, onClose: onClose)
-    }
-}
-
-private struct ClosedCardDragTransform<Content: View>: View {
-    let drag: OverlayDrag
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        content()
-            .offset(y: drag.offset)
     }
 }
 

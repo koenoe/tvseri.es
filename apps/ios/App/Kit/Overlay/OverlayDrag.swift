@@ -33,3 +33,26 @@ final class OverlayDrag {
         withAnimation(animation) { putBack() }
     }
 }
+
+/// Moves an overlay with the finger. A modifier, so each frame of a drag
+/// moves what was already built.
+struct FollowsDrag: ViewModifier {
+    let drag: OverlayDrag
+    let axis: Axis
+
+    func body(content: Content) -> some View {
+        content.offset(x: axis == .horizontal ? drag.offset : 0, y: axis == .vertical ? drag.offset : 0)
+    }
+}
+
+/// The dim behind an overlay a swipe closes: it clears as the overlay goes,
+/// gone once it's `clearAfter` away.
+struct DragScrim: View {
+    let drag: OverlayDrag
+    let clearAfter: CGFloat
+    let onClose: () -> Void
+
+    var body: some View {
+        DismissScrim(opacity: 0.28 * max(0, 1 - max(0, drag.offset) / clearAfter), onClose: onClose)
+    }
+}

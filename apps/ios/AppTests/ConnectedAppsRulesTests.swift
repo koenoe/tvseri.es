@@ -133,6 +133,24 @@ extension WindowSuites {
 
         // MARK: Larger type, and what a finger reaches
 
+        /// The head's button stands on the middle of its head and holds its
+        /// words, however large
+        @Test(arguments: [DynamicTypeSize.large, .accessibility3, .accessibility5])
+        func theHeadsButtonIsCentredAndHoldsItsWords(_ typeSize: DynamicTypeSize) async throws {
+            let answer = TestPictures.answer("connections/signed-out")
+            let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first)
+            let window = try await settings(answers: ["/api/app/me/connections": answer], typeSize: typeSize)
+            defer { window.isHidden = true }
+            let button = try #require(await element(in: window) { $0 == card.connect }, "no \(card.connect)")
+            _ = await SnapshotWindow.settle()
+            shoot(window, "pass-head-button-\(typeSize)")
+            let head = try #require(SnapshotFrames.frames["pass-\(card.id)"])
+            let frame = AccessibilityTree.frame(of: button, in: window)
+            #expect(abs(frame.midY - head.minY - PassHead.height(at: typeSize) / 2) < 1, "\(typeSize): \(frame) in a head from \(head.minY), \(PassHead.height(at: typeSize)) tall")
+            // Its press area is 4 more on each side
+            #expect(frame.height - 8 >= KitFont.meta.lineBox(wide: false, typeSize: typeSize), "\(typeSize): \(frame.height) round its words")
+        }
+
         /// How far back's days: 36 tall, and 44 to press, as every small control
         @Test func theDaysReachAFinger() async throws {
             let answer = TestPictures.answer("connections/first-sync")

@@ -73,7 +73,7 @@ struct Pass<Zone: View>: View {
         if place == .stack, let onSlot, face.slot != .none {
             PassSlotButton(slot: face.slot, action: onSlot)
                 .modifier(PassLeaves(id: face.id, by: 0.33))
-                .padding(.top, (PassHead.height - PassSlotButton.height) / 2)
+                .frame(height: PassHead.height(at: typeSize))
                 .padding(.trailing, Spacing.s16)
         }
     }

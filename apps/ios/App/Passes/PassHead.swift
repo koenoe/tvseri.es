@@ -87,12 +87,10 @@ struct PassHead: View {
     }
 }
 
-/// The head's one button, 36 high: Connect again in white, Review quiet
+/// The head's one button: Connect again in white, Review quiet
 struct PassSlotButton: View {
     let slot: PassFace.Slot
     let action: () -> Void
-
-    static let height: CGFloat = 36
 
     var body: some View {
         switch slot {

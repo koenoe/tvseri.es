@@ -47,7 +47,8 @@ struct PlexURLField: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, Spacing.s4)
-        .frame(height: 44)
+        .padding(.vertical, Spacing.s4)
+        .frame(minHeight: 44)
         .background(ground, in: .capsule)
     }
 

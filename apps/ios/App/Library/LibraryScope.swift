@@ -61,9 +61,11 @@ private struct LibraryScope: ViewModifier {
                 await overview
             }
             // A mark moves its series between lanes from the store; a bulk
-            // write places none, so the hub reads again.
+            // write places none, so the hub reads again (on screen its page
+            // does), never joining a read from before the write.
             .onChange(of: model.profileStore.bulkGeneration) { _, _ in
-                Task { await session.loadOverview(model: model, force: true) }
+                guard navigation.shown != .overview else { return }
+                Task { await session.loadOverview(model: model, force: true, joining: false) }
             }
     }
 }

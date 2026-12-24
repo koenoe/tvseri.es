@@ -40,5 +40,26 @@ extension WindowSuites {
 
         // MARK: - After a bulk write
 
+        /// A bulk write reads Overview again, once, whichever page shows.
+        @Test func aBulkWriteReadsOverviewOnce() async throws {
+            for destination in [LibraryDestination.overview, .watching] {
+                let log = RequestLog()
+                let model = AppModel(services: DemoServices.services(.signedIn, log: log))
+                await model.refresh()
+                let session = ProfileSession(username: "alex", region: "GB")
+                let view = MemberLibrary(session: session, navigation: LibraryNavigation(selection: destination)).environment(model)
+                let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+                defer { window.isHidden = true }
+                #expect(await SnapshotWindow.frames(until: { session.overview != nil && session.library != nil }, limit: 400))
+                await SnapshotWindow.frames(20)
+                let overview = "/api/app/u/alex/overview"
+                let before = log.all.filter { $0 == overview }.count
+
+                _ = await session.runBulk(.stop, seriesIds: [95396], model: model)
+                try await Task.sleep(for: .milliseconds(300))
+                let after = log.all.filter { $0 == overview }.count
+                #expect(after == before + 1, "\(destination): \(after - before) reads")
+            }
+        }
     }
 }

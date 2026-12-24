@@ -49,6 +49,50 @@ extension WindowSuites {
             #expect(!second.contains("/api/app/series/\(control.series)/marks"), "\(control): pressed past the gate")
         }
 
+        // MARK: - What a press writes
+
+        /// A missing episode's Undo puts it back whoever answered for it: a
+        /// press whose write is still out, a mark or a skip made elsewhere.
+        @Test(arguments: ["pressed", "watched", "skipped"])
+        func theLedgersUndoAlwaysPutsTheEpisodeBack(_ answered: String) async throws {
+            PressGate.shared.reset()
+            defer { PressGate.shared.reset() }
+            let page = try await Self.overview()
+            defer { page.window.isHidden = true }
+            let hole = Episode.Ref(seasonNumber: 3, episodeNumber: 4)
+            let store = page.model.seriesStore
+            if answered == "pressed" {
+                let watched = try #require(AccessibilityTree.element(labelled: "Watched", in: page.window))
+                #expect(watched.accessibilityActivate())
+            } else {
+                let season = DemoSeriesData.seasonNextUp.replacing(#""episodeNumber":4,"mark":"watched""#, with: #""episodeNumber":4,"mark":"\#(answered)""#)
+                store.seed(136_315, season: try JSONDecoder().decode(Season.self, from: Data(season.utf8)))
+            }
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Undo", in: page.window) != nil }, limit: 60), "the row offers no Undo")
+            let mark = store.entry(136_315).mark(of: hole)
+            #expect(answered == "skipped" ? mark == .skipped : mark == .watched)
+
+            let undo = try #require(AccessibilityTree.element(labelled: "Undo", in: page.window))
+            #expect(undo.accessibilityActivate())
+            let isBack = {
+                let mark = store.entry(136_315).mark(of: hole)
+                return mark != .watched && mark != .skipped
+            }
+            #expect(await SnapshotWindow.frames(until: isBack, limit: 60), "Undo left S03E04 \(answered)")
+        }
+
+        private static func overview() async throws -> (window: UIWindow, model: AppModel) {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex")
+            let view = MemberLibrary(session: session, navigation: LibraryNavigation(selection: .overview))
+                .environment(model)
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Mark up to S02E06 watched", in: window) != nil }, limit: 300), "the lanes never drew")
+            return (window, model)
+        }
+
         /// The owner's Overview, the control pressed as VoiceOver would; the
         /// requests sent after the press.
         private static func press(_ control: Control, holding: Bool) async throws -> [String] {

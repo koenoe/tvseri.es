@@ -13,7 +13,8 @@ struct ProfileSeasonLedgerLane: View {
     var onOpenHistory: (SeriesMenuTile) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
-    /// Each row's Undo, as its write's answer worded it.
+    /// Each row's Undo as its write's answer worded it: it also puts back a
+    /// wait or a stop the mark ended. A row marked elsewhere has none.
     @State private var undos: [String: [SeriesMarkCommand]] = [:]
 
     private enum Decision: Equatable {
@@ -161,14 +162,17 @@ struct ProfileSeasonLedgerLane: View {
                     }
                     .foregroundStyle(.white.opacity(0.6))
 
-                    Button("Undo") {
-                        undoHole(hole, seriesID: active.seriesId)
+                    Button {
+                        undoHole(hole, seriesID: active.seriesId, decision: decision)
+                    } label: {
+                        Text("Undo")
+                            .kitFont(.caption, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                            .padding(.vertical, -12)
                     }
-                    .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.8))
                     .buttonStyle(.plain)
-                    .frame(minHeight: 40)
-                    .padding(.vertical, -10)
                 }
             } else {
                 HStack(spacing: Spacing.s6) {
@@ -220,23 +224,31 @@ struct ProfileSeasonLedgerLane: View {
     /// The row says what it did itself, so the write is quiet; its Undo is the answer's.
     private func settle(_ hole: ProfileLedger.Hole, seriesID: Int, command: SeriesMarkCommand, failure: String) {
         let rowKey = key(seriesID: seriesID, hole: hole)
+        undos[rowKey] = nil
         Task {
             let result = await model.seriesStore.press(seriesID, MarkPlan(commands: [command], quiet: true))
             if result.saved {
-                undos[rowKey] = result.undo
+                // Undone while the write was out: this Undo is spent.
+                if decision(hole, seriesID: seriesID) != nil { undos[rowKey] = result.undo }
             } else if case .failed = result.outcome {
                 toast.show(failure, isError: true)
             }
         }
     }
 
-    private func undoHole(_ hole: ProfileLedger.Hole, seriesID: Int) {
+    /// The answer's own Undo, else (the write still out, or the episode
+    /// answered on another page) the decision's opposite: a missing episode
+    /// was open before it.
+    private func undoHole(_ hole: ProfileLedger.Hole, seriesID: Int, decision: Decision) {
         let rowKey = key(seriesID: seriesID, hole: hole)
-        guard let undo = undos.removeValue(forKey: rowKey), !undo.isEmpty else { return }
+        let kept = undos.removeValue(forKey: rowKey) ?? []
+        let opposite: SeriesMarkCommand = decision == .watched
+            ? .unmarkEpisodes([hole.ref])
+            : .prefs(.init(unskip: [hole.code]))
         Task {
-            let result = await model.seriesStore.undo(seriesID, undo)
+            let result = await model.seriesStore.undo(seriesID, kept.isEmpty ? [opposite] : kept)
             if case .failed = result.outcome {
-                undos[rowKey] = undo
+                if !kept.isEmpty { undos[rowKey] = kept }
                 toast.show("Couldn’t undo \(hole.code).", isError: true)
             }
         }

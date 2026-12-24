@@ -9,7 +9,7 @@ enum UsernameHint: Equatable {
     /// A new username, while the server checks it.
     case checking(String)
     /// The availability check couldn't complete (network/server failure).
-    case failed(String)
+    case failed
     case checked(UsernameCheck)
 }
 
@@ -29,14 +29,14 @@ final class UsernameChecker {
         guard let draft else { return .pending }
         if let local = draft.localHint(taken: taken) { return .checked(local) }
         if let check, check.draft == draft.username { return .checked(check.hint) }
-        if failedUsername == draft.username { return .failed(draft.username) }
+        if failedUsername == draft.username { return .failed }
         return .checking(draft.username)
     }
 
     /// The hint `draft` can be saved on: the local rule's, else the server's
     /// for this very username; nil while it checks or when checking failed.
     func current(_ draft: ProfileDraft) -> UsernameCheck? {
-        draft.localHint(taken: taken) ?? check.flatMap { $0.draft == draft.username ? $0.hint : nil }
+        if case let .checked(check) = hint(for: draft) { check } else { nil }
     }
 
     /// Asks the server about what is typed; the saved username has its

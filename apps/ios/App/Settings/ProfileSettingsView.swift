@@ -45,27 +45,18 @@ struct ProfileSettingsView: View {
 
     /// What the header's Save and Cancel show.
     private struct HeaderState: Equatable {
-        let hasForm: Bool
         let canSave: Bool
         let dirty: Bool
     }
 
     private var headerState: HeaderState {
-        HeaderState(
-            hasForm: !(draft == nil && data.meFailed),
-            canSave: canSave,
-            dirty: draft?.isDirty == true
-        )
+        HeaderState(canSave: canSave, dirty: draft?.isDirty == true)
     }
 
     /// Save only while the form has changes: after a save it has none, and
     /// the button leaves (`SettingsFormActions.runSave`).
     private func publish(_ state: HeaderState) {
-        let confirm: SettingsFormActions.Save? = state.hasForm && state.dirty
-            ? SettingsFormActions.Save(enabled: state.canSave, action: self.save)
-            : nil
-        let cancel: (@MainActor () -> Void)? = state.dirty ? revert : nil
-        formActions?.show(save: confirm, cancel: cancel)
+        formActions?.show(state.dirty ? .init(canSave: state.canSave, save: save, cancel: revert) : nil)
     }
 
     private func revert() {

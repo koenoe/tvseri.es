@@ -14,10 +14,12 @@ import UIKit
 /// stays open, as the web's does, for its toast's Undo.
 @Observable @MainActor
 final class SettingsFormActions {
-    struct Save {
-        let enabled: Bool
+    struct Form {
+        let canSave: Bool
         /// Writes the form; whether it saved. The form shows its own toast.
-        let action: @MainActor () async -> Bool
+        let save: @MainActor () async -> Bool
+        /// Throws its changes away
+        let cancel: @MainActor () -> Void
     }
 
     /// What the bar's trailing item shows.
@@ -29,10 +31,8 @@ final class SettingsFormActions {
     /// How long "Saved" stays before the button leaves.
     static let savedFor = Duration.seconds(1)
 
-    /// Set while a form with changes to save is shown.
-    private(set) var save: Save?
-    /// Set while that form has changes to throw away.
-    private(set) var cancel: (@MainActor () -> Void)?
+    /// The form shown, while it has changes
+    private var form: Form?
     private var phase = Phase.idle
     @ObservationIgnored private var run = 0
 
@@ -40,37 +40,37 @@ final class SettingsFormActions {
         case idle, saving, saved
     }
 
+    var cancel: (@MainActor () -> Void)? { form?.cancel }
+
     /// Save while the form has changes (held, not pressable, while it
     /// writes), Saved for `savedFor` after a save lands, otherwise nothing.
     var confirm: Confirm? {
         switch phase {
         case .saving: .save(enabled: false)
         case .saved: .saved
-        case .idle: save.map { .save(enabled: $0.enabled) }
+        case .idle: form.map { .save(enabled: $0.canSave) }
         }
     }
 
-    func show(save: Save?, cancel: (@MainActor () -> Void)?) {
-        self.save = save
-        self.cancel = cancel
+    func show(_ form: Form?) {
+        self.form = form
     }
 
     func clear() {
-        save = nil
-        cancel = nil
+        form = nil
         run += 1
         phase = .idle
     }
 
     /// The header's Save, and a form's own (Return on its last field).
     func runSave(reduceMotion: Bool = false) {
-        guard let save, save.enabled, phase == .idle else { return }
+        guard let form, form.canSave, phase == .idle else { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         run += 1
         let mine = run
         phase = .saving
         Task {
-            let saved = await save.action()
+            let saved = await form.save()
             guard mine == run else { return }
             guard saved else {
                 phase = .idle

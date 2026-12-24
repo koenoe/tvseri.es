@@ -441,13 +441,21 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
 }
 
 /*
- * Holds a sticky element where it belongs for its first moments on screen,
- * over its move for the floating header (belowFloatingHeader.ts)
+ * How far a sticky element's sticking point is down for the floating header
+ * (belowFloatingHeader.ts). Not inherited: a frame of its move restyles that
+ * element only.
  */
+@property --pill-room {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Holds a sticky element where it belongs for its first moments on screen */
 @keyframes sticky-settle {
   from,
   to {
-    translate: 0 0;
+    --pill-room: 0px;
   }
 }
 

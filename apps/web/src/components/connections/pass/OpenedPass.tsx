@@ -98,7 +98,7 @@ function PassBar({
     away ? 'opacity-100' : 'opacity-0',
   );
   const bar = cn(
-    'sticky top-2 z-2 col-start-1 row-span-full row-start-1 grid h-11 grid-cols-[1fr_auto_1fr] items-center self-start transition-[translate] duration-300 ease-out header-floating:max-xl:translate-y-17 header-floating:max-xl:md:translate-y-20 xl:relative xl:top-0',
+    'sticky top-[calc(8px+var(--pill-room))] z-2 col-start-1 row-span-full row-start-1 grid h-11 grid-cols-[1fr_auto_1fr] items-center self-start transition-[--pill-room] duration-240 ease-sheet header-floating:max-xl:[--pill-room:68px] header-floating:max-xl:md:[--pill-room:80px] xl:relative xl:top-0',
     scrim,
   );
   const label = `Put ${name} back`;
@@ -182,10 +182,13 @@ export default function OpenedPass({
         inert={shut}
         style={style}
       >
-        <div className="max-xl:contents xl:sticky xl:top-(--panel-top) xl:bottom-(--panel-bottom) xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-(--panel-float)">
+        <div
+          className="max-xl:contents xl:transition-[--pill-room] xl:duration-240 xl:ease-sheet xl:header-floating:[--pill-room:64px]"
+          data-pass-sticks=""
+        >
           <i
             aria-hidden="true"
-            className="pass-opened absolute inset-0 rounded-[22px] max-xl:hidden"
+            className="pass-opened absolute inset-0 origin-top rounded-[22px] max-xl:hidden"
             data-pass-panel=""
           />
           {/* It reaches 412 to the left (`ROOM`), over the list, and is cut

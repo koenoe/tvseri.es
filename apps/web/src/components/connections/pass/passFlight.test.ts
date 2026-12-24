@@ -184,8 +184,10 @@ describe('passFlight', () => {
       [root, { left: 100, top: -40 }],
       [
         page.querySelector('[data-pass-panel]'),
-        { left: 472, offsetHeight: 736, offsetWidth: 532, top: 32 },
+        { offsetHeight: 736, offsetWidth: 532 },
       ],
+      // The panel's left (472) less the room it reaches over the list (412)
+      [page.querySelector('[data-pass-inner]'), { left: 60, top: 32 }],
       [
         halo,
         {
@@ -227,6 +229,87 @@ describe('passFlight', () => {
     );
     // The light ends where the panel does: beside it, it was a strip in the gap
     expect(halo?.style.clipPath).toBe('inset(116px 242px -192px round 22px)');
+  });
+
+  // Reported Dec 2026: a high panel stood behind the short one that came over
+  // it, and was gone in one frame once that landed
+  it('at 1440, from one pass to the next the ground goes from the one height to the other', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (tick: FrameRequestCallback) =>
+      frames.push(tick),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    stack(1440, { still: true });
+    const sizes = new Map<Element, number>();
+    for (const [id, height] of [
+      ['netflix', 1000],
+      ['bbc', 400],
+    ] as const) {
+      const page = root.querySelector(`[data-pass-page="${id}"]`);
+      if (!page) {
+        throw new Error('no page');
+      }
+      page.innerHTML =
+        '<i data-pass-panel></i><div data-pass-inner><i data-pass-halo></i><div data-pass-copy><article></article></div></div>';
+      for (const part of page.querySelectorAll('*')) {
+        sizes.set(part, height);
+      }
+    }
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(484);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return sizes.get(this) ?? 0;
+      },
+    );
+    flight.go('netflix');
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('width'),
+    }));
+    flight.go('bbc');
+    /** How high each pass's ground is drawn */
+    const drawn = () =>
+      [
+        ['netflix', 1000],
+        ['bbc', 400],
+      ].map(([id, height]) => {
+        const ground = root.querySelector<HTMLElement>(
+          `[data-pass-page="${id}"] [data-pass-panel]`,
+        );
+        const by = /scaleY\(([\d.]+)\)/.exec(ground?.style.transform ?? '');
+        return Number(by?.[1]) * Number(height);
+      });
+    const heights: number[] = [];
+    let now = 1000;
+    while (root.dataset.wallet === 'moving' && now < 5000) {
+      const [one, other] = drawn();
+      // jsdom keeps three decimals of a transform
+      expect(one).toBeCloseTo(other as number, 1);
+      // Its light too: cut at its own foot it was a hard line across the ground
+      const light = root.querySelector<HTMLElement>(
+        '[data-pass-page="bbc"] [data-pass-halo]',
+      );
+      const cut = /inset\(\S+ \S+ (-?[\d.]+)px/.exec(
+        light?.style.clipPath ?? '',
+      );
+      expect(400 - Number(cut?.[1])).toBeCloseTo(one as number, 1);
+      heights.push(one as number);
+      now += 1000 / 120;
+      frames.shift()?.(now);
+    }
+    expect(heights[0]).toBeCloseTo(1000, 1);
+    // It arrives: what the landing takes away can't be seen
+    expect(heights.at(-1)).toBeLessThan(402);
+    for (const [index, height] of heights.entries()) {
+      const last = heights[index - 1] ?? 1000;
+      expect(height).toBeLessThanOrEqual(last);
+      expect(last - height).toBeLessThan(60);
+    }
+    expect(root.dataset.wallet).toBe('open');
+    const ground = root.querySelector<HTMLElement>(
+      '[data-pass-page="bbc"] [data-pass-panel]',
+    );
+    expect(ground?.style.transform).toBe('');
+    expect(ground?.style.borderRadius).toBe('');
   });
 
   // Reported twice (Dec 2026): a panel of a fixed height hid the foot of a

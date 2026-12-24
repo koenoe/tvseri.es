@@ -11,7 +11,7 @@ import {
   textAt,
   uncutAt,
 } from './flight';
-import { HEAD, type Parts, ROOM, type Sheet } from './sheet';
+import { HEAD, type Parts, ROOM, type Sheet, type Way } from './sheet';
 
 /** What a pass reaches under the one in front of it, and its stop short of the stack's end */
 const TUCK = 22;
@@ -113,15 +113,49 @@ export const drawNarrow = ({
 
 const between = (from: number, to: number, o: number) => from + (to - from) * o;
 
+type Box = Readonly<{ foot: number; top: number }>;
+
+/**
+ * Where the ground lies in the window. From one pass to the next there's only
+ * one: it goes from the one panel's height to the other's with the pass, or
+ * the higher one stood behind a short one until the landing took it away
+ */
+const groundOf = (sheets: ReadonlyArray<Sheet>): Box | null =>
+  sheets.reduce<Box | null>((box, { o, way }) => {
+    if (!way) {
+      return box;
+    }
+    const own = { foot: way.y + way.panel, top: way.y };
+    return box
+      ? {
+          foot: between(box.foot, own.foot, o.x),
+          top: between(box.top, own.top, o.x),
+        }
+      : own;
+  }, null);
+
+/** Stretched rather than cut, as it can also be higher than its own panel; the corners stay round */
+const drawGround = ({ panel }: Parts, way: Way | null, ground: Box | null) => {
+  if (!panel || !way || !ground || way.panel === 0) {
+    return;
+  }
+  const by = (ground.foot - ground.top) / way.panel;
+  panel.style.transform = `translate3d(0,${ground.top - way.y}px,0) scaleY(${by})`;
+  panel.style.borderRadius = `${TUCK}px / ${TUCK / by}px`;
+};
+
 /**
  * The pass leaves its row, travels to its place in the panel and opens on
  * the way: it only translates, and its cut lets go of the rest of it. The
  * panel's page is cut to the panel, so the list stays in reach.
  */
-const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
+const drawCopy = (
+  { o: { x: o }, parts, picked, way }: Sheet,
+  ground: Box | null,
+) => {
   const { copy, halo, inner } = parts;
   const card = copy?.firstElementChild;
-  if (!way || !copy || !inner || !(card instanceof HTMLElement)) {
+  if (!way || !ground || !copy || !inner || !(card instanceof HTMLElement)) {
     return;
   }
   const { height, row, width } = way;
@@ -132,18 +166,22 @@ const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
   const side = (width - row.width) * (1 - o);
   const foot = Math.max(0, height - row.height) * footAt(o);
   card.style.clipPath = `inset(0 ${side}px ${foot}px 0 round ${TUCK}px)`;
-  // The page is cut wider than the panel for the pass: its light is not
+  // The page is cut wider than the panel for the pass: its light is not, and
+  // ends where the ground does
   if (halo) {
-    const cut = way.halo.map((side) => `${side}px`).join(' ');
-    halo.style.clipPath = `inset(${cut} round ${TUCK}px)`;
+    const [above, right, below, before] = way.halo;
+    const lower = way.y + way.panel - ground.foot;
+    halo.style.clipPath = `inset(${above}px ${right}px ${below + lower}px ${before}px round ${TUCK}px)`;
   }
   const left = Math.min(ROOM, ROOM + x - SHADE);
   // A short panel can end above the row it comes from
-  const under = Math.max(0, y + height - foot + SHADE - way.panel);
+  const flown = o < 1 ? y + height - foot + SHADE : 0;
+  const under = Math.max(ground.foot - way.y, flown) - way.panel;
+  const over = Math.max(0, ground.top - way.y);
   inner.style.clipPath =
     o < ALONE
       ? `inset(${y - SHADE}px ${way.left + way.width - x - width + side - SHADE}px calc(100% - ${y + height - foot + SHADE}px) ${left}px)`
-      : `inset(0 0 ${-under}px ${left}px round ${TUCK}px)`;
+      : `inset(${over}px 0 ${-under}px ${left}px round ${TUCK}px)`;
 };
 
 /** From 1280: the pass flies into a panel beside a list that stays */
@@ -159,11 +197,13 @@ export const drawWide = ({
   places: ReadonlyArray<HTMLElement>;
   sheets: ReadonlyArray<Sheet>;
 }>) => {
+  const ground = groundOf(sheets);
   sheets.forEach((sheet, index) => {
-    const { o, parts } = sheet;
+    const { o, parts, way } = sheet;
     // The next one comes over it: its pass waits there, its words make room
     const over = Math.max(0, ...sheets.slice(index + 1).map((s) => s.o.x));
-    drawCopy(sheet);
+    drawCopy(sheet, ground);
+    drawGround(parts, way, ground);
     drawBlocks(parts, o.x, textAt(over));
     fade(parts.bar, barAt(o.x) * textAt(over));
     fade(parts.halo, haloAt(o.x));

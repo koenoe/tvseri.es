@@ -1,7 +1,7 @@
 import { type ReactNode, Suspense } from 'react';
 
 import Page from '@/components/background/Page';
-import { BELOW_FLOATING_HEADER_LG } from '@/components/header/belowFloatingHeader';
+import { STICKY_SIDEBAR_LG } from '@/components/header/belowFloatingHeader';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import OwnerVisitorSync from '@/components/ui/viewer/OwnerVisitorSync';
 import type { StatsHeadParams } from './_components/sidebar/head';
@@ -16,7 +16,7 @@ import StatsSidebar, {
  */
 const GRID =
   'group/stats mx-auto w-full max-w-page items-start px-gutter pt-6 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16 lg:pt-[35px] has-[[data-stats-down]]:contents';
-const SIDEBAR = `sticky top-8 hidden lg:block group-has-[[data-stats-down]]/stats:hidden ${BELOW_FLOATING_HEADER_LG}`;
+const SIDEBAR = `hidden lg:block group-has-[[data-stats-down]]/stats:hidden ${STICKY_SIDEBAR_LG}`;
 const PHONE_HEAD = 'lg:hidden group-has-[[data-stats-down]]/stats:hidden';
 
 /**

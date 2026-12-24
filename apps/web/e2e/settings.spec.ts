@@ -541,6 +541,94 @@ for (const app of ['netflix', 'plex']) {
   }
 }
 
+// Reported four times (Dec 2026): scrolling up shows the header's pill, and
+// the panel moved down for it from wherever it was, 64 under the passes
+test('Connected apps: the panel starts level with the passes, and lower only as far as the header reaches', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 1484, width: 1920 });
+  await signInAs(context, 'alex');
+  await linkFive();
+  await page.goto('/settings/connected-apps');
+  const head = page.getByRole('link', { exact: true, name: 'Netflix' });
+  await expectHydrated(head);
+  // From a page scrolled down, where it opens lower in the column
+  await head.evaluate((node) =>
+    window.scrollBy(0, node.getBoundingClientRect().top - 10),
+  );
+  await head.click();
+  const passes = page.locator('[data-wallet-column]');
+  const inner = page.locator('[data-pass-page="netflix"] [data-pass-inner]');
+  await expect(page.locator('[data-wallet="open"]')).toBeVisible();
+  // Room to scroll in, however short the member's page
+  await page.addStyleTag({ content: 'body { padding-bottom: 1200px }' });
+  const top = async (part: Locator) => (await part.boundingBox())?.y ?? 0;
+  /** The passes' top at `at`, reached from `past` px further on */
+  const arrive = async (at: number, past: number) => {
+    const by = (await top(passes)) - at;
+    await page.evaluate((y) => window.scrollBy(0, y), by + past);
+    await twoFrames(page);
+    await page.evaluate((y) => window.scrollBy(0, y), -past);
+    await twoFrames(page);
+  };
+  for (const at of [117, 60, -200]) {
+    // From further down, so the pill is there: it ends at 80
+    await arrive(at, 120);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-header-mode',
+      'floating',
+    );
+    await expect
+      .poll(async () => Math.round(await top(inner)))
+      .toBe(Math.max(96, at));
+    // From further up, so it's away
+    await arrive(at - 20, -40);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-header-mode',
+      'hidden',
+    );
+    await expect
+      .poll(async () => Math.round(await top(inner)))
+      .toBe(Math.max(32, at - 20));
+  }
+  // Another one, pressed while the pill is there, opens clear of it too
+  await arrive(-40, 120);
+  await page.locator('[data-wallet-pass="plex"] a[href*="app=plex"]').click();
+  const plex = page.locator('[data-pass-page="plex"] [data-pass-inner]');
+  await expect(page.locator('[data-wallet="open"]')).toBeVisible();
+  await expect.poll(async () => Math.round(await top(plex))).toBe(96);
+});
+
+// The column shrank to the shorter panel, and the page scrolled up by itself
+test('Connected apps: a shorter pass opened at the foot of the page leaves the page where it was', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 1200, width: 1440 });
+  await signInAs(context, 'alex');
+  await linkFive();
+  await page.goto('/settings/connected-apps?app=netflix');
+  const plex = page.locator('[data-wallet-pass="plex"] a[href*="app=plex"]');
+  await expectHydrated(plex);
+  await page.addStyleTag({
+    content: `[data-pass-page="netflix"] [data-pass-inner] { min-height: 1600px }
+      [data-pass-page="plex"] [data-pass-blocks] { display: none }`,
+  });
+  await twoFrames(page);
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await twoFrames(page);
+  const at = await page.evaluate(() => window.scrollY);
+  // Pressed without Playwright bringing it into view first
+  await plex.dispatchEvent('click');
+  await expect(page.locator('[data-pass-page="plex"][data-on]')).toBeVisible();
+  await expect(page.locator('[data-wallet="open"]')).toBeVisible();
+  await twoFrames(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(at);
+});
+
 // The confirm is taller than the row it replaces: at the foot of the view its
 // button was cut off. The page scrolls it into view
 for (const width of [390, 1440]) {

@@ -1,4 +1,4 @@
-import { BELOW_FLOATING_HEADER_LG } from '@/components/header/belowFloatingHeader';
+import { STICKY_SIDEBAR_LG } from '@/components/header/belowFloatingHeader';
 
 /**
  * The person page's grid, sidebar, sections and lanes, shared by the page and
@@ -13,7 +13,7 @@ export const PERSON_MAIN =
 export const PERSON_COLUMN = 'flex min-w-0 flex-col gap-12 lg:gap-[72px]';
 
 /** The sidebar: sticky beside the column on desktop, the page's header on phones */
-export const PERSON_SIDEBAR = `flex min-w-0 flex-col gap-4 lg:sticky lg:top-8 lg:gap-7 ${BELOW_FLOATING_HEADER_LG}`;
+export const PERSON_SIDEBAR = `flex min-w-0 flex-col gap-4 lg:gap-7 ${STICKY_SIDEBAR_LG}`;
 
 /** The sidebar's head (the page's header on phones) */
 export const PERSON_SIDE_HEADER =

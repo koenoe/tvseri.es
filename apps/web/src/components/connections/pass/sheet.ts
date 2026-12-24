@@ -36,6 +36,8 @@ export type Way = Readonly<{
   row: Readonly<{ height: number; left: number; top: number; width: number }>;
   top: number;
   width: number;
+  /** The panel's top in the window */
+  y: number;
 }>;
 
 export type Sheet = {
@@ -114,7 +116,8 @@ export const wayOf = (
   if (!copy || !halo || !inner || !panel || copy.offsetWidth === 0) {
     return null;
   }
-  const from = panel.getBoundingClientRect();
+  // The flight stretches the ground itself (`panel`): read what it lies under
+  const from = inner.getBoundingClientRect();
   const list = root.getBoundingClientRect();
   const at = all(root, '[data-wallet-pass]').indexOf(place);
   const above = -halo.offsetTop;
@@ -131,12 +134,13 @@ export const wayOf = (
     panel: panel.offsetHeight,
     row: {
       height: place.hasAttribute('data-last') ? place.offsetHeight : HEAD,
-      left: list.left - from.left,
+      left: list.left - from.left - ROOM,
       top: list.top + at * HEAD - from.top,
       width: place.offsetWidth,
     },
     top: copy.offsetTop,
     width: copy.offsetWidth,
+    y: from.top,
   };
 };
 

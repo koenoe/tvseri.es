@@ -101,6 +101,8 @@ export function createPassFlight(
   let owed: (() => void) | null = null;
   /** The page is going (a link from it): it lands without touching the scroll, which is the next page's */
   let leaving = false;
+  /** What the column is held at (`holdColumn`) */
+  let columnRoom = 0;
   /** A finger has it: nothing springs */
   let held = false;
 
@@ -152,6 +154,7 @@ export function createPassFlight(
     for (const element of written) {
       element.style.transform = '';
       element.style.opacity = '';
+      element.style.borderRadius = '';
       element.style.clipPath = '';
       element.style.zIndex = '';
       element.style.visibility = '';
@@ -220,6 +223,12 @@ export function createPassFlight(
       '--column-h',
       height === null ? '' : `${height}px`,
     );
+    columnRoom = height ?? 0;
+  };
+  /** What of it is in sight: a shorter panel next would scroll the page up */
+  const columnInSight = () => {
+    const box = find(section, '[data-wallet-column]')?.getBoundingClientRect();
+    return box ? Math.min(box.height, window.innerHeight - box.top) : 0;
   };
 
   /** Each panel's height and where in the column it starts, and the column's
@@ -293,6 +302,7 @@ export function createPassFlight(
     const barTop = opened
       ? (sheet.parts.bar?.getBoundingClientRect().top ?? null)
       : null;
+    const seen = opened && wide ? columnInSight() : 0;
     gather();
     for (const element of [...beside, ...places, ...fades, ...follows]) {
       written.add(element);
@@ -303,6 +313,8 @@ export function createPassFlight(
         // Brought in takes no room under the panel (`pass.css`): the page
         // still reaches the window's foot, or it would scroll up by itself
         holdColumn(Math.max(from.column, from.windowHeight - from.columnTop));
+      } else if (seen > columnRoom) {
+        holdColumn(seen);
       }
       sheets.forEach(measure);
       return;

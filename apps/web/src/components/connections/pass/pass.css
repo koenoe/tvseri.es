@@ -402,8 +402,8 @@
   [data-pass-page] {
     --panel-top: min(32px, 100svh - var(--panel-h, 0px) - 32px);
     --panel-bottom: calc(100svh - var(--panel-h, 100svh) - 32px);
-    /* Under the floating header, 64 or nothing: only one that fits is held at
-       the window's top, a taller one goes with the page */
+    /* The most its head goes down for the floating header, 64 or nothing:
+       one that wouldn't fit under it keeps its foot in sight */
     --panel-float: clamp(
       0px,
       (100svh - var(--panel-h, 100svh) - 63px) * 64,
@@ -425,6 +425,14 @@
       display: block;
       height: var(--panel-at, 0px);
     }
+  }
+
+  /* It makes room for the floating header by its sticking points
+     (`belowFloatingHeader.ts`), so only as far as the header reaches it */
+  [data-pass-sticks] {
+    position: sticky;
+    top: calc(var(--panel-top) + min(var(--pill-room), var(--panel-float)));
+    bottom: calc(var(--panel-bottom) - var(--pill-room));
   }
 
   /* Room for the panel, and never less than the stack made it (`passFlight`) */

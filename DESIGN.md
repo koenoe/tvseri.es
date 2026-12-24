@@ -26,6 +26,7 @@ The values live in code. This file says how to use them.
 - Rows and columns that sit side by side keep even heights; a button under one column of two looks broken.
 - Phones get no bottom tab bar: it fights Safari's bottom address bar.
 - Safari colours its toolbar from fixed elements at the top. Nothing is fixed at the top except the header while it floats.
+- What sticks to the top makes room for the floating header by its sticking point (`belowFloatingHeader.ts`), so it moves only as far as the header reaches it, never by a push from where it lies.
 
 ## Components
 
@@ -39,7 +40,7 @@ The values live in code. This file says how to use them.
 ## Connected apps
 
 - A connected app is a pass. They stack in the member's own Streaming services order, Plex after them, each head 72 below the one before, the last one whole. Nothing is ever reordered.
-- Press a pass and that same pass opens where it is: it only translates, the ground fades to a dark version of its colour edge to edge, and its blocks come under it (To review, what it brought in by day, Sync, the account; Plex has its own options). Go back and it returns to its own place. From 1280 the list stays: the pass leaves its row, flies into a panel beside it and opens on the way (translate and clip only, never scaled), the panel's ground fades in where it stands and the blocks come up after it. The panel is as high as what's in it and never scrolls by itself: the page does, and it stays in sight beside the list. From one pass to the next, the open one waits under the new one's ground. The light across the face is only for a pass just connected.
+- Press a pass and that same pass opens where it is: it only translates, the ground fades to a dark version of its colour edge to edge, and its blocks come under it (To review, what it brought in by day, Sync, the account; Plex has its own options). Go back and it returns to its own place. From 1280 the list stays: the pass leaves its row, flies into a panel beside it and opens on the way (translate and clip only, never scaled), the panel's ground fades in where it stands and the blocks come up after it. The panel is as high as what's in it and never scrolls by itself: the page does, and it stays in sight beside the list, level with the passes until the window's top or the floating header reaches it. From one pass to the next there is one ground: it goes from the one panel's height to the other's with the pass, the open one waiting under it, and the page stays where it was. The light across the face is only for a pass just connected.
 - `?app=` says which one is open, so Back, Forward, a reload, a new tab and Esc mean what they always do. Opening asks the server for nothing. A press moves the pass first and React draws the rest while it moves; what an open pass covers stays laid out, so going back lays nothing out.
 - The head says one short thing (`passView`); the reasons are on the opened pass. White dot: data is flowing.
 - What's under a live head is `LiveZone`, its ghost in the same file: the last watched series' picture as a tile with the shared title treatment (`TitleArt`, Card at the pass's size: by the pass's own width, 500), the week at its foot. Passes under another one load their pictures once the browser is idle; opening never waits for one. Nothing else knows what's inside or how high it is.

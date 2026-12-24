@@ -3,7 +3,7 @@ import SignOutForm from '@/components/auth/SignOutForm';
 import LineSkeleton, {
   FailedLine,
 } from '@/components/connections/LineSkeleton';
-import { BELOW_FLOATING_HEADER_LG } from '@/components/header/belowFloatingHeader';
+import { STICKY_SIDEBAR_LG } from '@/components/header/belowFloatingHeader';
 import { logOutGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { getSettingsSessionOrNull } from '../_data/session';
@@ -20,7 +20,7 @@ async function SignedInEmail() {
   return session.user.email ?? `@${session.user.username}`;
 }
 
-const NAV_CLASSES = `flex flex-col gap-2 lg:sticky lg:top-8 lg:rounded-20 lg:bg-white/3.5 lg:p-2 lg:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] ${BELOW_FLOATING_HEADER_LG}`;
+const NAV_CLASSES = `flex flex-col gap-2 lg:rounded-20 lg:bg-white/3.5 lg:p-2 lg:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] ${STICKY_SIDEBAR_LG}`;
 
 /** Labels are static; each state line streams into its own hole. */
 export default function SettingsNav() {

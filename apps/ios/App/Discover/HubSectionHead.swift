@@ -46,6 +46,35 @@ extension HubSectionHead where Action == EmptyView {
     }
 }
 
+/// The phone's "→ All …" row under a section: 44 to the touch, or a row of its
+/// own under a hairline (`ruled`, Where's).
+struct HubAllRow: View {
+    let label: String
+    let route: DiscoverRoute
+    var ruled = false
+
+    var body: some View {
+        NavigationLink(value: route) {
+            HStack(spacing: Spacing.s8) {
+                GlyphIcon(glyph: .arrowRight16, size: 14, textStyle: .footnote)
+                    .accessibilityHidden(true)
+                Text(verbatim: label)
+                    .kitFont(.meta, weight: .medium)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white.opacity(0.8))
+            .frame(maxWidth: ruled ? .infinity : nil, minHeight: ruled ? 48 : 44, alignment: .leading)
+            .overlay(alignment: .top) {
+                if ruled {
+                    Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// The small pill with a leading arrow a row's head ends in (the web's
 /// `RowLink`): "All", "All countries", "All 86 series".
 struct HubRowLink: View {

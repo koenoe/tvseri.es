@@ -86,21 +86,11 @@ private struct NetworkDoor: View {
 /// Four logo cards across 8 apart at 80, or open wide five tiles 16 apart
 /// at 200: every part it is given, in order (the caller leaves All networks
 /// out on a phone, so no part is told apart by its place).
-struct NetworkLayout: Layout {
+struct NetworkLayout: FramesLayout {
     let wide: Bool
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        return CGSize(width: width, height: frames(width, count: subviews.count).map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, frames(bounds.width, count: subviews.count)) {
-            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    private func frames(_ width: CGFloat, count: Int) -> [CGRect] {
+    func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
+        let count = subviews.count
         let columns = wide ? 5 : 4
         let gap: CGFloat = wide ? 16 : 8
         let height: CGFloat = wide ? 200 : 80

@@ -111,7 +111,7 @@ private struct DecadeColumns: Layout {
 /// apart; 30 of ruler over 150 of door) or, open wide, the web's grid:
 /// `1fr 1fr 2fr` columns and two rows of 252, 16 apart, the older doors
 /// down the first two columns in pairs and the newest the tall third.
-struct DecadeLayout: Layout {
+struct DecadeLayout: FramesLayout {
     let wide: Bool
     /// The grid's width open wide (a row scrolls, so it has no proposal).
     let width: CGFloat
@@ -122,23 +122,14 @@ struct DecadeLayout: Layout {
     static let gap: CGFloat = 16
     static let phoneDoor: CGFloat = 150
 
+    /// As wide as its doors reach: a row scrolls, whatever it's offered.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = frames(subviews)
-        let maxX = frames.map(\.maxX).max() ?? 0
-        let maxY = frames.map(\.maxY).max() ?? 0
-        return CGSize(width: maxX, height: maxY)
+        let doors = frames(width, subviews)
+        return CGSize(width: doors.map(\.maxX).max() ?? 0, height: doors.map(\.maxY).max() ?? 0)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, frames(subviews)) {
-            subview.place(
-                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                proposal: ProposedViewSize(frame.size)
-            )
-        }
-    }
-
-    private func frames(_ subviews: Subviews) -> [CGRect] {
+    /// Of `width`, the measured one: a row's bounds are its own reach.
+    func frames(_: CGFloat, _ subviews: Subviews) -> [CGRect] {
         let count = subviews.count
         guard wide else {
             var x: CGFloat = 0

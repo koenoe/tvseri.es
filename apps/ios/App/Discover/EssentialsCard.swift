@@ -21,19 +21,7 @@ struct EssentialsCard: View {
             head(wide: wide)
             posters(wide: wide, padding: padding)
             if !wide, let route = DiscoverRoute(essentials.target), !essentials.all.isEmpty {
-                NavigationLink(value: route) {
-                    HStack(spacing: Spacing.s8) {
-                        GlyphIcon(glyph: .arrowRight16, size: 14, textStyle: .footnote)
-                            .accessibilityHidden(true)
-                        Text(verbatim: essentials.all)
-                            .kitFont(.meta, weight: .medium)
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+                HubAllRow(label: essentials.all, route: route)
             }
         }
         .padding(padding)

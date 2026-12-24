@@ -19,21 +19,11 @@ struct ThemeGrid: View {
     }
 }
 
-struct ThemeLayout: Layout {
+struct ThemeLayout: FramesLayout {
     let wide: Bool
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        return CGSize(width: width, height: frames(width, count: subviews.count).map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, frames(bounds.width, count: subviews.count)) {
-            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    func frames(_ width: CGFloat, count: Int) -> [CGRect] {
+    func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
+        let count = subviews.count
         guard count > 0 else { return [] }
         if wide {
             let gap: CGFloat = 16

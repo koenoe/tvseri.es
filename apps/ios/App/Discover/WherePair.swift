@@ -31,7 +31,9 @@ struct WherePair: View {
             }
             if alls {
                 ForEach(pair) { half in
-                    WhereAll(all: half.all)
+                    if let route = DiscoverRoute(half.all.target) {
+                        HubAllRow(label: half.all.label, route: route, ruled: true)
+                    }
                 }
             }
             Rectangle()
@@ -122,54 +124,19 @@ private struct WhereDoor: View {
     }
 }
 
-/// A phone's last row, "→ All countries"; open wide it is the head's pill.
-private struct WhereAll: View {
-    let all: LandingChip
-
-    var body: some View {
-        if let route = DiscoverRoute(all.target) {
-            NavigationLink(value: route) {
-                HStack(spacing: Spacing.s8) {
-                    GlyphIcon(glyph: .arrowRight16, size: 14, textStyle: .footnote)
-                        .accessibilityHidden(true)
-                    Text(verbatim: all.label)
-                        .kitFont(.meta, weight: .medium)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.white.opacity(0.8))
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
-
 /// Lays out the pair's parts, in order: the heads, each half's doors, the
 /// "All" rows (a phone's, when given) and the hairline. Closed: `1fr 1px 1fr`, 12 either side of
 /// the hairline, each line as tall as its taller side (the web's subgrid).
 /// Open wide: two columns 32 apart, each a grid of three 12 apart, the lead
 /// across it at 230 and the rest 160.
-struct WhereLayout: Layout {
+struct WhereLayout: FramesLayout {
     let wide: Bool
     /// Each half's doors.
     let counts: [Int]
     /// The "All" rows are given.
     let alls: Bool
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        return CGSize(width: width, height: frames(width, subviews).map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, frames(bounds.width, subviews)) {
-            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    private func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
+    func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
         let halves = counts.count
         let allRows = alls ? halves : 0
         guard halves > 0, subviews.count == halves + counts.reduce(0, +) + allRows + 1 else {

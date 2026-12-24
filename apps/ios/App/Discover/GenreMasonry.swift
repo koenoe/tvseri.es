@@ -62,23 +62,12 @@ private struct GenreTile: View {
 
 /// The web's rows of `flex: <weight> 1 0; min-width: <min>`, wrapping: a
 /// row's tiles share its width by weight after each takes its least room.
-struct GenreLayout: Layout {
+struct GenreLayout: FramesLayout {
     let rows: [[Discover.Genre.Place]]
     let gap: CGFloat
     let height: CGFloat
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        return CGSize(width: width, height: frames(width).map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, frames(bounds.width)) {
-            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    func frames(_ width: CGFloat) -> [CGRect] {
+    func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
         var frames: [CGRect] = []
         var y: CGFloat = 0
         for row in rows {

@@ -118,35 +118,22 @@ export function loadServiceReads(
 }
 
 /**
- * The linked services' statuses, read one per linked pass beside the page's
- * one list (a pass shows what the list doesn't carry), and each pass's
- * reads from it. A status that didn't answer is a pass without them.
+ * Each linked service's pass reads, from its own status: a pass shows what
+ * the page's one list of links doesn't carry. A status that didn't answer
+ * is a pass without them.
  */
 export async function loadLinkedReads(
   accessToken: string,
   linked: ReadonlyArray<ConnectionService>,
-): Promise<
-  Readonly<{
-    passes: Readonly<Partial<Record<ConnectionService, PassReads | null>>>;
-    statuses: ReadonlyArray<ConnectionStatus | null>;
-  }>
-> {
-  const statuses = await Promise.all(
-    linked.map((service) => loadConnectionStatusOrNull(accessToken, service)),
-  );
+): Promise<Readonly<Partial<Record<ConnectionService, PassReads | null>>>> {
   const reads = await Promise.all(
-    linked.map((service, index) => {
-      const status = statuses[index];
-      if (!status?.connected) {
-        return null;
-      }
-      return loadServiceReads(service, status);
+    linked.map(async (service) => {
+      const status = await loadConnectionStatusOrNull(accessToken, service);
+      return [
+        service,
+        status?.connected ? await loadServiceReads(service, status) : null,
+      ] as const;
     }),
   );
-  return {
-    passes: Object.fromEntries(
-      linked.map((service, index) => [service, reads[index] ?? null]),
-    ),
-    statuses,
-  };
+  return Object.fromEntries(reads);
 }

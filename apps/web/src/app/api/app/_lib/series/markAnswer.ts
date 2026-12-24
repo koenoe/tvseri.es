@@ -86,6 +86,7 @@ type Written = Readonly<{
   prior: SeriesBase;
   /** What `mark-next` marked (null: nothing was left) */
   marked: EpisodeRef | null;
+  /** `?region=`: where the phone is */
   regionParam: string | null;
   timeZone: string;
 }>;
@@ -97,10 +98,10 @@ type Written = Readonly<{
  * come from the marks before and after it.
  */
 export async function answerMark({
-  regionParam,
   input,
   marked,
   prior,
+  regionParam,
   series,
   timeZone,
   viewer,

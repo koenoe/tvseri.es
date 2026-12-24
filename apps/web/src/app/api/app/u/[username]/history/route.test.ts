@@ -34,6 +34,13 @@ describe('GET /api/app/u/[username]/history', () => {
     await expectContract('profile-history', 'owner', body);
   });
 
+  it('says each month’s time beside its count, as the website does', async () => {
+    const body = await (
+      await GET(appRequest('/u/alex/history'), paramsOf({ username: 'alex' }))
+    ).json();
+    expect(body.months[0].summary).toMatch(/^\d+ episodes? · (\d+h )?\d+m$/);
+  });
+
   it('names where each row came from', async () => {
     const body = await (
       await GET(appRequest('/u/alex/history'), paramsOf({ username: 'alex' }))

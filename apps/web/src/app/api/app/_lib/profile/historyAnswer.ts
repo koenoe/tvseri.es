@@ -1,6 +1,10 @@
 import 'server-only';
 
-import type { AppProfileHistory, WatchSource } from '@tvseri.es/schemas';
+import type {
+  AppProfileHistory,
+  StatsYears,
+  WatchSource,
+} from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
@@ -94,6 +98,7 @@ export async function answerProfileHistory(
   let timeZone = 'UTC';
   let jumpData: AppProfileHistory['jump'] = { thisWeek: null, years: [] };
   let undatedCount = 0;
+  let diaryYears: StatsYears['years'] | undefined;
   let episodesCount = cameFromResult.list?.everything ?? 0;
 
   if (within) {
@@ -114,6 +119,7 @@ export async function answerProfileHistory(
       );
       timeZone = start.timeZone;
       if (!isUnavailable(start.years)) {
+        diaryYears = start.years.years;
         const index = monthIndex(start.years.years);
         newerMonthBlock = computeNewerMonth(within, index);
         const counted = countedOf(start.week, start.years, index);
@@ -137,6 +143,7 @@ export async function answerProfileHistory(
     newerTs = page.newer;
     timeZone = start.timeZone;
     if (!isUnavailable(start.years)) {
+      diaryYears = start.years.years;
       const index = monthIndex(start.years.years);
       const counted = countedOf(start.week, start.years, index);
       jumpData = counted.jump;
@@ -157,6 +164,7 @@ export async function answerProfileHistory(
     timeZone = start.timeZone;
 
     if (!isUnavailable(start.years)) {
+      diaryYears = start.years.years;
       const index = monthIndex(start.years.years);
       const opened = openingMonth(index, month);
       if (month && opened) {
@@ -169,20 +177,7 @@ export async function answerProfileHistory(
     }
   }
 
-  const yearsForDiary = jumpData.years.map((y) => ({
-    episodes: y.count,
-    months: Array.from({ length: 12 }, (_, idx) => {
-      const key = `${y.year}-${String(idx + 1).padStart(2, '0')}`;
-      const match = y.months.find((m) => m.key === key);
-      return {
-        episodes: match?.count ?? 0,
-        minutes: 0,
-      };
-    }),
-    year: y.year,
-  }));
-
-  const months = buildDiary(items, yearsForDiary, timeZone);
+  const months = buildDiary(items, diaryYears, timeZone);
 
   const seenNewToYou = new Set<number>();
   const mappedMonths: AppProfileHistory['months'] = months.map((m) => ({

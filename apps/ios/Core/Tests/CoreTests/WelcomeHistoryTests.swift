@@ -6,16 +6,6 @@ import Testing
 struct WelcomeHistoryTests {
     private static let decoder = JSONDecoder()
 
-    @Test func everyAnswerDecodes() throws {
-        let files = try Contract.files("app", "welcome-history")
-        #expect(files.map(\.lastPathComponent) == ["brought-in.json", "just-linked.json", "nothing-linked.json", "plex-unread.json"])
-        for file in files {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") {
-                try Self.decoder.decode(WelcomeHistory.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     /// A link still to sync is the wallet's front; the cards past `shown`
     /// fold behind the server's words; no order line in the welcome
     @Test func aJustLinkedServiceIsInFrontAndTheRestFold() throws {

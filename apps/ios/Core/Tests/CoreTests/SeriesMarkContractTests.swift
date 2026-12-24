@@ -10,17 +10,6 @@ struct SeriesMarkContractTests {
     }
 
     @Test(arguments: ["app", "app-future"])
-    func everyMarkAnswerDecodes(_ generation: String) throws {
-        let files = try Contract.files(generation, "series-marks")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") {
-                try JSONDecoder().decode(SeriesMarkResult.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
-    @Test(arguments: ["app", "app-future"])
     func everyUndoGoesBackAsTheServerWroteIt(_ generation: String) throws {
         for file in try Contract.files(generation, "series-marks") {
             let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]

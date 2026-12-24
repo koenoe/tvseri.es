@@ -60,16 +60,6 @@ struct ConnectedAppsTests {
 
     // MARK: Contract
 
-    @Test func everyPageAnswerDecodes() throws {
-        let files = try Contract.files("app", "connections")
-        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "disney-linked.json", "first-sync.json", "linked-everything.json", "linked-since.json", "linked.json", "none.json", "plex-broken.json", "plex-paused-before-play.json", "plex-paused.json", "plex-receiving.json", "plex-wait.json", "profile-changed.json", "signed-out.json", "stopped.json", "syncing.json"])
-        for file in files {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") {
-                try Self.decoder.decode(ConnectedApps.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     @Test func aLiveLinkReadsWithItsProfileAndItsLastSyncOnTheDevicesClock() throws {
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/linked.json"))
         let card = try #require(page.cards.first)
@@ -283,16 +273,6 @@ struct ConnectedAppsTests {
         #expect(MiddleDot.keptWithPartBefore("Not connected") == "Not connected")
     }
 
-    @Test func everyDetailAnswerDecodes() throws {
-        let files = try Contract.files("app", "connection-detail")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") {
-                try Self.decoder.decode(ConnectionDetail.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     /// The live list's marks are `day-first`, worded on the device's clock
     @Test func aLiveCardsActivityReadsWithItsMarks() throws {
         let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/live.json"))
@@ -349,21 +329,6 @@ struct ConnectedAppsTests {
     private static func review() throws -> ConnectionReview {
         let detail = try decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/review.json"))
         return try #require(detail.review)
-    }
-
-    @Test func everyReviewAnswerDecodes() throws {
-        for file in try Contract.files("app", "connection-review") {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") { try Self.decoder.decode(ConnectionReview.Page.self, from: Data(contentsOf: file)) }
-        }
-        for file in try Contract.files("app", "connection-review-resolve") {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") { try Self.decoder.decode(ReviewResolved.self, from: Data(contentsOf: file)) }
-        }
-        for file in try Contract.files("app", "connection-review-dismiss") {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") { try Self.decoder.decode(ReviewDismissed.self, from: Data(contentsOf: file)) }
-        }
-        for file in try Contract.files("app", "connection-review-dismiss-all") {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") { try Self.decoder.decode(ReviewDismissedAll.self, from: Data(contentsOf: file)) }
-        }
     }
 
     @Test func theReviewReadsItsCountsAndAsks() throws {

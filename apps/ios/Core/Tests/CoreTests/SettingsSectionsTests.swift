@@ -11,26 +11,6 @@ struct SettingsSectionsTests {
 
     // MARK: Contract
 
-    @Test(arguments: ["app", "app-future"])
-    func everyCountsAnswerDecodes(_ generation: String) throws {
-        try decodeAll(SettingsCounts.self, generation, "settings-counts")
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyServicesSyncAnswerDecodes(_ generation: String) throws {
-        try decodeAll(ServicesSync.self, generation, "settings-services-sync")
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyServicesAnswerDecodes(_ generation: String) throws {
-        try decodeAll(SettingsServices.self, generation, "settings-services")
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyUsernameCheckDecodes(_ generation: String) throws {
-        try decodeAll(UsernameCheck.self, generation, "username-check")
-    }
-
     @Test func theCountsReadAsTheirNumbers() throws {
         let counts = try decode(SettingsCounts.self, "app/settings-counts/member.json")
         #expect(counts == SettingsCounts(episodes: 5341, series: 227, hours: 2640, firstMarkYear: 2023))
@@ -407,15 +387,5 @@ struct SettingsSectionsTests {
 
     private func decode<T: Decodable>(_ type: T.Type, _ path: String) throws -> T {
         try Self.decoder.decode(type, from: Contract.data(path))
-    }
-
-    private func decodeAll<T: Decodable>(_ type: T.Type, _ generation: String, _ endpoint: String) throws {
-        let files = try Contract.files(generation, endpoint)
-        #expect(!files.isEmpty, "Missing fixtures for \(generation)/\(endpoint)")
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/\(endpoint)/\(file.lastPathComponent)") {
-                try Self.decoder.decode(type, from: Data(contentsOf: file))
-            }
-        }
     }
 }

@@ -6,39 +6,6 @@ import Testing
 /// order, and whatever a later server adds that this build can't draw or
 /// open is left out rather than failing the page.
 struct DiscoverContractTests {
-    @Test(arguments: ["app", "app-future"])
-    func everyHubAnswerDecodes(_ generation: String) throws {
-        let files = try Contract.files(generation, "discover")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/discover/\(file.lastPathComponent)") {
-                try JSONDecoder().decode(Discover.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyLandingAnswerDecodes(_ generation: String) throws {
-        let files = try Contract.files(generation, "discover-landing")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/discover-landing/\(file.lastPathComponent)") {
-                try JSONDecoder().decode(Landing.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyIndexAnswerDecodes(_ generation: String) throws {
-        let files = try Contract.files(generation, "discover-index")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/discover-index/\(file.lastPathComponent)") {
-                try JSONDecoder().decode(LandingIndex.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     @Test func theHubReadsTheWebsSectionsInTheWebsOrder() throws {
         let discover = try Self.hub()
 

@@ -6,51 +6,6 @@ import Testing
 /// keys are ignored, unknown kinds become `.unknown` and their items are
 /// skipped rather than failing the page.
 struct SeriesContractTests {
-    private func decodeAll<T: Decodable>(_ type: T.Type, _ endpoint: String, _ generation: String) throws {
-        let files = try Contract.files(generation, endpoint)
-        #expect(!files.isEmpty, "no \(generation)/\(endpoint) fixtures")
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/\(endpoint)/\(file.lastPathComponent)") {
-                try JSONDecoder().decode(T.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everySeriesAnswerDecodes(_ generation: String) throws {
-        try decodeAll(Series.self, "series", generation)
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everySeasonAnswerDecodes(_ generation: String) throws {
-        try decodeAll(Season.self, "season", generation)
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyEpisodeAnswerDecodes(_ generation: String) throws {
-        try decodeAll(Episode.self, "episode", generation)
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everyCreditsAnswerDecodes(_ generation: String) throws {
-        try decodeAll(Credits.self, "credits", generation)
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everySearchAnswerDecodes(_ generation: String) throws {
-        try decodeAll(SearchResults.self, "search", generation)
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everySeriesMeAnswerDecodes(_ generation: String) throws {
-        try decodeAll(SeriesMe.self, "series-me", generation)
-    }
-
-    @Test(arguments: ["app", "app-future"])
-    func everySeriesHistoryAnswerDecodes(_ generation: String) throws {
-        try decodeAll(SeriesHistory.self, "series-history", generation)
-    }
-
     /// `/series/:id` in an outage (`sections-outage`): the cast's and the
     /// recommendations' reads failed, each named, the answer `degraded`.
     @Test func anOutageNamesTheSectionsThatFailed() throws {

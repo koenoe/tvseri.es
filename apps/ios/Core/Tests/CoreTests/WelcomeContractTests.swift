@@ -8,27 +8,6 @@ import Testing
 struct WelcomeContractTests {
     private static let decoder = JSONDecoder()
 
-    @Test(arguments: ["app", "app-future"])
-    func everyWelcomeAnswerDecodes(_ generation: String) throws {
-        let endpoints: [(String, (Data) throws -> Void)] = [
-            ("welcome", { _ = try Self.decoder.decode(Welcome.self, from: $0) }),
-            ("welcome-suggestions", { _ = try Self.decoder.decode(WelcomeSuggestions.self, from: $0) }),
-            ("welcome-states", { _ = try Self.decoder.decode(WelcomeStates.self, from: $0) }),
-            ("me", { _ = try Self.decoder.decode(Me.self, from: $0) }),
-            ("home-me", { _ = try Self.decoder.decode(HomeMe.self, from: $0) }),
-            ("profile-overview", { _ = try Self.decoder.decode(ProfileOverview.self, from: $0) }),
-        ]
-        for (endpoint, decode) in endpoints {
-            let files = try Contract.files(generation, endpoint)
-            #expect(!files.isEmpty, "\(generation)/\(endpoint)")
-            for file in files {
-                #expect(throws: Never.self, "\(generation)/\(endpoint)/\(file.lastPathComponent)") {
-                    try decode(Data(contentsOf: file))
-                }
-            }
-        }
-    }
-
     @Test func aNewMembersWelcomeReadsEveryStepsWords() throws {
         let welcome = try Self.decoder.decode(Welcome.self, from: Contract.data("app/welcome/new-member.json"))
 

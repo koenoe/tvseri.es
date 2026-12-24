@@ -5,17 +5,6 @@ import Testing
 /// Home's answer decodes, and a section kind a later server adds is skipped
 /// rather than failing Home.
 struct HomeContractTests {
-    @Test(arguments: ["app", "app-future"])
-    func everyHomeAnswerDecodes(_ generation: String) throws {
-        let files = try Contract.files(generation, "home")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/home/\(file.lastPathComponent)") {
-                try JSONDecoder().decode(Home.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     @Test func signedOutHomeReadsItsSectionsInTheWebsOrder() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 

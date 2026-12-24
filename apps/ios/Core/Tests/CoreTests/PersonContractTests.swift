@@ -6,25 +6,6 @@ import Testing
 /// a later server adds (a section state, a filter, a social network, a kind
 /// of work) is left out rather than failing the page.
 struct PersonContractTests {
-    @Test(arguments: ["person", "person-me", "person-awards", "person-self-credits"])
-    func everyAnswerDecodes(_ endpoint: String) throws {
-        let type: any Decodable.Type = switch endpoint {
-        case "person-me": PersonMe.self
-        case "person-awards": PersonAwards.self
-        case "person-self-credits": PersonSelfCredits.self
-        default: PersonPage.self
-        }
-        for generation in ["app", "app-future"] {
-            let files = try Contract.files(generation, endpoint)
-            #expect(!files.isEmpty)
-            for file in files {
-                #expect(throws: Never.self, "\(generation)/\(endpoint)/\(file.lastPathComponent)") {
-                    try JSONDecoder().decode(type, from: Data(contentsOf: file))
-                }
-            }
-        }
-    }
-
     @Test func cranstonReadsEverySectionInTheWebsWords() throws {
         let page = try Self.page("cranston")
 

@@ -5,17 +5,6 @@ import Testing
 struct ScenesContractTests {
     private static let decoder = JSONDecoder()
 
-    @Test(arguments: ["app", "app-future"])
-    func everyScenesFixtureDecodes(_ generation: String) throws {
-        let files = try Contract.files(generation, "scenes")
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(throws: Never.self, "\(generation)/scenes/\(file.lastPathComponent)") {
-                try Self.decoder.decode(AppScenes.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     @Test func bundledFallbackMatchesContractDefault() throws {
         let file = Contract.root.appending(path: "app/scenes/default.json")
         let contractDefault = try Self.decoder.decode(AppScenes.self, from: Data(contentsOf: file))

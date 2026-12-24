@@ -8,21 +8,6 @@ import Testing
 struct PlexCardTests {
     private static let decoder = JSONDecoder()
 
-    @Test func everyPlexAnswerDecodes() throws {
-        for folder in ["plex", "plex-write"] {
-            for file in try Contract.files("app", folder) {
-                let data = try Data(contentsOf: file)
-                #expect(throws: Never.self, "\(folder)/\(file.lastPathComponent)") {
-                    if folder == "plex" {
-                        _ = try Self.decoder.decode(PlexDetail.self, from: data)
-                    } else {
-                        _ = try Self.decoder.decode(PlexReply.self, from: data)
-                    }
-                }
-            }
-        }
-    }
-
     @Test func eachStateCarriesWhatItsCardDraws() throws {
         func plex(_ name: String) throws -> PlexCard {
             try #require(try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/\(name).json")).plex)

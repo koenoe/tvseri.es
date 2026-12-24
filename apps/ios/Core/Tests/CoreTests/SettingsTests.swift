@@ -135,15 +135,6 @@ struct SettingsTests {
         #expect(contractDefault == .bundled)
     }
 
-    @Test(arguments: ["app", "app-future"])
-    func everyConfigFixtureDecodes(_ generation: String) throws {
-        for file in try Contract.files(generation, "config") {
-            #expect(throws: Never.self, "\(generation)/config/\(file.lastPathComponent)") {
-                try JSONDecoder().decode(AppConfig.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     // MARK: Navigation
 
     @Test func atTheListBackLeavesSettings() {

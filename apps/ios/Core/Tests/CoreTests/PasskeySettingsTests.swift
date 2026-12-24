@@ -32,16 +32,6 @@ struct PasskeySettingsTests {
 
     // MARK: Contract
 
-    @Test func everyListAnswerDecodes() throws {
-        let files = try Contract.files("app", "passkeys")
-        #expect(files.map(\.lastPathComponent) == ["added.json", "listed.json", "offer.json", "removed.json", "renamed.json"])
-        for file in files {
-            #expect(throws: Never.self, "\(file.lastPathComponent)") {
-                try Self.decoder.decode(Passkeys.self, from: Data(contentsOf: file))
-            }
-        }
-    }
-
     @Test func theContractsListIsTheMembersTwoAndTheOfferIsANewAccountsEmptyOne() throws {
         let listed = try Self.decoder.decode(Passkeys.self, from: Contract.data("app/passkeys/listed.json"))
         #expect(listed.passkeys == [

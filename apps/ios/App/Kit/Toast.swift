@@ -163,6 +163,7 @@ struct ToastOverlay: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.signInActions) private var signInActions
     @State private var dragY: CGFloat = 0
+    @GestureState private var isDragging = false
     /// The foot of this overlay in the window, to clear a pinned bar from.
     @State private var hostBottom: CGFloat = 0
 
@@ -201,6 +202,7 @@ struct ToastOverlay: View {
                     .offset(y: max(0, dragY))
                     .gesture(
                         DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                            .updating($isDragging) { _, isDragging, _ in isDragging = true }
                             .onChanged { value in
                                 center.pause()
                                 if value.translation.height > 0 {
@@ -249,10 +251,24 @@ struct ToastOverlay: View {
         // overlay came and went whole: only a toast's own arrival moves.
         .animation(nil, value: isCovered)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hostBottom = $0 }
+        .onChange(of: isDragging) { _, isDragging in
+            if !isDragging { dragStopped() }
+        }
         .allowsHitTesting(!isCovered && center.current != nil)
         .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
             !isCovered && center.current?.isError == true
         }
+    }
+
+    /// The swipe is over. iOS can take the touch away (a call, a swipe up to
+    /// the app switcher) without `onEnded`: the toast goes back and its
+    /// seconds run again, or it stayed up for good. After an `onEnded` there
+    /// is nothing left to do here.
+    private func dragStopped() {
+        if dragY != 0 {
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.2)) { dragY = 0 }
+        }
+        if !voiceOverEnabled, let item = center.current { center.resume(id: item.id) }
     }
 
     @ViewBuilder

@@ -7,7 +7,6 @@ import {
   SIGN_IN_SCENE,
   UPDATE_SCENE,
 } from '@tvseri.es/constants';
-import type { AppScenes } from '@tvseri.es/schemas';
 
 /**
  * Static Sign-In and error scenes for native apps (`GET /api/app/content/scenes`).
@@ -15,8 +14,10 @@ import type { AppScenes } from '@tvseri.es/schemas';
  * straight from Vercel's Edge CDN with ETag revalidation and zero function runs.
  * Not an `appRoute`/`publicAppRoute` on purpose: their gate reads the request,
  * which a static prerender can't, and the app bundles these as its fallback.
+ * The scenes' own fields the app doesn't read stay out; its contract test
+ * holds them against `AppScenesSchema`.
  */
-const SCENES: AppScenes = {
+const SCENES = {
   dataDown: {
     body: DATA_DOWN_SCENE.body,
     code: DATA_DOWN_SCENE.code,
@@ -32,27 +33,16 @@ const SCENES: AppScenes = {
     body: NOT_FOUND_SCENE.body,
     code: NOT_FOUND_SCENE.code,
     kicker: NOT_FOUND_SCENE.kicker,
-    stills: NOT_FOUND_SCENE.stills.map((still) => ({ ...still })),
+    stills: NOT_FOUND_SCENE.stills,
   },
   offline: {
     appBody: OFFLINE_SCENE.appBody,
     code: OFFLINE_SCENE.code,
     kicker: OFFLINE_SCENE.kicker,
-    stills: OFFLINE_SCENE.stills.map((still) => ({ ...still })),
+    stills: OFFLINE_SCENE.stills,
   },
-  signIn: {
-    code: SIGN_IN_SCENE.code,
-    kicker: SIGN_IN_SCENE.kicker,
-    scenes: SIGN_IN_SCENE.scenes.map((scene) => ({ ...scene })),
-    secondaryAction: SIGN_IN_SCENE.secondaryAction,
-  },
-  update: {
-    action: UPDATE_SCENE.action,
-    body: UPDATE_SCENE.body,
-    code: UPDATE_SCENE.code,
-    kicker: UPDATE_SCENE.kicker,
-    stills: UPDATE_SCENE.stills.map((still) => ({ ...still })),
-  },
+  signIn: SIGN_IN_SCENE,
+  update: UPDATE_SCENE,
 };
 
 const BODY = JSON.stringify(SCENES);

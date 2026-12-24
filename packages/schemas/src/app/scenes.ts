@@ -71,5 +71,3 @@ export const AppScenesSchema = v.strictObject({
     ),
   }),
 });
-
-export type AppScenes = v.InferOutput<typeof AppScenesSchema>;

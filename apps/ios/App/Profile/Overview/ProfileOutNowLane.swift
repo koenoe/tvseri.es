@@ -84,13 +84,13 @@ struct ProfileOutNowLane: View {
                             // The web's `fit="drop"`: the fact shows whole or not at all.
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: Spacing.s8) {
-                                    BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                                    codeBadge(item)
                                     Text(item.cancelled ? "\(item.subtitle) · cancelled" : item.subtitle)
                                         .kitFont(.caption, weight: .medium)
                                         .foregroundStyle(.ghostless(.cyan))
                                         .fixedSize(horizontal: true, vertical: false)
                                 }
-                                BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                                codeBadge(item)
                             }
 
                             HStack(spacing: Spacing.s16) {
@@ -110,21 +110,9 @@ struct ProfileOutNowLane: View {
                             }
                         } else {
                             ViewThatFits(in: .horizontal) {
-                                HStack(spacing: Spacing.s8) {
-                                    BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
-                                    MetaItem(text: whenText, glyph: .calendar13)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                    if let runtime = item.runtimeText, !runtime.isEmpty {
-                                        MetaItem(text: runtime, glyph: .clock13)
-                                            .fixedSize(horizontal: true, vertical: false)
-                                    }
-                                }
-                                HStack(spacing: Spacing.s8) {
-                                    BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
-                                    MetaItem(text: whenText, glyph: .calendar13)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                }
-                                BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                                airedFacts(item, whenText: whenText, showsRuntime: true)
+                                airedFacts(item, whenText: whenText, showsRuntime: false)
+                                codeBadge(item)
                             }
                         }
                     }
@@ -151,6 +139,22 @@ struct ProfileOutNowLane: View {
                 MoreCircleButton(diameter: MoreCircleButton.compactDiameter, accessibilityLabel: "More actions for \(item.title)") { frame in
                     presenter?.openRemote(SeriesMenuTile(id: item.seriesId, title: item.title, poster: item.poster, color: item.backdropColor), frame: frame, model: model)
                 }
+            }
+        }
+    }
+
+    private func codeBadge(_ item: ProfileOverview.OutNowItem) -> some View {
+        BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+    }
+
+    private func airedFacts(_ item: ProfileOverview.OutNowItem, whenText: String, showsRuntime: Bool) -> some View {
+        HStack(spacing: Spacing.s8) {
+            codeBadge(item)
+            MetaItem(text: whenText, glyph: .calendar13)
+                .fixedSize(horizontal: true, vertical: false)
+            if showsRuntime, let runtime = item.runtimeText, !runtime.isEmpty {
+                MetaItem(text: runtime, glyph: .clock13)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }

@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Web `Paused` (`paused/PausedLane.tsx` + `PausedRow.tsx`): borderless
 /// `bg-white/4` rows with desaturated `40 × 60` posters, `"Stop all"` sweep
-/// with single Undo, and `@544 pt` responsive stacked / 3-column layout.
+/// with single Undo; held tall the buttons sit beside the words, else under
+/// them.
 struct ProfilePausedLane: View {
     let session: ProfileSession
     let items: [ProfileOverview.PausedItem]
@@ -111,90 +112,74 @@ struct ProfilePausedLane: View {
             RelativeDate.when(Date(timeIntervalSince1970: ms / 1000), now: today, capital: false)
         }
         let metaLine = lastWhen.map { "Last watched \($0)" } ?? "Over 3 months ago"
-        let wideRow = pose == .tall
 
         return ProfileLaneRow(padding: EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)) {
-            Group {
-                if wideRow {
-                    HStack(alignment: .center, spacing: Spacing.s16) {
-                        rowLink(item: item, metaLine: metaLine, route: route)
-
-                        VStack(alignment: .trailing, spacing: Spacing.s8) {
-                            actionButtons(for: item)
-                            Text("Back in 3 months")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                    }
-                } else {
-                    HStack(alignment: .top, spacing: Spacing.s16) {
-                        NavigationLink(value: route) {
+            if pose == .tall {
+                HStack(alignment: .center, spacing: Spacing.s16) {
+                    NavigationLink(value: route) {
+                        HStack(alignment: .center, spacing: Spacing.s16) {
                             PausedPoster(item: item)
+                            rowWords(item, metaLine: metaLine)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(TileButton())
+                    .seriesZoomSource(route)
+
+                    VStack(alignment: .trailing, spacing: Spacing.s8) {
+                        actionButtons(for: item)
+                        backLine
+                    }
+                }
+            } else {
+                HStack(alignment: .top, spacing: Spacing.s16) {
+                    NavigationLink(value: route) {
+                        PausedPoster(item: item)
+                    }
+                    .buttonStyle(TileButton())
+                    .seriesZoomSource(route)
+                    // The words beside it are the same link, with a name.
+                    .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        NavigationLink(value: route) {
+                            rowWords(item, metaLine: metaLine)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(TileButton())
-                        .seriesZoomSource(route)
-                        // The words beside it are the same link, with a name.
-                        .accessibilityHidden(true)
 
-                        VStack(alignment: .leading, spacing: Spacing.s8) {
-                            NavigationLink(value: route) {
-                                VStack(alignment: .leading, spacing: Spacing.s8) {
-                                    Text(item.title)
-                                        .kitFont(.bodySm, weight: .semibold)
-                                        .foregroundStyle(.white)
-                                        .lineLimit(1)
+                        actionButtons(for: item)
 
-                                    HStack(spacing: 10) {
-                                        BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
-                                        Text(metaLine)
-                                            .kitFont(.meta)
-                                            .foregroundStyle(.white.opacity(0.6))
-                                            .lineLimit(1)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(TileButton())
-
-                            actionButtons(for: item)
-
-                            Text("Back in 3 months")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .padding(.top, -Spacing.s4)
-                        }
+                        backLine
+                            .padding(.top, -Spacing.s4)
                     }
                 }
             }
         }
     }
 
-    private func rowLink(item: ProfileOverview.PausedItem, metaLine: String, route: SeriesRoute) -> some View {
-        NavigationLink(value: route) {
-            HStack(alignment: .center, spacing: Spacing.s16) {
-                PausedPoster(item: item)
+    private func rowWords(_ item: ProfileOverview.PausedItem, metaLine: String) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text(item.title)
+                .kitFont(.bodySm, weight: .semibold)
+                .foregroundStyle(.white)
+                .lineLimit(1)
 
-                VStack(alignment: .leading, spacing: Spacing.s8) {
-                    Text(item.title)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    HStack(spacing: 10) {
-                        BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
-                        Text(metaLine)
-                            .kitFont(.meta)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 10) {
+                BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                Text(metaLine)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
             }
-            .contentShape(.rect)
         }
-        .buttonStyle(TileButton())
-        .seriesZoomSource(route)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var backLine: some View {
+        Text("Back in 3 months")
+            .kitFont(.meta)
+            .foregroundStyle(.white.opacity(0.6))
     }
 
     private func actionButtons(for item: ProfileOverview.PausedItem) -> some View {
@@ -222,7 +207,7 @@ struct ProfilePausedLane: View {
     private func rowStopRequest(for id: Int) -> Binding<StopWatchingRequest?> {
         Binding(
             get: { rowStopRequest?.seriesIDs == [id] ? rowStopRequest : nil },
-            set: { if $0 == nil, rowStopRequest?.seriesIDs == [id] { rowStopRequest = nil } else if let next = $0 { rowStopRequest = next } }
+            set: { if $0 == nil, rowStopRequest?.seriesIDs == [id] { rowStopRequest = nil } }
         )
     }
 

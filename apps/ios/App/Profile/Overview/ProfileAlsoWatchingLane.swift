@@ -52,8 +52,6 @@ struct ProfileAlsoWatchingLane: View {
 
     private func rowView(_ item: ProfileOverview.AlsoWatchingItem) -> some View {
         let route = SeriesRoute(id: item.seriesId, source: "profile-also-watching", color: item.backdropColor)
-        let whenText = RelativeDate.when(epochMs: item.lastWatchedAt)
-        let compactNewTag = pose == .closed
 
         return ProfileLaneRow {
             HStack(alignment: .center, spacing: Spacing.s16) {
@@ -69,49 +67,9 @@ struct ProfileAlsoWatchingLane: View {
                                 .lineLimit(1)
 
                             ViewThatFits(in: .horizontal) {
-                                HStack(spacing: Spacing.s8) {
-                                    HStack(spacing: 10) {
-                                        if let code = item.lastWatchedCode, !code.isEmpty {
-                                            BadgePill(text: code, variant: .code(minWidth: 54, height: 22))
-                                        }
-                                        if !whenText.isEmpty, item.lastWatchedAt != nil {
-                                            MetaItem(text: whenText, glyph: .calendar13)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                        }
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                                    if item.isNewToYou {
-                                        NewToYouTag(variant: .inline, compact: compactNewTag)
-                                    }
-                                }
-
-                                HStack(spacing: Spacing.s8) {
-                                    HStack(spacing: 10) {
-                                        if let code = item.lastWatchedCode, !code.isEmpty {
-                                            BadgePill(text: code, variant: .code(minWidth: 54, height: 22))
-                                        }
-                                        if !whenText.isEmpty, item.lastWatchedAt != nil {
-                                            MetaItem(text: whenText, glyph: .calendar13)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                        }
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                                    if item.isNewToYou {
-                                        NewToYouTag(variant: .inline, compact: true)
-                                    }
-                                }
-
-                                HStack(spacing: Spacing.s8) {
-                                    if let code = item.lastWatchedCode, !code.isEmpty {
-                                        BadgePill(text: code, variant: .code(minWidth: 54, height: 22))
-                                    }
-                                    Spacer(minLength: 0)
-                                    if item.isNewToYou {
-                                        NewToYouTag(variant: .inline, compact: true)
-                                    }
-                                }
+                                facts(item, showsDate: true, compactTag: pose == .closed)
+                                facts(item, showsDate: true, compactTag: true)
+                                facts(item, showsDate: false, compactTag: true)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -124,6 +82,26 @@ struct ProfileAlsoWatchingLane: View {
                 if item.canAddWatchlist {
                     WatchlistCircle(seriesID: item.seriesId, title: item.title, fallback: item.onWatchlist)
                 }
+            }
+        }
+    }
+
+    private func facts(_ item: ProfileOverview.AlsoWatchingItem, showsDate: Bool, compactTag: Bool) -> some View {
+        let whenText = RelativeDate.when(epochMs: item.lastWatchedAt)
+        return HStack(spacing: Spacing.s8) {
+            HStack(spacing: 10) {
+                if let code = item.lastWatchedCode, !code.isEmpty {
+                    BadgePill(text: code, variant: .code(minWidth: 54, height: 22))
+                }
+                if showsDate, !whenText.isEmpty, item.lastWatchedAt != nil {
+                    MetaItem(text: whenText, glyph: .calendar13)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if item.isNewToYou {
+                NewToYouTag(variant: .inline, compact: compactTag)
             }
         }
     }

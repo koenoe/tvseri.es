@@ -13,10 +13,12 @@ struct ProfilePickOneSection: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var orderedCards: [ProfileOverview.PickOneCard] = []
+    /// How far Not now and Pick again have turned the deck.
+    @State private var turned = 0
 
     var body: some View {
-        let deck = activeCards
+        let cards = pickOne.cards
+        let deck = cards.indices.map { cards[($0 + turned) % cards.count] }
         let front = deck.first
 
         VStack(alignment: .leading, spacing: Spacing.s16) {
@@ -46,18 +48,9 @@ struct ProfilePickOneSection: View {
                 )
             }
         }
-        .onAppear {
-            if orderedCards.isEmpty {
-                orderedCards = pickOne.cards
-            }
+        .onChange(of: pickOne.cards) { _, _ in
+            turned = 0
         }
-        .onChange(of: pickOne.cards) { _, next in
-            orderedCards = next
-        }
-    }
-
-    private var activeCards: [ProfileOverview.PickOneCard] {
-        orderedCards.isEmpty ? pickOne.cards : orderedCards
     }
 
     private func deckFrame(
@@ -187,7 +180,7 @@ struct ProfilePickOneSection: View {
             }
         }
         .frame(width: 260, height: 184)
-        .animation(reduceMotion ? nil : .spring(duration: 0.36, bounce: 0.14), value: activeCards.map(\.seriesId))
+        .animation(reduceMotion ? nil : .spring(duration: 0.36, bounce: 0.14), value: deck.map(\.seriesId))
     }
 
     private func cardArtwork(
@@ -218,7 +211,7 @@ struct ProfilePickOneSection: View {
                 isDisabled: deckCount < 2,
                 accessibilityLabel: "Not now"
             ) {
-                sendFrontToBack()
+                if deckCount > 1 { turn(by: 1) }
             }
 
             if isTrending {
@@ -227,7 +220,7 @@ struct ProfilePickOneSection: View {
                 WatchlistCapsule(seriesID: front.seriesId, title: front.title, solid: true, fallback: front.onWatchlist)
             } else {
                 Button {
-                    pickAnother()
+                    if deckCount > 1 { turn(by: Int.random(in: 1..<deckCount)) }
                 } label: {
                     HStack(spacing: Spacing.s8) {
                         GlyphIcon(glyph: .shuffle16, size: 16)
@@ -247,24 +240,9 @@ struct ProfilePickOneSection: View {
         }
     }
 
-    private func sendFrontToBack() {
-        var deck = activeCards
-        guard deck.count > 1 else { return }
-        let first = deck.removeFirst()
-        deck.append(first)
-        orderedCards = deck
+    private func turn(by steps: Int) {
+        turned = (turned + steps) % pickOne.cards.count
     }
-
-    private func pickAnother() {
-        var deck = activeCards
-        guard deck.count > 1 else { return }
-        let shift = Int.random(in: 1..<deck.count)
-        let prefix = Array(deck.prefix(shift))
-        deck.removeFirst(shift)
-        deck.append(contentsOf: prefix)
-        orderedCards = deck
-    }
-
 }
 
 private struct FanSlot {

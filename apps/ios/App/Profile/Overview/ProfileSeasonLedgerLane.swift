@@ -69,12 +69,7 @@ struct ProfileSeasonLedgerLane: View {
         )
     }
 
-    private var resolvedActive: ProfileLedger? {
-        if let active = session.activeLedger {
-            return active
-        }
-        return ledger.active
-    }
+    private var resolvedActive: ProfileLedger? { session.activeLedger ?? ledger.active }
 
     private func openHoleCount(in active: ProfileLedger?) -> Int {
         guard let active else { return 0 }
@@ -102,7 +97,7 @@ struct ProfileSeasonLedgerLane: View {
                 HStack(spacing: Spacing.s16) {
                     Picture(active.poster, .poster, radius: 6, title: active.title)
                         .frame(width: 40, height: 60)
-                        .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
+                        .posterDropShadow(cornerRadius: 6)
 
                     VStack(alignment: .leading, spacing: Spacing.s8) {
                         HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {

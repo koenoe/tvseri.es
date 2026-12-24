@@ -172,7 +172,7 @@ struct ShowSlice<Corner: View, Foot: View>: View {
                         Color(ink: backdropColor)
                     }
                 }
-                .modifier(RowPicture(size: accordion.pictureSize))
+                .frame(width: accordion.pictureSize?.width, height: accordion.pictureSize?.height)
                 .modifier(SliceDesaturate(active: dim))
                 .overlay {
                     Color.black.opacity(dim ? (isOpen ? 0.28 : 0.68) : (isOpen ? 0.2 : 0.5))
@@ -239,36 +239,6 @@ struct ShowSlice<Corner: View, Foot: View>: View {
     }
 }
 
-extension ShowSlice where Corner == EmptyView, Foot == EmptyView {
-    init(
-        accordion: SliceAccordionState,
-        index: Int,
-        title: String,
-        logo: String,
-        backdrop: String,
-        backdropColor: String,
-        facts: [SliceFact],
-        route: SeriesRoute,
-        frameName: String,
-        onMore: ((CGRect) -> Void)? = nil
-    ) {
-        self.init(
-            accordion: accordion,
-            index: index,
-            title: title,
-            logo: logo,
-            backdrop: backdrop,
-            backdropColor: backdropColor,
-            facts: facts,
-            route: route,
-            frameName: frameName,
-            onMore: onMore,
-            corner: { EmptyView() },
-            foot: { EmptyView() }
-        )
-    }
-}
-
 /// Which form the accordion takes. The web turns its stacked strips into the
 /// desktop row at `xl` (1280 px window); the Duo is never that wide, so the
 /// app takes the row at its one wide step, 768, measured on the width the
@@ -314,18 +284,6 @@ struct SliceRowLayout: Layout {
         for (subview, width) in zip(subviews, widths) {
             subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: Self.height))
             x += width + spacing
-        }
-    }
-}
-
-private struct RowPicture: ViewModifier {
-    let size: CGSize?
-
-    func body(content: Content) -> some View {
-        if let size {
-            content.frame(width: size.width, height: size.height)
-        } else {
-            content
         }
     }
 }

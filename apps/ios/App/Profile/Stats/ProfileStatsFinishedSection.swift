@@ -38,7 +38,9 @@ struct ProfileStatsFinishedSection: View {
                             backdropColor: item.backdropColor,
                             facts: Self.facts(item),
                             route: Self.route(item),
-                            frameName: "finished-slice-\(index)"
+                            frameName: "finished-slice-\(index)",
+                            corner: { EmptyView() },
+                            foot: { EmptyView() }
                         )
                     }
                 }

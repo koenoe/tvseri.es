@@ -19,8 +19,6 @@ struct ProfileRecentlyWatchedSection: View {
 
     var body: some View {
         let shownStacks = Array(stacks.prefix(5))
-        let baseSlotWidth = resolvedSlotWidth
-        let tileRadius: CGFloat = kitWide ? 12 : 10
 
         VStack(alignment: .leading, spacing: Spacing.s24) {
             ProfileSectionHead(
@@ -33,12 +31,12 @@ struct ProfileRecentlyWatchedSection: View {
             )
 
             if shownStacks.isEmpty {
-                emptyRail(slotWidth: baseSlotWidth)
+                emptyRail
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: Spacing.s16) {
                         ForEach(shownStacks) { stack in
-                            stackSlot(stack, slotWidth: baseSlotWidth, radius: tileRadius)
+                            stackSlot(stack)
                         }
                     }
                     .padding(.top, Spacing.s24)
@@ -51,7 +49,9 @@ struct ProfileRecentlyWatchedSection: View {
         }
     }
 
-    private var resolvedSlotWidth: CGFloat {
+    private var radius: CGFloat { kitWide ? 12 : 10 }
+
+    private var slotWidth: CGFloat {
         let contentWidth = max(280, windowSafeWidth - Spacing.page * 2)
         if kitWide {
             return max(120, (contentWidth - Spacing.s64) / 5)
@@ -60,38 +60,24 @@ struct ProfileRecentlyWatchedSection: View {
     }
 
     @ViewBuilder
-    private func stackSlot(
-        _ stack: ProfileOverview.RecentStack,
-        slotWidth: CGFloat,
-        radius: CGFloat
-    ) -> some View {
+    private func stackSlot(_ stack: ProfileOverview.RecentStack) -> some View {
         if stack.episodes.count > 1 {
             let isExpanded = expandedStackIDs.contains(stack.id)
             if isExpanded {
                 HStack(alignment: .top, spacing: Spacing.s16) {
                     ForEach(Array(stack.episodes.enumerated()), id: \.element.id) { index, episode in
-                        episodeTile(
-                            stack: stack,
-                            episode: episode,
-                            showCollapseChip: index == 0,
-                            slotWidth: slotWidth,
-                            radius: radius
-                        )
+                        episodeTile(stack: stack, episode: episode, showCollapseChip: index == 0)
                     }
                 }
             } else {
-                collapsedPile(stack, slotWidth: slotWidth, radius: radius)
+                collapsedPile(stack)
             }
         } else {
-            singleTile(stack, slotWidth: slotWidth, radius: radius)
+            singleTile(stack)
         }
     }
 
-    private func singleTile(
-        _ stack: ProfileOverview.RecentStack,
-        slotWidth: CGFloat,
-        radius: CGFloat
-    ) -> some View {
+    private func singleTile(_ stack: ProfileOverview.RecentStack) -> some View {
         let ep = stack.episodes.first
         let route = SeriesRoute(
             id: stack.seriesId,
@@ -104,22 +90,9 @@ struct ProfileRecentlyWatchedSection: View {
 
         return NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 10) {
-                posterCard(
-                    url: stack.poster,
-                    title: stack.title,
-                    radius: radius,
-                    showNewBadge: !isOwner && stack.isNewToYou,
-                    slotWidth: slotWidth
-                )
+                posterCard(stack, showNewBadge: !isOwner && stack.isNewToYou)
 
-                HStack(spacing: Spacing.s6) {
-                    BadgePill(text: stack.codeRange, variant: .code())
-                    Text(whenText)
-                        .kitFont(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
-                .frame(width: slotWidth, alignment: .leading)
+                caption(code: stack.codeRange, at: stack.latestWatchedAt)
             }
         }
         .buttonStyle(TileButton())
@@ -130,13 +103,8 @@ struct ProfileRecentlyWatchedSection: View {
         )
     }
 
-    private func collapsedPile(
-        _ stack: ProfileOverview.RecentStack,
-        slotWidth: CGFloat,
-        radius: CGFloat
-    ) -> some View {
+    private func collapsedPile(_ stack: ProfileOverview.RecentStack) -> some View {
         let visibleLayers = Array(stack.episodes.prefix(3))
-        let whenText = RelativeDate.when(epochMs: stack.latestWatchedAt)
 
         return Button {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
@@ -164,14 +132,7 @@ struct ProfileRecentlyWatchedSection: View {
                 }
                 .frame(width: slotWidth)
 
-                HStack(spacing: Spacing.s6) {
-                    BadgePill(text: stack.codeRange, variant: .code())
-                    Text(whenText)
-                        .kitFont(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
-                .frame(width: slotWidth, alignment: .leading)
+                caption(code: stack.codeRange, at: stack.latestWatchedAt)
             }
             .contentShape(.rect)
         }
@@ -182,9 +143,7 @@ struct ProfileRecentlyWatchedSection: View {
     private func episodeTile(
         stack: ProfileOverview.RecentStack,
         episode: ProfileOverview.RecentEpisode,
-        showCollapseChip: Bool,
-        slotWidth: CGFloat,
-        radius: CGFloat
+        showCollapseChip: Bool
     ) -> some View {
         let route = SeriesRoute(
             id: stack.seriesId,
@@ -193,18 +152,11 @@ struct ProfileRecentlyWatchedSection: View {
             season: episode.season,
             episode: episode.episode
         )
-        let whenText = RelativeDate.when(epochMs: episode.watchedAt)
 
         return VStack(alignment: .leading, spacing: 10) {
             ZStack(alignment: .topLeading) {
                 NavigationLink(value: route) {
-                    posterCard(
-                        url: stack.poster,
-                        title: stack.title,
-                        radius: radius,
-                        showNewBadge: false,
-                        slotWidth: slotWidth
-                    )
+                    posterCard(stack, showNewBadge: false)
                 }
                 .buttonStyle(TileButton())
                 .seriesZoomSource(route)
@@ -227,25 +179,23 @@ struct ProfileRecentlyWatchedSection: View {
                 }
             }
 
-            HStack(spacing: Spacing.s6) {
-                BadgePill(text: episode.code, variant: .code())
-                Text(whenText)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            }
-            .frame(width: slotWidth, alignment: .leading)
+            caption(code: episode.code, at: episode.watchedAt)
         }
     }
 
-    private func posterCard(
-        url: String,
-        title: String,
-        radius: CGFloat,
-        showNewBadge: Bool,
-        slotWidth: CGFloat
-    ) -> some View {
-        Picture(url, .poster, radius: radius, title: title)
+    private func caption(code: String, at watchedAt: Double?) -> some View {
+        HStack(spacing: Spacing.s6) {
+            BadgePill(text: code, variant: .code())
+            Text(RelativeDate.when(epochMs: watchedAt))
+                .kitFont(.caption)
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+        }
+        .frame(width: slotWidth, alignment: .leading)
+    }
+
+    private func posterCard(_ stack: ProfileOverview.RecentStack, showNewBadge: Bool) -> some View {
+        Picture(stack.poster, .poster, radius: radius, title: stack.title)
             .frame(width: slotWidth)
             .overlay(alignment: .topTrailing) {
                 if showNewBadge {
@@ -269,7 +219,7 @@ struct ProfileRecentlyWatchedSection: View {
         .background(Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.6), in: .capsule)
     }
 
-    private func emptyRail(slotWidth: CGFloat) -> some View {
+    private var emptyRail: some View {
         let subtitle = isOwner
             ? "Nothing watched yet. Your latest episodes line up here, newest first."
             : "Nothing watched yet. \(username)’s latest episodes line up here, newest first."

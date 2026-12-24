@@ -18,6 +18,6 @@ struct PausedPoster: View {
                     .fill(.black.opacity(redactionReasons.isGhost ? 0 : 0.08))
                     .allowsHitTesting(false)
             }
-            .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
+            .posterDropShadow(cornerRadius: 6)
     }
 }

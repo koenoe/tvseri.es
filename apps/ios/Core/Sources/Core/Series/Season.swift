@@ -156,6 +156,12 @@ public struct Season: Decodable, Sendable, Equatable {
         return result
     }
 
+    /// An episode's mark, from the line: `episode(numbered:)` gathers every
+    /// tile first, too much for a lane's body or a mark of a whole season.
+    func mark(ofEpisode number: Int) -> EpisodeMark? {
+        line.first { $0.episodeNumber == number }?.mark
+    }
+
     /// Looks up one episode tile within this season by episode number.
     public func episode(numbered episodeNumber: Int) -> EpisodeTile? {
         allEpisodes.first { $0.episodeNumber == episodeNumber }

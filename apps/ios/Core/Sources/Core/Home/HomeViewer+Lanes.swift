@@ -42,12 +42,17 @@ extension HomeViewer {
     public var startedIds: Set<Int> { drawn(baseStarted) { $0.started } }
     public var hiddenIds: Set<Int> { drawn(baseHidden) { $0.tracked } }
 
-    /// Whether `id` is on the watchlist as `watchlistIds` draws it, without
-    /// copying the set: one control's question (`AppModel.listState`). It
-    /// reads `placed` as the set does, so a placing still redraws it.
-    public func isOnWatchlist(_ id: Int) -> Bool {
-        guard let store, let library = store.library(of: id), let on = library.watchlist else {
-            return baseWatchlist.contains(id)
+    // One series' own question (a control's, a mark's): what the set above
+    // it answers, without copying the set or reading every placed series.
+    public func isOnWatchlist(_ id: Int) -> Bool { isIn(baseWatchlist, id) { $0.watchlist } }
+    func isWatched(_ id: Int) -> Bool { isIn(baseWatched, id) { $0.finished } }
+    func isInProgress(_ id: Int) -> Bool { isIn(baseInProgress, id) { $0.watching } }
+    func isStarted(_ id: Int) -> Bool { isIn(baseStarted, id) { $0.started } }
+
+    /// It reads `placed`, as the sets do, so a placing still redraws it.
+    private func isIn(_ base: Set<Int>, _ id: Int, _ shelf: (LibraryPatch) -> Bool?) -> Bool {
+        guard let store, let library = store.library(of: id), let on = shelf(library) else {
+            return base.contains(id)
         }
         return on
     }

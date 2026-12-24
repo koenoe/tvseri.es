@@ -165,12 +165,12 @@ public final class SeriesEntry {
         return drawn
     }
 
-    /// An episode's mark as drawn here: its tile's when its season is held,
+    /// An episode's mark as drawn here: its season's when that is held,
     /// else what the pending writes make it; nil when nothing here knows
     /// (a lane's own answer stands).
     public func mark(of ref: Episode.Ref) -> EpisodeMark? {
-        if let tile = seasons[ref.seasonNumber]?.episode(numbered: ref.episodeNumber) {
-            return tile.mark
+        if let mark = seasons[ref.seasonNumber]?.mark(ofEpisode: ref.episodeNumber) {
+            return mark
         }
         var mark: EpisodeMark?
         for command in pendingCommands {
@@ -482,8 +482,8 @@ public final class SeriesEntry {
         guard case let .markEpisodes(items) = command else { return nil }
         return items.count { item in
             let ref = item.ref
-            if let tile = seasons[ref.seasonNumber]?.episode(numbered: ref.episodeNumber) {
-                return !tile.mark.isWatched
+            if let mark = seasons[ref.seasonNumber]?.mark(ofEpisode: ref.episodeNumber) {
+                return !mark.isWatched
             }
             if let episode = history?.seasons.first(where: { $0.seasonNumber == ref.seasonNumber })?
                 .episodes.first(where: { $0.episodeNumber == ref.episodeNumber }) {

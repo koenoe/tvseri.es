@@ -96,9 +96,9 @@ public final class HomeViewer {
     /// True when the member has already started/stopped/watched this series or answered its prompt.
     /// Deliberately excludes watchlist-only series so unstarted watchlist shows keep their prompt.
     public func isPromptDone(_ seriesID: Int) -> Bool {
-        watchedIds.contains(seriesID)
-            || inProgressIds.contains(seriesID)
-            || startedIds.contains(seriesID)
+        isWatched(seriesID)
+            || isInProgress(seriesID)
+            || isStarted(seriesID)
             || promptAnsweredIds.contains(seriesID)
             || slotHint.promptSuppressedIds.contains(seriesID)
     }

@@ -15,7 +15,7 @@ struct ProfileFromCircleSection: View {
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.openSearchWithQuery) private var openSearchWithQuery
+    @Environment(\.askShell) private var askShell
     @Environment(\.memberNavigator) private var members
     /// The row's own width, the page's room: what a wide card is sized from.
     /// Nothing until measured, so the first frame draws the fold's pane's card.
@@ -62,7 +62,7 @@ struct ProfileFromCircleSection: View {
                     : "Follow someone whose taste you trust.",
                 action: {
                     Button("Find people") {
-                        openSearchWithQuery?("@")
+                        askShell(.search("@"))
                     }
                     .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
                 }

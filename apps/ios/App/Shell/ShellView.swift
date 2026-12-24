@@ -51,17 +51,7 @@ struct ShellView: View {
                 // Three tabs in full, never a loop over the places: a tab's
                 // state lives by its spot in this list.
                 Tab(value: AppTab.home) {
-                    root(of: places.home) { path in
-                        HomeRoot(
-                            path: path,
-                            onOpenLibrary: { openLibrary($0) },
-                            onOpenHistory: { source in
-                                library.showHistory(from: source)
-                                search.close()
-                                tab = .library
-                            }
-                        )
-                    }
+                    root(of: places.home) { HomeRoot(path: $0) }
                 } label: {
                     label(.home)
                 }
@@ -101,11 +91,7 @@ struct ShellView: View {
             // than the Duo) the tab draws it, so it ends above the bar.
             .libraryClosedMenu(library, onShow: tab == .library && !tabBarAtFoot)
             .environment(\.libraryClosedMenuInShell, !tabBarAtFoot)
-            .environment(\.openSearchWithQuery, { query in
-                openSearch(with: query)
-            })
-            .environment(\.openSettings, OpenSettingsAction(open: { openSettings(at: $0) }, openConnectedApp: { openSettings(at: .connectedApps, connectedApp: $0) }))
-            .environment(\.openWelcome, OpenWelcomeAction(owner: ObjectIdentifier(overlays)) { openWelcome(at: $0) })
+            .environment(\.askShell, AskShell(owner: ObjectIdentifier(overlays)) { answer($0) })
             // Settings' view types resolved before its first open.
             .background {
                 SettingsWarmup()
@@ -276,6 +262,20 @@ struct ShellView: View {
         }
         if next == tab { places[next].popToRoot() }
         tab = next
+    }
+
+    private func answer(_ request: AskShell.Request) {
+        switch request {
+        case let .settings(section): openSettings(at: section)
+        case let .connectedApp(service): openSettings(at: .connectedApps, connectedApp: service)
+        case let .welcome(part): openWelcome(at: part)
+        case let .search(query): openSearch(with: query)
+        case let .library(destination): openLibrary(destination)
+        case let .history(source):
+            library.showHistory(from: source)
+            search.close()
+            tab = .library
+        }
     }
 
     private func openLibrary(_ destination: LibraryDestination) {

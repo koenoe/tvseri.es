@@ -9,7 +9,7 @@ import SwiftUI
 struct FinishSettingUpRow: View {
     let setup: AppSetup
 
-    @Environment(\.openWelcome) private var openWelcome
+    @Environment(\.askShell) private var askShell
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(AppModel.self) private var model
@@ -44,7 +44,7 @@ struct FinishSettingUpRow: View {
                 }
 
                 Button {
-                    openWelcome(at: setup.next)
+                    askShell(.welcome(setup.next))
                 } label: {
                     HStack(spacing: Spacing.s8) {
                         Text(verbatim: setup.action)

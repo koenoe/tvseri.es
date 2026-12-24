@@ -10,7 +10,7 @@ struct SignedOutScreen: View {
     var onKeepBrowsing: () -> Void = {}
 
     @Environment(\.pose) private var pose
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.askShell) private var askShell
     @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
@@ -34,7 +34,7 @@ struct SignedOutScreen: View {
         // reached from here: the one item on this screen's bar (audit SH7).
         .tabToolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { openSettings() } label: {
+                Button { askShell(.settings()) } label: {
                     Label(.settings, glyph: .settings22, bold: legibility == .bold)
                 }
             }

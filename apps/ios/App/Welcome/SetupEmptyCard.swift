@@ -8,7 +8,7 @@ struct SetupEmptyCard: View {
     let empty: AppSetup.Empty
     let glyph: Glyph
 
-    @Environment(\.openWelcome) private var openWelcome
+    @Environment(\.askShell) private var askShell
 
     var body: some View {
         ProfileEmptyState(
@@ -16,7 +16,7 @@ struct SetupEmptyCard: View {
             title: empty.title,
             subtitle: empty.body
         ) {
-            Button(empty.action) { openWelcome(at: empty.part) }
+            Button(empty.action) { askShell(.welcome(empty.part)) }
                 .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
         }
         .prewarmsWelcome(at: empty.part)

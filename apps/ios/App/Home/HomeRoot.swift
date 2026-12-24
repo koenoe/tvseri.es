@@ -6,25 +6,14 @@ import SwiftUI
 /// Exposes whether a pushed route covers Home so Spotlight holds immediately
 /// on push and resumes on back without a timer.
 struct HomeRoot: View {
-    private let externalPath: Binding<NavigationPath>?
-    private let onOpenLibrary: (LibraryDestination) -> Void
-    private let onOpenHistory: (ProfileWatchSource?) -> Void
+    /// The shell's; its own without one (a snapshot's host).
+    var path: Binding<NavigationPath>?
     @State private var localPath = NavigationPath()
 
-    init(
-        path: Binding<NavigationPath>? = nil,
-        onOpenLibrary: @escaping (LibraryDestination) -> Void = { _ in },
-        onOpenHistory: @escaping (ProfileWatchSource?) -> Void = { _ in }
-    ) {
-        self.externalPath = path
-        self.onOpenLibrary = onOpenLibrary
-        self.onOpenHistory = onOpenHistory
-    }
-
     var body: some View {
-        let binding = externalPath ?? $localPath
+        let binding = path ?? $localPath
         NavigationStack(path: binding) {
-            HomeScreen(onOpenLibrary: onOpenLibrary, onOpenHistory: onOpenHistory)
+            HomeScreen()
                 // For VoiceOver and the app switcher; Home draws no title,
                 // the Spotlight owns its top (as the web's).
                 .navigationTitle(Text(.tabHome))

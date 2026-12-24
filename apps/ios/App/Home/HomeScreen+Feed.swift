@@ -179,7 +179,7 @@ extension HomeScreen {
                         continueWatching: me.continueWatching,
                         syncNote: me.syncNote,
                         syncStrip: me.syncStrip,
-                        onOpenLibrary: onOpenLibrary,
+                        onOpenLibrary: { askShell(.library($0)) },
                         onOpenSyncNote: { openSyncNote($0) },
                         onOpenRemote: { item, anchor in
                             openRemote(SeriesMenuTile(item), anchor: anchor)
@@ -206,7 +206,7 @@ extension HomeScreen {
                     ThisWeekSection(
                         items: me.thisWeek,
                         head: head,
-                        onOpenCalendar: { onOpenLibrary(.calendar) }
+                        onOpenCalendar: { askShell(.library(.calendar)) }
                     )
                     .padding(.top, weekTop)
                     .zIndex(1)

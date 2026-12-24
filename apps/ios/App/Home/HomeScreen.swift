@@ -6,11 +6,6 @@ import SwiftUI
 /// Because you watched, More {genre}) interwoven with the shared editorial
 /// sections in the web's order (signed out starts directly with Top picks).
 struct HomeScreen: View {
-    var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
-    /// The Library's History from one source (nil: all), as the sync note's
-    /// link (the web's `/u/<you>/history?from=bbc-sync`).
-    var onOpenHistory: (ProfileWatchSource?) -> Void = { _ in }
-
     @Environment(AppModel.self) var model
     @State private var home: Home?
     @State private var failure: PageFailure?
@@ -33,7 +28,7 @@ struct HomeScreen: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// The app's day: a premiere that aired since the answer leaves the page.
     @Environment(\.today) var today
-    @Environment(\.openSettings) var openSettings
+    @Environment(\.askShell) var askShell
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -145,9 +140,9 @@ struct HomeScreen: View {
     func openSyncNote(_ destination: HomeMe.SyncNote.Destination) {
         switch destination {
         case let .history(source):
-            onOpenHistory(source)
+            askShell(.history(source))
         case let .connectedApp(service):
-            openSettings.connectedApp(service)
+            askShell(.connectedApp(service))
         }
     }
 

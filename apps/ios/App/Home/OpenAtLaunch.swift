@@ -8,7 +8,7 @@ import SwiftUI
 struct OpenAtLaunch: ViewModifier {
     @Environment(\.launchOptions) private var launchOptions
     @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.askShell) private var askShell
     @State private var opened: Int?
 
     func body(content: Content) -> some View {
@@ -16,9 +16,9 @@ struct OpenAtLaunch: ViewModifier {
             .task {
                 switch launchOptions.openSettings {
                 case nil: break
-                case "list"?: openSettings()
+                case "list"?: askShell(.settings())
                 case let place?:
-                    if let section = SettingsSection(rawValue: place) { openSettings(section) } else { openSettings.connectedApp(place) }
+                    if let section = SettingsSection(rawValue: place) { askShell(.settings(section)) } else { askShell(.connectedApp(place)) }
                 }
             }
             .task(id: launchOptions) {

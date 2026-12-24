@@ -6,11 +6,11 @@ import SwiftUI
 /// menu has none, and signed out the Library screen has its own
 /// (`SignedOutScreen`).
 struct LibrarySettingsButton: View {
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.askShell) private var askShell
     @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
-        Button { openSettings() } label: {
+        Button { askShell(.settings()) } label: {
             Label(.settings, glyph: .settings22, bold: legibility == .bold)
         }
         .accessibilityIdentifier("library-settings")
@@ -66,11 +66,11 @@ enum LibrarySettingsCorner {
 
 /// The bar's part of Settings: its place and taps, with nothing drawn.
 private struct LibrarySettingsTarget: View {
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.askShell) private var askShell
     @Environment(LibraryNavigation.self) private var navigation
 
     var body: some View {
-        Button { openSettings() } label: {
+        Button { askShell(.settings()) } label: {
             Color.clear.frame(width: LibrarySettingsCorner.circle, height: LibrarySettingsCorner.circle)
         }
         .buttonStyle(PressReportingStyle { navigation.settingsPressed = $0 })

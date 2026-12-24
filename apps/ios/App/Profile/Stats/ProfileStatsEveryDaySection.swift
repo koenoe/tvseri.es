@@ -11,12 +11,12 @@ struct ProfileStatsEveryDaySection: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redaction
-    @State private var preparedCache: EveryDayPrepared?
 
     private static let stepAlphas: [Double] = [0.045, 0.14, 0.26, 0.46, 0.82]
+    private static let weekdayLabels = ["Mon", "", "Wed", "", "Fri", "", "Sun"]
 
     var body: some View {
-        let prepared = resolvedPrepared
+        let prepared = EveryDayPrepared(everyDay: everyDay, year: year)
 
         ProfileLaneCard(
             title: "Every day",
@@ -40,28 +40,6 @@ struct ProfileStatsEveryDaySection: View {
                 }
             }
         )
-        .onAppear {
-            syncPreparedIfNeeded()
-        }
-        .onChange(of: everyDay) { _, _ in
-            syncPreparedIfNeeded()
-        }
-        .onChange(of: year) { _, _ in
-            syncPreparedIfNeeded()
-        }
-    }
-
-    private var resolvedPrepared: EveryDayPrepared {
-        if let preparedCache, preparedCache.year == year, preparedCache.everyDay == everyDay {
-            return preparedCache
-        }
-        return EveryDayPrepared(everyDay: everyDay, year: year)
-    }
-
-    private func syncPreparedIfNeeded() {
-        if preparedCache?.year != year || preparedCache?.everyDay != everyDay {
-            preparedCache = EveryDayPrepared(everyDay: everyDay, year: year)
-        }
     }
 
     private var legendView: some View {
@@ -137,8 +115,7 @@ struct ProfileStatsEveryDaySection: View {
         return HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .trailing, spacing: 0) {
                 Spacer().frame(height: 18)
-                ForEach(["Mon", "", "Wed", "", "Fri", "", "Sun"].indices, id: \.self) { rowIdx in
-                    let label = ["Mon", "", "Wed", "", "Fri", "", "Sun"][rowIdx]
+                ForEach(Array(Self.weekdayLabels.enumerated()), id: \.offset) { _, label in
                     Text(label)
                         .kitFont(.caption)
                         .foregroundStyle(.white.opacity(0.6))
@@ -216,24 +193,20 @@ struct ProfileStatsEveryDaySection: View {
     }
 }
 
-private nonisolated struct MonthGridData: Equatable, Sendable {
+private nonisolated struct MonthGridData {
     let monthIndex: Int
     let firstWeekday: Int
     let daysInMonth: Int
     let steps: [Int]
 }
 
-private nonisolated struct EveryDayPrepared: Equatable, Sendable {
-    let year: Int
-    let everyDay: ProfileStats.EveryDay
+private nonisolated struct EveryDayPrepared {
     let months: [MonthGridData]
     let firstYearOffset: Int
     let weeksCount: Int
     let yearSteps: [Int]
 
     init(everyDay: ProfileStats.EveryDay, year: Int) {
-        self.year = year
-        self.everyDay = everyDay
         let cal = WatchDateCalendar.mondayCalendar()
 
         var monthSteps: [[Int]] = []

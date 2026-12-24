@@ -347,7 +347,7 @@ struct ProfileStateGapsTests {
 
         await session.loadCalendar(model: model)
 
-        #expect(await h.server.queries("/api/app/u/alex/calendar") == ["region=NL"])
+        #expect(await h.server.requests.map { $0.url?.query() } == ["region=NL"])
         #expect(Screen<ProfileCalendar>.profileCalendar(username: "alex", region: "NL").key
             != Screen<ProfileCalendar>.profileCalendar(username: "alex", region: "GB").key)
     }

@@ -7,6 +7,22 @@ import UIKit
 extension WindowSuites {
     @MainActor
     struct ClosedBottomCardTests {
+        /// iOS can take a touch away mid-swipe (a call, the app switcher) and
+        /// the gesture then ends without its `onEnded`: the card goes back.
+        /// One the finger let go of stays where the release put it, so a
+        /// dismissed card never comes back up on its way out.
+        @Test func aDragTakenAwayPutsTheCardBack() {
+            let drag = OverlayDrag()
+            drag.pull(to: 80)
+            drag.gestureStopped(nil)
+            #expect(drag.offset == 0)
+
+            drag.pull(to: 120)
+            drag.release()
+            drag.gestureStopped(nil)
+            #expect(drag.offset == 120)
+        }
+
         @Test func cappedHeightLayoutHugsShortContentWithoutExpanding() {
             let layout = CappedHeightLayout(maxHeight: 600) {
                 VStack(spacing: 0) {

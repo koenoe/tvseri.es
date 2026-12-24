@@ -73,15 +73,6 @@ nonisolated enum ClosedCardDragMath {
     }
 }
 
-/// Per-frame drag translation isolated in an `@Observable` reference object so
-/// 120 Hz tracking only updates the scrim opacity and card `.offset(y:)` leaf
-/// wrappers without re-evaluating `ClosedBottomCard.body` or its `ScrollView`.
-@MainActor
-@Observable
-final class ClosedCardMotion {
-    var dragOffset: CGFloat = 0
-}
-
 /// The app's one bar-clearing bottom sheet on Closed Duo (`pose == .closed`):
 /// a floating rounded-34 card inset 8 pt from the display edges and clear of
 /// the right vertical tab bar, with tap-outside scrim, grabber, and swipe-down
@@ -109,7 +100,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.drawsSideBar) private var drawsSideBar
     @State private var expanded = false
-    @State private var motion = ClosedCardMotion()
+    @State private var drag = OverlayDrag()
 
     var body: some View {
         GeometryReader { proxy in
@@ -122,7 +113,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     // sheet's sole "Close" control (matching native UIKit
                     // sheets, while `.accessibilityAction(.escape)` covers the
                     // scrub gesture). Fades in place, never slides.
-                    ClosedCardScrim(motion: motion, onClose: onClose)
+                    ClosedCardScrim(drag: drag, onClose: onClose)
                         .transition(.opacity)
                         .zIndex(0)
                 }
@@ -135,7 +126,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     let dragEnabled = itemStyle.allowsDragDismiss
                     let grabberOverlaid = itemStyle.overlayGrabber
 
-                    ClosedCardDragTransform(motion: motion) {
+                    ClosedCardDragTransform(drag: drag) {
                         cardBody(
                             item: item,
                             sizing: itemSizing,
@@ -148,6 +139,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                         .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
                             onChanged: { handleDragChanged($0, sizing: itemSizing) },
                             onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
+                            onStopped: { drag.gestureStopped(snapBack) },
                             onExpand: itemSizing == .expandable ? {
                                 if !expanded {
                                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
@@ -187,7 +179,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         .onChange(of: item) { _, next in
             if next != nil {
                 expanded = false
-                motion.dragOffset = 0
+                drag.putBack()
             }
         }
     }
@@ -203,7 +195,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         mediumHeight: CGFloat
     ) -> some View {
         let maxContentHeight = max(160, maxHeight - 72)
-        let drag = sheetDrag(for: sizing)
         switch sizing {
         case .fit:
             // `CappedHeightLayout` measures the card's natural content height
@@ -217,18 +208,18 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                         content(item, max(160, maxHeight))
                         if dragEnabled {
                             grabber(lightSurface: lightSurface)
-                                .gesture(drag)
+                                .modifier(ClosedCardDragGesture())
                         }
                     }
                 } else {
                     VStack(spacing: 0) {
                         if dragEnabled {
                             grabber(lightSurface: lightSurface)
-                                .gesture(drag)
+                                .modifier(ClosedCardDragGesture())
                         }
                         header(item)
                             .contentShape(.rect)
-                            .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
+                            .modifier(ClosedCardDragGesture())
                         content(item, maxContentHeight)
                     }
                 }
@@ -240,18 +231,18 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                         content(item, maxContentHeight)
                         if dragEnabled {
                             grabber(lightSurface: lightSurface)
-                                .gesture(drag)
+                                .modifier(ClosedCardDragGesture())
                         }
                     }
                 } else {
                     VStack(spacing: 0) {
                         if dragEnabled {
                             grabber(lightSurface: lightSurface)
-                                .gesture(drag)
+                                .modifier(ClosedCardDragGesture())
                         }
                         header(item)
                             .contentShape(.rect)
-                            .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
+                            .modifier(ClosedCardDragGesture())
                         content(item, maxContentHeight)
                     }
                 }
@@ -264,7 +255,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     content(item, maxContentHeight)
                     if dragEnabled {
                         grabber(lightSurface: lightSurface)
-                            .gesture(drag)
+                            .modifier(ClosedCardDragGesture())
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -273,11 +264,11 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 VStack(spacing: 0) {
                     if dragEnabled {
                         grabber(lightSurface: lightSurface)
-                            .gesture(drag)
+                            .modifier(ClosedCardDragGesture())
                     }
                     header(item)
                         .contentShape(.rect)
-                        .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
+                        .modifier(ClosedCardDragGesture())
                     content(item, maxContentHeight)
                 }
                 .frame(maxWidth: .infinity)
@@ -316,29 +307,16 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
             .accessibilityHidden(true)
     }
 
-    private func sheetDrag(for sizing: ClosedBottomCardSizing) -> some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .global)
-            .onChanged { value in
-                handleDragChanged(value.translation.height, sizing: sizing)
-            }
-            .onEnded { value in
-                handleDragEnded(
-                    dy: value.translation.height,
-                    predicted: value.predictedEndTranslation.height,
-                    sizing: sizing
-                )
-            }
+    private var snapBack: Animation? {
+        reduceMotion ? .none : .snappy(duration: 0.25)
     }
 
     private func handleDragChanged(_ dy: CGFloat, sizing: ClosedBottomCardSizing) {
-        motion.dragOffset = ClosedCardDragMath.liveOffset(
-            dy: dy,
-            sizing: sizing,
-            expanded: expanded
-        )
+        drag.pull(to: ClosedCardDragMath.liveOffset(dy: dy, sizing: sizing, expanded: expanded))
     }
 
     private func handleDragEnded(dy: CGFloat, predicted: CGFloat, sizing: ClosedBottomCardSizing) {
+        drag.release()
         switch ClosedCardDragMath.outcome(
             dy: dy,
             predicted: predicted,
@@ -350,38 +328,38 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         case .collapseToMedium:
             withAnimation(reduceMotion ? .none : .snappy(duration: 0.28)) {
                 expanded = false
-                motion.dragOffset = 0
+                drag.putBack()
             }
         case .expandToLarge:
             withAnimation(reduceMotion ? .none : .snappy(duration: 0.28)) {
                 expanded = true
-                motion.dragOffset = 0
+                drag.putBack()
             }
         case .snapBack:
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                motion.dragOffset = 0
+            withAnimation(snapBack) {
+                drag.putBack()
             }
         }
     }
 }
 
 private struct ClosedCardScrim: View {
-    let motion: ClosedCardMotion
+    let drag: OverlayDrag
     let onClose: () -> Void
 
     var body: some View {
-        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260))
+        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, drag.offset) / 260))
         DismissScrim(opacity: scrimOpacity, onClose: onClose)
     }
 }
 
 private struct ClosedCardDragTransform<Content: View>: View {
-    let motion: ClosedCardMotion
+    let drag: OverlayDrag
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         content()
-            .offset(y: motion.dragOffset)
+            .offset(y: drag.offset)
     }
 }
 
@@ -392,16 +370,40 @@ extension View {
     /// Switched off without one, never left out: a header that gains or
     /// loses its gesture would be built again, glass and all.
     func closedCardHeaderDrag(_ drag: ClosedCardDrag?) -> some View {
-        simultaneousGesture(
-            DragGesture(minimumDistance: 8, coordinateSpace: .global)
-                .onChanged { value in
-                    drag?.onChanged(value.translation.height)
-                }
-                .onEnded { value in
-                    drag?.onEnded(value.translation.height, value.predictedEndTranslation.height)
-                },
-            isEnabled: drag != nil
-        )
+        modifier(ClosedCardDragGesture(isOn: drag != nil, besideContent: true))
+    }
+}
+
+/// The card's swipe, on its grabber and header and on content that hands it
+/// on (`closedCardHeaderDrag`).
+private struct ClosedCardDragGesture: ViewModifier {
+    var isOn = true
+    /// Runs along with the content's own gestures; the grabber and header
+    /// leave theirs first.
+    var besideContent = false
+
+    @Environment(\.closedCardDrag) private var card
+    @GestureState private var isDragging = false
+
+    func body(content: Content) -> some View {
+        let isEnabled = isOn && card != nil
+        Group {
+            if besideContent {
+                content.simultaneousGesture(swipe, isEnabled: isEnabled)
+            } else {
+                content.gesture(swipe, isEnabled: isEnabled)
+            }
+        }
+        .onChange(of: isDragging) { _, isDragging in
+            if !isDragging { card?.onStopped() }
+        }
+    }
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
+            .onChanged { card?.onChanged($0.translation.height) }
+            .onEnded { card?.onEnded($0.translation.height, $0.predictedEndTranslation.height) }
     }
 }
 
@@ -411,6 +413,8 @@ extension View {
 struct ClosedCardDrag {
     let onChanged: (CGFloat) -> Void
     let onEnded: (_ dy: CGFloat, _ predicted: CGFloat) -> Void
+    /// The gesture is over, with an end or without one.
+    let onStopped: () -> Void
     var onExpand: (() -> Void)? = nil
 }
 
@@ -438,19 +442,6 @@ struct CappedHeightLayout: Layout {
             at: bounds.origin,
             proposal: ProposedViewSize(width: bounds.width, height: bounds.height)
         )
-    }
-}
-
-private struct OptionalDragGesture<G: Gesture>: ViewModifier {
-    let enabled: Bool
-    let gesture: G
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.gesture(gesture)
-        } else {
-            content
-        }
     }
 }
 

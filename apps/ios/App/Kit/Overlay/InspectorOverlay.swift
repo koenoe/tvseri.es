@@ -16,14 +16,14 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
 
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dragX: CGFloat = 0
-    @State private var swiping = false
+    @State private var drag = OverlayDrag()
+    @GestureState private var isDragging = false
 
     var body: some View {
         ZStack {
             if item != nil {
                 // Dims the page left of the inspector and blocks it; a tap closes.
-                let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, dragX) / 300))
+                let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, drag.offset) / 300))
                 DismissScrim(opacity: scrimOpacity, onClose: onClose)
                     .transition(.opacity)
                     .zIndex(0)
@@ -36,9 +36,11 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
         }
         .onChange(of: item) { _, next in
             if next != nil {
-                dragX = 0
-                swiping = false
+                drag.putBack()
             }
+        }
+        .onChange(of: isDragging) { _, isDragging in
+            if !isDragging { drag.gestureStopped(.snappy(duration: 0.25)) }
         }
     }
 
@@ -49,7 +51,7 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
                 .allowsHitTesting(false)
             panel(item)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(x: max(0, dragX))
+                .offset(x: max(0, drag.offset))
                 .simultaneousGesture(rightSwipe)
         }
         .accessibilityElement(children: .contain)
@@ -62,25 +64,23 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
     /// inside the inspector alone.
     private var rightSwipe: some Gesture {
         DragGesture(minimumDistance: 16, coordinateSpace: .global)
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
                 let dx = value.translation.width
                 let dy = abs(value.translation.height)
-                if !swiping {
-                    guard dx > 20, dx > dy * 1.6 else { return }
-                    swiping = true
-                }
-                dragX = max(0, dx)
+                guard drag.isHeld || (dx > 20 && dx > dy * 1.6) else { return }
+                drag.pull(to: max(0, dx))
             }
             .onEnded { value in
-                guard swiping else { return }
-                swiping = false
+                guard drag.isHeld else { return }
+                drag.release()
                 let dx = value.translation.width
                 let predicted = value.predictedEndTranslation.width
                 if dx > 90 || predicted > 180 {
                     onClose()
                 } else {
                     withAnimation(.snappy(duration: 0.25)) {
-                        dragX = 0
+                        drag.putBack()
                     }
                 }
             }

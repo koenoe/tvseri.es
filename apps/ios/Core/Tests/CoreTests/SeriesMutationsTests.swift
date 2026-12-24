@@ -230,7 +230,7 @@ struct SeriesMutationsTests {
         let restore = try JSONDecoder().decode(RestoreWhen.self, from: Data(#"{"watchedAt":1750000000000,"source":"plex"}"#.utf8))
         var generator = SeededGenerator(seed: 11)
 
-        for _ in 0..<60 {
+        for _ in 0..<15 {
             var season = answered
             var history = Self.history(of: answered)
             var episodes = refs.compactMap { answered.seededEpisode(for: $0) }

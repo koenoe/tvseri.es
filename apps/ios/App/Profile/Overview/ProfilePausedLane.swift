@@ -138,8 +138,10 @@ struct ProfilePausedLane: View {
                     }
                     .buttonStyle(TileButton())
                     .seriesZoomSource(route)
-                    // The words beside it are the same link, with a name.
-                    .accessibilityHidden(true)
+                    // Named, not hidden as other posters beside their words
+                    // are: the row's `FoldAway` says it shows, which brings
+                    // it back.
+                    .accessibilityLabel(item.title)
 
                     VStack(alignment: .leading, spacing: Spacing.s8) {
                         NavigationLink(value: route) {

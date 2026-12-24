@@ -99,6 +99,8 @@ private struct SuggestionTile: View {
                 }
                 .buttonStyle(TileButton())
                 .seriesZoomSource(route)
+                // The poster draws no words of its own.
+                .accessibilityLabel(suggestion.title)
 
                 actionButton
                     .padding(Spacing.s8)

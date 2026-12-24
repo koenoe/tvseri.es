@@ -136,12 +136,19 @@ extension WindowSuites {
             for pose in SnapshotWindow.all {
                 let (window, session) = try await Self.profile(username, at: destination, in: pose)
                 defer { window.isHidden = true }
-                // The unfolded pile's episodes too.
-                let pile = AccessibilityTree.first(in: window) { $0.hasSuffix("Double tap to expand.") }
-                #expect(pile?.accessibilityActivate() != false)
-                await SnapshotWindow.frames(20)
-                let nameless = AccessibilityTree.nameless(in: window).map { AccessibilityTree.frame(of: $0, in: window) }
-                #expect(nameless.isEmpty, "\(session.username) \(destination) \(pose.name): \(nameless)")
+                var piles = 0
+                await Self.scroll(window) { offset in
+                    // The unfolded pile's episodes too.
+                    if let pile = AccessibilityTree.first(in: window, where: { $0.hasSuffix("Double tap to expand.") }) {
+                        #expect(pile.accessibilityActivate())
+                        await SnapshotWindow.frames(20)
+                        piles += 1
+                    }
+                    let nameless = AccessibilityTree.nameless(in: window).map { AccessibilityTree.frame(of: $0, in: window) }
+                    #expect(nameless.isEmpty, "\(session.username) \(destination) \(pose.name) at \(offset): \(nameless)")
+                }
+                let expected = destination == .overview ? session.overview?.recentlyWatched?.count { $0.episodes.count > 1 } : 0
+                #expect(piles == expected, "\(username) \(pose.name): unfolded \(piles) piles")
             }
         }
 
@@ -152,10 +159,15 @@ extension WindowSuites {
             AccessibilityTree.enable()
             let (window, session) = try await Self.profile(username, at: .overview, in: SnapshotWindow.wide)
             defer { window.isHidden = true }
-            let stacks = try #require(session.overview?.recentlyWatched)
-            for stack in stacks.prefix(3) where stack.episodes.count == 1 {
+            let singles = try #require(session.overview?.recentlyWatched).prefix(3).filter { $0.episodes.count == 1 }
+            #expect(!singles.isEmpty)
+            var said: Set<String> = []
+            await Self.scroll(window) { _ in
+                said.formUnion(AccessibilityTree.elements(in: window) { _ in true }.compactMap(\.accessibilityLabel))
+            }
+            for stack in singles {
                 let label = try #require(
-                    AccessibilityTree.first(in: window) { $0.hasPrefix("\(stack.title), \(stack.codeRange), ") }?.accessibilityLabel,
+                    said.first { $0.hasPrefix("\(stack.title), \(stack.codeRange), ") },
                     "nothing says \(stack.title) \(stack.codeRange)"
                 )
                 #expect(label.hasSuffix("New to you") == (username == "mara" && stack.isNewToYou), "\(label)")
@@ -181,7 +193,11 @@ extension WindowSuites {
             let (window, session) = try await Self.profile("alex", at: .overview, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             let year = try #require(session.overview?.yearSoFar)
-            let bars = try #require(AccessibilityTree.element(labelled: "Episodes a week", in: window))
+            var found: NSObject?
+            await Self.scroll(window) { _ in
+                found = found ?? AccessibilityTree.element(labelled: "Episodes a week", in: window)
+            }
+            let bars = try #require(found)
             #expect(bars.accessibilityTraits.contains(.adjustable))
             let current = year.weeks.count - 1
             #expect(bars.accessibilityValue == "This week, \(Self.episodes(year.weeks[current]))", "\(bars.accessibilityValue ?? "")")
@@ -214,6 +230,20 @@ extension WindowSuites {
 
         private static func episodes(_ count: Int) -> String {
             "\(count) \(count == 1 ? "episode" : "episodes")"
+        }
+
+        /// Down the page to its end, `visit` at every stop: its lazy stack
+        /// makes, and names, only what's near the screen.
+        private static func scroll(_ window: UIWindow, _ visit: (CGFloat) async -> Void) async {
+            await visit(0)
+            guard let page = SnapshotWindow.primaryScroll(in: window) else { return }
+            // Read on every step: a lazy stack's size is an estimate.
+            var end: CGFloat { page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height }
+            while page.contentOffset.y < end - 1 {
+                page.setContentOffset(CGPoint(x: 0, y: min(end, page.contentOffset.y + page.bounds.height * 0.7)), animated: false)
+                await SnapshotWindow.frames(10)
+                await visit(page.contentOffset.y)
+            }
         }
 
         /// A profile's page, loaded.

@@ -34,11 +34,13 @@ struct ProfileStatsPopularUnwatchedSection: View {
                             }
                             .buttonStyle(TileButton())
                             .seriesZoomSource(route)
+                            // The poster draws no words of its own.
+                            .accessibilityLabel(item.title)
 
                             WatchlistCircle(seriesID: item.seriesId, title: item.title)
                                 .disabled(model.isSigningIn)
                                 .placeholderState(!isKnown)
-                            .padding(Spacing.s8)
+                                .padding(Spacing.s8)
                         }
 
                         VStack(alignment: .leading, spacing: 2) {

@@ -75,6 +75,57 @@ extension WindowSuites {
             #expect(ghost.count == 5)
         }
 
+        /// One slice is always open: with a later one open, an answer with
+        /// fewer series (a suggestion that became the first favourite) opens
+        /// its last.
+        @Test(arguments: [nil, 390] as [CGFloat?])
+        func fewerSlicesStillHaveOneOpen(_ column: CGFloat?) async throws {
+            AccessibilityTree.enable()
+            let overview = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewOwner.utf8))
+            let shown = Shown(try #require(overview.favourites))
+            let root = NavigationStack {
+                ScrollView {
+                    ShrinkingFavourites(shown: shown)
+                        .frame(width: column)
+                        .environment(\.librarySidebarBeside, column != nil)
+                        .padding(.horizontal, Spacing.page)
+                }
+            }
+            .environment(DemoServices.model(.signedIn))
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(30)
+            let last = try #require(AccessibilityTree.element(labelled: "Show \(shown.favourites.items[2].title)", in: window))
+            #expect(last.accessibilityActivate())
+            await SnapshotWindow.frames(40)
+
+            SnapshotFrames.frames = [:]
+            shown.favourites.items = Array(shown.favourites.items.prefix(1))
+            await SnapshotWindow.frames(40)
+            let slice = try #require(SnapshotFrames.frames["favourites-slice-0"])
+            if let column {
+                #expect(abs(slice.height - 300) < 1, "stacked, the only slice is closed: \(slice)")
+                #expect(slice.width <= column)
+            } else {
+                #expect(slice.width > 600, "in the row, the only slice is closed: \(slice)")
+            }
+        }
+
+        @Observable
+        final class Shown {
+            var favourites: ProfileOverview.Favourites
+            init(_ favourites: ProfileOverview.Favourites) { self.favourites = favourites }
+        }
+
+        private struct ShrinkingFavourites: View {
+            let shown: Shown
+
+            var body: some View {
+                ProfileFavouritesSection(favourites: shown.favourites, isOwner: true, isDayZero: false, username: "alex", toast: ToastCenter())
+            }
+        }
+
         /// Draws the section open wide in a column `column` wide (nil: the
         /// whole window), and returns the slices' frames and its height.
         private func draw(column: CGFloat?, loading: Bool, name: String) async throws -> ([CGRect], CGFloat) {

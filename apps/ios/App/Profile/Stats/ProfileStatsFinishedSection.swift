@@ -27,7 +27,7 @@ struct ProfileStatsFinishedSection: View {
             )
 
             if kitWide {
-                SliceAccordion { accordion in
+                SliceAccordion(count: shown.count) { accordion in
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
                         ShowSlice(
                             accordion: accordion,

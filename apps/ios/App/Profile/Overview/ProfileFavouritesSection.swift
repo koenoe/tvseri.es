@@ -34,9 +34,9 @@ struct ProfileFavouritesSection: View {
 
             if !items.isEmpty || isOwner {
                 // One accordion for the favourites and the owner's intro and
-                // suggestions, so the open slice holds when the first
-                // suggestion becomes a favourite.
-                SliceAccordion { accordion in
+                // suggestions, so its form and which place is open hold when
+                // the first suggestion becomes a favourite.
+                SliceAccordion(count: items.isEmpty ? 1 + suggestions.count : items.count) { accordion in
                     if !items.isEmpty {
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, slice in
                             favouriteSlice(slice, index: index, accordion: accordion)

@@ -10,6 +10,8 @@ import SwiftUI
 /// or more. It owns which slice is open and its form; each section gives
 /// only its slices (`ShowSlice`, or a slice of its own).
 struct SliceAccordion<Slices: View>: View {
+    /// How many slices it has, so one is open whatever answer comes in.
+    let count: Int
     @ViewBuilder let slices: (SliceAccordionState) -> Slices
 
     @Environment(\.kitWide) private var kitWide
@@ -23,6 +25,7 @@ struct SliceAccordion<Slices: View>: View {
     @State private var width: CGFloat?
 
     var body: some View {
+        let open = min(open, max(0, count - 1))
         let row = SliceAccordionForm.isRow(width: width, windowWide: kitWide, sidebarBeside: sidebarBeside)
         let state = SliceAccordionState(open: open, row: row, width: width, select: select)
         // One container in both forms, so a pose change or the sidebar moves

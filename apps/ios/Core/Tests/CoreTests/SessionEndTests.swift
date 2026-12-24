@@ -1,6 +1,7 @@
-import Core
+@testable import Core
 import Foundation
 import Pulse
+import Synchronization
 import Testing
 
 /// One `endSession()` for sign-out, deletion, `AccountGone` and
@@ -136,6 +137,25 @@ struct SessionEndTests {
         #expect(try h.store.read()?.accessToken == newer.access)
         #expect(h.snapshots.read("me") != nil)
         #expect(await h.server.apiCalls.last == newer.access)
+    }
+
+    /// A screen that reads the device's copy while the session is ending:
+    /// Home's key names no member, so what it brought back into memory would
+    /// be the next member's first frame.
+    @Test func aScreenReadWhileTheSessionEndsLeavesNothingBehind() async throws {
+        let home = Screen<HomeMe>.homeMe(region: "GB")
+        let loader = Mutex<ScreenLoader?>(nil)
+        let h = Harness(tokens: EndingTokenStore {
+            #expect(loader.withLock { $0 }?.stored(home) != nil, "read before the wipe")
+        })
+        let screens = h.services.screens
+        screens.save(APIResponse(status: 200, body: try Contract.data("app/home-me/member.json")), for: home)
+        loader.withLock { $0 = screens }
+
+        await h.services.endSession()
+
+        #expect(screens.cached(home) == nil)
+        #expect(screens.stored(home) == nil)
     }
 
     @Test func endingTheSessionKeepsTheInstallsAppAttestKey() async throws {

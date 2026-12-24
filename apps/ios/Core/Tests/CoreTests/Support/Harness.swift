@@ -23,7 +23,8 @@ struct Harness {
     var session: AuthSession { services.session }
     var client: APIClient { services.client }
 
-    init() {
+    /// `tokens`: a store of the test's own in place of `store`.
+    init(tokens: (any TokenStore)? = nil) {
         let clock = clock
         let suite = "CoreTests.\(UUID().uuidString)"
         defaultsSuite = suite
@@ -42,7 +43,7 @@ struct Harness {
         ])!
         services = AppServices(
             configuration: configuration,
-            tokens: store,
+            tokens: tokens ?? store,
             snapshots: snapshots,
             traces: SessionTraces(
                 urlCache: urlCache,

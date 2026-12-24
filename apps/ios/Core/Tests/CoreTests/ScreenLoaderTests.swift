@@ -133,11 +133,10 @@ struct ScreenLoaderTests {
         let (loader, store) = loader(h)
         _ = try await loader.load(screen)
 
-        // `AppServices.endSession()`: the loader first, then the store.
         loader.endSession()
-        store.removeAll()
 
         #expect(loader.stored(screen) == nil)
+        #expect(store.read(screen.key) == nil)
     }
 
     @Test func storedKeepsTheDecodedAnswerInMemorySoABodyMayAskForIt() async throws {

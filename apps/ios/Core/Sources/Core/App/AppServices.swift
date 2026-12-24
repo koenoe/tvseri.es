@@ -21,7 +21,6 @@ public final class AppServices: Sendable {
 
     let tokens: any TokenStore
     private let integrityKeys: (any IntegrityKeyStore)?
-    private let snapshots: any SnapshotStore
     private let traces: SessionTraces
     private let background: any BackgroundActivity
     /// The clock the session and caches read (a test's hand-moved one).
@@ -64,7 +63,6 @@ public final class AppServices: Sendable {
         screens = ScreenLoader(client: client, store: snapshots, now: now)
         callbackHost = configuration.apiHost
         self.tokens = tokens
-        self.snapshots = snapshots
         self.traces = traces
         self.background = background
         self.now = now
@@ -109,9 +107,11 @@ public final class AppServices: Sendable {
     /// delivered notifications, and the internal console's log. Sign-out,
     /// account deletion, `AccountGone` and `invalid_grant` all end here.
     public func endSession() async {
-        screens.endSession()
+        // The screens go after the pair, with nothing awaited between: a
+        // screen read while the pair goes would come back into a cache
+        // already emptied, and Home's key names no member.
         await session.end()
-        snapshots.removeAll()
+        screens.endSession()
         traces.urlCache.removeAllCachedResponses()
         await traces.notifications.removeAll()
         traces.consoleLog?.removeAll()

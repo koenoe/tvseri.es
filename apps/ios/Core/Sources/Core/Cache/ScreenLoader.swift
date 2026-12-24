@@ -306,10 +306,12 @@ public final class ScreenLoader: Sendable {
         self.now = now
     }
 
-    /// Cancels every in-flight `.member` load and prevents late writes from the
-    /// ending session from recreating snapshots after `SnapshotStore.removeAll()`.
+    /// Cancels every in-flight `.member` load, whose late answer lands
+    /// nowhere, and forgets every answer kept. Memory goes last: a disk read
+    /// under way would bring its snapshot back into it.
     public func endSession() {
         inFlight.endSession()
+        store.removeAll()
         memory.removeAll()
     }
 

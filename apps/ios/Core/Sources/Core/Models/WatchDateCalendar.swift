@@ -45,13 +45,6 @@ public enum WatchDateChoice: Sendable, Equatable {
 public enum WatchDateCalendar {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
     private static let utcCalendar = Calendar.utcGregorian
-    private static let monthYearFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = posixLocale
-        fmt.timeZone = .gmt
-        fmt.dateFormat = "MMM yyyy"
-        return fmt
-    }()
     private static let airWeekdaySameYearFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.locale = posixLocale
@@ -66,10 +59,10 @@ public enum WatchDateCalendar {
         fmt.dateFormat = "EEE MMM d, yyyy"
         return fmt
     }()
-    private static let monthDayGMTFormatter: DateFormatter = {
+    private static let monthDayFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.locale = posixLocale
-        fmt.timeZone = .gmt
+        fmt.timeZone = .autoupdatingCurrent
         fmt.dateFormat = "MMM d"
         return fmt
     }()
@@ -95,7 +88,7 @@ public enum WatchDateCalendar {
         let weekend = lastWeekend(before: now, calendar: calendar)
         if calendar.isDate(watched, inSameDayAs: weekend) { return .weekend }
         if let airDate, !airDate.isEmpty,
-           let releaseDate = parseISODay(airDate),
+           let releaseDate = RelativeDate.parseDay(airDate),
            calendar.isDate(watched, inSameDayAs: releaseDate) {
             return .release
         }
@@ -156,55 +149,22 @@ public enum WatchDateCalendar {
         Int64(date.timeIntervalSince1970 * 1000)
     }
 
-    /// Parses an ISO `YYYY-MM-DD` air date into a UTC calendar `Date`.
-    public static func parseISODay(_ iso: String) -> Date? {
-        let parts = iso.split(separator: "-")
-        guard parts.count == 3,
-              let year = Int(parts[0]),
-              let month = Int(parts[1]),
-              let day = Int(parts[2]) else {
-            return nil
-        }
-        return utcCalendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
-    }
-
     /// Formats a date in US English (`"Mar 4"`), matching web regardless of device locale.
-    public static func formatMonthDay(_ date: Date, timeZone: TimeZone = .current) -> String {
-        if timeZone == .gmt {
-            return monthDayGMTFormatter.string(from: date)
-        }
-        let fmt = DateFormatter()
-        fmt.locale = posixLocale
-        fmt.timeZone = timeZone
-        fmt.dateFormat = "MMM d"
-        return fmt.string(from: date)
+    public static func formatMonthDay(_ date: Date) -> String {
+        monthDayFormatter.string(from: date)
     }
 
     /// Spoken date label for VoiceOver calendar grid cells (e.g. "December 7, 2026").
-    public static func spokenDayLabel(_ date: Date, timeZone: TimeZone = .current) -> String {
-        if timeZone == .current {
-            return spokenDayFormatter.string(from: date)
-        }
-        let fmt = DateFormatter()
-        fmt.locale = posixLocale
-        fmt.timeZone = timeZone
-        fmt.dateStyle = .long
-        fmt.timeStyle = .none
-        return fmt.string(from: date)
+    public static func spokenDayLabel(_ date: Date) -> String {
+        spokenDayFormatter.string(from: date)
     }
 
     /// Formats a date as `"Mon, Mar 4"` or `"Fri Nov 18"` (`formatAirWeekdayDate` on web).
     public static func formatAirWeekdayDate(_ iso: String, now: Date = .now) -> String? {
-        guard let date = parseISODay(iso) else { return nil }
+        guard let date = RelativeDate.parseDay(iso) else { return nil }
         let sameYear = utcCalendar.component(.year, from: date) == utcCalendar.component(.year, from: now)
         return sameYear
             ? airWeekdaySameYearFormatter.string(from: date)
             : airWeekdayFullFormatter.string(from: date)
-    }
-
-    /// Formats an ISO `YYYY-MM-DD` date as `"Oct 2026"` (`formatMonthYear` on web).
-    public static func formatMonthYear(_ iso: String) -> String? {
-        guard let date = parseISODay(iso) else { return nil }
-        return monthYearFormatter.string(from: date)
     }
 }

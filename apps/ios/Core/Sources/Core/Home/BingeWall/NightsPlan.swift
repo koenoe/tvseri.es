@@ -19,7 +19,7 @@ public struct NightsPlan: Equatable, Sendable {
     public init(episodes: Int, minutes: Double, perNight: Int, today: String) {
         nights = (episodes + perNight - 1) / perNight
         done = nights == 1 ? "Done in one night" : "Done in \(nights) nights"
-        let start = WatchDateCalendar.parseISODay(today) ?? .now
+        let start = RelativeDate.parseDay(today) ?? .now
         let last = start.addingTimeInterval(Double(nights - 1) * 86_400)
         finishDay = last.formatted(.iso8601.year().month().day())
         finish = nights == 1 ? "Tonight" : WatchDateCalendar.formatAirWeekdayDate(finishDay, now: start) ?? ""

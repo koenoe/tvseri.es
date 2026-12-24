@@ -185,7 +185,7 @@ struct SeriesHistoryPlansTests {
             airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E06",
             dateUnknown: false, episodeNumber: 6, mark: .watched,
             source: nil, title: "Six",
-            watchedAt: WatchDateCalendar.timestampMs(for: WatchDateCalendar.parseISODay("2026-06-01")!)
+            watchedAt: WatchDateCalendar.timestampMs(for: RelativeDate.parseDay("2026-06-01")!)
         )
         #expect(watchedOnRelease.activeDateChoice(now: now, calendar: cal) == .release)
 
@@ -196,6 +196,22 @@ struct SeriesHistoryPlansTests {
         )
         #expect(unaired.statusLine(now: now) == "Airs Jan 1, 2027")
         #expect(unaired.activeDateChoice(now: now, calendar: cal) == nil)
+    }
+
+    /// An air day stays the same day in the zones west of UTC, where its
+    /// UTC midnight is still the evening before.
+    @Test(arguments: ["GMT", "America/Los_Angeles", "Pacific/Honolulu"])
+    func theReleaseDayIsTheSameDayWestOfUTC(_ zone: String) throws {
+        let cal = WatchDateCalendar.mondayCalendar(timeZone: try #require(TimeZone(identifier: zone)))
+        let day = try #require(cal.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 21)))
+        let now = try #require(cal.date(from: DateComponents(year: 2026, month: 7, day: 1, hour: 12)))
+        let watched = SeriesHistory.EpisodeItem(
+            airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E06",
+            dateUnknown: false, episodeNumber: 6, mark: .watched,
+            source: nil, title: "Six", watchedAt: WatchDateCalendar.timestampMs(for: day)
+        )
+        #expect(watched.activeDateChoice(now: now, calendar: cal) == .release)
+        #expect(RelativeDate.parseDay("2026-02-30") == nil)
     }
 
     @Test func watchDateCalendarComputesLastWeekendAndMondayGrid() {

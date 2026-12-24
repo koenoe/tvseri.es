@@ -163,22 +163,21 @@ public enum RelativeDate {
         return try? Date.ISO8601FormatStyle(includingFractionalSeconds: false, timeZone: .gmt).parse(text)
     }
 
-    // MARK: Private
-
     /// Whole UTC days since the epoch.
     private static func day(_ date: Date) -> Int {
         Int((date.timeIntervalSince1970 / 86_400).rounded(.down))
     }
 
-    /// A real calendar day in `YYYY-MM-DD`, at its UTC midnight.
-    private static func parseDay(_ text: String) -> Date? {
+    /// A real calendar day in `YYYY-MM-DD`, at noon UTC: the same day in
+    /// the zones west of it too, where midnight is still the day before.
+    static func parseDay(_ text: String) -> Date? {
         let parts = text.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
               let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
         else { return nil }
-        let components = DateComponents(year: year, month: month, day: day)
+        let components = DateComponents(year: year, month: month, day: day, hour: 12)
         guard let date = utc.date(from: components),
-              utc.dateComponents([.year, .month, .day], from: date) == components
+              utc.dateComponents([.year, .month, .day, .hour], from: date) == components
         else { return nil }
         return date
     }

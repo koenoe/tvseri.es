@@ -157,16 +157,9 @@ private struct SuggestionTile: View {
             signInActions.ask()
             return
         }
-        switch SeriesAction.markUnstartedSeries.plan() {
-        case let .blocked(message):
-            toast?.show(message)
-        case let .run(plan):
-            let marks = model.marks(suggestion.seriesId)
-            Task {
-                if await marks.press(plan, toast: toast) { seen = true }
-            }
-        case .nothing:
-            break
+        guard let press = model.marks(suggestion.seriesId).press(SeriesAction.markUnstartedSeries.plan(), toast: toast) else { return }
+        Task {
+            if await press.value { seen = true }
         }
     }
 }

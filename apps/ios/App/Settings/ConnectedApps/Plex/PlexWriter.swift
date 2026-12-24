@@ -10,7 +10,7 @@ struct PlexWriter {
     let model: AppModel
     let toast: ToastCenter?
     /// The page's error words ("couldn't reach …")
-    let unreachable: String?
+    let unreachable: String
     /// The answer in place, then the place's own answer read again
     let apply: (PlexReply) async -> Void
 
@@ -47,7 +47,7 @@ struct PlexWriter {
         do throws(LoadError) {
             return try await model.plexURL()
         } catch {
-            if error.endedSession { toast?.showSignIn() } else { toast?.show(words, isError: true) }
+            toast?.failed(error, words)
             return nil
         }
     }
@@ -66,11 +66,7 @@ struct PlexWriter {
             await apply(reply)
             return reply
         } catch {
-            if error.endedSession {
-                toast?.showSignIn()
-            } else if let unreachable {
-                toast?.show(unreachable, isError: true)
-            }
+            toast?.failed(error, unreachable)
             return nil
         }
     }

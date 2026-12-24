@@ -12,7 +12,7 @@ struct ConnectionReviewWriter {
     let data: SettingsData
     let toast: ToastCenter?
     /// The page's error words ("couldn't reach …")
-    let unreachable: String?
+    let unreachable: String
 
     func fix(_ item: ConnectionReview.Item, pick: ConnectionReview.Pick, label: String?) {
         write(item) { () throws(LoadError) in
@@ -45,7 +45,7 @@ struct ConnectionReviewWriter {
                 said(reply.toast, failed: reply.failed)
             } catch {
                 data.updateReview(service) { $0.reopening(item) }
-                failed(error)
+                toast?.failed(error, unreachable)
             }
         }
     }
@@ -63,7 +63,7 @@ struct ConnectionReviewWriter {
                 toast?.show(reply.toast, isError: false)
             } catch {
                 data.updateReview(service) { group.items.reduce($0) { $0.reopening($1) } }
-                failed(error)
+                toast?.failed(error, unreachable)
             }
         }
     }
@@ -76,7 +76,7 @@ struct ConnectionReviewWriter {
             let page = try await model.loadReviewPage(service, cursor: review.nextCursor)
             data.updateReview(service) { $0.adding(page) }
         } catch {
-            failed(error)
+            toast?.failed(error, unreachable)
         }
     }
 
@@ -85,14 +85,6 @@ struct ConnectionReviewWriter {
             toast?.show(failed, isError: true)
         } else if let words {
             toast?.show(words, isError: false)
-        }
-    }
-
-    private func failed(_ error: LoadError) {
-        if error.endedSession {
-            toast?.showSignIn()
-        } else if let unreachable {
-            toast?.show(unreachable, isError: true)
         }
     }
 }

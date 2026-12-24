@@ -98,10 +98,6 @@ struct ConnectionWriter {
     }
 
     func failed(_ error: LoadError) {
-        if error.endedSession {
-            toast?.showSignIn()
-        } else {
-            toast?.show(unreachable, isError: true)
-        }
+        toast?.failed(error, unreachable)
     }
 }

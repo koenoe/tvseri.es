@@ -96,7 +96,7 @@ struct ConnectedAppsList: View {
             }
         } blocks: {
             if content.context == .settings, let card = passCards.first {
-                PassPage(card: card, detail: prewarmed(card), now: now, pick: .constant(nil), onDisconnect: {}, onForget: { _ in }, review: ConnectionReviewWriter(service: card.id, model: model, data: data, toast: nil, unreachable: nil))
+                PassPage(card: card, detail: prewarmed(card), now: now, pick: .constant(nil), onDisconnect: {}, onForget: { _ in }, review: ConnectionReviewWriter(service: card.id, model: model, data: data, toast: nil, unreachable: content.unreachable))
                     .environment(\.passBlock, PassLook(card.colours).opened.block)
             }
         }

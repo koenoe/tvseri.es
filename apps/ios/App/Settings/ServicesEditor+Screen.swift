@@ -40,13 +40,7 @@ extension ServicesFeedback {
             announce: { message, undo in
                 toast?.show(message, undoLabel: String(localized: .undo), undo: undo)
             },
-            failed: { error in
-                if error.endedSession {
-                    toast?.showSignIn()
-                } else {
-                    toast?.show(String(localized: .saveFailed), isError: true)
-                }
-            }
+            failed: { error in toast?.failed(error, String(localized: .saveFailed)) }
         )
     }
 }

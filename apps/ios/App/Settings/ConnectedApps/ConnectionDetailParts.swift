@@ -55,7 +55,7 @@ struct ConnectionNotThisShow: View {
                 .foregroundStyle(.white.opacity(0.6))
                 .fixedSize()
             Button { onForget(item) } label: { Text(verbatim: list.words.forget) }
-                .buttonStyle(ConnectionButton.style(.sm, icon: false))
+                .buttonStyle(BorderedCapsule(size: .xs, leadingIcon: false, label: .bodySm))
                 .accessibilityLabel(Text(verbatim: item.forgetLabel))
         }
         .padding(.vertical, 10)

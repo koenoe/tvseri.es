@@ -163,13 +163,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         public let remove: Remove
     }
 
-    /// A fact the state doesn't change ("Manual sync only"), `short` where
-    /// room is tight
-    public struct Fact: Decodable, Sendable, Equatable {
-        public let short: String
-        public let word: String
-    }
-
     /// The card's ground: colour means live
     public enum Surface: String, Decodable, Sendable {
         case available

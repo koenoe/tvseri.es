@@ -32,22 +32,15 @@ struct CapsuleLabel: View {
     /// `MarkSingle` `FACT`: Finished's "4 seasons").
     private var fact: String?
 
-    /// A smaller icon and gap than the size's, where the web's own class
-    /// sets them on its `Button` (`ConnectionButton`: Settings' 14 and 13 pt).
-    private var iconSize: CGFloat?
-    private var gap: CGFloat?
-
-    init(verbatim: String, glyph: Glyph, size: CapsuleSize = .sm, fact: String? = nil, iconSize: CGFloat? = nil, gap: CGFloat? = nil) {
+    init(verbatim: String, glyph: Glyph, size: CapsuleSize = .sm, fact: String? = nil) {
         self.text = Text(verbatim: verbatim)
         self.glyph = glyph
         self.size = size
         self.fact = fact
-        self.iconSize = iconSize
-        self.gap = gap
     }
 
     var body: some View {
-        HStack(spacing: gap ?? size.iconGap) {
+        HStack(spacing: size.iconGap) {
             icon
                 .opacity(isLoading ? 0 : 1)
                 .overlay {
@@ -68,7 +61,7 @@ struct CapsuleLabel: View {
     @ViewBuilder
     private var icon: some View {
         if let glyph {
-            GlyphIcon(glyph: glyph, size: iconSize ?? size.iconSize, textStyle: size.textStyle, weight: .medium)
+            GlyphIcon(glyph: glyph, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
         } else if let symbol {
             GlyphIcon(systemName: symbol, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
         }

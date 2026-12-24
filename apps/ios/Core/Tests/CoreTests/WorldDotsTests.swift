@@ -3,10 +3,26 @@ import Foundation
 import Testing
 
 @Suite struct WorldDotsTests {
-    @Test func gridHasExactDimensionsAndValidCountryLookup() {
-        #expect(WorldDots.cols == 136)
-        #expect(WorldDots.rows == 84)
-        #expect(WorldDots.grid.unicodeScalars.count == 136 * 84)
+    private struct Map: Decodable {
+        let codes: [String]
+        let cols: Int
+        let grid: [String]
+        let height: Double
+        let rows: Int
+        let width: Double
+    }
+
+    @Test func theMapIsTheWebsites() throws {
+        let web = try #require(try Contract.cases("world-dots/grid", as: Map.self).first)
+        #expect(WorldDots.codes == web.codes)
+        #expect(WorldDots.cols == web.cols)
+        #expect(WorldDots.rows == web.rows)
+        #expect(WorldDots.width == web.width)
+        #expect(WorldDots.height == web.height)
+        #expect(WorldDots.grid == web.grid.joined())
+    }
+
+    @Test func everyCountryIsLookedUp() {
         #expect(WorldDots.allDots.count > 1_500)
 
         let representedCodes = Set(WorldDots.allDots.compactMap(\.code))

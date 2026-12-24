@@ -40,6 +40,7 @@ import {
 import { memberSince } from '@/lib/profile/memberSince';
 import { premiereLine } from '@/lib/profile/runway';
 import { formatCountdown } from '@/lib/series/episodes/format';
+import { CODES, COLS, GRID, HEIGHT, ROWS, WIDTH } from '@/lib/stats/worldDots';
 import { welcomeStanding, welcomeTileWords } from '@/lib/welcome/standing';
 
 import { reviewGroupsAnswer } from './_lib/settings/connectionReview';
@@ -916,6 +917,28 @@ describe('contract/rules/mark-when', () => {
         })),
       ],
       'mark-when',
+    );
+  });
+});
+
+describe('contract/rules/world-dots', () => {
+  it('the dotted world map: which country each cell is', async () => {
+    await expectRule(
+      'grid',
+      "Stats' world map: cols by rows cells over width by height, one character a cell, row by row. A space is sea, # land of no listed country, any other its country, codes[character - 0xC0].",
+      [
+        {
+          codes: CODES,
+          cols: COLS,
+          grid: Array.from({ length: ROWS }, (_, row) =>
+            GRID.slice(row * COLS, (row + 1) * COLS),
+          ),
+          height: HEIGHT,
+          rows: ROWS,
+          width: WIDTH,
+        },
+      ],
+      'world-dots',
     );
   });
 });

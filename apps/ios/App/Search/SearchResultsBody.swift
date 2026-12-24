@@ -69,7 +69,7 @@ struct SearchResultsBody: View {
     /// per tile (`PosterRow`).
     private func isSeriesWatched(_ id: Int, in watched: Set<Int>) -> Bool {
         guard model.phase == .signedIn else { return false }
-        if let live = model.seriesStore.entry(id).me {
+        if let live = model.seriesStore.existing(id)?.me {
             return live.allWatched
         }
         return watched.contains(id)

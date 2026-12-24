@@ -1,7 +1,8 @@
 import Observation
 import SwiftUI
 
-/// How far a finger has pulled the closed card down or the inspector aside.
+/// How far a finger has pulled the closed card or Search down, or the
+/// inspector aside.
 /// An object of its own, so tracking at 120 Hz re-runs only what reads
 /// `offset` (the scrim, the card's place), never the card's body.
 @MainActor

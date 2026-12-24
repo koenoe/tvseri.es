@@ -91,7 +91,7 @@ struct SearchOverlay: View {
     @Environment(\.windowSize) private var windowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var fieldFocused: Bool
-    @State private var dragOffset: CGFloat = 0
+    @State private var drag = OverlayDrag()
     @State private var fallbackWindowInsets: EdgeInsets = EdgeInsets()
 
     private var session: SearchSession { search.session }
@@ -121,9 +121,6 @@ struct SearchOverlay: View {
                 didOpen()
             } else {
                 fieldFocused = false
-                // After the card has left the tree, so it leaves from where
-                // a swipe down let go of it.
-                dragOffset = 0
                 session.onEnterAheadMatch = nil
             }
         }
@@ -140,6 +137,11 @@ struct SearchOverlay: View {
     }
 
     private func didOpen() {
+        // Not as it closes: the card leaves from where a swipe down let go.
+        // Unanimated: opening's own animation would slide the next one up.
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { drag.putBack() }
         if let window = UIApplication.shared.activeKeyWindow?.safeAreaInsets {
             fallbackWindowInsets = EdgeInsets(
                 top: window.top,
@@ -202,7 +204,7 @@ struct SearchOverlay: View {
             if search.isOpen {
                 card
                     .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)
-                    .offset(y: max(0, dragOffset))
+                    .modifier(FollowsDrag(drag: drag, axis: .vertical))
                     .gesture(canSwipeDown ? dismissDrag : nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: kitWide ? .bottomTrailing : .bottom)
                     .padding(.top, layout.top)
@@ -346,16 +348,20 @@ struct SearchOverlay: View {
     private var dismissDrag: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
-                guard value.translation.height > 0 else { return }
-                dragOffset = value.translation.height
+                drag.pull(to: max(0, value.translation.height))
             }
             .onEnded { value in
-                if value.translation.height > 90 || value.predictedEndTranslation.height > 180 {
+                drag.release()
+                let end = ClosedCardDragMath.outcome(
+                    dy: value.translation.height,
+                    predicted: value.predictedEndTranslation.height,
+                    sizing: .fit,
+                    expanded: false
+                )
+                if end == .dismiss {
                     dismiss()
                 } else {
-                    withAnimation(.snappy(duration: 0.25)) {
-                        dragOffset = 0
-                    }
+                    withAnimation(.snappy(duration: 0.25)) { drag.putBack() }
                 }
             }
     }

@@ -8,8 +8,6 @@ struct FocalStillImage: View {
     var backdrop: String?
     /// Drawn while `backdrop` loads, and instead of it when there's none.
     var bundled: ImageResource?
-    /// Drawn when `backdrop` failed and the scene has no `bundled` one.
-    var fallback: ImageResource = .stillSeverance
     let focalPoint: UnitPoint
 
     @State private var pixelSize: CGSize?
@@ -48,7 +46,8 @@ struct FocalStillImage: View {
                     )
                     .id(url)
                 } else {
-                    picture(bundled ?? (remoteFailed ? fallback : nil))
+                    // A picture that failed, in a scene with none of its own
+                    picture(bundled ?? (remoteFailed ? .stillSeverance : nil))
                 }
             }
             .frame(width: drawn.width, height: drawn.height)
@@ -61,6 +60,7 @@ struct FocalStillImage: View {
             remoteFailed = false
         }
     }
+
     @ViewBuilder private func picture(_ resource: ImageResource?) -> some View {
         if let resource {
             Image(resource).resizable().scaledToFill()

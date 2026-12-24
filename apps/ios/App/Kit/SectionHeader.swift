@@ -136,7 +136,7 @@ extension SectionHeader where Action == EmptyView {
     }
 
     /// A name the server wrote ("Top Picks for November"), and its subtitle.
-    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .section, lines: Int = 1) {
+    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .row, lines: Int = 1) {
         self.title = Text(verbatim: title)
         count = nil
         self.subtitle = subtitle

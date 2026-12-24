@@ -16,13 +16,13 @@ struct SidebarColumns<Sidebar: View, Page: View>: View {
     let present: Bool
     /// The button's choice: put away
     let hidden: Bool
-    var width: CGFloat = LibrarySidebarSurface.systemSidebarWidth
     @ViewBuilder let sidebar: () -> Sidebar
     @ViewBuilder let page: () -> Page
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let width = LibrarySidebarSurface.systemSidebarWidth
         let open = present && !hidden
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {

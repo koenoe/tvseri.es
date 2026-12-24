@@ -6,31 +6,23 @@ import SwiftUI
 /// (the Library's lanes, a person's Career and Awards: ACTION-AUDIT KT7).
 struct HeadLink: View {
     let title: String
-    var action: (() -> Void)? = nil
+    let action: () -> Void
 
     var body: some View {
-        if let action {
-            Button(action: action) {
-                label
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
+        Button(action: action) {
+            HStack(spacing: Spacing.s4) {
+                Text(title)
+                    .kitFont(.bodySm, weight: .medium)
+                    .lineLimit(1)
+                GlyphIcon(glyph: .chevronRight13, size: 13, textStyle: .subheadline, weight: .medium)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .padding(.vertical, -Spacing.s12)
-            .accessibilityIdentifier("profile-head-link")
-        } else {
-            label
+            .foregroundStyle(.white.opacity(0.6))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-    }
-
-    private var label: some View {
-        HStack(spacing: Spacing.s4) {
-            Text(title)
-                .kitFont(.bodySm, weight: .medium)
-                .lineLimit(1)
-            GlyphIcon(glyph: .chevronRight13, size: 13, textStyle: .subheadline, weight: .medium)
-                .accessibilityHidden(true)
-        }
-        .foregroundStyle(.white.opacity(0.6))
+        .buttonStyle(.plain)
+        .padding(.vertical, -Spacing.s12)
+        .accessibilityIdentifier("profile-head-link")
     }
 }

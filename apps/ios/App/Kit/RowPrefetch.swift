@@ -17,7 +17,7 @@ final class RowPrefetch {
 
     /// The tiles to fetch when the tile at `lastShown` is the last one
     /// showing in a row of `count`.
-    nonisolated static func window(lastShown: Int, count: Int, ahead: Int = ahead) -> Range<Int> {
+    nonisolated static func window(lastShown: Int, count: Int) -> Range<Int> {
         let start = min(max(lastShown + 1, 0), count)
         return start..<min(start + ahead, count)
     }

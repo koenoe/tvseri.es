@@ -46,6 +46,19 @@ extension WindowSuites {
             #expect(abs(measured.sheetHeight - fit) <= 1, "\(fitted.testDescription): the sheet is \(measured.sheetHeight), its bar, content and foot \(fit)")
         }
 
+        /// The passes before the title bar is in measured a list without its
+        /// rows and a bar of the grabber alone (24 Dec: a decade's card 58
+        /// short, the season list 348).
+        @Test func nothingMeasuredBeforeTheBarCounts() {
+            var fit = SheetFit()
+            #expect(fit.height(estimate: 384) == 384 + FittedSheet.barEstimate)
+            fit.content = 36
+            #expect(fit.height(estimate: 384) == 384 + FittedSheet.barEstimate)
+            fit.measuredBar = 70
+            fit.content = 390
+            #expect(fit.height(estimate: 384) == 460)
+        }
+
         private static func root(_ sheet: String) throws -> AnyView {
             let series: SeriesSheet? = switch sheet {
             case "storyline": .storyline

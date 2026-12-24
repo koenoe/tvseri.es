@@ -2,13 +2,12 @@ import SwiftUI
 
 /// A held-tall sheet sized to its content (DESIGN.md, Sheets): the content
 /// measures itself (`measuresSheetContent`), the sheet its bar
-/// (`measuresSheetBar`), and it takes a height detent of the two; the
-/// system adds the bottom safe area under it. Each sheet keeps its own
-/// detent rules (whether it also grows to `.large`, what it shows before a
-/// measure). A sheet whose height changes once it's up (Sign in, the
-/// welcome's series card) measures its scroll view with the bar in it
-/// (`measuresFittedSheet`) and takes `fittedSheetDetents`: an estimate
-/// first, then each height sprung to.
+/// (`measuresSheetBar`), and it takes a height detent of the two
+/// (`SheetFit`); the system adds the bottom safe area under it. Each sheet
+/// keeps its own rule for `.large` and for before a measure. A sheet whose
+/// height changes once it's up (Sign in, the welcome's series card) measures
+/// its scroll view with the bar in it (`measuresFittedSheet`) and takes
+/// `fittedSheetDetents`: an estimate first, then each height sprung to.
 enum FittedSheet {
     /// The bar before the sheet has measured its own: the Duo's, its
     /// grabber band (16) and inline title bar (58), in every pose. The bar
@@ -19,33 +18,47 @@ enum FittedSheet {
     /// The grabber's band over a sheet's content before its title bar is
     /// in: a measure under it alone isn't the sheet's height
     static let grabberBand: CGFloat = 16
+}
 
-    /// The detent that holds `content` points of content under `bar`.
-    static func detent(content: CGFloat, bar: CGFloat) -> PresentationDetent {
-        .height(content + bar)
+/// What a fitted sheet has measured of itself. The passes before its title
+/// bar is in lay the content out at no width (a list without its rows) under
+/// the grabber's band alone, and a detent set from one stays: SwiftUI drops
+/// the next one while the sheet rises (24 Dec: a decade's card 58 short, the
+/// season list without a row). So nothing counts until the bar is in.
+struct SheetFit: Equatable {
+    var content: CGFloat = 0
+    /// Nothing until the title bar is in.
+    var measuredBar: CGFloat = 0
+
+    var bar: CGFloat { measuredBar > 0 ? measuredBar : FittedSheet.barEstimate }
+
+    /// The sheet's height over its bottom safe area, on `estimate` points of
+    /// content until it has measured itself.
+    func height(estimate: @autoclosure () -> CGFloat) -> CGFloat {
+        (measuredBar > 0 && content > 0 ? content : estimate()) + bar
     }
 }
 
 extension View {
-    /// Writes this view's height into `height` (none: measures for no one).
+    /// Writes this view's height into `fit` (none: measures for no one).
     /// Only a move of a point or more counts: the height resizes the sheet,
     /// and a sub-point write would send the layout round again for good.
-    func measuresSheetContent(_ height: Binding<CGFloat>?) -> some View {
+    func measuresSheetContent(_ fit: Binding<SheetFit>?) -> some View {
         onGeometryChange(for: CGFloat.self) { $0.size.height } action: { next in
-            guard let height, height.wrappedValue.movedPastAPoint(to: next) else { return }
-            height.wrappedValue = next
+            guard let fit, fit.wrappedValue.content.movedPastAPoint(to: next) else { return }
+            fit.wrappedValue.content = next
         }
         // Where the content sits in its sheet, for `FittedSheetTests`.
         .recordsSnapshotFrame("fitted-sheet-content")
     }
 
     /// Writes the bar over the sheet's content (its grabber band and title
-    /// bar: the top safe area) into `bar`. On the root view of the sheet's
-    /// `NavigationStack`. A sheet not yet laid out (no bar) writes nothing.
-    func measuresSheetBar(_ bar: Binding<CGFloat>) -> some View {
+    /// bar: the top safe area) into `fit`. On the root view of the sheet's
+    /// `NavigationStack`.
+    func measuresSheetBar(_ fit: Binding<SheetFit>) -> some View {
         onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { next in
-            guard next > 0, bar.wrappedValue.movedPastAPoint(to: next) else { return }
-            bar.wrappedValue = next
+            guard next > FittedSheet.grabberBand, fit.wrappedValue.measuredBar.movedPastAPoint(to: next) else { return }
+            fit.wrappedValue.measuredBar = next
         }
     }
 }

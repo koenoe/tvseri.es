@@ -10,28 +10,27 @@ struct SeasonSheet: View {
     let onClose: () -> Void
 
     @Environment(\.self) private var environment
-    @State private var measuredHeight: CGFloat = 0
+    @State private var fit = SheetFit()
     @State private var estimate = SheetEstimate()
-    @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
-        let height = measuredHeight > 0 ? measuredHeight : estimate.height(of: list(measuring: nil), in: environment)
+        let height = fit.height(estimate: estimate.height(of: list(measuring: nil), in: environment))
 
         NavigationStack {
-            list(measuring: $measuredHeight)
-                .measuresSheetBar($bar)
+            list(measuring: $fit)
+                .measuresSheetBar($fit)
                 .sheetChrome(Text(.seriesSeasonMenu), onClose: onClose)
         }
-        .presentationDetents([FittedSheet.detent(content: height, bar: bar), .large])
+        .presentationDetents([.height(height), .large])
         .duoSheetPlacement()
     }
 
-    private func list(measuring height: Binding<CGFloat>?) -> SeasonPanelBody {
+    private func list(measuring fit: Binding<SheetFit>?) -> SeasonPanelBody {
         SeasonPanelBody(
             page: page,
             series: series,
             horizontalPadding: Spacing.s24,
-            measuredHeight: height,
+            fit: fit,
             onClose: onClose
         )
     }
@@ -48,7 +47,7 @@ struct SeasonPanelBody: View {
     var horizontalPadding: CGFloat = Spacing.s20
     var maxScrollHeight: CGFloat? = nil
     /// The held-tall sheet's measure of the content (`SeasonSheet`).
-    var measuredHeight: Binding<CGFloat>? = nil
+    var fit: Binding<SheetFit>? = nil
     let onClose: () -> Void
 
     @State private var query = ""
@@ -102,7 +101,7 @@ struct SeasonPanelBody: View {
         .padding(.horizontal, horizontalPadding)
         .padding(.top, Spacing.s12)
         .padding(.bottom, Spacing.s24)
-        .measuresSheetContent(measuredHeight)
+        .measuresSheetContent(fit)
 
         if let maxScrollHeight {
             CappedScroll(maxHeight: maxScrollHeight) {

@@ -17,10 +17,9 @@ struct SynopsisSheet: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.self) private var environment
-    @State private var measuredHeight: CGFloat = 0
+    @State private var fit = SheetFit()
     /// Without a column (a biography), whose page measures nothing for it.
     @State private var estimate = SheetEstimate()
-    @State private var bar = FittedSheet.barEstimate
     /// The sheet's own frame in the window: its left edge turns the column's
     /// window inset into the sheet's, and its width keeps the column inside it.
     @State private var sheetFrame: CGRect = .zero
@@ -44,12 +43,12 @@ struct SynopsisSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                paragraphs.measuresSheetContent($measuredHeight)
+                paragraphs.measuresSheetContent($fit)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sheetFrame = $0 }
-            .measuresSheetBar($bar)
+            .measuresSheetBar($fit)
             .sheetChrome(Text(verbatim: title), onClose: onClose)
         }
         .presentationDetents(detents)
@@ -76,11 +75,9 @@ struct SynopsisSheet: View {
     private var detents: Set<PresentationDetent> {
         // A clamped column wraps more than the page measured: its own height counts then.
         let fitted = if let column, columnWidth == column.width {
-            column.height + Self.top + Self.bottom + bar
-        } else if measuredHeight > 0 {
-            measuredHeight + bar
+            column.height + Self.top + Self.bottom + fit.bar
         } else {
-            estimate.height(of: paragraphs, in: environment) + bar
+            fit.height(estimate: estimate.height(of: paragraphs, in: environment))
         }
         return fitted > Self.expandableThreshold ? [.height(Self.expandableThreshold), .large] : [.height(fitted)]
     }

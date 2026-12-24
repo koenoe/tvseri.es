@@ -101,10 +101,7 @@ export function welcomeAnswer({
     },
     services: { ...copy.services },
     setup,
-    states: {
-      upTo: copy.states.upTo,
-      upToSeason: copy.states.upToSeason,
-    },
+    states: { upTo: copy.states.upTo },
     steps: [...SETUP_PARTS],
     top,
     username: {

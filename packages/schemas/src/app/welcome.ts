@@ -283,8 +283,6 @@ export const AppWelcomeSchema = v.strictObject({
   states: v.strictObject({
     /** "Up to {code}" (S02E05) */
     upTo: v.string(),
-    /** "Up to S{n}": a season stop */
-    upToSeason: v.string(),
   }),
   steps: v.array(SetupPartSchema),
   /** Today's top series where the member is */

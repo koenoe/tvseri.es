@@ -116,8 +116,7 @@
     "total": 5
   },
   "states": {
-    "upTo": "Up to {code}",
-    "upToSeason": "Up to S{n}"
+    "upTo": "Up to {code}"
   },
   "steps": [
     "services",

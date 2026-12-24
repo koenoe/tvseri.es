@@ -50,8 +50,6 @@ struct LibraryStructureTests {
             "History", "Circle", "Stats",
         ])
         #expect(LibraryDestination.menu(signedIn: false) == [.year])
-        #expect(LibraryDestination.first(signedIn: false) == .year)
-        #expect(LibraryDestination.first(signedIn: true) == .overview)
     }
 
     /// The bar's identity pill follows the menu, not the pose (owner,

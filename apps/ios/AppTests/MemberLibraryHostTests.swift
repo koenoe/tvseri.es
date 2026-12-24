@@ -99,9 +99,9 @@ extension WindowSuites {
                 let asItWas = {
                     !yours.panelHiddenWide && !yours.isMenuOverPage && (origin == .home || yours.menuShown == beside)
                 }
-                #expect(await SnapshotWindow.frames(until: { members.isEmpty && asItWas() }, limit: 600), "\(pose.name): Back never left mara")
+                #expect(await SnapshotWindow.frames(until: { members.entries.isEmpty && asItWas() }, limit: 600), "\(pose.name): Back never left mara")
                 await Self.settle()
-                #expect(members.isEmpty)
+                #expect(members.entries.isEmpty)
                 #expect(yours.selection == .circle)
                 #expect(yours.path.isEmpty)
                 #expect(asItWas(), "\(pose.name): your menu shown \(yours.menuShown), hidden wide \(yours.panelHiddenWide)")
@@ -238,9 +238,9 @@ extension WindowSuites {
             await Self.settle()
             #expect(members.entries.last === landing, "Back didn't find their landing")
             path.wrappedValue.removeLast()
-            await SnapshotWindow.frames(until: { members.isEmpty }, limit: 600)
+            await SnapshotWindow.frames(until: { members.entries.isEmpty }, limit: 600)
             await Self.settle()
-            #expect(members.isEmpty)
+            #expect(members.entries.isEmpty)
             #expect(yours.selection == .circle)
         }
 
@@ -317,10 +317,10 @@ extension WindowSuites {
             #expect(members.entries.last?.depth == 1)
 
             path.wrappedValue.removeLast()
-            await SnapshotWindow.frames(until: { members.isEmpty }, limit: 600)
+            await SnapshotWindow.frames(until: { members.entries.isEmpty }, limit: 600)
             await Self.settle()
             #expect(path.wrappedValue.count == 1, "Back left the series page")
-            #expect(members.isEmpty)
+            #expect(members.entries.isEmpty)
         }
 
         /// Signed out, a member's Library is their year alone: the one
@@ -441,7 +441,7 @@ extension WindowSuites {
 
             guard route != .turned else { return }
             path.wrappedValue.removeLast()
-            #expect(await SnapshotWindow.frames(until: { members.isEmpty && Self.landingFrames(in: window) == before }, limit: 600), "\(route): Back left \(Self.landingFrames(in: window)), before the push \(before)")
+            #expect(await SnapshotWindow.frames(until: { members.entries.isEmpty && Self.landingFrames(in: window) == before }, limit: 600), "\(route): Back left \(Self.landingFrames(in: window)), before the push \(before)")
             await Self.settle()
             #expect(yours.selection == .circle && yours.path.isEmpty && !yours.panelHiddenWide)
             #expect(Self.landingFrames(in: window) == before, "\(route): your sidebar at \(Self.landingFrames(in: window)), before \(before)")
@@ -645,7 +645,7 @@ extension WindowSuites {
             #expect(SnapshotFrames.isShown("overview-main", in: window.bounds), "\(pose.name): their landing isn't on screen")
 
             Self.popTop(in: window)
-            #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.isEmpty }, limit: 300), "\(pose.name): a second Back didn't leave their Library")
+            #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.entries.isEmpty }, limit: 300), "\(pose.name): a second Back didn't leave their Library")
         }
 
         /// Open wide with their sidebar beside the page, the sidebar is the
@@ -684,7 +684,7 @@ extension WindowSuites {
             #expect(paths.home.count == 1 && landing.navigation.shown == .watchlist, "Watchlist didn't switch in place: \(paths.home.count) levels")
 
             Self.popTop(in: window)
-            #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.isEmpty }, limit: 300), "Back didn't leave their Library")
+            #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.entries.isEmpty }, limit: 300), "Back didn't leave their Library")
         }
 
         /// A fold keeps the stack as it is: their page pushed closed, then

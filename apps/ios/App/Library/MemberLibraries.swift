@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// The members' Libraries on one tab's stack, bottom to top (`MemberRoute`):
+/// The members' Libraries on one tab's stack, bottom to top (`MemberLibraryEntry`):
 /// a member's profile is the one Library (owner, 10 Dec), pushed as any
 /// other page, its two columns laid out in the page itself
 /// (`LibraryColumns`, as yours). This keeps which
@@ -10,8 +10,6 @@ import SwiftUI
 @Observable
 final class MemberLibraries {
     private(set) var entries: [MemberLibraryEntry] = []
-
-    var isEmpty: Bool { entries.isEmpty }
 
     /// Pushes `username`'s Library on `path`; the one already on top stays.
     /// Signed out it opens at their year, the one page the web serves
@@ -25,7 +23,7 @@ final class MemberLibraries {
         let username = username.lowercased()
         guard !username.isEmpty, !isOnTop(username, count: path.wrappedValue.count) else { return }
         push(
-            navigation: LibraryNavigation(selection: signedIn ? destination : LibraryDestination.first(signedIn: false)),
+            navigation: LibraryNavigation(selection: signedIn ? destination : .year),
             presenter: ProfilePresenter(session: ProfileSession(username: username)),
             on: path
         )
@@ -36,12 +34,11 @@ final class MemberLibraries {
         navigation: LibraryNavigation,
         presenter: ProfilePresenter,
         on path: Binding<NavigationPath>,
-        animated: Bool = true,
         isPage: Bool = false
     ) {
         let entry = MemberLibraryEntry(navigation: navigation, presenter: presenter, depth: path.wrappedValue.count, isPage: isPage)
         entries.append(entry)
-        Self.change(animated: animated) { path.wrappedValue.append(MemberRoute(entry: entry)) }
+        path.wrappedValue.append(entry)
     }
 
     /// A pick in `entry`'s Library (a menu row, a landing head's link, the
@@ -85,12 +82,6 @@ final class MemberLibraries {
         guard let top = entries.last, top.username == username else { return false }
         return count == top.depth + 1
     }
-
-    private static func change(animated: Bool, _ body: () -> Void) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = !animated
-        withTransaction(transaction, body)
-    }
 }
 
 /// How a row opens a member's Library on the stack it's in.
@@ -133,8 +124,8 @@ private struct MemberNavigation: ViewModifier {
     @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
 
     func body(content: Content) -> some View {
-        content.navigationDestination(for: MemberRoute.self) { route in
-            MemberLibraryScreen(route: route)
+        content.navigationDestination(for: MemberLibraryEntry.self) { entry in
+            MemberLibraryScreen(entry: entry)
                 .environment(navigator)
         }
     }

@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// A member's Library, pushed on the viewer's stack (Home, Discover, Search,
-/// a series, your Library; `MemberRoute`): the one menu, pages and rules,
+/// a series, your Library; `MemberLibraryEntry`): the one menu, pages and rules,
 /// with the member as the owner shown. The system's push brings it and its
 /// Back, edge swipe and reselected tab take it away, back to the place it
 /// was opened from, which the stack keeps as it was. Its place and host are
@@ -14,7 +14,7 @@ import SwiftUI
 /// the menu slides in over the page; open wide it sits beside it
 /// (`LibraryColumns`).
 struct MemberLibraryScreen: View {
-    let route: MemberRoute
+    let entry: MemberLibraryEntry
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -37,7 +37,6 @@ struct MemberLibraryScreen: View {
         #if DEBUG
         let _ = LayoutProbe.hit(.memberBody)
         #endif
-        let entry = route.entry
         let navigation = entry.navigation
         let session = entry.presenter.session
         let layout = LibraryNavigation.layout(for: pose)
@@ -82,7 +81,7 @@ struct MemberLibraryScreen: View {
             // Signed out their year is the root, with no landing under it:
             // picks stay in place.
             navigation.routesPick = signedIn ? routePick(for: entry) : nil
-            if !signedIn { navigation.select(LibraryDestination.first(signedIn: false)) }
+            if !signedIn { navigation.select(.year) }
         }
     }
 }

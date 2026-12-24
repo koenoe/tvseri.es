@@ -120,7 +120,7 @@ struct LibraryNavigationTests {
 
         yours.path.removeLast()
         members.pathChanged(count: yours.path.count)
-        #expect(members.isEmpty)
+        #expect(members.entries.isEmpty)
         #expect(yours.selection == .circle)
         #expect(yours.path.isEmpty)
     }
@@ -141,11 +141,11 @@ struct LibraryNavigationTests {
         #expect(members.entries.map(\.username) == ["mara", "nina"])
         stack.removeLast()
         members.pathChanged(count: stack.count)
-        #expect(members.entries.last?.id == mara.id)
+        #expect(members.entries.last === mara)
         #expect(members.entries.last?.navigation.selection == .circle)
         stack = NavigationPath()
         members.pathChanged(count: 0)
-        #expect(members.isEmpty)
+        #expect(members.entries.isEmpty)
     }
 
     @Test func popToRootClearsThePushesAndClosedReturnsToOverview() {

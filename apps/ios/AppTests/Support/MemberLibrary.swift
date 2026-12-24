@@ -19,13 +19,12 @@ struct MemberLibrary: View {
         }
         .memberLibraries(members, path: $path)
         .onAppear {
-            guard members.isEmpty else { return }
-            members.push(
-                navigation: navigation,
-                presenter: ProfilePresenter(session: session),
-                on: $path,
-                animated: false
-            )
+            guard members.entries.isEmpty else { return }
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                members.push(navigation: navigation, presenter: ProfilePresenter(session: session), on: $path)
+            }
         }
     }
 }

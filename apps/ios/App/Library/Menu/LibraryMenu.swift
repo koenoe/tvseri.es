@@ -62,6 +62,8 @@ struct LibraryMenu: View {
 
     /// Signed out a member's profile is their year alone (the web serves
     /// no landing to visitors): the identity names them and opens nothing.
+    /// It stands in the place of the "Library" title, which stays for
+    /// VoiceOver on the column.
     @ViewBuilder
     private func identity(signedIn: Bool) -> some View {
         if signedIn {
@@ -70,7 +72,8 @@ struct LibraryMenu: View {
             } label: {
                 // A row's box without its top: never marked, so nothing
                 // shows it, and the bar is right above.
-                LibraryIdentity(session: session)
+                ProfileSessionHeader(session: session)
+                    .recordsSnapshotFrame("library-identity")
                     .padding([.horizontal, .bottom], Spacing.s12)
                     .contentShape(.rect(cornerRadius: 14))
             }
@@ -78,7 +81,8 @@ struct LibraryMenu: View {
             .accessibilityHint("Opens the profile")
             .accessibilityIdentifier("library-landing")
         } else {
-            LibraryIdentity(session: session)
+            ProfileSessionHeader(session: session)
+                .recordsSnapshotFrame("library-identity")
                 .padding(.horizontal, Spacing.s12)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

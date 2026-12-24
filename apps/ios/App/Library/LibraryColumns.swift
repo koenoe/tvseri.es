@@ -92,7 +92,6 @@ struct LibraryColumns: View {
                 shown: navigation.pillShown(in: layout)
             )
         }
-        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 
     private var hasSettings: Bool { isOwner && signedIn }

@@ -55,11 +55,6 @@ enum LibraryDestination: Hashable {
         }
     }
 
-    /// Where a member's Library opens: the landing, or signed out the year.
-    static func first(signedIn: Bool) -> LibraryDestination {
-        signedIn ? .overview : .year
-    }
-
     /// The row's and the page's name. A member's year is the web's tab
     /// name, Stats: "Your year" is yours alone.
     func title(isOwner: Bool) -> String {

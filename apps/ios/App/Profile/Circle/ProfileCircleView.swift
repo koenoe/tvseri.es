@@ -4,7 +4,7 @@ import SwiftUI
 /// Owner & visitor Circle view (`CirclePage` + `OwnerCircle` + `VisitorCircle`)
 /// with unified `ProfileCirclePersonRow` cards, match-tier legend, and pagination.
 struct ProfileCircleView: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let toast: ToastCenter
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -29,18 +29,15 @@ struct ProfileCircleView: View {
     }
 
     private func content(_ circle: ProfileCircle, loading: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s24) {
-
-            Group {
-                if circle.isOwner {
-                    ownerBody(circle)
-                } else {
-                    visitorBody(circle)
-                }
+        Group {
+            if circle.isOwner {
+                ownerBody(circle)
+            } else {
+                visitorBody(circle)
             }
-            .ghostPulse(loading)
-            .recordsSnapshotFrame("circle-body")
         }
+        .ghostPulse(loading)
+        .recordsSnapshotFrame("circle-body")
         .padding(.horizontal, Spacing.page)
     }
 

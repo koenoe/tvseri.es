@@ -14,7 +14,7 @@ import SwiftUI
 /// system's title is centred, isn't a button and carries the page's own
 /// name for VoiceOver and Back, and every Library page removes it.
 struct LibraryIdentityPill: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
 
     @Environment(AppModel.self) private var model
     @Environment(LibraryNavigation.self) private var navigation

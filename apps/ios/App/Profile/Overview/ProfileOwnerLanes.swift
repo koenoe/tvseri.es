@@ -7,7 +7,7 @@ import SwiftUI
 /// own failed block. Drawn by `ProfileOverviewView` for the owner: the
 /// Library's Overview and the profile shell's.
 struct ProfileOwnerLanes: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let owner: ProfileOverview.Owner
     let isDayZero: Bool
     /// A placeholder shaped by the last answer (`ProfileLaneColumns.isKnown`).

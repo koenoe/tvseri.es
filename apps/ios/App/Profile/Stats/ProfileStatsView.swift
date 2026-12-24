@@ -4,7 +4,7 @@ import SwiftUI
 /// Year-in-review Stats screen (`StatsBody` + `sections.tsx`), orchestrating all
 /// web sections cleanly across Closed, Held Tall, and Open Wide Duo poses.
 struct ProfileStatsView: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let toast: ToastCenter
 
     @Environment(AppModel.self) private var model

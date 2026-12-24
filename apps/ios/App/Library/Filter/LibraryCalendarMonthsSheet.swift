@@ -9,7 +9,7 @@ import SwiftUI
 /// and its series, the shown one marked, then No date yet, which takes the
 /// page to its section. A pick shows it and closes the sheet.
 struct LibraryCalendarMonthsSheet: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     var asSheet = true
     let onClose: () -> Void
 

@@ -12,7 +12,7 @@ import SwiftUI
 /// viewer's own marks (the relation and its +).
 struct LibraryListPage: View {
     let destination: LibraryDestination
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
@@ -48,6 +48,7 @@ struct LibraryListPage: View {
                     session: session,
                     controls: controls,
                     shelf: shelf,
+                    current: current,
                     toast: presenter.toast,
                     onOpenRemote: { tile, frame in
                         presenter.openRemote(SeriesMenuTile(id: tile.id, title: tile.title, poster: tile.poster), frame: frame, model: model)

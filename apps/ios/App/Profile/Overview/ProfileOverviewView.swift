@@ -12,7 +12,7 @@ import SwiftUI
 /// (`ProfileLaneColumns`) and `@tail` (`ProfileLanePair`) split at the fold
 /// when the page has the whole window, and stack in a narrower column.
 struct ProfileOverviewView: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let toast: ToastCenter
     var onSelectSection: (LibraryDestination) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }

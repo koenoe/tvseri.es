@@ -6,7 +6,7 @@ import SwiftUI
 /// after a rule, the identity's details (owner-approved, 11 Dec). Signed
 /// out a member is their year alone, with no details.
 struct LibraryMenuPages: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let signedIn: Bool
     let onSelect: (LibraryDestination) -> Void
 

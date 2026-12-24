@@ -6,7 +6,7 @@ import SwiftUI
 /// answers (`ProfileHeaderPlaceholder`). A member's Follow is a toolbar item
 /// (`LibraryFollowItem`).
 struct ProfileSessionHeader: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
 
     @Environment(AppModel.self) private var model
 

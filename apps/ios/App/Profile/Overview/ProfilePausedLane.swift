@@ -5,7 +5,7 @@ import SwiftUI
 /// `bg-white/4` rows with desaturated `40 × 60` posters, `"Stop all"` sweep
 /// with single Undo, and `@544 pt` responsive stacked / 3-column layout.
 struct ProfilePausedLane: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let items: [ProfileOverview.PausedItem]
     let isDayZero: Bool
     let toast: ToastCenter

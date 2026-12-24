@@ -8,25 +8,22 @@ import SwiftUI
 /// or filter controls); its bulk bar is pinned by the page that hosts it
 /// (`libraryBulkBar`).
 struct ProfileLibraryView: View {
-    @Bindable var session: ProfileSession
-    @Bindable var controls: ProfileLibraryControls
-    /// The shelf this screen shows. Until its answer lands another shelf's
-    /// tiles never show; the ghost grid takes this shelf's last-known size.
-    var shelf: ProfileLibrary.Shelf?
+    let session: ProfileSession
+    let controls: ProfileLibraryControls
+    let shelf: ProfileLibrary.Shelf
+    /// This shelf's answer. Until it lands another shelf's tiles never show;
+    /// the ghost grid takes this shelf's last-known size.
+    let current: ProfileLibrary?
     let toast: ToastCenter
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
-    @Environment(\.librarySidebarBeside) private var sidebarBeside
     @Environment(\.kitWide) private var kitWide
     @Environment(\.signInActions) private var signInActions
 
     private var placeholder: ProfileLibrary {
-        let owner = session.isOwnProfile(model: model)
-        guard let shelf else { return .placeholder(owner: owner) }
         // The counts the last answer carried (any shelf's answer has them all).
-        return .placeholder(owner: owner, shelf: shelf, lastKnownCount: session.library?.counts?.count(for: shelf))
+        .placeholder(owner: session.isOwnProfile(model: model), shelf: shelf, lastKnownCount: session.library?.counts?.count(for: shelf))
     }
 
     /// Closed two across, held tall three, open wide three beside the
@@ -41,7 +38,6 @@ struct ProfileLibraryView: View {
     }
 
     var body: some View {
-        let current = session.library.flatMap { shelf == nil || $0.shelf == shelf ? $0 : nil }
         if current == nil, session.libraryError != nil {
             RetryLine(message: "Library didn’t load.") {
                 await session.retry(.library, model: model)
@@ -99,20 +95,13 @@ struct ProfileLibraryView: View {
     }
 
     private func tilesGrid(_ library: ProfileLibrary) -> some View {
-        let count = Self.columnCount(for: pose, sidebarBeside: sidebarBeside)
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: kitWide ? Spacing.s16 : Spacing.s12, alignment: .top),
-            count: count
-        )
-        let showHearts = library.shelf != .favourites
-
-        return LazyVGrid(columns: columns, spacing: kitWide ? 28 : Spacing.s20) {
+        ShelfGrid {
             ForEach(library.items) { tile in
                 let adjusted = adjustedTile(tile)
                 ProfileLibraryTile(
                     tile: adjusted,
                     isOwner: library.isOwner,
-                    showHeart: showHearts,
+                    showHeart: library.shelf != .favourites,
                     isSelecting: controls.isSelecting,
                     isSelected: controls.selection.contains(tile.id),
                     onToggleSelect: {

@@ -6,7 +6,7 @@ import SwiftUI
 /// header switcher, seasonal watched/skipped/gap bars, and max 3 inline
 /// `"Watched"` / `"Skipped"` gap rows with per-row Undo.
 struct ProfileSeasonLedgerLane: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let ledger: ProfileOverview.SeasonLedger
     let isDayZero: Bool
     let toast: ToastCenter

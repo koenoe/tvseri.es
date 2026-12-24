@@ -5,7 +5,7 @@ import SwiftUI
 /// content, in the page), or a line saying nothing airs. No pager of its
 /// own: the month above picks days and the bar pages months.
 struct LibraryCalendarDay: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let calendar: ProfileCalendar
 
     var body: some View {

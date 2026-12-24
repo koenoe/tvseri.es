@@ -6,7 +6,7 @@ import SwiftUI
 /// server's titles and counts. A pick applies at once and the sheet stays, as
 /// a shelf's Show.
 struct LibraryCircleFilterSheet: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     var asSheet = true
     let onClose: () -> Void
 

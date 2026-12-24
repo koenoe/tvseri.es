@@ -7,7 +7,7 @@ import SwiftUI
 /// at once and the sheet stays; Reset (the bar's) shows everything from the
 /// newest.
 struct LibraryHistoryFilterSheet: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     var asSheet = true
     var reset: LibraryFilterReset?
     let onClose: () -> Void

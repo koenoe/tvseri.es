@@ -8,7 +8,7 @@ import SwiftUI
 /// and the page title carries the count and the active filter, so the page
 /// has no sort or filter controls of its own.
 struct ProfileHistoryView: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let toast: ToastCenter
     var onOpenRemote: (ProfileHistory.Row, CGRect) -> Void = { _, _ in }
     var onOpenHistory: (ProfileHistory.Row) -> Void = { _ in }

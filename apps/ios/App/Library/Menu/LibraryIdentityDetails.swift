@@ -9,7 +9,7 @@ import SwiftUI
 /// their boxes until it lands, so a shelf answering first never says
 /// "0 followers"; a profile that failed keeps its ghosts still.
 struct LibraryIdentityDetails: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
 
     @Environment(AppModel.self) private var model
 

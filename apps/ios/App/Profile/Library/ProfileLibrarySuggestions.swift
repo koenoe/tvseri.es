@@ -63,26 +63,7 @@ struct ProfileLibrarySuggestions: View {
     }
 
     private func grid(_ suggestions: [ProfileLibrary.Suggestion], action: SuggestionTile.Action) -> some View {
-        SuggestionGrid(suggestions: suggestions, action: action, toast: toast)
-    }
-}
-
-/// The empty shelf's poster grid, the shelf's own columns.
-private struct SuggestionGrid: View {
-    let suggestions: [ProfileLibrary.Suggestion]
-    let action: SuggestionTile.Action
-    let toast: ToastCenter
-
-    @Environment(\.pose) private var pose
-    @Environment(\.librarySidebarBeside) private var sidebarBeside
-    @Environment(\.kitWide) private var kitWide
-
-    var body: some View {
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: kitWide ? Spacing.s16 : Spacing.s12, alignment: .top),
-            count: ProfileLibraryView.columnCount(for: pose, sidebarBeside: sidebarBeside)
-        )
-        LazyVGrid(columns: columns, spacing: kitWide ? 28 : Spacing.s20) {
+        ShelfGrid {
             ForEach(suggestions) { suggestion in
                 SuggestionTile(suggestion: suggestion, action: action, toast: toast)
             }

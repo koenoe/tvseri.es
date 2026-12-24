@@ -6,7 +6,7 @@ import SwiftUI
 /// sorted A–Z. A choice applies
 /// at once and the sheet stays; Reset (the bar's) puts them all back.
 struct LibraryListFilterSheet: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     var asSheet = true
     var reset: LibraryFilterReset?
     let onClose: () -> Void

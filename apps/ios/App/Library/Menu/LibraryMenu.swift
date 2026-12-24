@@ -12,7 +12,7 @@ import SwiftUI
 /// with the menu button (`LibrarySettingsButton`), never with a page's
 /// actions.
 struct LibraryMenu: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
 
     @Environment(LibraryNavigation.self) private var navigation
     @Environment(AppModel.self) private var model

@@ -5,7 +5,7 @@ import SwiftUI
 /// translucent panel with glowing cyan dot and borderless `34 × 51` rows
 /// (single episode vs full-season binge block) plus `ToggleEye` and Remote.
 struct ProfileOutNowLane: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let outNow: ProfileOverview.OutNow
     let toast: ToastCenter
     var onOpenRemote: (SeriesMenuTile, CGRect) -> Void = { _, _ in }

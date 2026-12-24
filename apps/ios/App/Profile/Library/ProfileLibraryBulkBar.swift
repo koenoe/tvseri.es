@@ -134,8 +134,8 @@ extension View {
 
 private struct LibraryBulkBarHost: ViewModifier {
     let library: ProfileLibrary?
-    @Bindable var session: ProfileSession
-    @Bindable var controls: ProfileLibraryControls
+    let session: ProfileSession
+    let controls: ProfileLibraryControls
     let toast: ToastCenter
 
     @Environment(AppModel.self) private var model

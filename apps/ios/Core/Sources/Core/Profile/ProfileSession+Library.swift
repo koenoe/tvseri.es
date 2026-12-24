@@ -209,11 +209,12 @@ extension ProfileSession {
         )
     }
 
+    /// The answer's own shelf and picks. Never its query: the Find field
+    /// is ahead of it while someone types, and the answer's is trimmed.
     func syncLibraryQuery(from page: ProfileLibrary) {
         libraryShelf = page.shelf
         libraryFilter = page.filter
         librarySort = page.sort
-        libraryQuery = page.q
         libraryFromLetter = page.fromLetter
         libraryWith = page.withFilter
     }

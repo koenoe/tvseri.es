@@ -78,6 +78,44 @@ struct ProfileSessionTests {
         #expect(!last.contains("q="))
     }
 
+    /// Letters typed while a Find is being read are the field's newest: the
+    /// answer to the letters before them never writes over them.
+    @Test func lettersTypedWhileAFindIsReadStay() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let answer = try Fixture.data("app/profile-library/owner.json") { $0["q"] = "be" }
+        await h.server.answerAPI { _ in (200, [:], answer) }
+        let gate = ManualGate()
+        await h.server.onAPIRequest { await gate.wait() }
+
+        let session = ProfileSession(username: "alex", region: "GB")
+        let find = Task { await session.loadLibrary(model: model, q: "be") }
+        await gate.waitUntilEntered()
+        session.libraryQuery = "bear"
+        await gate.release()
+        await find.value
+
+        #expect(session.library?.q == "be")
+        #expect(session.libraryQuery == "bear")
+    }
+
+    /// The server answers the trimmed query; the space between two words
+    /// stays in the field.
+    @Test func aFindKeepsTheSpaceBeforeItsNextWord() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let answer = try Fixture.data("app/profile-library/owner.json") { $0["q"] = "the" }
+        await h.server.answerAPI { _ in (200, [:], answer) }
+
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.loadLibrary(model: model, q: "the ")
+
+        #expect(session.library?.q == "the")
+        #expect(session.libraryQuery == "the ")
+    }
+
     /// A member's shelf: Reset drops the New to you / You both lens too.
     @Test func resetDropsAMembersLens() async throws {
         let h = Harness()

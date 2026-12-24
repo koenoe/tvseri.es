@@ -7,16 +7,6 @@ import Testing
 /// answer this build can't read, and the lanes' own marks.
 @MainActor
 struct ProfileSessionTests {
-    // MARK: - Fixtures
-
-    private static func object(_ path: String) throws -> [String: Any] {
-        try #require(JSONSerialization.jsonObject(with: Contract.data(path)) as? [String: Any])
-    }
-
-    private static func data(_ object: [String: Any]) throws -> Data {
-        try JSONSerialization.data(withJSONObject: object)
-    }
-
     // MARK: - Before the member is known
 
     /// The Library draws its pages on an unnamed session until `me` lands:
@@ -114,9 +104,7 @@ struct ProfileSessionTests {
         let model = h.model()
         // The recorded answer is a Watching shelf; the server answers the
         // shelf asked for.
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-library/owner.json")) as? [String: Any])
-        json["shelf"] = "favourites"
-        let answer = try JSONSerialization.data(withJSONObject: json)
+        let answer = try Fixture.data("app/profile-library/owner.json") { $0["shelf"] = "favourites" }
         await h.server.answerAPI { _ in (200, [:], answer) }
         let path = "/api/app/u/mara/library"
 
@@ -137,7 +125,7 @@ struct ProfileSessionTests {
         try await h.signIn()
         let model = h.model()
 
-        let first = try Self.object("app/profile-history/owner.json")
+        let first = try Fixture.object("app/profile-history/owner.json")
         let months = try #require(first["months"] as? [[String: Any]])
         var month = months[0]
         var day = try #require((month["days"] as? [[String: Any]])?.first)
@@ -161,8 +149,8 @@ struct ProfileSessionTests {
         next["months"] = [month]
         next["nextCursor"] = NSNull()
 
-        let firstData = try Self.data(first)
-        let nextData = try Self.data(next)
+        let firstData = try JSONSerialization.data(withJSONObject: first)
+        let nextData = try JSONSerialization.data(withJSONObject: next)
         await h.server.answerAPI { request in
             guard request.url?.path() == "/api/app/u/alex/history" else { return (404, [:], Data()) }
             let query = request.url?.query() ?? ""
@@ -191,12 +179,12 @@ struct ProfileSessionTests {
         try await h.signIn()
         let model = h.model()
 
-        let first = try Self.object("app/profile-history/owner.json")
+        let first = try Fixture.object("app/profile-history/owner.json")
         var filtered = first
         filtered["nextCursor"] = NSNull()
         filtered["months"] = Array((first["months"] as? [[String: Any]] ?? []).prefix(1))
-        let firstData = try Self.data(first)
-        let filteredData = try Self.data(filtered)
+        let firstData = try JSONSerialization.data(withJSONObject: first)
+        let filteredData = try JSONSerialization.data(withJSONObject: filtered)
         let gate = ManualGate()
 
         await h.server.answerAPI { request in
@@ -230,14 +218,14 @@ struct ProfileSessionTests {
         try await h.signIn()
         let model = h.model()
 
-        var watching = try Self.object("app/profile-library/owner.json")
+        var watching = try Fixture.object("app/profile-library/owner.json")
         watching["nextCursor"] = "c1"
         var watchlist = watching
         watchlist["shelf"] = "watchlist"
         watchlist["title"] = "Watchlist"
         watchlist["nextCursor"] = NSNull()
-        let watchingData = try Self.data(watching)
-        let watchlistData = try Self.data(watchlist)
+        let watchingData = try JSONSerialization.data(withJSONObject: watching)
+        let watchlistData = try JSONSerialization.data(withJSONObject: watchlist)
         let gate = ManualGate()
 
         await h.server.answerAPI { request in
@@ -321,7 +309,7 @@ struct ProfileSessionTests {
     // MARK: - One part this build can't read
 
     @Test func anOverviewLaneThatDoesNotDecodeIsNilAndTheRestStays() throws {
-        var overview = try Self.object("app/profile-overview/owner.json")
+        var overview = try Fixture.object("app/profile-overview/owner.json")
         var owner = try #require(overview["owner"] as? [String: Any])
         owner["almostDone"] = ["items": "not a list"]
         overview["owner"] = owner
@@ -330,7 +318,7 @@ struct ProfileSessionTests {
         overview["recentlyWatched"] = recent
         overview["favourites"] = 7
 
-        let decoded = try JSONDecoder().decode(ProfileOverview.self, from: Self.data(overview))
+        let decoded = try Fixture.decode(ProfileOverview.self, overview)
         #expect(decoded.owner?.almostDone == nil)
         #expect(decoded.owner?.catchingUp != nil)
         #expect(decoded.owner?.upNext != nil)
@@ -340,10 +328,10 @@ struct ProfileSessionTests {
     }
 
     @Test func aStatsSectionThatDoesNotDecodeIsNil() throws {
-        var stats = try Self.object("app/profile-stats/year.json")
+        var stats = try Fixture.object("app/profile-stats/year.json")
         stats["glance"] = ["tiles": 3]
 
-        let decoded = try JSONDecoder().decode(ProfileStats.self, from: Self.data(stats))
+        let decoded = try Fixture.decode(ProfileStats.self, stats)
         #expect(decoded.glance == nil)
         #expect(decoded.shows != nil)
         #expect(decoded.everyDay != nil)
@@ -351,20 +339,20 @@ struct ProfileSessionTests {
     }
 
     @Test func aLibraryTileOrCountsThatDoNotDecodeLeaveTheShelf() throws {
-        var library = try Self.object("app/profile-library/owner.json")
+        var library = try Fixture.object("app/profile-library/owner.json")
         var items = try #require(library["items"] as? [[String: Any]])
         items[0]["id"] = "broken"
         library["items"] = items
         library["counts"] = ["all": "many"]
 
-        let decoded = try JSONDecoder().decode(ProfileLibrary.self, from: Self.data(library))
+        let decoded = try Fixture.decode(ProfileLibrary.self, library)
         #expect(decoded.items.count == items.count - 1)
         #expect(decoded.counts == nil)
         #expect(decoded.shelf == .watching)
     }
 
     @Test func aHistoryRowOrJumpThatDoesNotDecodeLeavesTheDiary() throws {
-        var history = try Self.object("app/profile-history/owner.json")
+        var history = try Fixture.object("app/profile-history/owner.json")
         var months = try #require(history["months"] as? [[String: Any]])
         var days = try #require(months[0]["days"] as? [[String: Any]])
         let rowsBefore = (days[0]["rows"] as? [[String: Any]])?.count ?? 0
@@ -373,7 +361,7 @@ struct ProfileSessionTests {
         history["months"] = months
         history["jump"] = ["years": "none"]
 
-        let decoded = try JSONDecoder().decode(ProfileHistory.self, from: Self.data(history))
+        let decoded = try Fixture.decode(ProfileHistory.self, history)
         #expect(decoded.months.count == months.count)
         #expect(decoded.months.first?.days.first?.rows.count == rowsBefore)
         #expect(decoded.jump.years.isEmpty)

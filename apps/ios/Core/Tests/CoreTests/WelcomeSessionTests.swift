@@ -21,7 +21,7 @@ struct WelcomeSessionTests {
     }
 
     private static func page(_ list: String, _ page: Int) throws -> Data {
-        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome-suggestions/\(list).json")) as? [String: Any])
+        var json = try Fixture.object("app/welcome-suggestions/\(list).json")
         guard page > 1 else { return try JSONSerialization.data(withJSONObject: json) }
         var items = try #require(json["items"] as? [[String: Any]])
         // The next page: other series, and one the page before showed.

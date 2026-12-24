@@ -4,56 +4,21 @@ import Testing
 
 @MainActor
 struct HomeViewerTests {
-    private func sampleHomeMeJSON(
-        watchlistIds: [Int] = [],
-        watchedIds: [Int] = [],
-        startedIds: [Int] = []
-    ) -> Data {
-        let watchlist = watchlistIds.map(String.init).joined(separator: ",")
-        let watched = watchedIds.map(String.init).joined(separator: ",")
-        let started = startedIds.map(String.init).joined(separator: ",")
-        return Data("""
-        {
-          "continueWatching": {
-            "count": 1,
-            "items": [
-              {
-                "airedCount": 5,
-                "airedPercent": 100,
-                "backdrop": "https://img.example/bear.jpg",
-                "backdropColor": "#223344",
-                "code": "S01E05",
-                "episode": 5,
-                "episodeTitle": "Sheridan",
-                "facts": [],
-                "hasMoreAiredSeasons": false,
-                "lastWatchedAt": 1700000000000,
-                "logo": "",
-                "logoRatio": null,
-                "nextAirDate": "",
-                "poster": "",
-                "runtime": 30,
-                "season": 1,
-                "seasonDone": 5,
-                "seriesId": 136315,
-                "slug": "the-bear",
-                "still": "",
-                "title": "The Bear",
-                "totalCount": 6,
-                "toWatch": 1,
-                "watchedCount": 5
-              }
-            ],
-            "laneCount": 0
-          },
-          "day": "2026-06-10",
-          "spotlightLines": { "136315": "Season 1 · Episode 5 next" },
-          "startedIds": [\(started)],
-          "thisWeek": [],
-          "watchedIds": [\(watched)],
-          "watchlistIds": [\(watchlist)]
-        }
-        """.utf8)
+    /// A member one episode from the end of The Bear.
+    private func sampleHomeMe(watchlistIds: [Int] = [], watchedIds: [Int] = [], startedIds: [Int] = []) throws -> Data {
+        let lines = ["136315": "Season 1 · Episode 5 next"]
+        return try Fixture.homeMe(watchlist: watchlistIds, watched: watchedIds, started: startedIds, lines: lines, card: [
+            "airedCount": 5,
+            "code": "S01E05",
+            "episode": 5,
+            "hasMoreAiredSeasons": false,
+            "season": 1,
+            "seasonDone": 5,
+            "seriesId": 136_315,
+            "toWatch": 1,
+            "totalCount": 6,
+            "watchedCount": 5,
+        ])
     }
 
     /// `/home/me` with Continue watching's and This week's reads failed
@@ -62,7 +27,7 @@ struct HomeViewerTests {
     @Test func failedRowsKeepTheirHintAndSaySo() async throws {
         let h = Harness()
         try await h.signIn()
-        let member = sampleHomeMeJSON(watchlistIds: [], watchedIds: [])
+        let member = try sampleHomeMe(watchlistIds: [], watchedIds: [])
         let failed = try Contract.data("app/home-me/continue-failed.json")
         let answer: (Data) async -> Void = { body in
             await h.server.answerAPI { request in
@@ -86,7 +51,7 @@ struct HomeViewerTests {
     @Test func loadPersistsTheSlotHintForTheNextLaunch() async throws {
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(watchlistIds: [999], watchedIds: [136315])
+        let homeMeBody = try sampleHomeMe(watchlistIds: [999], watchedIds: [136315])
         await h.server.answerAPI { request in
             if request.url?.path() == "/api/app/home/me" {
                 return (200, [:], homeMeBody)
@@ -134,8 +99,8 @@ struct HomeViewerTests {
     @Test func theSlotHintRemembersFinishSettingUp() async throws {
         let h = Harness()
         try await h.signIn()
-        var member = try #require(JSONSerialization.jsonObject(with: Contract.data("app/home-me/member.json")) as? [String: Any])
-        let welcome = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
+        var member = try Fixture.object("app/home-me/member.json")
+        let welcome = try Fixture.object("app/welcome/new-member.json")
         member["setup"] = welcome["setup"]
         let body = try JSONSerialization.data(withJSONObject: member)
         await h.server.answerAPI { request in
@@ -258,10 +223,10 @@ struct HomeViewerTests {
     @Test func overlappingWritesToTwoSeriesTakeBackOnlyTheFailedOne() async throws {
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(watchlistIds: [])
+        let homeMeBody = try sampleHomeMe(watchlistIds: [])
         // B's answer: the series is on the watchlist now.
         let answerB = try JSONSerialization.data(withJSONObject: {
-            var object = try JSONSerialization.jsonObject(with: Contract.data("app/series-marks/mark-episodes.json")) as? [String: Any] ?? [:]
+            var object = try Fixture.object("app/series-marks/mark-episodes.json")
             var placement = object["placement"] as? [String: Any] ?? [:]
             var series = placement["series"] as? [String: Any] ?? [:]
             series["library"] = ["favourite": false, "finished": false, "stopped": false, "watching": false, "watchlist": true]
@@ -313,7 +278,7 @@ struct HomeViewerTests {
     @Test func markNextFinishingLastEpisodeRemovesFromContinueWatchingOptimistically() async throws {
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON() // 5 of 6 watched
+        let homeMeBody = try sampleHomeMe() // 5 of 6 watched
         let gate = ManualGate()
         await h.server.onAPIPath { path in
             if path == "/api/app/series/136315/marks" {
@@ -388,7 +353,7 @@ struct HomeViewerTests {
 
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(watchlistIds: [76331], startedIds: [136315])
+        let homeMeBody = try sampleHomeMe(watchlistIds: [76331], startedIds: [136315])
         await h.server.answerAPI { request in
             switch request.url?.path() {
             case "/api/app/home/me": return (200, [:], homeMeBody)
@@ -440,7 +405,7 @@ struct HomeViewerTests {
 
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(watchlistIds: [], startedIds: [])
+        let homeMeBody = try sampleHomeMe(watchlistIds: [], startedIds: [])
         await h.server.answerAPI { _ in (200, [:], homeMeBody) }
 
         let model = AppModel(services: h.services, defaults: defaults)
@@ -467,7 +432,7 @@ struct HomeViewerTests {
                 await gate.wait()
             }
         }
-        let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
+        let body = try sampleHomeMe(watchlistIds: [76331], watchedIds: [136315])
         await h.server.answerAPI { _ in (200, [:], body) }
 
         let model = h.model()
@@ -488,7 +453,7 @@ struct HomeViewerTests {
     @Test func warmLaunchHydratesCachedHomeMeSynchronouslyBeforeNetworkLoad() async throws {
         let h = Harness()
         try await h.signIn()
-        let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
+        let body = try sampleHomeMe(watchlistIds: [76331], watchedIds: [136315])
         h.snapshots.write(Snapshot(body: body, etag: #""v1""#), for: Screen<HomeMe>.homeMe(region: Locale.current.region?.identifier ?? "US").key)
 
         let relaunchedModel = AppModel(services: h.services, defaults: h.defaults)
@@ -502,7 +467,7 @@ struct HomeViewerTests {
         let h = Harness()
         try await h.signIn()
         let gate = ManualGate()
-        let body = sampleHomeMeJSON(watchlistIds: [76331], watchedIds: [136315])
+        let body = try sampleHomeMe(watchlistIds: [76331], watchedIds: [136315])
 
         await h.server.onAPIPath { path in
             if path == "/api/app/home/me" { await gate.wait() }

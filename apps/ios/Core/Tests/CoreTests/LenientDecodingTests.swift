@@ -6,18 +6,10 @@ import Testing
 /// Home's optional rows hide themselves; a profile page's own list never
 /// turns into an empty state it doesn't have.
 struct LenientDecodingTests {
-    private func fixture(_ path: String) throws -> [String: Any] {
-        try #require(JSONSerialization.jsonObject(with: Contract.data(path)) as? [String: Any])
-    }
-
-    private func decode<T: Decodable>(_ type: T.Type, _ object: [String: Any]) throws -> T {
-        try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: object))
-    }
-
     // MARK: Home (F12)
 
     @Test func homeMeKeepsTheAnswerWhenAnOptionalRowIsUnreadable() throws {
-        var me = try fixture("app/home-me/member.json")
+        var me = try Fixture.object("app/home-me/member.json")
         me["setup"] = "a shape a later server sent"
         me["becauseYouWatched"] = ["items": 3]
         me["thisWeek"] = 42
@@ -25,7 +17,7 @@ struct LenientDecodingTests {
         me["sections"] = ["not": "a list"]
         me["inProgressIds"] = "x"
 
-        let decoded = try decode(HomeMe.self, me)
+        let decoded = try Fixture.decode(HomeMe.self, me)
 
         #expect(decoded.setup == nil)
         #expect(decoded.becauseYouWatched == nil)
@@ -37,7 +29,7 @@ struct LenientDecodingTests {
     }
 
     @Test func homeMeSkipsOnlyTheContinueCardItCantRead() throws {
-        var me = try fixture("app/home-me/member.json")
+        var me = try Fixture.object("app/home-me/member.json")
         var continueWatching = try #require(me["continueWatching"] as? [String: Any])
         var items = try #require(continueWatching["items"] as? [[String: Any]])
         let total = items.count
@@ -47,7 +39,7 @@ struct LenientDecodingTests {
         continueWatching["items"] = items
         me["continueWatching"] = continueWatching
 
-        let decoded = try decode(HomeMe.self, me)
+        let decoded = try Fixture.decode(HomeMe.self, me)
 
         let cards = try #require(decoded.continueWatching?.items)
         #expect(cards.count == total - 1)
@@ -55,10 +47,10 @@ struct LenientDecodingTests {
     }
 
     @Test func homeMeFailsWithoutItsIdLists() throws {
-        var me = try fixture("app/home-me/member.json")
+        var me = try Fixture.object("app/home-me/member.json")
         me["watchlistIds"] = "x"
         #expect(throws: DecodingError.self) {
-            _ = try decode(HomeMe.self, me)
+            _ = try Fixture.decode(HomeMe.self, me)
         }
     }
 
@@ -71,35 +63,35 @@ struct LenientDecodingTests {
 
     @Test(arguments: ["not a list", "every item unreadable"])
     func aLibraryWhoseListFailedIsAFailedRead(kind: String) throws {
-        var library = try fixture("app/profile-library/owner.json")
+        var library = try Fixture.object("app/profile-library/owner.json")
         library["items"] = Self.broken(kind)
         #expect(throws: DecodingError.self) {
-            _ = try decode(ProfileLibrary.self, library)
+            _ = try Fixture.decode(ProfileLibrary.self, library)
         }
     }
 
     @Test func anEmptyShelfIsStillEmpty() throws {
-        var library = try fixture("app/profile-library/owner.json")
+        var library = try Fixture.object("app/profile-library/owner.json")
         library["items"] = [Any]()
-        #expect(try decode(ProfileLibrary.self, library).items.isEmpty)
+        #expect(try Fixture.decode(ProfileLibrary.self, library).items.isEmpty)
     }
 
     @Test(arguments: ["not a list", "every item unreadable"])
     func aHistoryWhoseMonthsFailedIsAFailedRead(kind: String) throws {
-        var history = try fixture("app/profile-history/owner.json")
+        var history = try Fixture.object("app/profile-history/owner.json")
         history["months"] = Self.broken(kind)
         #expect(throws: DecodingError.self) {
-            _ = try decode(ProfileHistory.self, history)
+            _ = try Fixture.decode(ProfileHistory.self, history)
         }
     }
 
     @Test func aHistorySkipsOnlyTheMonthItCantRead() throws {
-        var history = try fixture("app/profile-history/owner.json")
+        var history = try Fixture.object("app/profile-history/owner.json")
         var months = try #require(history["months"] as? [[String: Any]])
         let total = months.count
         months[0]["title"] = nil
         history["months"] = months
 
-        #expect(try decode(ProfileHistory.self, history).months.count == total - 1)
+        #expect(try Fixture.decode(ProfileHistory.self, history).months.count == total - 1)
     }
 }

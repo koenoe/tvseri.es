@@ -44,10 +44,10 @@ struct ProfileStateGapsTests {
         await model.ownerProfile.loadOverview(model: model)
         await model.signOut()
 
-        var mara = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as? [String: Any])
-        mara["username"] = "mara"
-        mara["id"] = "01STUBMARA0000000000000000"
-        let maraMe = try JSONSerialization.data(withJSONObject: mara)
+        let maraMe = try Fixture.data("app/me/member.json") {
+            $0["username"] = "mara"
+            $0["id"] = "01STUBMARA0000000000000000"
+        }
         let seenDuringSignIn = Mutex<[String]>([])
         await h.server.answerAPI { _ in (200, [:], maraMe) }
         await model.signIn { url in
@@ -194,9 +194,7 @@ struct ProfileStateGapsTests {
     // MARK: - Row 8: a Came from or Jump pick that fails
 
     private func history(nextCursor: String? = "100") throws -> Data {
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-history/owner.json")) as? [String: Any])
-        json["nextCursor"] = nextCursor ?? NSNull()
-        return try JSONSerialization.data(withJSONObject: json)
+        try Fixture.data("app/profile-history/owner.json") { $0["nextCursor"] = nextCursor ?? NSNull() }
     }
 
     @Test func aPickThatFailsShowsTheFailureNotTheLastDiary() async throws {
@@ -268,8 +266,8 @@ struct ProfileStateGapsTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        var circle = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-circle/visitor.json")) as? [String: Any])
-        var following = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-social/following.json")) as? [String: Any])
+        var circle = try Fixture.object("app/profile-circle/visitor.json")
+        var following = try Fixture.object("app/profile-social/following.json")
         following["nextCursor"] = "c2"
         circle["visitorFollowing"] = following
         let circleData = try JSONSerialization.data(withJSONObject: circle)
@@ -293,10 +291,10 @@ struct ProfileStateGapsTests {
     // MARK: - Row 9: a shelf that fails while another is shown
 
     private func shelf(_ shelf: String, nextCursor: String? = nil) throws -> Data {
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-library/owner.json")) as? [String: Any])
-        json["shelf"] = shelf
-        json["nextCursor"] = nextCursor ?? NSNull()
-        return try JSONSerialization.data(withJSONObject: json)
+        try Fixture.data("app/profile-library/owner.json") {
+            $0["shelf"] = shelf
+            $0["nextCursor"] = nextCursor ?? NSNull()
+        }
     }
 
     @Test func aShelfThatFailsSaysSoWhileAnotherIsLoaded() async throws {

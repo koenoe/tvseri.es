@@ -28,7 +28,7 @@ struct SyncScopeTests {
 
     /// The contract's scope with an earlier link's last sync
     private static func relinked(_ reached: Date) throws -> SinceScope {
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/connections/first-sync.json")) as? [String: Any])
+        var json = try Fixture.object("app/connections/first-sync.json")
         var cards = try #require(json["cards"] as? [[String: Any]])
         var scope = try #require(cards[0]["scope"] as? [String: Any])
         scope["resumeFrom"] = reached.timeIntervalSince1970 * 1000
@@ -36,7 +36,7 @@ struct SyncScopeTests {
         scope["choices"] = [["back": ["kind": "last-sync"], "id": "last", "label": "Last sync"]] + ((scope["choices"] as? [[String: Any]]) ?? []).dropFirst()
         cards[0]["scope"] = scope
         json["cards"] = cards
-        return try #require(try decoder.decode(ConnectedApps.self, from: JSONSerialization.data(withJSONObject: json)).cards.first?.scope)
+        return try #require(try Fixture.decode(ConnectedApps.self, json).cards.first?.scope)
     }
 
     @Test func theDayFirstShownIsThreeMonthsBackAtItsStart() throws {

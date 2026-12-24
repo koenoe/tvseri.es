@@ -117,18 +117,14 @@ struct ProfileStoreTests {
         try await h.signIn()
         let model = h.model()
 
-        let baseLibraryObj = try #require(
-            JSONSerialization.jsonObject(with: Contract.data("app/profile-library/owner.json")) as? [String: Any]
-        )
+        let baseLibraryObj = try Fixture.object("app/profile-library/owner.json")
         var watchlistObj = baseLibraryObj
         watchlistObj["shelf"] = "watchlist"
         watchlistObj["title"] = "Watchlist"
         let watchingData = try JSONSerialization.data(withJSONObject: baseLibraryObj)
         let watchlistData = try JSONSerialization.data(withJSONObject: watchlistObj)
 
-        let baseStatsObj = try #require(
-            JSONSerialization.jsonObject(with: Contract.data("app/profile-stats/year.json")) as? [String: Any]
-        )
+        let baseStatsObj = try Fixture.object("app/profile-stats/year.json")
         var stats2026Obj = baseStatsObj
         stats2026Obj["year"] = 2026
         stats2026Obj["isCurrentYear"] = true

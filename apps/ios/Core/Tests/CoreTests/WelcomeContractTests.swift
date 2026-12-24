@@ -83,7 +83,7 @@ struct WelcomeContractTests {
     /// its other sections, as any broken section).
     @Test(arguments: [[String]() as any Sendable, nil, "Netflix", [["id": "8"]] as [[String: String]]] as [(any Sendable)?])
     func thePreviewsServicesDecodeStrictly(_ services: (any Sendable)?) throws {
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-overview/day-zero.json")) as? [String: Any])
+        var json = try Fixture.object("app/profile-overview/day-zero.json")
         var owner = try #require(json["owner"] as? [String: Any])
         var setup = try #require(owner["setup"] as? [String: Any])
         var preview = try #require(setup["preview"] as? [String: Any])
@@ -91,9 +91,8 @@ struct WelcomeContractTests {
         setup["preview"] = preview
         owner["setup"] = setup
         json["owner"] = owner
-        let data = try JSONSerialization.data(withJSONObject: json)
 
-        let overview = try Self.decoder.decode(ProfileOverview.self, from: data)
+        let overview = try Fixture.decode(ProfileOverview.self, json)
         if let list = services as? [String], list.isEmpty {
             #expect(try #require(overview.owner?.setup).preview.services.isEmpty)
         } else {

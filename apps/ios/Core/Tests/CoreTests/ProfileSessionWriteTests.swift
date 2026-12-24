@@ -214,11 +214,11 @@ struct ProfileSessionWriteTests {
     // MARK: History rows split by a page
 
     @Test func aSplitRowFromTwoSourcesKeepsEachEpisodesSource() throws {
-        let history = try JSONSerialization.jsonObject(with: Contract.data("app/profile-history/owner.json")) as? [String: Any]
-        let months = try #require(history?["months"] as? [[String: Any]])
+        let history = try Fixture.object("app/profile-history/owner.json")
+        let months = try #require(history["months"] as? [[String: Any]])
         let days = try #require(months.first?["days"] as? [[String: Any]])
         var rowObject = try #require((days.first?["rows"] as? [[String: Any]])?.first)
-        let head = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+        let head = try Fixture.decode(ProfileHistory.Row.self, rowObject)
 
         var episode = try #require((rowObject["episodes"] as? [[String: Any]])?.first)
         episode["episode"] = 0
@@ -226,7 +226,7 @@ struct ProfileSessionWriteTests {
         episode["key"] = "2:0:1794430000000"
         rowObject["episodes"] = [episode]
         rowObject["source"] = ["id": "prime-sync", "label": "Prime Video sync", "logo": "", "name": "Prime Video"]
-        let tail = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+        let tail = try Fixture.decode(ProfileHistory.Row.self, rowObject)
 
         let merged = head.merging(tail)
 
@@ -241,11 +241,11 @@ struct ProfileSessionWriteTests {
     /// A day split by a page adds up the server's minutes of the episodes
     /// it joins, each once, never the rows' words.
     @Test func aSplitRowAddsUpItsEpisodesMinutesOnce() throws {
-        let history = try JSONSerialization.jsonObject(with: Contract.data("app/profile-history/owner.json")) as? [String: Any]
-        let months = try #require(history?["months"] as? [[String: Any]])
+        let history = try Fixture.object("app/profile-history/owner.json")
+        let months = try #require(history["months"] as? [[String: Any]])
         let days = try #require(months.first?["days"] as? [[String: Any]])
         var rowObject = try #require((days.first?["rows"] as? [[String: Any]])?.first)
-        let head = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+        let head = try Fixture.decode(ProfileHistory.Row.self, rowObject)
         #expect(head.runtimeMinutes == 58)
 
         let same = try #require((rowObject["episodes"] as? [[String: Any]])?.first)
@@ -259,7 +259,7 @@ struct ProfileSessionWriteTests {
         rowObject["episodes"] = [earlier, same]
         rowObject["runtimeText"] = "words the app doesn't read"
         rowObject["runtimeMinutes"] = 119
-        let tail = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+        let tail = try Fixture.decode(ProfileHistory.Row.self, rowObject)
 
         let merged = head.merging(tail)
 

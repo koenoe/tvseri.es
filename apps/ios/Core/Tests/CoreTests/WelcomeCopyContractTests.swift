@@ -45,20 +45,18 @@ struct WelcomeCopyContractTests {
     /// words isn't one this build reads.
     @Test(arguments: ["stoppedAfter", "stoppedPartWay"])
     func aWelcomeWithoutTheStopWordsDoesNotDecode(_ key: String) throws {
-        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
+        var json = try Fixture.object("app/welcome/new-member.json")
         var watched = try #require(json["watched"] as? [String: Any])
         watched[key] = nil
         json["watched"] = watched
-        let data = try JSONSerialization.data(withJSONObject: json)
-        #expect(throws: DecodingError.self) { try JSONDecoder().decode(Welcome.self, from: data) }
+        #expect(throws: DecodingError.self) { try Fixture.decode(Welcome.self, json) }
     }
 
     /// Strict like the server's schema.
     @Test func aWelcomeWithoutTheNewWordsDoesNotDecode() throws {
-        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
-        json["states"] = nil
-        let data = try JSONSerialization.data(withJSONObject: json)
-        #expect(throws: DecodingError.self) { try JSONDecoder().decode(Welcome.self, from: data) }
+        #expect(throws: DecodingError.self) {
+            try Fixture.decode(Welcome.self, "app/welcome/new-member.json") { $0["states"] = nil }
+        }
     }
 
     /// The suggestions route is public and kept by the CDN on its raw URL:

@@ -136,14 +136,13 @@ struct WelcomeStandingTests {
     /// the app and the App API change together.
     @Test func theTileWordsAreRequired() throws {
         for (section, key) in [("watching", "onWatched"), ("watched", "onWatching")] {
-            var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
+            var json = try Fixture.object("app/welcome/new-member.json")
             var words = try #require(json[section] as? [String: Any])
             #expect(words[key] is String)
             words[key] = nil
             json[section] = words
-            let data = try JSONSerialization.data(withJSONObject: json)
             #expect(throws: DecodingError.self, "\(section).\(key)") {
-                try JSONDecoder().decode(Welcome.self, from: data)
+                try Fixture.decode(Welcome.self, json)
             }
         }
     }

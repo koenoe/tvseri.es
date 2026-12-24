@@ -176,7 +176,7 @@ struct ProfileLoadTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        var first = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-history/owner.json")) as? [String: Any])
+        var first = try Fixture.object("app/profile-history/owner.json")
         first["nextCursor"] = "c2"
         let firstPage = try JSONSerialization.data(withJSONObject: first)
         await h.server.answerAPI { request in

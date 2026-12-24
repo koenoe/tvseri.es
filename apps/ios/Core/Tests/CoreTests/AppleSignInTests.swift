@@ -160,9 +160,9 @@ struct AppleSignInTests {
     /// The account made by this sign-in opens the welcome, as after the browser's.
     @Test func theSignInThatMadeTheAccountWelcomes() async throws {
         let h = Harness()
-        var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
-        member["createdAt"] = "2026-12-04T12:00:05.000Z" // 5 s after the test clock's now
-        let fresh = try JSONSerialization.data(withJSONObject: member)
+        let fresh = try Fixture.data("app/me/member.json") {
+            $0["createdAt"] = "2026-12-04T12:00:05.000Z" // 5 s after the test clock's now
+        }
         await h.server.answerAPI { _ in (200, [:], fresh) }
         let model = h.model()
 

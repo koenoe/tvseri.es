@@ -119,14 +119,12 @@ struct UpNextFactsLineTests {
 /// `setup.preview`), and only there: the app keeps no copy of its own.
 struct WelcomeWordsContractTests {
     private func homeMe(_ name: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> HomeMe {
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/home-me/\(name).json")) as? [String: Any])
-        edit(&json)
-        return try JSONDecoder().decode(HomeMe.self, from: JSONSerialization.data(withJSONObject: json))
+        try Fixture.decode(HomeMe.self, "app/home-me/\(name).json", edit: edit)
     }
 
     @Test(arguments: ["member", "member-synced", "continue-failed"])
     func homeMeCarriesThisWeeksHeading(_ name: String) throws {
-        let json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/home-me/\(name).json")) as? [String: Any])
+        let json = try Fixture.object("app/home-me/\(name).json")
         let head = try #require(json["thisWeekHead"] as? [String: String])
         let me = try homeMe(name)
 

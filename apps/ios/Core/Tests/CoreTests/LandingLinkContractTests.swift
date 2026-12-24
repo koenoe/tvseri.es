@@ -6,14 +6,6 @@ import Testing
 /// them. Decoded lossily: a target this build can't read or open leaves
 /// plain words, and a bad link never fails the page.
 struct LandingLinkContractTests {
-    private func fixture(_ path: String) throws -> [String: Any] {
-        try #require(JSONSerialization.jsonObject(with: Contract.data(path)) as? [String: Any])
-    }
-
-    private func decode<T: Decodable>(_ type: T.Type, _ object: [String: Any]) throws -> T {
-        try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: object))
-    }
-
     private func theBear() throws -> Series {
         try JSONDecoder().decode(Series.self, from: Contract.data("app/series/the-bear.json"))
     }
@@ -55,7 +47,7 @@ struct LandingLinkContractTests {
     }
 
     @Test func aBadTargetDropsTheLinkNeverThePage() throws {
-        var answer = try fixture("app/series/the-bear.json")
+        var answer = try Fixture.object("app/series/the-bear.json")
         answer["genres"] = [
             ["text": "Drama", "target": 5],
             ["text": "Comedy", "target": ["kind": "genre"]],
@@ -70,7 +62,7 @@ struct LandingLinkContractTests {
         information[0]["parts"] = "not a list"
         answer["information"] = information
 
-        let series = try decode(Series.self, answer)
+        let series = try Fixture.decode(Series.self, answer)
 
         #expect(series.genres == [
             LandingLink(text: "Drama", target: nil),

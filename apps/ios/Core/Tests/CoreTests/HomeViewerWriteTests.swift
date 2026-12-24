@@ -11,22 +11,6 @@ import Testing
 struct HomeViewerWriteTests {
     private static let series = 136_315
 
-    private func homeMe(watchlist: [Int] = [], watched: [Int] = []) -> Data {
-        let list = { (ids: [Int]) in ids.map(String.init).joined(separator: ",") }
-        return Data("""
-        {
-          "continueWatching": null,
-          "day": "2026-12-09",
-          "inProgressIds": [],
-          "spotlightLines": {},
-          "startedIds": [],
-          "thisWeek": [],
-          "watchedIds": [\(list(watched))],
-          "watchlistIds": [\(list(watchlist))]
-        }
-        """.utf8)
-    }
-
     /// The contract's member, with its first Continue card for The Bear.
     private func memberWithBear() throws -> HomeMe {
         try Fixture.decode(HomeMe.self, "app/home-me/member.json") { object in
@@ -141,7 +125,7 @@ struct HomeViewerWriteTests {
 
     /// 577b8481c: a failed write put back more than its own change.
     @Test func anEarlierWriteFailingUnderALaterOneKeepsTheLaterAndThenGoesBackToBeforeBoth() async throws {
-        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let (viewer, store, backend) = viewer(try decode(Fixture.homeMe()))
         let mark = MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 1, episodeNumber: 1), when: .now)])])
 
         let add = Task { await store.press(Self.series, MarkPlan(commands: [.setInList(list: .watchlist, value: true)])) }
@@ -163,7 +147,7 @@ struct HomeViewerWriteTests {
     }
 
     @Test func aFreshAnswerReadAfterTheWriteIsTheLanesBaseAgain() async throws {
-        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let (viewer, store, backend) = viewer(try decode(Fixture.homeMe()))
 
         let add = Task { await store.press(Self.series, MarkPlan(commands: [.setInList(list: .watchlist, value: true)])) }
         await backend.answer(try Fixture.markResult("mark-episodes") { object in
@@ -178,11 +162,11 @@ struct HomeViewerWriteTests {
         #expect(viewer.isOnWatchlist(Self.series))
 
         // An older answer (read before the write) never takes it back…
-        viewer.apply(try decode(homeMe()), since: 0)
+        viewer.apply(try decode(Fixture.homeMe()), since: 0)
         #expect(viewer.watchlistIds.contains(Self.series))
         #expect(viewer.isOnWatchlist(Self.series))
         // …a newer one is the truth.
-        viewer.apply(try decode(homeMe()), since: store.now)
+        viewer.apply(try decode(Fixture.homeMe()), since: store.now)
         #expect(!viewer.watchlistIds.contains(Self.series))
         #expect(!viewer.isOnWatchlist(Self.series))
     }
@@ -190,7 +174,7 @@ struct HomeViewerWriteTests {
     /// One control's question reads what the drawn set says, and redraws on
     /// the store's placing as the set does.
     @Test func oneSeriesWatchlistQuestionMatchesTheSetAndFollowsAPlacing() async throws {
-        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let (viewer, store, backend) = viewer(try decode(Fixture.homeMe()))
         #expect(viewer.isOnWatchlist(Self.series) == viewer.watchlistIds.contains(Self.series))
 
         let fired = Mutex(false)
@@ -215,7 +199,7 @@ struct HomeViewerWriteTests {
     }
 
     @Test func aMarkThatMovesNoShelfNeverRerendersTheLanes() async throws {
-        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let (viewer, store, backend) = viewer(try decode(Fixture.homeMe()))
         let mark = { (episode: Int) in MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: episode), when: .now)])]) }
         // Placed once: watching, as every later mark leaves it.
         let first = Task { await store.press(Self.series, mark(5)) }
@@ -261,7 +245,7 @@ struct HomeViewerWriteTests {
     @Test func theLibraryOverrulesAStaleItemOnceItLoads() async throws {
         let h = Harness()
         try await h.signIn()
-        let body = homeMe(watchlist: [])
+        let body = try Fixture.homeMe(watchlist: [])
         await h.server.answerAPI { _ in (200, [:], body) }
         let model = h.model()
         await model.homeViewer.load(model: model, region: "GB")
@@ -297,7 +281,7 @@ struct HomeViewerWriteTests {
     @Test func addingAStartedSeriesToTheWatchlistIsRefused() async throws {
         let h = Harness()
         try await h.signIn()
-        let body = homeMe(watched: [Self.series])
+        let body = try Fixture.homeMe(watched: [Self.series])
         await h.server.answerAPI { _ in (200, [:], body) }
         let model = h.model()
         await model.homeViewer.load(model: model, region: "GB")
@@ -314,7 +298,7 @@ struct HomeViewerWriteTests {
         let h = Harness()
         try await h.signIn()
         let bulk = try Contract.data("app/profile-bulk/favourites-add.json")
-        let home = homeMe()
+        let home = try Fixture.homeMe()
         await h.server.answerAPI { request in
             switch request.url?.path() {
             case "/api/app/home/me": return (200, [:], home)

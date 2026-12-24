@@ -34,9 +34,7 @@ struct SeriesPageTests {
         await good.load()
         let keptCast = try #require(good.series?.cast)
 
-        var outage = try JSONSerialization.jsonObject(with: Contract.data("app/series/sections-outage.json")) as! [String: Any]
-        outage["id"] = 136315
-        let degraded = try JSONSerialization.data(withJSONObject: outage)
+        let degraded = try Fixture.data("app/series/sections-outage.json") { $0["id"] = 136315 }
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/series/136315" ? (200, [:], degraded) : (404, [:], Data(#"{"error":"NotFound"}"#.utf8))
         }

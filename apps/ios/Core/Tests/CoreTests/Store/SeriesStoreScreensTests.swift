@@ -18,8 +18,7 @@ struct SeriesStoreScreensTests {
         let season = try Contract.data("app/season/next-up.json")
         let history = try Contract.data("app/series-history/partway.json")
         let marked = try Contract.data("app/series-marks/mark-episodes.json")
-        let home = try JSONSerialization.data(withJSONObject: {
-            var object = try JSONSerialization.jsonObject(with: Contract.data("app/home-me/member.json")) as? [String: Any] ?? [:]
+        let home = try Fixture.data("app/home-me/member.json") { object in
             var lane = object["continueWatching"] as? [String: Any] ?? [:]
             var items = lane["items"] as? [[String: Any]] ?? []
             items[0]["seriesId"] = bear
@@ -30,8 +29,7 @@ struct SeriesStoreScreensTests {
             items[0]["toWatch"] = 6
             lane["items"] = items
             object["continueWatching"] = lane
-            return object
-        }())
+        }
         let gate = ManualGate()
         await h.server.onAPIPath { path in
             if path.hasSuffix("/marks") { await gate.wait() }

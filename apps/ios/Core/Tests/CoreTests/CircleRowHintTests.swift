@@ -9,7 +9,7 @@ struct CircleRowHintTests {
 
     @Test func aMemberWhoFollowsNobodyNeverGetsARowReserved() throws {
         var hint = CircleRowHint(member: "m1")
-        hint.record(try Self.me(circle: ["favourite", "wants"]), seriesID: Self.series)
+        hint.record(try Fixture.seriesMe(circle: ["favourite", "wants"]), seriesID: Self.series)
         hint.recordFollowing(count: 0)
 
         #expect(hint.reserve(seriesID: Self.series) == .nothing)
@@ -17,7 +17,7 @@ struct CircleRowHintTests {
 
     @Test func aSeriesWhoseLastAnswerHadTheRowReservesItsShape() throws {
         var hint = CircleRowHint(member: "m1")
-        hint.record(try Self.me(circle: ["favourite", "wants", "watching"]), seriesID: Self.series)
+        hint.record(try Fixture.seriesMe(circle: ["favourite", "wants", "watching"]), seriesID: Self.series)
 
         let reserve = hint.reserve(seriesID: Self.series)
         #expect(reserve == .row(CircleRowHint.Row(people: 3, taste: 2)))
@@ -30,7 +30,7 @@ struct CircleRowHintTests {
 
     @Test func aFirstVisitReservesNothing() throws {
         var hint = CircleRowHint(member: "m1")
-        hint.record(try Self.me(circle: ["favourite"]), seriesID: 1)
+        hint.record(try Fixture.seriesMe(circle: ["favourite"]), seriesID: 1)
 
         #expect(hint.reserve(seriesID: Self.series) == .nothing)
         #expect(CircleRowHint(member: "m1").reserve(seriesID: Self.series) == .nothing)
@@ -38,8 +38,8 @@ struct CircleRowHintTests {
 
     @Test func anAnswerWithoutTheRowForgetsIt() throws {
         var hint = CircleRowHint(member: "m1")
-        hint.record(try Self.me(circle: ["favourite"]), seriesID: Self.series)
-        hint.record(try Self.me(circle: []), seriesID: Self.series)
+        hint.record(try Fixture.seriesMe(circle: ["favourite"]), seriesID: Self.series)
+        hint.record(try Fixture.seriesMe(circle: []), seriesID: Self.series)
 
         #expect(hint.reserve(seriesID: Self.series) == .nothing)
     }
@@ -47,7 +47,7 @@ struct CircleRowHintTests {
     @Test func aStoredHintIsReadOnlyForItsMemberAndVersion() throws {
         let defaults = MemoryDefaults()
         var hint = CircleRowHint(member: "m1")
-        hint.record(try Self.me(circle: ["favourite"]), seriesID: Self.series)
+        hint.record(try Fixture.seriesMe(circle: ["favourite"]), seriesID: Self.series)
         hint.save(to: defaults)
 
         #expect(CircleRowHint.load(member: "m1", from: defaults) == hint)
@@ -60,14 +60,5 @@ struct CircleRowHintTests {
 
         CircleRowHint.clear(from: defaults)
         #expect(CircleRowHint.load(member: "m1", from: defaults) == nil)
-    }
-
-    /// A member answer with these circle states.
-    private static func me(circle states: [String]) throws -> SeriesMe {
-        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/series-me/partway.json")) as? [String: Any])
-        json["circle"] = states.enumerated().map { index, state in
-            ["id": "p\(index)", "sharedCount": 3, "sharedLine": "3 shared series", "state": state, "username": "person\(index)"] as [String: Any]
-        }
-        return try JSONDecoder().decode(SeriesMe.self, from: JSONSerialization.data(withJSONObject: json))
     }
 }

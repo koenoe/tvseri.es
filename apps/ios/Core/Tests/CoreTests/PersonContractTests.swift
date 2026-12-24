@@ -86,11 +86,9 @@ struct PersonContractTests {
     }
 
     @Test func aSectionThisBuildCantReadIsAFailedOne() throws {
-        var json = try #require(
-            JSONSerialization.jsonObject(with: Contract.data("app/person/cranston.json")) as? [String: Any]
-        )
+        var json = try Fixture.object("app/person/cranston.json")
         json["knownFor"] = ["items": "not a list", "state": 7]
-        let page = try JSONDecoder().decode(PersonPage.self, from: JSONSerialization.data(withJSONObject: json))
+        let page = try Fixture.decode(PersonPage.self, json)
 
         #expect(page.knownFor.state == .failed)
         #expect(page.career.state == .ok)

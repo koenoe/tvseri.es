@@ -133,9 +133,9 @@ struct AppModelTests {
     /// the server, so it never opens by itself again, here or on the web.
     @Test func onlyTheSignInThatMadeTheAccountOpensTheWelcome() async throws {
         let h = Harness()
-        var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
-        member["createdAt"] = "2026-12-04T12:00:05.000Z" // 5 s after the test clock's now
-        let fresh = try JSONSerialization.data(withJSONObject: member)
+        let fresh = try Fixture.data("app/me/member.json") {
+            $0["createdAt"] = "2026-12-04T12:00:05.000Z" // 5 s after the test clock's now
+        }
         let stamped = try Contract.data("app/welcome-stamped/seen.json")
         await h.server.answerAPI { request in
             request.url?.path() == "/api/app/me/welcome" ? (200, [:], stamped) : (200, [:], fresh)
@@ -167,10 +167,10 @@ struct AppModelTests {
     /// again in the app.
     @Test func aWelcomeSeenOnTheWebDoesntOpenAgain() async throws {
         let h = Harness()
-        var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
-        member["createdAt"] = "2026-12-04T12:00:05.000Z"
-        member["welcomeSeen"] = true
-        let fresh = try JSONSerialization.data(withJSONObject: member)
+        let fresh = try Fixture.data("app/me/member.json") {
+            $0["createdAt"] = "2026-12-04T12:00:05.000Z"
+            $0["welcomeSeen"] = true
+        }
         await h.server.answerAPI { _ in (200, [:], fresh) }
         let model = h.model()
 

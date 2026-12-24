@@ -8,6 +8,7 @@ import { matchesNow } from '@/lib/media/useMediaQuery';
 import { BAR, drawNarrow, drawWide } from './drawFlight';
 import { atRest, springAt, stepped } from './flight';
 import { keptParts } from './keptParts';
+import { setColumn, setPanel } from './panelHeight';
 import { listenForPulls } from './pull';
 import { scrollToY } from './scroll';
 import {
@@ -221,20 +222,19 @@ export function createPassFlight(
     );
   };
 
-  /** Each panel's height, and the column's room for the tallest: `pass.css`
-      keeps its foot in sight as the page scrolls */
+  /** Each panel's height and where in the column it starts, and the column's
+      room for them */
   const heights = new Map<HTMLElement, number>();
+  const starts = new Map<AppBrand, number>();
   const fitPanels = () => {
-    let tallest = 0;
-    for (const { parts } of sheets) {
+    let room = 0;
+    for (const { id, parts } of sheets) {
+      const at = starts.get(id) ?? 0;
       const height = (parts.inner && heights.get(parts.inner)) ?? 0;
-      parts.page?.style.setProperty('--panel-h', `${height}px`);
-      tallest = Math.max(tallest, height);
+      setPanel(parts.page, { at, height });
+      room = Math.max(room, at + height);
     }
-    find(section, '[data-wallet-column]')?.style.setProperty(
-      '--panel-h',
-      `${tallest}px`,
-    );
+    setColumn(find(section, '[data-wallet-column]'), room);
   };
   const sizes =
     'ResizeObserver' in window
@@ -253,11 +253,13 @@ export function createPassFlight(
     }
   };
 
-  /** From 1280, where a panel taller than the window starts in the column: at
-      the window's top as it opens (`pass.css`), so its pass is in sight */
+  /** From 1280, how far down the column the window's top is: a panel opened
+      from a page scrolled down starts there, so its pass is in sight */
   const windowAt = () => {
     const column = find(section, '[data-wallet-column]');
-    return column ? PANEL_TOP - column.getBoundingClientRect().top : 0;
+    return column
+      ? Math.max(0, PANEL_TOP - column.getBoundingClientRect().top)
+      : 0;
   };
 
   /** The footer stays under the edge, however short the page over it */
@@ -511,14 +513,12 @@ export function createPassFlight(
     if (taken) {
       watch(taken);
     }
-    if (wide && taken) {
-      taken.parts.page?.style.setProperty('--panel-at', `${at}px`);
-      if (at > 0) {
+    if (taken) {
+      starts.set(taken.id, at);
+      const { inner } = taken.parts;
+      if (at > 0 && inner) {
         // It moves down to the window: read again before the first frame
-        const { inner } = taken.parts;
-        if (inner) {
-          heights.set(inner, inner.offsetHeight);
-        }
+        heights.set(inner, inner.offsetHeight);
         fitPanels();
         taken.way = null;
       }

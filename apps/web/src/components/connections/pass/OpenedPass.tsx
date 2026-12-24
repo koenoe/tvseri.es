@@ -182,7 +182,7 @@ export default function OpenedPass({
         inert={shut}
         style={style}
       >
-        <div className="max-xl:contents xl:sticky xl:top-(--panel-top) xl:bottom-(--panel-bottom) xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
+        <div className="max-xl:contents xl:sticky xl:top-(--panel-top) xl:bottom-(--panel-bottom) xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-(--panel-float)">
           <i
             aria-hidden="true"
             className="pass-opened absolute inset-0 rounded-[22px] max-xl:hidden"

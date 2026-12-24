@@ -402,6 +402,13 @@
   [data-pass-page] {
     --panel-top: min(32px, 100svh - var(--panel-h, 0px) - 32px);
     --panel-bottom: calc(100svh - var(--panel-h, 100svh) - 32px);
+    /* Under the floating header, 64 or nothing: only one that fits is held at
+       the window's top, a taller one goes with the page */
+    --panel-float: clamp(
+      0px,
+      (100svh - var(--panel-h, 100svh) - 63px) * 64,
+      64px
+    );
   }
 
   [data-pass-page][data-on] {
@@ -416,7 +423,7 @@
     &::before {
       content: '';
       display: block;
-      height: clamp(0px, var(--panel-at, 0px), 100% - var(--panel-h, 100%));
+      height: var(--panel-at, 0px);
     }
   }
 

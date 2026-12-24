@@ -264,7 +264,11 @@ describe('passFlight', () => {
         {} as ResizeObserver,
       );
       expect(page.style.getPropertyValue('--panel-h')).toBe(`${height}px`);
-      expect(column.style.getPropertyValue('--panel-h')).toBe(`${height}px`);
+      // Opened with the column at the window's top: it starts 32 under it
+      expect(page.style.getPropertyValue('--panel-at')).toBe('32px');
+      expect(column.style.getPropertyValue('--panel-h')).toBe(
+        `${height + 32}px`,
+      );
     }
   });
 

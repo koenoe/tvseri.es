@@ -2,6 +2,8 @@
 
 import { Component, createRef, type ReactNode } from 'react';
 
+import { fitPanel } from './panelHeight';
+
 type Props = Readonly<{
   children: ReactNode;
   className?: string;
@@ -38,8 +40,12 @@ export default class HoldsPlace extends Component<Props> {
     was: number | null,
   ) {
     const block = this.block.current;
+    if (!block || was === null) {
+      return;
+    }
+    fitPanel(block);
     const top = this.top();
-    if (!block || was === null || top === null || top === was) {
+    if (top === null || top === was) {
       return;
     }
     window.scrollBy({ behavior: 'instant', top: top - was });

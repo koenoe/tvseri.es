@@ -490,27 +490,28 @@ test('Connected apps: an open pass’s page ends with the passes, not with the l
 
 // Reported twice (Dec 2026): a panel as high as the window hid the foot of a
 // long page behind a scroll of its own, and ended a short one in empty ground
-for (const [app, viewer] of [
-  ['netflix', 'alex'],
-  ['plex', 'rae'],
-] as const) {
+for (const app of ['netflix', 'plex']) {
   for (const height of [560, 1400]) {
     test(`Connected apps at 1440×${height}: ${app}'s panel is as high as what's in it`, async ({
       context,
       page,
     }) => {
       await page.setViewportSize({ height, width: 1440 });
-      await signInAs(context, viewer);
-      if (app === 'netflix') {
-        await linkFive();
-      }
+      await signInAs(context, 'alex');
+      await linkFive();
       await page.goto('/settings/connected-apps');
       const head = page.locator(
         `[data-wallet-pass="${app}"] a[href*="app=${app}"]`,
       );
       await expectHydrated(head);
+      // From a page scrolled down it still opens at its top
+      await head.evaluate((node) =>
+        window.scrollBy(0, node.getBoundingClientRect().top - 100),
+      );
       await head.click();
       await expect(page.locator('[data-wallet="open"]')).toBeVisible();
+      const pass = page.locator(`[data-pass-page="${app}"] [data-pass-copy]`);
+      expect((await pass.boundingBox())?.y).toBeGreaterThanOrEqual(0);
       // Its foot in sight once the page is scrolled to its end
       await page.evaluate(() =>
         window.scrollTo(0, document.documentElement.scrollHeight),

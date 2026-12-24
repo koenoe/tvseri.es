@@ -162,8 +162,12 @@ for (const height of [800, 1100]) {
   }) => {
     await page.setViewportSize({ height, width: 1440 });
     await page.goto('/136315/the-bear');
-    const face = page.locator('[data-slot="cast-block"] img').first();
-    await expect(face).toBeAttached();
+    // Phones have a grid of their own, hidden here
+    const face = page
+      .locator('[data-slot="cast-block"] img')
+      .filter({ visible: true })
+      .first();
+    await expect(face).toBeVisible();
     const foot = await face.evaluate(
       (image) => image.getBoundingClientRect().bottom,
     );

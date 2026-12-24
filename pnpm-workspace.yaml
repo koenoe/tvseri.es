@@ -19,6 +19,9 @@ catalog:
 
 patchedDependencies:
   '@openauthjs/openauth@0.4.3': patches/@openauthjs__openauth@0.4.3.patch
+  # A link on the 404 page opens in the app again (16.5.0 made it load a new
+  # document; e2e/errors.spec.ts). On a bump: try without, keep if it fails
+  next@16.5.3: patches/next@16.5.3.patch
 
 # A day before a new release can be installed: most npm takeovers are found
 # and pulled within hours. pnpm's built-in default is the same day but

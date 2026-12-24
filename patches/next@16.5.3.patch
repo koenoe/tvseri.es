@@ -1,0 +1,38 @@
+diff --git a/dist/client/components/render-tree.js b/dist/client/components/render-tree.js
+index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..6e88ef8bf5ec60825efa1fcddf4ed174595d71ae 100644
+--- a/dist/client/components/render-tree.js
++++ b/dist/client/components/render-tree.js
+@@ -162,7 +162,9 @@ preparedAt) {
+         // TODO: We should probably model this by changing the key of the root
+         // segment when this happens. Then the root layout check would work
+         // as expected, without a special case.
+-        newSegment === _segment.NOT_FOUND_SEGMENT_KEY || oldRenderTree.segment === _segment.NOT_FOUND_SEGMENT_KEY) {
++        newSegment === _segment.NOT_FOUND_SEGMENT_KEY || // tvseri.es: only the global one, whose segment is the tree's root.
++        // An ordinary app/not-found.tsx sits under the root layout.
++        oldRenderTree.segment === _segment.NOT_FOUND_SEGMENT_KEY && oldRenderTree.requestKey === _segmentvalueencoding.ROOT_SEGMENT_REQUEST_KEY) {
+             return null;
+         }
+         return createRenderTreeOnNavigation(navigatedAt, newRouteTree, freshness, seedDynamicStaleAt, parentNeedsDynamicRequest, accumulation, map, restrictToShell, preparedAt);
+diff --git a/dist/esm/client/components/render-tree.js b/dist/esm/client/components/render-tree.js
+index a29612cbfadfd0183fbd42d5f113684136418942..2780950ebc52e95dc6387bdf97c431eabc5e4453 100644
+--- a/dist/esm/client/components/render-tree.js
++++ b/dist/esm/client/components/render-tree.js
+@@ -1,6 +1,6 @@
+ import { PrefetchHint } from '../../shared/lib/app-router-types';
+ import { DEFAULT_SEGMENT_KEY, NOT_FOUND_SEGMENT_KEY, PAGE_SEGMENT_KEY } from '../../shared/lib/segment';
+-import { HEAD_REQUEST_KEY } from '../../shared/lib/segment-cache/segment-value-encoding';
++import { HEAD_REQUEST_KEY, ROOT_SEGMENT_REQUEST_KEY } from '../../shared/lib/segment-cache/segment-value-encoding';
+ import { createHrefFromUrl } from './router-reducer/create-href-from-url';
+ import { fetchServerResponse } from './router-reducer/fetch-server-response';
+ import { dispatchAppRouterAction } from './use-action-queue';
+@@ -141,7 +141,9 @@ preparedAt) {
+         // TODO: We should probably model this by changing the key of the root
+         // segment when this happens. Then the root layout check would work
+         // as expected, without a special case.
+-        newSegment === NOT_FOUND_SEGMENT_KEY || oldRenderTree.segment === NOT_FOUND_SEGMENT_KEY) {
++        newSegment === NOT_FOUND_SEGMENT_KEY || // tvseri.es: only the global one, whose segment is the tree's root.
++        // An ordinary app/not-found.tsx sits under the root layout.
++        oldRenderTree.segment === NOT_FOUND_SEGMENT_KEY && oldRenderTree.requestKey === ROOT_SEGMENT_REQUEST_KEY) {
+             return null;
+         }
+         return createRenderTreeOnNavigation(navigatedAt, newRouteTree, freshness, seedDynamicStaleAt, parentNeedsDynamicRequest, accumulation, map, restrictToShell, preparedAt);

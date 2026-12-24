@@ -43,7 +43,6 @@ struct CirclePanelBody: View {
     var onDismissSheet: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
-    @Environment(\.closedCardDrag) private var closedCardDrag
 
     var body: some View {
         let groups = me.circleGroups
@@ -74,27 +73,10 @@ struct CirclePanelBody: View {
                     }
                 }
             }
-            .padding(.leading, leadingInset)
-            .padding(.trailing, trailingInset)
+            .padding(pose.panelInsets(inInspector: inInspector))
             .padding(.bottom, Spacing.s32)
         }
         .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 12
-        } action: { _, scrolled in
-            if scrolled {
-                closedCardDrag?.onExpand?()
-            }
-        }
-    }
-
-    private var leadingInset: CGFloat {
-        if inInspector { return Spacing.s24 + Spacing.s4 }
-        return pose == .tall ? Spacing.s24 : Spacing.s20
-    }
-
-    private var trailingInset: CGFloat {
-        if inInspector { return Spacing.s24 }
-        return pose == .tall ? Spacing.s24 : Spacing.s20
+        .expandsClosedCard()
     }
 }

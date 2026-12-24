@@ -123,13 +123,7 @@ struct WatchHistorySheet: View {
                     modalBar
                     if let upToTarget {
                         upToBody(upToTarget, horizontalPadding: horizontalPadding)
-                            .onScrollGeometryChange(for: Bool.self) { geometry in
-                                geometry.contentOffset.y + geometry.contentInsets.top > 12
-                            } action: { _, scrolled in
-                                if scrolled {
-                                    closedCardDrag?.onExpand?()
-                                }
-                            }
+                            .expandsClosedCard()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         sheetBody(ground: ground)

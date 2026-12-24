@@ -203,12 +203,7 @@ struct InlineDatePanel: View {
                     .kitFont(.meta, weight: .medium)
                     .foregroundStyle(destructive ? danger : .white)
                 if isNew {
-                    Text("New")
-                        .kitFont(.overline)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .padding(.horizontal, Spacing.s6)
-                        .frame(height: 18)
-                        .background(.white.opacity(0.12), in: .capsule)
+                    NewBadge()
                 }
             }
             .padding(.horizontal, Spacing.s12)

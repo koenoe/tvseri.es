@@ -33,13 +33,7 @@ extension WatchHistorySheet {
             .padding(.bottom, Spacing.s48)
         }
         .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 12
-        } action: { _, scrolled in
-            if scrolled {
-                closedCardDrag?.onExpand?()
-            }
-        }
+        .expandsClosedCard()
     }
 
     /// The whole-series bar's title, a ghost until an uncached series answers.

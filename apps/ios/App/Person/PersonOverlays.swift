@@ -54,17 +54,7 @@ struct PersonOverlays {
     func cardBody(_ sheet: PersonSheet, maxContentHeight: CGFloat) -> some View {
         switch sheet {
         case .biography:
-            let paragraphs = SynopsisParagraphs(text: page.biography)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.s20)
-                .padding(.top, Spacing.s16)
-                .padding(.bottom, Spacing.s24 + Spacing.s4)
-                .fixedSize(horizontal: false, vertical: true)
-            CappedScroll(maxHeight: maxContentHeight) {
-                ClosedCardDragSurface {
-                    paragraphs
-                }
-            }
+            SynopsisCardBody(text: page.biography, maxHeight: maxContentHeight)
         case .awards:
             PersonAwardsBody(personID: page.id)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

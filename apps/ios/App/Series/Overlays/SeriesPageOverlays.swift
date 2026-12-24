@@ -72,17 +72,7 @@ struct SeriesPageOverlays {
             CreditsPanelBody(series: series, inInspector: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .storyline:
-            let paragraphs = SynopsisParagraphs(text: series.description)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.s20)
-                .padding(.top, Spacing.s16)
-                .padding(.bottom, Spacing.s24 + Spacing.s4)
-                .fixedSize(horizontal: false, vertical: true)
-            CappedScroll(maxHeight: maxContentHeight) {
-                ClosedCardDragSurface {
-                    paragraphs
-                }
-            }
+            SynopsisCardBody(text: series.description, maxHeight: maxContentHeight)
         case .circle:
             if let me = page.me {
                 CirclePanelBody(me: me, inInspector: false, onDismissSheet: onClose)

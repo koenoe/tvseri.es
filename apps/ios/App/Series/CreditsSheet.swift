@@ -45,7 +45,6 @@ struct CreditsPanelBody: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.closedCardDrag) private var closedCardDrag
     @State private var credits: Credits?
     @State private var failed = false
     @State private var scrolled = false
@@ -57,6 +56,7 @@ struct CreditsPanelBody: View {
         // phone (owner, 11 Dec: "avatars and text can surely be bigger"):
         // its faces and type are open wide's. Closed keeps the phone's.
         let wideFaces = inInspector || pose == .tall
+        let insets = pose.panelInsets(inInspector: inInspector)
 
         ScrollView {
             Group {
@@ -69,8 +69,7 @@ struct CreditsPanelBody: View {
                             isFirst: true,
                             scrolled: scrolled,
                             wideFaces: wideFaces,
-                            leadingInset: leadingInset,
-                            trailingInset: trailingInset
+                            insets: insets
                         )
                         ForEach(Array(activeCredits.crew.enumerated()), id: \.offset) { _, section in
                             PeopleSection(
@@ -80,16 +79,14 @@ struct CreditsPanelBody: View {
                                 isFirst: false,
                                 scrolled: scrolled,
                                 wideFaces: wideFaces,
-                                leadingInset: leadingInset,
-                                trailingInset: trailingInset
+                                insets: insets
                             )
                         }
                     }
                 } else if failed {
                     ZStack {
                         CreditsGhost(count: ghostCount, wideFaces: wideFaces, look: .failed)
-                            .padding(.leading, leadingInset)
-                            .padding(.trailing, trailingInset)
+                            .padding(insets)
                         RetryLine(message: .castUnavailable, look: .row) {
                             await load()
                         }
@@ -97,32 +94,14 @@ struct CreditsPanelBody: View {
                     }
                 } else {
                     CreditsGhost(count: ghostCount, wideFaces: wideFaces)
-                        .padding(.leading, leadingInset)
-                        .padding(.trailing, trailingInset)
+                        .padding(insets)
                 }
             }
             .padding(.bottom, Spacing.s32)
         }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 4
-        } action: { _, isScrolled in
-            scrolled = isScrolled
-            if isScrolled {
-                closedCardDrag?.onExpand?()
-            }
-        }
+        .expandsClosedCard(past: 4) { scrolled = $0 }
         .scrollIndicators(.hidden)
         .task { await load() }
-    }
-
-    private var leadingInset: CGFloat {
-        if inInspector { return Spacing.s24 + Spacing.s4 }
-        return pose == .tall ? Spacing.s24 : Spacing.s20
-    }
-
-    private var trailingInset: CGFloat {
-        if inInspector { return Spacing.s24 }
-        return pose == .tall ? Spacing.s24 : Spacing.s20
     }
 
     private var estimatedGhostCount: Int {
@@ -159,8 +138,7 @@ private struct PeopleSection: View {
     let isFirst: Bool
     let scrolled: Bool
     let wideFaces: Bool
-    let leadingInset: CGFloat
-    let trailingInset: CGFloat
+    let insets: EdgeInsets
 
     @State private var open = false
     @State private var isPinned = false
@@ -179,8 +157,7 @@ private struct PeopleSection: View {
                         .padding(.top, Spacing.s12)
                     }
                 }
-                .padding(.leading, leadingInset)
-                .padding(.trailing, trailingInset)
+                .padding(insets)
                 .padding(.bottom, Spacing.s12)
             } header: {
                 HStack(spacing: 0) {
@@ -199,8 +176,8 @@ private struct PeopleSection: View {
                 }
                 .padding(.top, isFirst ? Spacing.s12 : Spacing.s16)
                 .padding(.bottom, Spacing.s6)
-                .padding(.leading, max(0, leadingInset - Spacing.s12))
-                .padding(.trailing, trailingInset)
+                .padding(.leading, max(0, insets.leading - Spacing.s12))
+                .padding(.trailing, insets.trailing)
                 .animation(.easeOut(duration: 0.16), value: showGlass)
                 .onGeometryChange(for: Bool.self) { proxy in
                     proxy.frame(in: .scrollView(axis: .vertical)).minY <= 2

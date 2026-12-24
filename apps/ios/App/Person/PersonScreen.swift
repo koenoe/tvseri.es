@@ -23,6 +23,7 @@ struct PersonScreen: View {
         let answer = page ?? model.cached(.person(route.id))
         let loading = answer == nil
         let shown = answer ?? .placeholder(id: route.id, name: route.name)
+        let overlays = PersonOverlays(page: shown, filter: $seriesFilter, onClose: close)
         Group {
             // The web's `PersonRoute`: its not-found view for an unknown
             // id, the data-down page while nothing came.
@@ -66,15 +67,15 @@ struct PersonScreen: View {
                 .accessibilityHidden(true)
         }
         .duoOverlays(presentation) { sheet in
-            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).sheet(sheet)
+            overlays.sheet(sheet)
         } cardHeader: { sheet in
-            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).cardHeader(sheet)
+            overlays.cardHeader(sheet)
         } cardBody: { sheet, maxContentHeight in
-            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).cardBody(sheet, maxContentHeight: maxContentHeight)
+            overlays.cardBody(sheet, maxContentHeight: maxContentHeight)
         } cardFill: { _, _ in
             CardLiquidGlassFill()
         } panels: { panel in
-            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).panels(panel)
+            overlays.panels(panel)
         }
         // A family name opens their page on this stack.
         .opensPeople(closed: presentation.activeTarget == nil, close: close)

@@ -329,12 +329,7 @@ struct UpToPanelBody: View {
                                 .kitFont(.bodySm, weight: .semibold)
                                 .foregroundStyle(.white)
                             if option == .unknown {
-                                Text("New")
-                                    .kitFont(.overline)
-                                    .foregroundStyle(.white.opacity(0.8))
-                                    .padding(.horizontal, Spacing.s6)
-                                    .frame(height: 18)
-                                    .background(.white.opacity(0.12), in: .capsule)
+                                NewBadge()
                             }
                         }
                         Text(option.detail(time: time))

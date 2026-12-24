@@ -117,6 +117,26 @@ struct SynopsisPanelBody: View {
     }
 }
 
+/// A long text in the closed Duo's card (a synopsis, a biography): as tall as
+/// it is, scrolling from `maxHeight`.
+struct SynopsisCardBody: View {
+    let text: String
+    let maxHeight: CGFloat
+
+    var body: some View {
+        CappedScroll(maxHeight: maxHeight) {
+            ClosedCardDragSurface {
+                SynopsisParagraphs(text: text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.s20)
+                    .padding(.top, Spacing.s16)
+                    .padding(.bottom, Spacing.s24 + Spacing.s4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 /// The synopsis as paragraphs in `body` white/80, 16 apart: one view for the
 /// sheet and the open-wide inspector.
 struct SynopsisParagraphs: View {

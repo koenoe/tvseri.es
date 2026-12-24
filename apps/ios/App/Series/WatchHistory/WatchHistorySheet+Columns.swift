@@ -42,13 +42,7 @@ extension WatchHistorySheet {
             }
             .scrollIndicators(.hidden)
             .scrollDisabled(isPainting)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top > 12
-            } action: { _, scrolled in
-                if scrolled {
-                    closedCardDrag?.onExpand?()
-                }
-            }
+            .expandsClosedCard()
             .onAppear {
                 if let initialSeason,
                    initialSeason != history.seasons.first?.seasonNumber {

@@ -1055,36 +1055,76 @@ extension WindowSuites {
             )
         }
 
-        @Test func edgeRowUsesNormalNativeHorizontalDecelerationRate() async throws {
-            let root = EdgeRow {
-                ForEach(0..<12, id: \.self) { _ in
-                    Color.white.frame(width: 140, height: 210)
+        /// What an `EdgeRow` holds: its own lazy stack of equal tiles, a wide
+        /// first one (Premieres), tiles behind an `if` (a numbered row's), or
+        /// content that lays itself out (Decade's).
+        enum RowKind: CaseIterable { case equal, wideFirst, branching, arranged }
+
+        /// A tile whose place can be read back.
+        private struct TileMark: UIViewRepresentable {
+            final class Mark: UIView {}
+            func makeUIView(context _: Context) -> Mark { Mark() }
+            func updateUIView(_: Mark, context _: Context) {}
+        }
+
+        /// From 10 to 24 Dec no row snapped: `scrollTargetLayout()` sat on an
+        /// `if`/`else`, where SwiftUI ignores it without a word. A flick must
+        /// also keep its reach and speed (owner, 9 Dec): the row gives way by
+        /// less than a tile and never pages.
+        @Test(arguments: ["closed", "tall", "wide"], RowKind.allCases)
+        func aRowLandsOnATileAsFarAsTheFlickGoes(_ poseName: String, _ kind: RowKind) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let gap: CGFloat = 12
+            let widths: [CGFloat] = (0..<30).map { kind == .wideFirst && $0 == 0 ? 360 : 140 }
+            let tiles = ForEach(widths.indices, id: \.self) { index in
+                if kind == .branching, index.isMultiple(of: 2) {
+                    TileMark().frame(width: widths[index], height: 210).opacity(0.5)
+                } else {
+                    TileMark().frame(width: widths[index], height: 210)
                 }
             }
-            .windowLayout()
+            let root = EdgeRow(spacing: gap, arranged: kind == .arranged) {
+                if kind == .arranged {
+                    HStack(spacing: gap) { tiles }
+                } else {
+                    tiles
+                }
+            }
 
-            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(root.windowLayout(), in: pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(150))
 
-            func findHorizontalScrollView(in view: UIView) -> UIScrollView? {
-                if let sv = view as? UIScrollView, sv.contentSize.width > sv.bounds.width + 1 {
-                    return sv
-                }
-                for child in view.subviews {
-                    if let match = findHorizontalScrollView(in: child) {
-                        return match
-                    }
-                }
-                return nil
+            func horizontalScroll(in view: UIView) -> UIScrollView? {
+                if let scroll = view as? UIScrollView, scroll.contentSize.width > scroll.bounds.width + 1 { return scroll }
+                return view.subviews.lazy.compactMap(horizontalScroll).first
             }
+            let scroll = try #require(horizontalScroll(in: window), "no horizontal scroll view in EdgeRow")
+            #expect(scroll.decelerationRate == .normal, "decelerationRate: \(scroll.decelerationRate.rawValue)")
+            #expect(!scroll.isPagingEnabled)
 
-            let scrollView = try #require(
-                findHorizontalScrollView(in: window),
-                "Could not locate horizontal UIScrollView in EdgeRow"
-            )
-            #expect(scrollView.decelerationRate == .normal, "decelerationRate: \(scrollView.decelerationRate.rawValue)")
-            #expect(!scrollView.isPagingEnabled)
+            // Read from the tiles drawn there: a lazy row only guesses where
+            // its far tiles are until it gets to them (a hard flick's landing:
+            // `RowLandingTests`).
+            func tileEdges(in view: UIView) -> [CGFloat] {
+                if view is TileMark.Mark { return [view.convert(view.bounds, to: scroll).minX - scroll.contentOffset.x] }
+                return view.subviews.flatMap(tileEdges)
+            }
+            let margin = scroll.adjustedContentInset.left
+            let delegate = try #require(scroll.delegate)
+            let flicks: [(reach: CGFloat, velocity: CGFloat)] = [(900, 2.6), (430, 1.4), (100, 0), (60, 0)]
+            for (reach, velocity) in flicks {
+                scroll.contentOffset.x = -margin
+                try await Task.sleep(for: .milliseconds(50))
+                var target = CGPoint(x: reach - margin, y: 0)
+                delegate.scrollViewWillBeginDragging?(scroll)
+                delegate.scrollViewWillEndDragging?(scroll, withVelocity: CGPoint(x: velocity, y: 0), targetContentOffset: &target)
+                scroll.contentOffset.x = target.x
+                try await Task.sleep(for: .milliseconds(50))
+                let off = tileEdges(in: scroll).map { $0 - margin }.min { abs($0) < abs($1) } ?? .infinity
+                #expect(abs(off) < 1, "a flick to \(reach) stops \(off) off a tile")
+                #expect(abs(target.x + margin - reach) < 360 + gap, "a flick to \(reach) is held at \(target.x + margin)")
+            }
         }
     }
 }

@@ -29,7 +29,7 @@ struct EdgeRow<Content: View>: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            row.scrollTargetLayout()
+            row
         }
         .scrollDisabled(still)
         .modifier(OpensAtEnd(on: opensAtEnd, still: still))
@@ -65,14 +65,17 @@ private extension EdgeInsets {
 }
 
 extension EdgeRow {
-    /// Fixed per row, so the branch never flips.
+    /// Fixed per row, so the branch never flips. Each branch marks its own
+    /// layout: on the `if` itself `scrollTargetLayout()` does nothing, and no
+    /// row snaps.
     @ViewBuilder private var row: some View {
         if arranged {
-            content
+            content.scrollTargetLayout()
         } else {
             LazyHStack(alignment: .top, spacing: spacing ?? pose.gutter) {
                 content
             }
+            .scrollTargetLayout()
         }
     }
 }

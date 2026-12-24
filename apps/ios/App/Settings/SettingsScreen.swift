@@ -45,7 +45,6 @@ struct SettingsColumns: View {
     @State private var formActions = SettingsFormActions()
     /// An opened pass on its way over Connected apps
     @State private var flight = PassFlightDriver()
-    @State private var room = PassRoom()
     /// How far a finger from the edge has taken a section off the list
     @State private var swipe: CGFloat = 0
 
@@ -85,7 +84,7 @@ struct SettingsColumns: View {
         // Under the stack, so the passes falling away stay whole over the
         // blocks coming up (18 Dec: text over text half-way)
         .background { openedPages }
-        .modifier(PassStage(flight: flight, split: split, room: $room, place: place))
+        .modifier(PassStage(flight: flight, split: split, place: place))
         .modifier(SettingsBack(place: place, flight: flight, form: formActions, split: split, isWithin: navigation.goesBack(split: split), sidebarShown: !navigation.sidebarHidden, swipe: $swipe))
         .environment(\.settingsFormActions, formActions)
         // Before the first frame, so the answers kept in memory paint at once.
@@ -132,7 +131,7 @@ struct SettingsColumns: View {
                 // and stands where one does
                 .frame(maxWidth: split && passes ? PassRoom.besideWidth : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, passes ? room.side : Spacing.page)
+                .padding(.horizontal, passes ? flight.room.side : Spacing.page)
                 .libraryPageTop(.title)
                 .padding(.bottom, Spacing.s32)
         }
@@ -175,9 +174,9 @@ struct SettingsColumns: View {
     /// Each pass on its way, or open, on its ground, over the whole window
     private var openedPages: some View {
         ZStack {
-            PassGrounds(data: data, room: room)
+            OnStage(part: .ground) { id in PassPageGround(id: id, data: data).modifier(PassGroundFades(id: id)) }
             OnStage(part: .scroll) { id in pageView(.pass(id)) }
-            PassUnderBar(data: data, room: room)
+            PassUnderBar(data: data)
         }
         .ignoresSafeArea(.container)
         .accessibilityAction(.escape) { flight.turn(to: nil) }
@@ -219,18 +218,5 @@ enum SettingsMotion {
 
     static func move(reduceMotion: Bool, _ change: () -> Void) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24), change)
-    }
-}
-
-/// One view for each opened page there is (`PassFlightDriver.onStage`), read
-/// here so a page coming or going isn't Settings' own update
-private struct OnStage<Page: View>: View {
-    let part: PassPart
-    @ViewBuilder let page: (String) -> Page
-
-    @Environment(\.passFlight) private var flight
-
-    var body: some View {
-        ForEach(flight?.onStage(part) ?? [], id: \.self) { page($0) }
     }
 }

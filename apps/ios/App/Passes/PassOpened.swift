@@ -11,9 +11,10 @@ struct PassOpened<Face: View, Blocks: View>: View {
     @ViewBuilder let blocks: () -> Blocks
 
     @Environment(\.passFlight) private var flight
-    @Environment(\.passRoom) private var room
     @State private var passHeight: CGFloat = PassHead.unmeasured
     @State private var position = ScrollPosition(edge: .top)
+
+    private var room: PassRoom { flight?.room ?? PassRoom() }
 
     var body: some View {
         // Nothing here reads how far it is: a page must not be made out again

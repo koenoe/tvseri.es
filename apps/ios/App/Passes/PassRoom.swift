@@ -32,6 +32,4 @@ extension EnvironmentValues {
     /// Settings' passes on the move; nil where a pass opens nothing (the
     /// welcome)
     @Entry var passFlight: PassFlightDriver?
-    /// The room Settings' passes move in (`PassStage`)
-    @Entry var passRoom = PassRoom()
 }

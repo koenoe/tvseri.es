@@ -1,24 +1,31 @@
 import Core
 import SwiftUI
 
-/// The ground of every page there is, over the whole window
-struct PassGrounds: View {
-    /// Read here: an answer (a run's poll) isn't the page's own update
-    let data: SettingsData
-    let room: PassRoom
+/// One view for each opened page there is (`PassFlightDriver.onStage`), read
+/// here so a page coming or going isn't Settings' own update
+struct OnStage<Page: View>: View {
+    let part: PassPart
+    @ViewBuilder let page: (String) -> Page
 
     @Environment(\.passFlight) private var flight
 
     var body: some View {
-        ZStack {
-            ForEach(flight?.onStage(.ground) ?? [], id: \.self) { id in
-                if let colours = data.connectedApps?.colours(of: id) {
-                    PassOpenGround(look: PassLook(colours), room: room)
-                        .modifier(PassGroundFades(id: id))
-                }
-            }
+        ForEach(flight?.onStage(part) ?? [], id: \.self) { page($0) }
+    }
+}
+
+/// An opened page's ground, over the whole window
+struct PassPageGround: View {
+    let id: String
+    /// Read here: an answer (a run's poll) isn't the page's own update
+    let data: SettingsData
+
+    @Environment(\.passFlight) private var flight
+
+    var body: some View {
+        if let flight, let colours = data.connectedApps?.colours(of: id) {
+            PassOpenGround(look: PassLook(colours), room: flight.room)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -26,14 +33,13 @@ struct PassGrounds: View {
 /// it, never a mask, which would draw the whole page again every frame
 struct PassUnderBar: View {
     let data: SettingsData
-    let room: PassRoom
 
     @Environment(\.passFlight) private var flight
 
     var body: some View {
-        if let flight, flight.isScrolled, let id = flight.pages.last, let colours = data.connectedApps?.colours(of: id) {
-            let foot = room.openTop - Spacing.s2
-            PassOpenGround(look: PassLook(colours), room: room)
+        if let flight, flight.isScrolled, let id = flight.pages.last {
+            let foot = flight.room.openTop - Spacing.s2
+            PassPageGround(id: id, data: data)
                 .mask(alignment: .top) {
                     LinearGradient(
                         stops: [.init(color: .black, location: 1 - 18 / foot), .init(color: .clear, location: 1)],

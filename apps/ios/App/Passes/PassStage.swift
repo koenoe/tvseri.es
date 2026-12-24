@@ -7,7 +7,6 @@ struct PassStage: ViewModifier {
     let flight: PassFlightDriver
     /// Open wide, where the opened pass's blocks stand beside it
     let split: Bool
-    @Binding var room: PassRoom
     let place: SettingsPlace
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,7 +15,6 @@ struct PassStage: ViewModifier {
         content
             .coordinateSpace(.named(PassFlightDriver.space))
             .environment(\.passFlight, flight)
-            .environment(\.passRoom, room)
             .onGeometryChange(for: StageMeasure.self) { StageMeasure(size: $0.size, safe: $0.safeAreaInsets) } action: { measure($0) }
             .onChange(of: split) { measure(nil) }
             .gesture(PassPull(flight: flight))
@@ -42,7 +40,7 @@ struct PassStage: ViewModifier {
     }
 
     private func measure(_ now: StageMeasure?) {
-        var next = room
+        var next = flight.room
         if let now {
             next.bleed = now.safe
             next.height = now.size.height + now.safe.top + now.safe.bottom
@@ -52,8 +50,7 @@ struct PassStage: ViewModifier {
         }
         next.isBeside = split
         if split { next.side = Spacing.page }
-        if next != room { room = next }
-        flight.room = next
+        if next != flight.room { flight.room = next }
     }
 }
 

@@ -48,7 +48,9 @@ final class PassFlightDriver {
     @ObservationIgnored var reduceMotion = false {
         didSet { if reduceMotion != oldValue { stand() } }
     }
-    @ObservationIgnored var room = PassRoom() {
+    /// The room Settings' passes move in (`PassStage`); drawn from only as a
+    /// fold or a resize changes it
+    var room = PassRoom() {
         didSet {
             guard room != oldValue else { return }
             if room.isBeside != oldValue.isBeside, kept != nil { holdsKept = true }

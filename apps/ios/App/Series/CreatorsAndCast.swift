@@ -36,27 +36,13 @@ struct CreatorsAndCast: View {
         }
     }
 
-    /// "Created by:" at white/60, the names semibold white, one wrapping
-    /// line in `bodySm`.
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.legibilityWeight) private var legibility
-
+    /// "Created by:" at white/60, the names white, one wrapping line
+    /// (`CreatedBy`: `text-body-sm font-medium`).
     private var createdBy: some View {
         var label = AttributedString(localized: .seriesCreatedBy)
         label.foregroundColor = .white.opacity(0.6)
         var names = AttributedString(" " + series.creators.map(\.name).joined(separator: ", "))
         names.foregroundColor = .white
-        names.font = Font(
-            KitFont.uiFont(
-                face: .inter,
-                size: 14,
-                weight: .medium,
-                textStyle: .subheadline,
-                typeSize: typeSize,
-                legibility: legibility
-            )
-        )
-        // `CreatedBy`: the whole line `text-body-sm font-medium`.
         return Text(label + names)
             .kitFont(.bodySm, weight: .medium)
     }

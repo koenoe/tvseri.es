@@ -3,8 +3,8 @@ import Foundation
 import SwiftUI
 
 /// A series page, pushed with a zoom out of the tile that opened it. It
-/// works signed out, as the website: nothing here needs a session, and the
-/// viewer's parts (progress, marking) come in later slices.
+/// works signed out, as the website: only the viewer's parts (progress,
+/// marking) need a session.
 struct SeriesScreen: View {
     let id: Int
     var initialSeason: Int?
@@ -99,9 +99,6 @@ private struct SeriesContent: View {
                 if latchedPromptHint == nil {
                     latchedPromptHint = computePromptHint()
                 }
-            }
-            .onChange(of: id) { _, _ in
-                latchedPromptHint = computePromptHint()
             }
             // Scrolling inside an overlay never pops the page.
             .background {

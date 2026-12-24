@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// The series page's own actions after Back (ACTION-AUDIT §0): the shared
+/// The series page's own actions after Back: the shared
 /// Share (slot 4), then ⋯ for the Remote (slot 5), both trailing at high
 /// priority, held tall top right and under Back in the Duo's vertical bar.
 /// Mounted unconditionally on frame 0 (falling back to `/:id` before

@@ -1,8 +1,7 @@
 import Core
 import SwiftUI
 
-/// The person page's Filter (ACTION-AUDIT PE3, §0 trailing slot 2): which
-/// of their series the list shows (All, Series, Guest roles, Behind the
+/// The person page's Filter: which of their series the list shows (All, Series, Guest roles, Behind the
 /// camera), in the one Filter sheet every list filter opens. Held tall and
 /// open wide a sheet; closed, the bottom card's body.
 struct PersonSeriesFilterSheet: View {

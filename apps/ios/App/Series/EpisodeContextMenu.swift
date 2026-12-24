@@ -16,7 +16,7 @@ extension EnvironmentValues {
 }
 
 /// Role-based long-press `.contextMenu` on aired episode tiles (`FocusTile`,
-/// `EpisodeTileView`, `CompactRow`), matching `long-press-and-season-plan.md`:
+/// `EpisodeTileView`, `CompactRow`):
 /// - Unaired or signed out or locked: **no menu** (dead/disabled clutter stays off).
 /// - Unwatched: Mark watched, Mark up to here, Add a date…, Skip episode.
 /// - Watched: Unmark (destructive), Change date…, Skip episode (unmarks first), See full history.

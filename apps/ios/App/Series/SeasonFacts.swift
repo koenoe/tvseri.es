@@ -37,8 +37,7 @@ struct SeasonFacts: View {
     private static func glyph(_ kind: Season.Last.Kind) -> Glyph? {
         switch kind {
         case .clock, .pink: .clock13
-        case .eye: .eye13
-        case .unknown: nil
+        case .eye, .unknown: nil
         }
     }
 }

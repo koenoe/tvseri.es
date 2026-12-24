@@ -64,7 +64,7 @@ struct CircleRow: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(accessibilitySummary(people: people, naming: naming))
+            .accessibilityLabel(accessibilitySummary(naming))
         }
     }
 
@@ -138,10 +138,7 @@ struct CircleRow: View {
         }
     }
 
-    private func accessibilitySummary(
-        people: [SeriesMe.CirclePerson],
-        naming: (named: [SeriesMe.CirclePerson], rest: Int)
-    ) -> String {
+    private func accessibilitySummary(_ naming: (named: [SeriesMe.CirclePerson], rest: Int)) -> String {
         let parts = naming.named.map { "\($0.username) \($0.lineState)" }
         let joined = parts.joined(separator: ", ")
         if naming.rest > 0 {

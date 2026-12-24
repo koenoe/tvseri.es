@@ -49,10 +49,14 @@ struct SeriesHero: View {
         .padding(.bottom, HeroFoot.gap(tabBarAtFoot: pose.tabBarAtFoot(windowSafeTop: windowSafeTop)))
         .frame(maxWidth: .infinity, minHeight: firstScreen, alignment: .bottomLeading)
         .background(alignment: .top) {
-            HeroArt(backdrop: series.art.backdrop, color: series.art.backdropColor, height: artHeight)
+            HeroShade(kind: .show, backdrop: series.art.backdrop, color: series.art.backdropColor, height: artHeight)
+                .frame(maxWidth: .infinity)
+                // Pulled down past the top, the art stays pinned and scales
+                // up from its top edge.
+                .elasticHero()
                 // Edge to edge under the vertical bar's glass. Not
-                // backgroundExtensionEffect (TOKENS.md §2): it clips to the
-                // band, cutting the web shade's glow off in a hard line.
+                // backgroundExtensionEffect: it clips to the band, cutting
+                // the web shade's glow off in a hard line.
                 .ignoresSafeArea(.container, edges: .horizontal)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PanelGlass.heroSpace)) } action: { artFrame = $0 }
         }
@@ -271,11 +275,6 @@ private struct HeroBlock: View {
             if !series.description.isEmpty {
                 SynopsisProbe(text: series.description, measured: $synopsisColumn)
             }
-        }
-        .onChange(of: series.id) { _, _ in
-            promptGone = false
-            promptLeaving = false
-            promptShutting = false
         }
         .onChange(of: promptShown) { _, shown in
             // Asked back while it folds: it opens again (`FoldAway`).

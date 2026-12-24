@@ -2,8 +2,8 @@ import Core
 import SwiftUI
 
 /// The end of a landing (the web's `LandingEndCard`): its title and line on
-/// the card surface. No Back of its own: Back is the bar's (ACTION-AUDIT
-/// LA6, rule 1: page actions only in the toolbar).
+/// the card surface. No Back of its own: page actions live only in the
+/// toolbar.
 struct LandingEndCard: View {
     let title: String
     let line: String

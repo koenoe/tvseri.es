@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The full synopsis from Read more (Overlays · Panels): a fitted sheet closed
-/// and held tall (16 pt top, 28 pt bottom, sized snugly to its paragraphs up
+/// The full synopsis from Read more (Overlays · Panels): a fitted sheet held
+/// tall (16 pt top, 28 pt bottom, sized snugly to its paragraphs up
 /// to `.large`), and `SynopsisPanelBody` inside `SeriesWidePanels` open wide.
 /// The paragraphs run in the page's readable column, at its left inset and
 /// width (owner's call), so the pre-measured height is the sheet's height.
@@ -24,17 +24,6 @@ struct SynopsisSheet: View {
     /// The sheet's own frame in the window: its left edge turns the column's
     /// window inset into the sheet's, and its width keeps the column inside it.
     @State private var sheetFrame: CGRect = .zero
-
-    init(text: String, title: String, column: SynopsisColumn? = nil, onClose: @escaping () -> Void) {
-        self.text = text
-        self.title = title
-        self.column = column
-        self.onClose = onClose
-    }
-
-    init(series: Series, column: SynopsisColumn? = nil, onClose: @escaping () -> Void) {
-        self.init(text: series.description, title: String(localized: .synopsis), column: column, onClose: onClose)
-    }
 
     /// Without a measured column (before the page has laid out), the old side padding.
     private var sidePadding: CGFloat { pose == .tall ? Spacing.s24 : Spacing.s20 }
@@ -100,6 +89,12 @@ struct SynopsisSheet: View {
             estimate.height(of: paragraphs, in: environment) + bar
         }
         return fitted > Self.expandableThreshold ? [.height(Self.expandableThreshold), .large] : [.height(fitted)]
+    }
+}
+
+extension SynopsisSheet {
+    init(series: Series, column: SynopsisColumn? = nil, onClose: @escaping () -> Void) {
+        self.init(text: series.description, title: String(localized: .synopsis), column: column, onClose: onClose)
     }
 }
 

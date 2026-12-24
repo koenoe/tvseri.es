@@ -105,7 +105,7 @@ struct EpisodeWall: View {
 /// tile's own target as on the web (`OpenEpisodeHit`).
 private struct WallTile<Content: View>: View {
     let episode: EpisodeTile
-    let pill: EyePill.Variant?
+    let pill: EyePill.Variant
     let episodes: Namespace.ID
     var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
@@ -122,7 +122,7 @@ private struct WallTile<Content: View>: View {
         .matchedTransitionSource(id: episode.ref, in: episodes)
         .episodeContextMenu(episode)
         .overlayPreferenceValue(StillBoundsKey.self) { anchor in
-            if let pill, let anchor {
+            if let anchor {
                 GeometryReader { proxy in
                     let still = proxy[anchor]
                     EyePill(variant: pill, episode: episode, locked: locked, onMark: onMarkEpisode)

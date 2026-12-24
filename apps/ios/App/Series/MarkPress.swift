@@ -43,7 +43,7 @@ extension MarkTarget {
     /// True once the writes saved; false when they failed, or another press
     /// is still writing the same episodes (nothing is shown then).
     @discardableResult
-    func press(_ plan: MarkPlan, toast: ToastCenter?, afterUndo: (@MainActor () async -> Void)? = nil) async -> Bool {
+    func press(_ plan: MarkPlan, toast: ToastCenter?) async -> Bool {
         guard canWrite else {
             toast?.show(MarkingCopy.unavailableMessage, isError: true)
             return false
@@ -53,14 +53,14 @@ extension MarkTarget {
         var undo: (@MainActor () async -> Void)?
         if !result.undo.isEmpty {
             let commands = result.undo
-            undo = { @MainActor in await self.runUndo(commands, toast: toast, then: afterUndo) }
+            undo = { @MainActor in await self.runUndo(commands, toast: toast) }
         }
         switch result.outcome {
         case .saved:
             if let words = result.toast {
                 var followUp: (@MainActor () async -> Void)?
                 if let next = plan.followUp {
-                    followUp = { @MainActor in await self.pressFollowUp(next, toast: toast, afterUndo: afterUndo) }
+                    followUp = { @MainActor in await self.pressFollowUp(next, toast: toast) }
                 }
                 toast?.show(
                     words,
@@ -83,7 +83,7 @@ extension MarkTarget {
             // The web's Try again: the same press once more. Part of it
             // saved: its Undo takes that part back.
             let retry: @MainActor () async -> Void = { @MainActor in
-                await self.press(plan, toast: toast, afterUndo: afterUndo)
+                await self.press(plan, toast: toast)
             }
             toast?.show(
                 message,
@@ -97,20 +97,19 @@ extension MarkTarget {
         }
     }
 
-    private func runUndo(_ commands: [SeriesMarkCommand], toast: ToastCenter?, then: (@MainActor () async -> Void)?) async {
+    private func runUndo(_ commands: [SeriesMarkCommand], toast: ToastCenter?) async {
         let result = await undo(commands)
         if let message = result.failureMessage {
             toast?.show(message, isError: true)
         }
-        await then?()
     }
 
-    private func pressFollowUp(_ followUp: MarkPlan.FollowUp, toast: ToastCenter?, afterUndo: (@MainActor () async -> Void)?) async {
+    private func pressFollowUp(_ followUp: MarkPlan.FollowUp, toast: ToastCenter?) async {
         switch followUp {
         case let .beforeToo(refs):
-            await press(.beforeToo(refs), toast: toast, afterUndo: afterUndo)
+            await press(.beforeToo(refs), toast: toast)
         case let .releaseDates(refs, seasonNumber, wholeSeries):
-            await press(.releaseDates(refs, seasonNumber: seasonNumber, wholeSeries: wholeSeries), toast: toast, afterUndo: afterUndo)
+            await press(.releaseDates(refs, seasonNumber: seasonNumber, wholeSeries: wholeSeries), toast: toast)
         }
     }
 }

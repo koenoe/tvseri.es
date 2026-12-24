@@ -1,8 +1,7 @@
 import Core
 import SwiftUI
 
-/// "I'm up to…" native sheet (Open Portrait `.sheet` & Watch History `.sheet`),
-/// styled identically to `SynopsisSheet`: default system Liquid Glass sheet
+/// "I'm up to…" as a native sheet, held tall, styled identically to `SynopsisSheet`: default system Liquid Glass sheet
 /// surface, content-measured height detent up to `.large` (never towering
 /// full-screen for a short show), inline centred title, and 44 pt `SheetClose`.
 struct UpToSheet: View {
@@ -55,7 +54,8 @@ struct UpToSheet: View {
 
 /// Pure content body for "I'm up to…" with NO nested `NavigationStack` or sheet
 /// presentation modifiers, shared by:
-/// - `UpToSheet` (Open Portrait `.sheet` & Watch History `.sheet`)
+/// - `UpToSheet`, held tall
+/// - Watch history's "Up to here", in every pose
 /// - Closed Duo: `ClosedBottomCard` `.fit` + `CardLiquidGlassFill`
 /// - Open Wide: `SeriesWidePanels`' inspector + `PanelMaterialFill`
 struct UpToPanelBody: View {

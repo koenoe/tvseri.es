@@ -3,8 +3,7 @@ import SwiftUI
 
 /// The sheet's ‹ › (`StepButton.tsx`, moved from the web's record stub into
 /// the bar, trailing, as Close takes the leading corner): one system group,
-/// as the Library Calendar's ‹ › (ACTION-AUDIT OV6: one paging control),
-/// high priority. ← and → on a keyboard step too, as on the web.
+/// as the Library Calendar's ‹ › (one paging control), high priority. ← and → on a keyboard step too, as on the web.
 struct EpisodeSteps: ToolbarContent {
     let previous: Episode.Ref?
     let next: Episode.Ref?

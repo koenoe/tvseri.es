@@ -33,20 +33,6 @@ struct HeroMetaRow: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(facts: [HeroFact], rating: Series.ContentRating?, provider: Series.Provider?) {
-        self.facts = Array(facts.prefix(3))
-        self.rating = rating
-        self.provider = provider
-    }
-
-    init(series: Series, provider: Series.Provider? = nil) {
-        self.init(
-            facts: Self.facts(for: series),
-            rating: series.contentRating,
-            provider: provider ?? series.provider
-        )
-    }
-
     var body: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: Spacing.s8) {
@@ -125,7 +111,7 @@ struct HeroMetaRow: View {
         }
     }
 
-    /// The answer's facts, the genres with their links when the answer has
+    /// The answer's first three facts, the genres with their links when it has
     /// them (an answer from before the links keeps plain words).
     static func facts(for series: Series) -> [HeroFact] {
         series.meta.prefix(3).map { fact in
@@ -147,8 +133,7 @@ struct HeroMetaRow: View {
     /// Ordered candidates from fullest to tightest: first shorten a trailing
     /// comma-separated genre list by whole genre names, then drop whole facts
     /// from the end so no item is cut to a stub.
-    static func variants(for facts: [HeroFact]) -> [[HeroFact]] {
-        let full = Array(facts.prefix(3))
+    static func variants(for full: [HeroFact]) -> [[HeroFact]] {
         guard !full.isEmpty else { return [[]] }
 
         var result: [[HeroFact]] = [full]
@@ -179,6 +164,16 @@ struct HeroMetaRow: View {
         }
 
         return result
+    }
+}
+
+extension HeroMetaRow {
+    init(series: Series, provider: Series.Provider? = nil) {
+        self.init(
+            facts: Self.facts(for: series),
+            rating: series.contentRating,
+            provider: provider ?? series.provider
+        )
     }
 }
 

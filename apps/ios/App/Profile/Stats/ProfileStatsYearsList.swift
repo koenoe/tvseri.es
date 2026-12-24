@@ -20,13 +20,22 @@ struct ProfileStatsYearsList: View {
                 row(summary)
             }
         }
+        // One fill that glides to the next pick, never a fade between two.
         // Loading: no year lit (the ghost rows), only a flat ghost fill.
-        .glidingPillFill(
-            selection: selectedYear,
-            shape: RoundedRectangle(cornerRadius: 14),
-            fill: redaction.isGhost ? StatsGhost.fill : .white.opacity(0.1),
-            animation: reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
-        )
+        .backgroundPreferenceValue(PickedRow.self) { row in
+            GeometryReader { proxy in
+                if let row {
+                    let rect = proxy[row]
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(redaction.isGhost ? StatsGhost.fill : .white.opacity(0.1))
+                        .frame(width: rect.width, height: rect.height)
+                        .offset(x: rect.minX, y: rect.minY)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0), value: selectedYear)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private func row(_ summary: ProfileStats.YearSummary) -> some View {
@@ -51,11 +60,20 @@ struct ProfileStatsYearsList: View {
                     .frame(minWidth: 36, alignment: .trailing)
             }
             .menuRowFrame(selected: false)
-            .glidingPillTarget(id: summary.year)
+            .anchorPreference(key: PickedRow.self, value: .bounds) { picked ? $0 : nil }
         }
         .buttonStyle(.menuRow)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+}
+
+/// The picked year's row, for the fill behind it.
+private nonisolated struct PickedRow: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 

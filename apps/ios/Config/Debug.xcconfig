@@ -1,9 +1,5 @@
 #include "Shared.xcconfig"
 
-// `//` starts a comment in an xcconfig, so URLs are written as a host here and
-// made https in code (no App Transport Security exceptions: HTTPS only).
-TVS_API_HOST = www.tvseri.es
-TVS_AUTH_HOST = auth.tvseri.es
 // App Attest's sandbox: keys a debug build attests are Apple's development
 // keys, which the server accepts but marks (`env`).
 TVS_APP_ATTEST_ENV = development

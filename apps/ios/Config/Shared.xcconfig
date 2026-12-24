@@ -30,13 +30,18 @@ DEVELOPMENT_LANGUAGE = en-GB
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = DKH28E327P
 
-// The bundle id the App Store record and the AASA name (owner to confirm).
+// The bundle id the App Store record and the AASA name.
 TVS_BUNDLE_ID = es.tvseri.app
 
 // Versions: MARKETING_VERSION is what the App Store shows; the build number
 // travels as `x-client-version` and is what the server's 426 gate compares.
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
+
+// `//` starts a comment in an xcconfig, so URLs are written as a host here and
+// made https in code (no App Transport Security exceptions: HTTPS only).
+TVS_API_HOST = www.tvseri.es
+TVS_AUTH_HOST = auth.tvseri.es
 
 // Passkeys' relying party: the registrable domain the server names as its
 // `rpId`. The entitlement's `webcredentials:` for it ties the app to the

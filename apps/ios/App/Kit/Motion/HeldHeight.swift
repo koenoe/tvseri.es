@@ -5,7 +5,9 @@ extension View {
     /// it draws next: a card that hugs it keeps its size when a shorter
     /// page takes the place of a taller one. A taller one still grows it,
     /// and that height is then kept. What it draws rests on `alignment`,
-    /// the foot by default. Another pose or text size starts over.
+    /// the foot by default. Another pose, text size or width starts over: a
+    /// sheet lays out narrow first, where a grid wraps into many rows (24
+    /// Dec: I'm up to… rose to its largest over a gap).
     func heldHeight(_ holds: Bool, alignment: Alignment = .bottomLeading) -> some View {
         modifier(HeldHeight(holds: holds, alignment: alignment))
     }
@@ -18,10 +20,10 @@ private struct HeldHeight: ViewModifier {
     private nonisolated struct Measure: Equatable, Sendable {
         let pose: Pose
         let typeSize: DynamicTypeSize
-        var height: CGFloat
+        var size: CGSize
 
         func isSameForm(as other: Measure) -> Bool {
-            pose == other.pose && typeSize == other.typeSize
+            pose == other.pose && typeSize == other.typeSize && !size.width.movedPastAPoint(to: other.size.width)
         }
     }
 
@@ -30,18 +32,18 @@ private struct HeldHeight: ViewModifier {
     @State private var measured: Measure?
 
     func body(content: Content) -> some View {
-        let form = Measure(pose: pose, typeSize: typeSize, height: 0)
-        let floor = measured.flatMap { holds && $0.isSameForm(as: form) ? $0.height : nil }
+        let floor = measured.flatMap { holds && $0.pose == pose && $0.typeSize == typeSize ? $0.size.height : nil }
         content
-            .frame(minHeight: floor, alignment: alignment)
-            .onGeometryChange(for: Measure.self) { proxy in
-                Measure(pose: form.pose, typeSize: form.typeSize, height: proxy.size.height)
+            // Its own height, inside the frame that holds it.
+            .onGeometryChange(for: Measure.self) { [pose, typeSize] proxy in
+                Measure(pose: pose, typeSize: typeSize, size: proxy.size)
             } action: { next in
                 guard holds, let measured, measured.isSameForm(as: next) else {
                     measured = next
                     return
                 }
-                self.measured?.height = max(measured.height, next.height)
+                self.measured?.size.height = max(measured.size.height, next.size.height)
             }
+            .frame(minHeight: floor, alignment: alignment)
     }
 }

@@ -7,11 +7,14 @@ import SwiftUI
 /// moved by up to 500 pt and could leave the screen (owner, 11 Dec). The
 /// season's own top is no anchor: the wall reflows inside it.
 ///
-/// While the width holds, every scroll notes the topmost episode row on
-/// screen and how far under the page's top it sits. When the width changes,
-/// that row is held at the same place for a moment: the hero settles over
-/// more than one layout pass (its first screen follows the new height), so
-/// each pass that moves the row puts it back. Kept whole on a shorter screen.
+/// Between turns, every scroll notes the topmost episode row on screen and
+/// how far under the page's top it sits. A turn holds that row at the same
+/// place for a moment: the hero settles over more than one layout pass (its
+/// first screen follows the new height), so each pass that moves the row
+/// puts it back. Kept whole on a shorter screen. A turn starts with the first
+/// row laid out in the new pose, or with the page's new width: held tall to
+/// open wide the wall was laid out in its new pose at the old width first,
+/// and a tile only that pose has became the row read (24 Dec).
 ///
 /// Offsets, not `scrollTo(id:anchor:)`: the rows sit deep in the wall's
 /// `RowGrid` in a plain stack, no scroll target layout, and an anchor is a
@@ -31,6 +34,8 @@ final class ReadingPlace {
         var frame: CGRect
         /// The content's width when this frame was laid out.
         var width: CGFloat
+        /// The pose it was laid out in.
+        var pose: Pose
     }
 
     nonisolated struct Viewport: Equatable, Sendable {
@@ -51,6 +56,8 @@ final class ReadingPlace {
     var scrollTo: ((CGFloat) -> Void)?
 
     private var rows: [Episode.Ref: Mark] = [:]
+    /// The pose the last row was laid out in.
+    private var pose: Pose?
     private var viewport: Viewport?
     private var anchor: Anchor?
     /// The row a turn holds in place, until `hold` after the last turn.
@@ -58,6 +65,8 @@ final class ReadingPlace {
     private var release: Task<Void, Never>?
 
     func measured(_ id: Episode.Ref, _ mark: Mark) {
+        if let pose, pose != mark.pose { turned() }
+        pose = mark.pose
         rows[id] = mark
         if held != nil {
             if held?.id == id { restore() }
@@ -74,20 +83,24 @@ final class ReadingPlace {
 
     func scrolled(from old: Viewport, to new: Viewport) {
         viewport = new
-        if abs(new.contentWidth - old.contentWidth) >= 0.5, let read = held ?? anchor {
-            held = read
-            release?.cancel()
-            release = Task { [weak self] in
-                try? await Task.sleep(for: Self.hold)
-                guard !Task.isCancelled else { return }
-                self?.held = nil
-                self?.note()
-            }
-        }
+        if abs(new.contentWidth - old.contentWidth) >= 0.5 { turned() }
         if held != nil {
             restore()
         } else {
             note()
+        }
+    }
+
+    /// Holds the row read, until `hold` after the last sign of the turn.
+    private func turned() {
+        guard let read = held ?? anchor else { return }
+        held = read
+        release?.cancel()
+        release = Task { [weak self] in
+            try? await Task.sleep(for: Self.hold)
+            guard !Task.isCancelled else { return }
+            self?.held = nil
+            self?.note()
         }
     }
 
@@ -143,6 +156,7 @@ extension View {
 private struct ReadingRow: ViewModifier {
     let id: Episode.Ref
     @Environment(\.readingPlace) private var place
+    @Environment(\.pose) private var pose
     /// Sent again when the row comes back (a page popped off it, a tab
     /// shown again) without having moved.
     @State private var mark: ReadingPlace.Mark?
@@ -150,9 +164,9 @@ private struct ReadingRow: ViewModifier {
     func body(content: Content) -> some View {
         if let place {
             content
-                .onGeometryChange(for: ReadingPlace.Mark.self) { proxy in
+                .onGeometryChange(for: ReadingPlace.Mark.self) { [pose] proxy in
                     let space = NamedCoordinateSpace.named(ReadingPlace.space)
-                    return ReadingPlace.Mark(frame: proxy.frame(in: space), width: proxy.bounds(of: space)?.width ?? 0)
+                    return ReadingPlace.Mark(frame: proxy.frame(in: space), width: proxy.bounds(of: space)?.width ?? 0, pose: pose)
                 } action: {
                     mark = $0
                     place.measured(id, $0)

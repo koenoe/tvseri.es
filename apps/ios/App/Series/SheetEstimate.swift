@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The height of a sheet's content before the sheet has laid it out: laid
-/// out once off screen, at the sheet's width, as the sheet opens. SwiftUI asks
-/// for the detents first, and a height that changes on the way up steps.
+/// The height of a fitted sheet before it has laid itself out: its content
+/// laid out once off screen, at the sheet's width, as the sheet opens, and the
+/// bar. SwiftUI asks for the detents first, and a height that changes on the
+/// way up steps.
 final class SheetEstimate {
     private var height: CGFloat?
 
@@ -15,7 +16,8 @@ final class SheetEstimate {
             .environment(\.self, environment))
         host.safeAreaRegions = []
         let size = host.sizeThatFits(in: CGSize(width: environment.windowSize.width, height: .greatestFiniteMagnitude))
-        height = size.height
-        return size.height
+        let fitted = size.height + FittedSheet.barEstimate
+        height = fitted
+        return fitted
     }
 }

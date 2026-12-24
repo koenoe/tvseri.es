@@ -10,27 +10,24 @@ struct SeasonSheet: View {
     let onClose: () -> Void
 
     @Environment(\.self) private var environment
-    @State private var fit = SheetFit()
+    @State private var measuredHeight: CGFloat = 0
     @State private var estimate = SheetEstimate()
 
     var body: some View {
-        let height = fit.height(estimate: estimate.height(of: list(measuring: nil), in: environment))
-
         NavigationStack {
-            list(measuring: $fit)
-                .measuresSheetBar($fit)
+            list(measuring: $measuredHeight)
                 .sheetChrome(Text(.seriesSeasonMenu), onClose: onClose)
         }
-        .presentationDetents([.height(height), .large])
+        .fittedSheetDetents(measured: measuredHeight, estimate: estimate.height(of: list(measuring: nil), in: environment), expands: true, resizing: nil)
         .duoSheetPlacement()
     }
 
-    private func list(measuring fit: Binding<SheetFit>?) -> SeasonPanelBody {
+    private func list(measuring height: Binding<CGFloat>?) -> SeasonPanelBody {
         SeasonPanelBody(
             page: page,
             series: series,
             horizontalPadding: Spacing.s24,
-            fit: fit,
+            measuredHeight: height,
             onClose: onClose
         )
     }
@@ -46,8 +43,8 @@ struct SeasonPanelBody: View {
     let series: Series
     var horizontalPadding: CGFloat = Spacing.s20
     var maxScrollHeight: CGFloat? = nil
-    /// The held-tall sheet's measure of the content (`SeasonSheet`).
-    var fit: Binding<SheetFit>? = nil
+    /// The held-tall sheet's height (`SeasonSheet`).
+    var measuredHeight: Binding<CGFloat>? = nil
     let onClose: () -> Void
 
     @State private var query = ""
@@ -101,7 +98,6 @@ struct SeasonPanelBody: View {
         .padding(.horizontal, horizontalPadding)
         .padding(.top, Spacing.s12)
         .padding(.bottom, Spacing.s24)
-        .measuresSheetContent(fit)
 
         if let maxScrollHeight {
             CappedScroll(maxHeight: maxScrollHeight) {
@@ -113,6 +109,7 @@ struct SeasonPanelBody: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            .measuresFittedSheet(measuredHeight)
         }
     }
 

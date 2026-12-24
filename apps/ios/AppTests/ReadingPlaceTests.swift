@@ -63,7 +63,7 @@ struct ReadingPlaceTests {
             let top = CGFloat.random(in: (tallHero - 500)...(tallHero + CGFloat(count) * 40), using: &random)
 
             let page = Page(Self.viewport(CGSize(width: 669, height: 951), top: 0, content: tallContent, insets: tallInsets))
-            for (id, frame) in tall.shuffled(using: &random) { page.place.measured(id, .init(frame: frame, width: 669)) }
+            for (id, frame) in tall.shuffled(using: &random) { page.place.measured(id, .init(frame: frame, width: 669, pose: .tall)) }
             page.move(to: Self.viewport(CGSize(width: 669, height: 951), top: top, content: tallContent, insets: tallInsets))
             let read = try #require(
                 tall.filter { $0.value.minY >= top && $0.value.minY < top + 951 }
@@ -71,8 +71,14 @@ struct ReadingPlaceTests {
                 "turn \(turn): no row on screen"
             )
 
-            page.move(to: Self.viewport(CGSize(width: 951, height: 669), top: top, content: wideContent, insets: wideInsets))
-            for (id, frame) in wide.shuffled(using: &random) { page.place.measured(id, .init(frame: frame, width: 951)) }
+            // The new pose's rows at the old width first, with tiles the old
+            // pose doesn't show (24 Dec): one of those isn't what was read.
+            if turn.isMultiple(of: 2) {
+                let early = Self.rows(count + 6, width: 669, columns: random.pick([2, 3]), hero: tallHero, height: wideRow)
+                for (id, frame) in early.shuffled(using: &random) { page.place.measured(id, .init(frame: frame, width: 669, pose: .wide)) }
+            }
+            page.move(to: Self.viewport(CGSize(width: 951, height: 669), top: page.viewport.visible.minY, content: wideContent, insets: wideInsets))
+            for (id, frame) in wide.shuffled(using: &random) { page.place.measured(id, .init(frame: frame, width: 951, pose: .wide)) }
 
             let row = try #require(wide[read.key])
             let before = read.value.minY - top

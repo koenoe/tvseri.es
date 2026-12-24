@@ -36,13 +36,14 @@ extension WindowSuites {
         }
 
         /// I'm up to… and the season list measure themselves as they rise, the
-        /// first on its ghost chips until the history lands; so do a
-        /// person's biography, short or past the height it opens at, and a
-        /// decade's card.
-        @Test(arguments: ["upTo", "season", "biography", "short-biography", "decade"], ["tall", "promax"])
+        /// first on its ghost chips until the history lands, or doesn't (the
+        /// demo has none for Tulsa King); so do a person's biography, short
+        /// or past the height it opens at, and a decade's card.
+        @Test(arguments: ["upTo", "upTo-failed", "season", "biography", "short-biography", "decade"], ["tall", "promax"])
         func aSheetThatMeasuresItselfRisesOnceToOneHeight(_ name: String, on poseName: String) async throws {
             let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
-            let model = DemoServices.model(.signedIn)
+            let history = TestPictures.answer("series-history/partway")
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/series/\(Self.theBear)/history": history])
             await model.refresh()
             let insets = UIEdgeInsets(top: poseName == "tall" ? 84 : 62, left: 0, bottom: 0, right: 0)
             let window = try SnapshotWindow.show(try Self.root(name).environment(model), in: pose, systemInsets: insets)
@@ -50,8 +51,12 @@ extension WindowSuites {
                 window.rootViewController?.dismiss(animated: false)
                 window.isHidden = true
             }
-            Self.expectOneHeight(await Self.sample(window), "\(name) \(poseName)")
+            let samples = await Self.sample(window)
+            SnapshotPNG.save(window, as: "sheet-\(name)-\(poseName)")
+            Self.expectOneHeight(samples, "\(name) \(poseName)")
         }
+
+        private static let theBear = 136_315
 
         private static func root(_ name: String) throws -> AnyView {
             if name == "decade" {
@@ -61,9 +66,9 @@ extension WindowSuites {
             guard name.hasSuffix("biography") else {
                 return AnyView(
                     NavigationStack {
-                        SeriesScreen(id: 153_312).toolbarVisibility(.hidden, for: .navigationBar)
+                        SeriesScreen(id: name == "upTo" ? theBear : 153_312).toolbarVisibility(.hidden, for: .navigationBar)
                     }
-                    .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: name == "upTo" ? .upTo() : .season))
+                    .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: name == "season" ? .season : .upTo()))
                 )
             }
             var person = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))

@@ -13,7 +13,7 @@ struct UpToSheet: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.self) private var environment
-    @State private var fit = SheetFit()
+    @State private var measuredHeight: CGFloat = 0
     @State private var estimate = SheetEstimate()
 
     var body: some View {
@@ -26,18 +26,17 @@ struct UpToSheet: View {
             toast: toast,
             onClose: onClose
         )
-        let height = fit.height(estimate: estimate.height(of: form, in: environment))
 
         NavigationStack {
             ScrollView {
-                form.measuresSheetContent($fit)
+                form
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .measuresSheetBar($fit)
+            .measuresFittedSheet($measuredHeight)
             .sheetChrome(Text("Which episode did you watch last?"), onClose: onClose)
         }
-        .presentationDetents([.height(height), .large])
+        .fittedSheetDetents(measured: measuredHeight, estimate: estimate.height(of: form, in: environment), expands: true, resizing: nil)
         .duoSheetPlacement()
         .overlay {
             ToastOverlay(center: toast)
@@ -95,14 +94,19 @@ struct UpToPanelBody: View {
         Group {
             if let activeHistory {
                 formBody(activeHistory, ground: ground)
-            } else if failed {
-                RetryLine(message: .sectionUnavailable("Watch history"), look: .row) {
-                    await loadHistory()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Spacing.s48)
             } else {
+                // The message takes the form's room: an open sheet never
+                // shrinks (24 Dec: a history that didn't load, 146 down).
                 loadingBody
+                    .opacity(failed ? 0 : 1)
+                    .accessibilityHidden(failed)
+                    .overlay {
+                        if failed {
+                            RetryLine(message: .sectionUnavailable("Watch history"), look: .row) {
+                                await loadHistory()
+                            }
+                        }
+                    }
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -164,7 +168,7 @@ struct UpToPanelBody: View {
             LazyVGrid(columns: columns, spacing: Spacing.s12 + Spacing.s2) {
                 ForEach(0..<chips, id: \.self) { _ in
                     Ghost(shape: RoundedRectangle(cornerRadius: 9))
-                        .frame(height: 30)
+                        .frame(height: 32)
                 }
             }
             .padding(.vertical, Spacing.s4)

@@ -31,7 +31,12 @@ extension WindowSuites {
             }
             let window = try SnapshotWindow.show(form.environment(model), in: SnapshotWindow.tall)
             defer { window.isHidden = true }
-            let picked = { AccessibilityTree.elements(in: window) { $0.hasPrefix("Season ") }.filter { $0.accessibilityTraits.contains(.selected) }.compactMap(\.accessibilityLabel) }
+            // A set: the walk meets an element through its view and its container
+            let picked = {
+                Set(AccessibilityTree.elements(in: window) { $0.hasPrefix("Season ") }
+                    .filter { $0.accessibilityTraits.contains(.selected) }
+                    .compactMap(\.accessibilityLabel))
+            }
 
             #expect(await SnapshotWindow.frames(until: { !picked().isEmpty }), "no season is on show")
             #expect(picked() == ["Season \(next)"], "it opened on \(picked()), Up next is in Season \(next)")

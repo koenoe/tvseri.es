@@ -17,50 +17,49 @@ struct SynopsisSheet: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.self) private var environment
-    @State private var fit = SheetFit()
+    @State private var measuredHeight: CGFloat = 0
     /// Without a column (a biography), whose page measures nothing for it.
     @State private var estimate = SheetEstimate()
-    /// The sheet's own frame in the window: its left edge turns the column's
-    /// window inset into the sheet's, and its width keeps the column inside it.
-    @State private var sheetFrame: CGRect = .zero
+    /// The sheet's left edge in the window turns the column's window inset
+    /// into the sheet's.
+    @State private var sheetMinX: CGFloat = 0
 
     /// Without a measured column (before the page has laid out), the old side padding.
     private var sidePadding: CGFloat { pose == .tall ? Spacing.s24 : Spacing.s20 }
 
     /// The column's inset inside the sheet.
     private var leading: CGFloat {
-        column.map { max(0, $0.minX - sheetFrame.minX) } ?? sidePadding
-    }
-
-    /// The page's column width, never wider than the sheet leaves room for
-    /// (a sheet narrower than the page, or one placed further right).
-    private var columnWidth: CGFloat? {
-        guard let column else { return nil }
-        guard sheetFrame.width > 0 else { return column.width }
-        return max(0, min(column.width, sheetFrame.width - leading - Spacing.s20))
+        column.map { max(0, $0.minX - sheetMinX) } ?? sidePadding
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                paragraphs.measuresSheetContent($fit)
+                paragraphs
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sheetFrame = $0 }
-            .measuresSheetBar($fit)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { sheetMinX = $0 }
+            .measuresFittedSheet($measuredHeight)
             .sheetChrome(Text(verbatim: title), onClose: onClose)
         }
-        .presentationDetents(detents)
+        .fittedSheetDetents(
+            measured: min(measuredHeight, Self.expandableThreshold),
+            estimate: min(estimatedHeight, Self.expandableThreshold),
+            expands: (measuredHeight > 0 ? measuredHeight : estimatedHeight) > Self.expandableThreshold,
+            resizing: nil
+        )
         .duoSheetPlacement()
     }
 
     private var paragraphs: some View {
         SynopsisParagraphs(text: text)
-            .frame(width: columnWidth, alignment: .leading)
+            // The page's column, never wider than the sheet leaves room for
+            // (one narrower than the page, or placed further right).
+            .frame(maxWidth: column?.width ?? .infinity, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, leading)
-            .padding(.trailing, column == nil ? sidePadding : 0)
+            .padding(.trailing, column == nil ? sidePadding : Spacing.s20)
             .padding(.top, Self.top)
             .padding(.bottom, Self.bottom)
     }
@@ -72,14 +71,8 @@ struct SynopsisSheet: View {
     /// locked to their fitted detent with no empty growth.
     private static let expandableThreshold: CGFloat = 420
 
-    private var detents: Set<PresentationDetent> {
-        // A clamped column wraps more than the page measured: its own height counts then.
-        let fitted = if let column, columnWidth == column.width {
-            column.height + Self.top + Self.bottom + fit.bar
-        } else {
-            fit.height(estimate: estimate.height(of: paragraphs, in: environment))
-        }
-        return fitted > Self.expandableThreshold ? [.height(Self.expandableThreshold), .large] : [.height(fitted)]
+    private var estimatedHeight: CGFloat {
+        column.map { $0.height + Self.top + Self.bottom + FittedSheet.barEstimate } ?? estimate.height(of: paragraphs, in: environment)
     }
 }
 

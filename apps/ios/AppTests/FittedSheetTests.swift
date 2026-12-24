@@ -29,11 +29,10 @@ extension WindowSuites {
             Case(sheet: "decade", pose: SnapshotWindow.iPhone),
         ])
         func aFittedSheetIsItsContentPlusItsBar(_ fitted: Case) async throws {
-            SnapshotFrames.clearMounted()
             let window = try SnapshotWindow.show(try Self.root(fitted.sheet), in: fitted.pose, systemInsets: fitted.pose.systemInsets)
             defer { window.isHidden = true }
 
-            let shown = await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil && SnapshotFrames.frames["fitted-sheet-content"] != nil }, limit: 900)
+            let shown = await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil && Self.geometry(in: window) != nil }, limit: 900)
             try #require(shown, "\(fitted.testDescription): the sheet never showed its content")
             await SnapshotWindow.frames(untilStill: { Self.geometry(in: window) })
             let measured = try #require(Self.geometry(in: window), "\(fitted.testDescription): no sheet, bar or content")
@@ -44,19 +43,6 @@ extension WindowSuites {
             #expect(abs(measured.contentTop - measured.bar) <= 1, "\(fitted.testDescription): the content starts \(measured.contentTop) down, under a \(measured.bar) bar")
             let fit = measured.bar + measured.contentHeight + measured.bottom
             #expect(abs(measured.sheetHeight - fit) <= 1, "\(fitted.testDescription): the sheet is \(measured.sheetHeight), its bar, content and foot \(fit)")
-        }
-
-        /// The passes before the title bar is in measured a list without its
-        /// rows and a bar of the grabber alone (24 Dec: a decade's card 58
-        /// short, the season list 348).
-        @Test func nothingMeasuredBeforeTheBarCounts() {
-            var fit = SheetFit()
-            #expect(fit.height(estimate: 384) == 384 + FittedSheet.barEstimate)
-            fit.content = 36
-            #expect(fit.height(estimate: 384) == 384 + FittedSheet.barEstimate)
-            fit.measuredBar = 70
-            fit.content = 390
-            #expect(fit.height(estimate: 384) == 460)
         }
 
         private static func root(_ sheet: String) throws -> AnyView {
@@ -94,16 +80,13 @@ extension WindowSuites {
 
         private static func geometry(in window: UIWindow) -> Geometry? {
             guard let view = SnapshotWindow.presentedView(in: window),
-                  let content = SnapshotFrames.frames["fitted-sheet-content"],
+                  let scroll = view.descendants(UIScrollView.self).first, scroll.contentSize.height > 0,
                   let bar = view.descendants(UINavigationBar.self).first(where: { !$0.isHidden }) else { return nil }
-            // In the sheet's own space: a presented sheet can carry a scale
-            // (an iPhone 18 Pro's does), which the window's space includes.
-            let inSheet = view.convert(content, from: window)
             return Geometry(
                 sheetHeight: view.bounds.height,
                 bar: bar.convert(bar.bounds, to: view).maxY,
-                contentTop: inSheet.minY,
-                contentHeight: inSheet.height,
+                contentTop: scroll.convert(CGPoint.zero, to: view).y,
+                contentHeight: scroll.contentSize.height,
                 bottom: view.safeAreaInsets.bottom
             )
         }

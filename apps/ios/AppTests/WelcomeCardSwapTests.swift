@@ -56,6 +56,8 @@ extension WindowSuites {
             let welcome = try #require(stage.run.session.welcome)
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 600), "\(pose.name): the series never landed")
             await stage.historyLanded()
+            // The series is a little shorter than the ghosts it lands on
+            await SnapshotWindow.frames(untilStill: { Self.surface(in: window) })
             var tallest = try #require(Self.surface(in: window)).height
 
             func press(_ page: String, _ what: String, _ matches: @escaping (String) -> Bool) async throws {

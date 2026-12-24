@@ -441,7 +441,7 @@ nonisolated enum DemoProfileData {
           "items": [
             {
               "backdropColor": "#1c2223",
-              "factsLine": "You S03E04 · @mara S02E01",
+              "factsLine": "2022– · 4 seasons · Drama",
               "nextLabel": "2 episodes ahead",
               "nextTone": "cyan",
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",

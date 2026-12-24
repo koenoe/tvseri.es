@@ -94,8 +94,14 @@ extension WindowSuites {
         private func seenIt(_ title: String, in window: UIWindow, _ name: String) async throws {
             let key = { AccessibilityTree.element(labelled: "Mark \(title) as seen", in: window) }
             #expect(await SnapshotWindow.frames(until: { key() != nil }, limit: 300), "\(name): no Seen it")
-            _ = key()?.accessibilityActivate()
-            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Undo", in: window) != nil }), "\(name): nothing says what Seen it did")
+            // Read again at rest: a button found as its card still rises is drawn anew
+            await SnapshotWindow.settle()
+            #expect(key()?.accessibilityActivate() == true, "\(name): Seen it didn't take the press")
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["toast"] != nil }), "\(name): nothing says what Seen it did")
+            // Closed, the card is modal: the toast over it is drawn, but not in the tree
+            if SnapshotFrames.frames["overlay-surface"] == nil {
+                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Undo", in: window) != nil }), "\(name): no Undo")
+            }
             #expect(SnapshotFrames.peak["toast"] == 1, "\(name): \(SnapshotFrames.peak["toast"] ?? 0) toasts for one press")
         }
 

@@ -148,7 +148,7 @@ extension WindowSuites {
             // The page's margin outside the column, as a page gives it
             let page = ScrollView { section.frame(width: column).padding(.horizontal, Spacing.page) }
                 .background(Color(.ground))
-            let window = try SnapshotWindow.show(NavigationStack { page }, in: pose)
+            let window = try SnapshotWindow.show(NavigationStack { page }.environment(DemoServices.model(.signedIn)), in: pose)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(30)
             SnapshotPNG.save(window, as: "circle-picks-\(pose.name)\(column == nil ? "" : "-column")")

@@ -282,26 +282,25 @@ struct DecadeSheet: View {
 
     @Environment(\.toastCenter) private var toast
     @Environment(\.self) private var environment
-    @State private var fit = SheetFit()
+    @State private var measuredHeight: CGFloat = 0
     @State private var estimate = SheetEstimate()
 
     var body: some View {
         let card = DecadeOverlayBody(item: item, onClose: onClose)
-        let height = fit.height(estimate: estimate.height(of: card, in: environment))
 
         NavigationStack {
             ScrollView {
-                card.measuresSheetContent($fit)
+                card
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .measuresSheetBar($fit)
+            .measuresFittedSheet($measuredHeight)
             .sheetChrome()
             .toolbar {
                 SheetClose(action: onClose)
             }
         }
-        .presentationDetents([.height(height)])
+        .fittedSheetDetents(measured: measuredHeight, estimate: estimate.height(of: card, in: environment), resizing: nil)
         .duoSheetPlacement()
         // The landing's host hides its own under a sheet.
         .overlay {

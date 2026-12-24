@@ -46,8 +46,10 @@ extension WindowSuites {
 
             search.open(focus: true)
             search.session.query = "bear"
-            let found = await AccessibilityTree.element(in: window, limit: 600) { $0.hasPrefix("The Bear") }
-            let result = try #require(found, "\(label): no result for bear")
+            _ = await AccessibilityTree.element(in: window, limit: 600) { $0.hasPrefix("The Bear") }
+            // Read again at rest: a row found as the card still opens is drawn anew
+            await SnapshotWindow.settle()
+            let result = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("The Bear") }, "\(label): no result for bear")
             #expect(result.accessibilityActivate(), "\(label): the result didn't take the press")
             #expect(await SnapshotWindow.frames(until: { !search.isOpen }, limit: 600), "\(label): Search stayed up over the series page")
             let pushed = await SnapshotWindow.frames(until: {

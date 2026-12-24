@@ -161,7 +161,11 @@ struct ShellView: View {
             guard due, welcomePresentation == nil else { return }
             openWelcome(at: nil)
         }
-        .modifier(ShellStackWatch(places: places, onChange: stackChanged))
+        // From over the tabs: one that isn't on show changes too (signing out
+        // takes Settings off all of them).
+        .onChange(of: places.home.path.count) { stackChanged(places.home, depth: $1) }
+        .onChange(of: places.discover.path.count) { stackChanged(places.discover, depth: $1) }
+        .onChange(of: places.library.path.count) { stackChanged(places.library, depth: $1) }
         // As the web's sign-in error page: Try again starts over.
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {
             Button(role: .cancel) {} label: { Text(verbatim: "OK") }
@@ -386,21 +390,6 @@ struct ShellView: View {
     /// Held until Sign in has closed: one overlay at a time.
     private var showsNotice: Binding<Bool> {
         Binding { model.notice != nil && overlays.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
-    }
-}
-
-/// The three stacks' depths, from over the tabs: one that isn't on show
-/// changes too (signing out takes Settings off all of them). In a body of its
-/// own, as reading them in the shell's ran the whole shell on every push.
-private struct ShellStackWatch: ViewModifier {
-    let places: ShellPlaces
-    let onChange: (ShellTab, _ depth: Int) -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: places.home.path.count) { onChange(places.home, $1) }
-            .onChange(of: places.discover.path.count) { onChange(places.discover, $1) }
-            .onChange(of: places.library.path.count) { onChange(places.library, $1) }
     }
 }
 

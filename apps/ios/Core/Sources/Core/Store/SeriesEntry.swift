@@ -160,7 +160,7 @@ public final class SeriesEntry {
             return drawn
         }
         for command in pendingCommands {
-            SeriesMutations.apply(command, to: &drawn)
+            SeriesMutations.apply(command, to: &drawn, nextEpisode: me?.remote.next.episode)
         }
         return drawn
     }
@@ -174,29 +174,8 @@ public final class SeriesEntry {
         }
         var mark: EpisodeMark?
         for command in pendingCommands {
-            switch command {
-            case let .markEpisodes(items) where items.contains { $0.ref == ref }:
-                mark = .watched
-            case let .unmarkEpisodes(refs) where refs.contains(ref):
-                mark = .open
-            case let .markScope(season, _) where (season ?? ref.seasonNumber) == ref.seasonNumber && ref.seasonNumber > 0:
-                if mark != .skipped { mark = .watched }
-            case let .unmarkScope(season) where (season ?? ref.seasonNumber) == ref.seasonNumber && ref.seasonNumber > 0:
-                if mark != .skipped { mark = .open }
-            case .markNext where me?.remote.next.episode == ref:
-                mark = .watched
-            case let .stopAt(target) where ref.seasonNumber > 0:
-                if ref <= target {
-                    if mark != .skipped { mark = .watched }
-                } else if mark?.isWatched == true {
-                    mark = .open
-                }
-            case let .prefs(patch):
-                if patch.skip?.contains(ref.code) == true { mark = .skipped }
-                if patch.unskip?.contains(ref.code) == true { mark = .open }
-            default:
-                break
-            }
+            let marking = SeriesMutations.marking(command, nextEpisode: me?.remote.next.episode)
+            mark = marking(ref, mark ?? .open)?.mark ?? mark
         }
         return mark
     }

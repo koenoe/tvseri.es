@@ -219,6 +219,68 @@ struct SeriesMutationsTests {
         }
     }
 
+    /// One press, one answer: the season wall, the history sheet and the
+    /// episode sheet draw every write the same, one after the other. An
+    /// episode sheet whose season wasn't held ignored a whole-season mark,
+    /// and the wall opened a watched episode the others kept.
+    @Test func theThreeViewsAgreeOnEveryWrite() throws {
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-12-01T12:00:00Z"))
+        let answered = try Fixture.decode(Season.self, "app/season/next-up.json")
+        let refs = answered.line.map { Episode.Ref(seasonNumber: answered.number, episodeNumber: $0.episodeNumber) }
+        let restore = try JSONDecoder().decode(RestoreWhen.self, from: Data(#"{"watchedAt":1750000000000,"source":"plex"}"#.utf8))
+        var generator = SeededGenerator(seed: 11)
+
+        for _ in 0..<60 {
+            var season = answered
+            var history = Self.history(of: answered)
+            var episodes = refs.compactMap { answered.seededEpisode(for: $0) }
+            for _ in 0..<8 {
+                let some = refs.filter { _ in Bool.random(using: &generator) }
+                let scope = [nil, answered.number, answered.number + 1].randomElement(using: &generator)!
+                let whens: [MarkWhen] = [.now, .date(1_700_000_000_000), .unknown, .release(tzOffsetMinutes: 0), .restore(restore)]
+                let scopeWhens: [ScopeMarkWhen] = [.now, .date(1_700_000_000_000), .unknown]
+                let command: SeriesMarkCommand = switch Int.random(in: 0..<8, using: &generator) {
+                case 0: .markEpisodes(some.map { .init(ref: $0, when: whens.randomElement(using: &generator)!) })
+                case 1: .unmarkEpisodes(some)
+                case 2: .markScope(seasonNumber: scope, when: scopeWhens.randomElement(using: &generator)!)
+                case 3: .unmarkScope(seasonNumber: scope)
+                case 4: .markNext
+                case 5: .prefs(.init(skip: some.map(\.code)))
+                case 6: .prefs(.init(unskip: some.map(\.code)))
+                default: .stopAt(refs.randomElement(using: &generator)!)
+                }
+                let next = refs.randomElement(using: &generator)!
+                SeriesMutations.apply(command, to: &season, nextEpisode: next, now: now)
+                SeriesMutations.apply(command, to: &history, nextEpisode: next, now: now)
+                for i in episodes.indices { SeriesMutations.apply(command, to: &episodes[i], nextEpisode: next, now: now) }
+
+                // Next up is the season's own to place: open to the others.
+                func plain(_ mark: EpisodeMark) -> EpisodeMark { mark == .next ? .open : mark }
+                let wall = season.line.map { plain($0.mark) }
+                #expect(history.seasons[0].episodes.map { plain($0.mark) } == wall, "\(command)")
+                #expect(episodes.map { plain($0.mark) } == wall, "\(command)")
+                #expect(episodes.map(\.record) == refs.map { season.episode(numbered: $0.episodeNumber)?.record }, "\(command)")
+                #expect(history.seasons[0].watchedCount == wall.count(where: \.isWatched))
+                #expect(history.seasons[0].episodes.allSatisfy { ($0.watchedAt != nil) == ($0.mark == .watched) })
+            }
+        }
+    }
+
+    private static func history(of season: Season) -> SeriesHistory {
+        let episodes = season.line.compactMap { season.episode(numbered: $0.episodeNumber) }.map { tile in
+            SeriesHistory.EpisodeItem(
+                airDate: tile.airDate, airDateText: tile.airDateText, code: tile.code,
+                dateUnknown: tile.mark == .undated, episodeNumber: tile.episodeNumber, mark: tile.mark,
+                title: tile.title, watchedAt: tile.mark == .watched ? tile.record?.at.map { Int64($0) } : nil
+            )
+        }
+        let group = SeriesHistory.SeasonGroup(
+            airedCount: episodes.count(where: \.isAired), episodes: episodes, name: season.name,
+            seasonNumber: season.number, skippedCount: 0, watchedCount: 0
+        )
+        return SeriesHistory(airedCount: group.airedCount, neverAskBefore: false, seasons: [group], watchedCount: 0)
+    }
+
     @Test func optimisticMarkClampsToAiredCountAndPreservesSkippedInScope() throws {
         var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
         let aired = me.airedCount
@@ -235,8 +297,8 @@ struct SeriesMutationsTests {
         var season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
         let focusCode = try #require(season.focus?.episode.code)
         let focusNum = try #require(season.focus?.episode.episodeNumber)
-        season.setSkipped(true, codes: [focusCode])
-        season.setMarkForAllAired(.watched)
+        SeriesMutations.apply(.prefs(.init(skip: [focusCode])), to: &season)
+        SeriesMutations.apply(.markScope(seasonNumber: season.number, when: .now), to: &season)
         #expect(season.episode(numbered: focusNum)?.mark == .skipped)
     }
 }

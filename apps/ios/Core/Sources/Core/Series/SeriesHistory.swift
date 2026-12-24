@@ -10,8 +10,6 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
         public var dateUnknown: Bool
         public var episodeNumber: Int
         public var mark: EpisodeMark
-        /// The record as Undo posts it back; nil unless watched.
-        public var restore: RestoreWhen?
         public var runtime = 0
         public var source: WatchRecord.Source?
         public var title: String

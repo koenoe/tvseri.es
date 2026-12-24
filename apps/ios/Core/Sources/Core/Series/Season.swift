@@ -203,109 +203,45 @@ public struct Season: Decodable, Sendable, Equatable {
             .map { Episode.Ref(seasonNumber: number, episodeNumber: $0.episodeNumber) }
     }
 
-    /// Optimistically updates marks and watch records across `focus`, `open`,
-    /// `watched`, and `line`, then immediately rebalances UP NEXT `focus`,
-    /// `.next` cyan segment in `line`, `open`, and `watched` on frame 0.
-    public mutating func setMark(
-        _ nextMark: EpisodeMark,
-        for refs: Set<Episode.Ref>,
-        record nextRecord: WatchRecord? = nil,
-        updateRecord: Bool = false,
-        ownsNextUp: Bool = true
-    ) {
-        guard !refs.isEmpty else { return }
-        let season = number
-        mark(
-            nextMark,
-            record: nextRecord,
-            updateRecord: updateRecord,
-            tiles: { refs.contains($0.ref) },
-            line: { refs.contains(Episode.Ref(seasonNumber: season, episodeNumber: $0.episodeNumber)) }
-        )
-        rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
-    }
-
-    /// Optimistically marks or unmarks every aired non-skipped episode in this season
-    /// across tiles and `line`, then rebalances `focus`, `open`, `watched`, and `.next`.
-    public mutating func setMarkForAllAired(
-        _ nextMark: EpisodeMark,
-        record nextRecord: WatchRecord? = nil,
-        updateRecord: Bool = false,
-        ownsNextUp: Bool = true
-    ) {
-        mark(
-            nextMark,
-            record: nextRecord,
-            updateRecord: updateRecord,
-            tiles: { $0.mark.isAired && $0.mark != .skipped },
-            line: { $0.mark.isAired && $0.mark != .skipped }
-        )
-        rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
-    }
-
-    /// Optimistically toggles skipped state for episode `codes` across tiles and
-    /// `line`, then rebalances `focus`, `open`, `watched`, and `.next`.
-    public mutating func setSkipped(_ skipped: Bool, codes: Set<String>, ownsNextUp: Bool = true) {
-        guard !codes.isEmpty else { return }
-        let season = number
-        mark(
-            skipped ? .skipped : .open,
-            record: skipped ? WatchRecord(text: "Skipped") : nil,
-            updateRecord: true,
-            tiles: { codes.contains($0.code) },
-            line: { codes.contains(Episode.Ref.formatCode(season: season, episode: $0.episodeNumber)) }
-        )
-        rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
-    }
-
-    /// Sets `nextMark` (and the record, when `updateRecord`) on every tile in
-    /// `focus`, `open` and `watched` and every `line` segment that matches.
-    private mutating func mark(
-        _ nextMark: EpisodeMark,
-        record nextRecord: WatchRecord?,
-        updateRecord: Bool,
-        tiles matches: (EpisodeTile) -> Bool,
-        line lineMatches: (LineEpisode) -> Bool
-    ) {
-        func apply(_ tile: inout EpisodeTile) {
-            tile.mark = nextMark
-            if updateRecord { tile.record = nextRecord }
+    /// Draws a write on the line and the tiles' records, then places every
+    /// tile and Next up again from the line. A season the write leaves alone
+    /// stays as the server drew it.
+    mutating func draw(_ marking: SeriesMutations.Marking, ownsNextUp: Bool) {
+        var records: [Int: WatchRecord?] = [:]
+        for i in line.indices {
+            let ref = Episode.Ref(seasonNumber: number, episodeNumber: line[i].episodeNumber)
+            guard let change = marking(ref, line[i].mark) else { continue }
+            line[i].mark = change.mark
+            records.updateValue(change.record, forKey: ref.episodeNumber)
         }
-        if var f = focus, matches(f.episode) {
-            apply(&f.episode)
-            focus = f
+        guard !records.isEmpty else { return }
+        func record(_ tile: inout EpisodeTile) {
+            if let record = records[tile.episodeNumber] { tile.record = record }
         }
-        for i in open.indices where matches(open[i]) {
-            apply(&open[i])
+        if var focus {
+            record(&focus.episode)
+            self.focus = focus
         }
-        if var w = watched {
-            for i in w.items.indices {
-                switch w.items[i] {
-                case var .episode(ep) where matches(ep):
-                    apply(&ep)
-                    w.items[i] = .episode(ep)
-                case var .stack(stack):
-                    var changed = false
-                    for j in stack.episodes.indices where matches(stack.episodes[j]) {
-                        apply(&stack.episodes[j])
-                        changed = true
-                    }
-                    if changed { w.items[i] = .stack(stack) }
-                default:
-                    break
-                }
+        for i in open.indices { record(&open[i]) }
+        for i in (watched?.items ?? []).indices {
+            switch watched?.items[i] {
+            case var .episode(tile)?:
+                record(&tile)
+                watched?.items[i] = .episode(tile)
+            case var .stack(stack)?:
+                for j in stack.episodes.indices { record(&stack.episodes[j]) }
+                watched?.items[i] = .stack(stack)
+            case nil:
+                break
             }
-            watched = w
         }
-        for i in line.indices where lineMatches(line[i]) {
-            line[i].mark = nextMark
-        }
+        rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
     }
 
     /// Re-partitions `focus` (UP NEXT big tile), `open`, `watched`, `facts`, and
     /// the `.next` cyan segment in `line` immediately after a local mark so the
     /// season wall never lags waiting for a server round-trip.
-    public mutating func rebalanceAfterLocalMark(ownsNextUp: Bool = true) {
+    mutating func rebalanceAfterLocalMark(ownsNextUp: Bool = true) {
         var tilesByNumber: [Int: EpisodeTile] = [:]
         for tile in allEpisodes {
             tilesByNumber[tile.episodeNumber] = tile

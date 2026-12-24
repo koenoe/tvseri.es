@@ -97,8 +97,7 @@ extension KitFont {
                 ?? UIFont.systemFont(ofSize: scaledSize, weight: .heavy)
         }
 
-        let resolved = legibility == .bold ? weight.legible : weight
-        let wght = resolved.interAxisValue
+        let wght = (legibility == .bold ? weight.legible : weight).interAxisValue
         let opsz = min(32, max(14, Double(scaledSize)))
         let variations: [NSNumber: NSNumber] = [
             NSNumber(value: Self.wghtAxisTag): NSNumber(value: wght),
@@ -112,7 +111,7 @@ extension KitFont {
         if font.familyName == "Inter" {
             return font
         }
-        return UIFont.systemFont(ofSize: scaledSize, weight: resolved.uiKit)
+        return UIFont.systemFont(ofSize: scaledSize)
     }
 
     /// Four-character OpenType variation axis tags (`'wght'`, `'opsz'`).
@@ -239,33 +238,14 @@ extension Font.TextStyle {
 }
 
 private extension Font.Weight {
+    /// The weights the type rules use (`DESIGN.md`, Type).
     var interAxisValue: Double {
         switch self {
-        case .ultraLight: 200
-        case .thin: 250
-        case .light: 300
-        case .regular: 400
         case .medium: 500
         case .semibold: 600
         case .bold: 700
         case .heavy: 800
-        case .black: 900
         default: 400
-        }
-    }
-
-    var uiKit: UIFont.Weight {
-        switch self {
-        case .ultraLight: .ultraLight
-        case .thin: .thin
-        case .light: .light
-        case .regular: .regular
-        case .medium: .medium
-        case .semibold: .semibold
-        case .bold: .bold
-        case .heavy: .heavy
-        case .black: .black
-        default: .regular
         }
     }
 }

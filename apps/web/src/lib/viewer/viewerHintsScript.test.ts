@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 5,236 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 5,242 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -63,7 +63,7 @@ describe('the pre-paint script (inlined in every document)', () => {
       mangle: true,
     });
     // The one pinned limit: grow it only on purpose. Per hint
-    // (minified): cookie read 163, Home (and its This week hint, 78: the ticket count; its
+    // (minified): cookie read 163, Home (and its This week hint, 84: the ticket count; its
     // Continue watching slot hint and the new account's Home, 215)/show
     // prompt (89 of it: the unknown library, the welcome cookie's new
     // account)/Stats/Plex 1,160, Your circle's line 119 (its key, the
@@ -95,7 +95,7 @@ describe('the pre-paint script (inlined in every document)', () => {
     // nothing here builds them). The welcome's step
     // (`data-welcome-step`) is its own page's script (`welcomeStep.ts`), not
     // every document's.
-    expect(code.length).toBeLessThanOrEqual(5236);
+    expect(code.length).toBeLessThanOrEqual(5242);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

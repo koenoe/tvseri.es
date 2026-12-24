@@ -643,11 +643,12 @@ describe('This week for you hint', () => {
   });
 
   it.each([
-    [1, '1'],
-    [2, '2'],
+    // stored before the row needed three series: no row comes now
+    [1, 'none'],
+    [2, 'none'],
     [3, '3'],
     [4, '4+'],
-  ])('says how many tickets it held: %i', (count, value) => {
+  ])('says how many tickets it held, none under three: %i', (count, value) => {
     expect(run('/', { week: week(count) }).attributes['data-home-week']).toBe(
       value,
     );

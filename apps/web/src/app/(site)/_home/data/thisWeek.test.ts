@@ -45,14 +45,30 @@ describe('thisWeekOf', () => {
   });
 
   it('leaves out a day that has passed', () => {
-    expect(ids(thisWeekOf([airing(1, -1), airing(2, 0)]))).toEqual([2]);
+    expect(
+      ids(
+        thisWeekOf([airing(1, -1), airing(2, 0), airing(3, 1), airing(4, 2)]),
+      ),
+    ).toEqual([2, 3, 4]);
   });
 
   it('keeps one show’s two airings on two days', () => {
-    expect(ids(thisWeekOf([airing(1, 0, 4), airing(1, 2, 5)]))).toEqual([1, 1]);
+    expect(
+      ids(
+        thisWeekOf([
+          airing(1, 0, 4),
+          airing(1, 2, 5),
+          airing(2, 3),
+          airing(3, 4),
+        ]),
+      ),
+    ).toEqual([1, 1, 2, 3]);
   });
 
-  it('is empty with nothing this week', () => {
-    expect(thisWeekOf([airing(1, 9)])).toEqual([]);
+  it('is no row with fewer than three series, however many days they air', () => {
+    expect(thisWeekOf([airing(1, 0), airing(2, 1), airing(3, 9)])).toEqual([]);
+    expect(
+      thisWeekOf([airing(1, 0, 4), airing(1, 2, 5), airing(2, 3)]),
+    ).toEqual([]);
   });
 });

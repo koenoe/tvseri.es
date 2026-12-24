@@ -100,7 +100,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-12 | leaves out per row what the viewer’s library rules out, and nothing else | `apps/web/src/lib/home/rows.property.test.ts` |
 | home-13 | every shared row draws within the plan’s wait, whichever viewer reads never answer | `apps/web/src/app/(site)/_home/data/viewer.property.test.ts` |
 | home-14 | within (properties, home-14): never rejects: the read when it answers in time, else the fallback | `apps/web/src/app/(site)/_home/data/within.property.test.ts` |
-| home-15 | thisWeekOf (properties, home-15): draws the soonest eight of the week: day by day from today, each day in the read’s order, one show on two days as two | `apps/web/src/app/(site)/_home/data/thisWeek.property.test.ts` |
+| home-15 | thisWeekOf (properties, home-15): draws the soonest eight of a week of three series or more: day by day from today, each day in the read’s order, one show on two days as two | `apps/web/src/app/(site)/_home/data/thisWeek.property.test.ts` |
 | home-16 | The API's picks: a source and shows like it, never the source itself */ | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/lib/home/rows.property.test.ts` |
 | home-17 | a personal row with nothing of its own is null at once, never waiting for the rows above | `apps/web/src/lib/home/rows.property.test.ts` |
 | home-18 | sends the web row enough shows to keep its count when TMDB has them | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/lib/home/claims.property.test.ts` |

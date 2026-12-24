@@ -74,11 +74,11 @@ import { SETUP_HINT, SETUP_HINT_KEY } from './setupHintKey';
  *   year in the path against the current year (the phone's sentence
  *   placeholder), and `data-stats-share` when the year has its share card
  *   (up to `cardYear`, `lastCardYear`): its Share is reserved.
- * - `data-home-week="none|1|2|3|4+"` on Home, for a signed-in viewer: how
+ * - `data-home-week="none|3|4+"` on Home, for a signed-in viewer: how
  *   many tickets This week for you drew on their last visit here
- *   (`persistHomeHint`). Empty, its placeholder holds no space; on a phone
- *   it draws that many tickets, and the fold pill only past three. Without
- *   a hint (or with 4+) the placeholder draws three and the pill.
+ *   (`persistHomeHint`). Under three there is no row (`thisWeekOf`), so its
+ *   placeholder holds no space, also for a 1 or 2 stored before that rule.
+ *   The fold pill is held only past three, or without a hint.
  * - `data-passes="<n>"` on `/settings/connected-apps`, for a signed-in
  *   viewer: how many apps were connected when this browser last drew them
  *   or the Settings menu counted them (`persistPassesHint`), `data-plex` when Plex was one: the placeholder is
@@ -403,8 +403,11 @@ export function applyHtmlHints({
       if (slotHint?.l === 1 || slotHint?.l === 2) {
         root.setAttribute('data-home-lane', String(slotHint.l));
       }
-      // the tickets the week drew last here, 4 and more alike; else nothing
-      const week = ['none', '1', '2', '3', '4+'][read(keys.week, user)?.n];
+      // the tickets the week drew last here, 4 and more alike; a 1 or 2 was
+      // stored before the row needed three (`thisWeekOf`): none comes now
+      const week = ['none', 'none', 'none', '3', '4+'][
+        read(keys.week, user)?.n
+      ];
       if (week) {
         root.setAttribute('data-home-week', week);
       }

@@ -184,8 +184,9 @@ export async function ContinueWatchingSlot() {
 
 /**
  * Its read starts from the token beside the profile, as Continue watching's
- * does; signed out, or with nothing airing this week, nothing at all (and the
- * week's hint says so for the next visit), but its empty state while Finish
+ * does; signed out, or with under three series airing this week
+ * (`thisWeekOf`), nothing at all (and the week's hint says so for the next
+ * visit), but its empty state while Finish
  * setting up is open: setup is read only then (`homeSetup`, shared with the
  * card), so it never holds the tickets back
  */

@@ -48,7 +48,6 @@ describe('persistHomeHint: This week for you', () => {
   });
 
   it.each([
-    [1, '1'],
     [3, '3'],
     [4, '4+'],
     [9, '4+'],

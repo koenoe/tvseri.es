@@ -63,6 +63,8 @@ struct ProfileCatchingUpLane: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
+            // The title beside it is the same link, with a name.
+            .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 HStack(alignment: .top, spacing: 10) {

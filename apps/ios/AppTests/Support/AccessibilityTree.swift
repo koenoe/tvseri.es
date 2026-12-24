@@ -31,6 +31,18 @@ enum AccessibilityTree {
         return found
     }
 
+    /// The buttons and links VoiceOver stops on with nothing to say.
+    static func nameless(in window: UIWindow) -> [NSObject] {
+        var found: [NSObject] = []
+        var stack: [NSObject] = [window]
+        while let next = stack.popLast() {
+            let isControl = next.accessibilityTraits.contains(.button) || next.accessibilityTraits.contains(.link)
+            if next !== window, next.isAccessibilityElement, isControl, (next.accessibilityLabel ?? "").isEmpty { found.append(next) }
+            stack.append(contentsOf: children(of: next))
+        }
+        return found
+    }
+
     /// Every label in the order VoiceOver swipes through them: a container's
     /// elements where it names them, else its subviews.
     static func swipeOrder(in window: UIWindow) -> [String] {

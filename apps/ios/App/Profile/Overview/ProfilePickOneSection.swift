@@ -165,6 +165,8 @@ struct ProfilePickOneSection: View {
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(frontRoute)
+                        // The title under the deck is the same link, with a name.
+                        .accessibilityHidden(true)
                     } else {
                         cardArtwork(card, shape: cardShape, dim: spec.dim)
                             .allowsHitTesting(false)

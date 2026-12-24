@@ -133,6 +133,8 @@ struct ProfilePausedLane: View {
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(route)
+                        // The words beside it are the same link, with a name.
+                        .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: Spacing.s8) {
                             NavigationLink(value: route) {

@@ -80,9 +80,7 @@ struct ProfileCirclePersonRow: View {
                         followButton
                     }
 
-                    profileLink {
-                        chevronCircle
-                    }
+                    chevronLink
                 }
                 .padding(.vertical, Spacing.s20)
                 .padding(.leading, Spacing.s24)
@@ -94,9 +92,7 @@ struct ProfileCirclePersonRow: View {
                             textStack(showsTags: false)
                         }
 
-                        profileLink {
-                            chevronCircle
-                        }
+                        chevronLink
                     }
 
                     if !isMe || !tags.isEmpty {
@@ -276,6 +272,12 @@ struct ProfileCirclePersonRow: View {
         .disabled(isBusy)
     }
 
+    /// The words beside it are the same button, with a name.
+    private var chevronLink: some View {
+        profileLink { chevronCircle }
+            .accessibilityHidden(true)
+    }
+
     private var chevronCircle: some View {
         GlyphIcon(glyph: .chevronRight16, size: 16)
             .foregroundStyle(.white.opacity(0.7))
@@ -284,6 +286,5 @@ struct ProfileCirclePersonRow: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(.circle)
             .padding(-Spacing.s4)
-            .accessibilityHidden(true)
     }
 }

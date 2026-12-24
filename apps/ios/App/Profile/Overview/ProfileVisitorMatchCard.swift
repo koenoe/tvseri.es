@@ -222,6 +222,8 @@ struct ProfileVisitorMatchCard: View {
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(route)
+                        // The poster draws no words of its own.
+                        .accessibilityLabel(pick.title)
 
                         CircleActionButton(
                             glyph: .bookmark20,

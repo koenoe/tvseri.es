@@ -124,6 +124,10 @@ struct ProfileRecentlyWatchedSection: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        // The poster draws no words of its own.
+        .accessibilityLabel(
+            "\(stack.title), \(stack.codeRange), \(whenText)" + (!isOwner && stack.isNewToYou ? ", New to you" : "")
+        )
     }
 
     private func collapsedPile(
@@ -204,6 +208,8 @@ struct ProfileRecentlyWatchedSection: View {
                 }
                 .buttonStyle(TileButton())
                 .seriesZoomSource(route)
+                // The poster draws no words of its own.
+                .accessibilityLabel("\(stack.title), \(episode.code)")
 
                 if showCollapseChip {
                     Button {

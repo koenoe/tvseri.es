@@ -115,6 +115,7 @@ struct ProfileHistoryRowCard: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
+            .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(alignment: .top, spacing: Spacing.s12) {
@@ -122,6 +123,7 @@ struct ProfileHistoryRowCard: View {
                         titleLine(desktop: false)
                     }
                     .buttonStyle(TileButton())
+                    .accessibilityLabel(spokenLine)
 
                     actionControl
                 }
@@ -131,6 +133,7 @@ struct ProfileHistoryRowCard: View {
                         codeLine(desktop: false)
                     }
                     .buttonStyle(TileButton())
+                    .accessibilityHidden(true)
                     .layoutPriority(-1)
 
                     HStack(spacing: Spacing.s8) {
@@ -145,6 +148,14 @@ struct ProfileHistoryRowCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// The phone row's poster, title and code line are one link three times:
+    /// VoiceOver gets the title's, saying what all three show.
+    private var spokenLine: String {
+        let isNew = !isOwner && row.isNewToYou
+        let episode = row.episodeTitle.flatMap { $0.isEmpty ? nil : $0 } ?? row.countText
+        return [row.title, isNew ? "New to you" : nil, row.range, episode].compactMap(\.self).joined(separator: ", ")
     }
 
     /// The web's md row: the poster, the title over the code line, the

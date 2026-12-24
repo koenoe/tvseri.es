@@ -127,6 +127,73 @@ extension WindowSuites {
             }
         }
 
+        /// A poster draws no words, so a link round one alone said nothing:
+        /// every control of a profile's pages has a name, in both column
+        /// forms, yours and a member's.
+        @Test(arguments: ["alex", "mara"], [LibraryDestination.overview, .circle, .history])
+        func everyControlOfAProfilesPagesHasAName(_ username: String, _ destination: LibraryDestination) async throws {
+            AccessibilityTree.enable()
+            for pose in SnapshotWindow.all {
+                let (window, session) = try await Self.profile(username, at: destination, in: pose)
+                defer { window.isHidden = true }
+                // The unfolded pile's episodes too.
+                let pile = AccessibilityTree.first(in: window) { $0.hasSuffix("Double tap to expand.") }
+                #expect(pile?.accessibilityActivate() != false)
+                await SnapshotWindow.frames(20)
+                let nameless = AccessibilityTree.nameless(in: window).map { AccessibilityTree.frame(of: $0, in: window) }
+                #expect(nameless.isEmpty, "\(session.username) \(destination) \(pose.name): \(nameless)")
+            }
+        }
+
+        /// Recently watched's tiles say which series, a pile's episodes too,
+        /// and a member's one that's new to you says so.
+        @Test(arguments: ["alex", "mara"])
+        func recentlyWatchedSaysWhichSeries(_ username: String) async throws {
+            AccessibilityTree.enable()
+            let (window, session) = try await Self.profile(username, at: .overview, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            let stacks = try #require(session.overview?.recentlyWatched)
+            for stack in stacks.prefix(3) where stack.episodes.count == 1 {
+                let label = try #require(
+                    AccessibilityTree.first(in: window) { $0.hasPrefix("\(stack.title), \(stack.codeRange), ") }?.accessibilityLabel,
+                    "nothing says \(stack.title) \(stack.codeRange)"
+                )
+                #expect(label.hasSuffix("New to you") == (username == "mara" && stack.isNewToYou), "\(label)")
+            }
+        }
+
+        /// A phone's History row is three links to one place: VoiceOver
+        /// finds one, with everything the row says, and the ⋯ beside it.
+        @Test func aHistoryRowIsOneLinkWithItsWholeLine() async throws {
+            AccessibilityTree.enable()
+            let (window, session) = try await Self.profile("alex", at: .history, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            let row = try #require(session.history?.months.first?.days.first?.rows.first)
+            let links = AccessibilityTree.elements(in: window) { $0.hasPrefix(row.title) }
+            #expect(links.contains { ($0.accessibilityLabel ?? "").contains(row.range) }, "\(links.compactMap(\.accessibilityLabel))")
+            #expect(AccessibilityTree.element(labelled: "More actions for \(row.title)", in: window) != nil)
+        }
+
+        /// A profile's page, loaded.
+        private static func profile(_ username: String, at destination: LibraryDestination, in pose: SnapshotWindow.Pose) async throws -> (UIWindow, ProfileSession) {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: username, region: "GB")
+            let view = MemberLibrary(session: session, navigation: LibraryNavigation(selection: destination)).environment(model)
+            let window = try SnapshotWindow.show(view, in: pose)
+            let loaded = {
+                switch destination {
+                case .calendar: session.calendar != nil
+                case .circle: session.circle != nil
+                case .history: session.history != nil
+                default: session.overview != nil
+                }
+            }
+            #expect(await SnapshotWindow.frames(until: loaded, limit: 400), "\(username) \(destination) never loaded")
+            await SnapshotWindow.frames(20)
+            return (window, session)
+        }
+
         /// QA 10 Dec: a poster without art broke its title mid-word
         /// ("Severan/ce"). As the web's `ArtPlaceholder` (no break-words), a
         /// word wider than the column runs on whole and is clipped; the

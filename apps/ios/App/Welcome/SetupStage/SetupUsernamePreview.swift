@@ -7,10 +7,11 @@ import SwiftUI
 struct SetupUsernamePreview: View {
     let handle: String?
     let preview: AppSetup.Preview
-    let isGhost: Bool
+
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
-        if isGhost {
+        if redactionReasons.isGhost {
             VStack(spacing: Spacing.s12) {
                 Capsule()
                     .fill(.white.opacity(0.1))

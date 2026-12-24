@@ -1,29 +1,24 @@
 import Core
 import SwiftUI
 
-/// Finish setting up's stage beside the card open wide (no inner box border,
-/// Variant 2): the next part in miniature, each part's own view drawing its
-/// ghost while the row is a placeholder.
+/// Finish setting up's stage beside the card open wide: the next part in
+/// miniature, each part's own view drawing its ghost while the row is a
+/// placeholder.
 struct SetupPreviewStage: View {
-    let next: SetupPart
-    let posters: [String]
-    let handle: String?
-    /// The stage's words (`AppSetup.preview`).
-    let preview: AppSetup.Preview
-    let isGhost: Bool
+    let setup: AppSetup
 
     var body: some View {
-        switch next {
+        switch setup.next {
         case .services:
-            SetupServicesGrid(services: preview.services, isGhost: isGhost)
+            SetupServicesGrid(services: setup.preview.services)
         case .watching:
-            SetupPosterFan(mode: .watching, posters: posters, code: preview.code, isGhost: isGhost)
+            SetupPosterFan(mode: .watching, posters: setup.posters, code: setup.preview.code)
         case .watched:
-            SetupPosterFan(mode: .watched, posters: posters, code: preview.code, isGhost: isGhost)
+            SetupPosterFan(mode: .watched, posters: setup.posters, code: setup.preview.code)
         case .username:
-            SetupUsernamePreview(handle: handle, preview: preview, isGhost: isGhost)
+            SetupUsernamePreview(handle: setup.handle, preview: setup.preview)
         case .history, .unknown:
-            SetupHistorySync(services: preview.services, isGhost: isGhost)
+            SetupHistorySync(services: setup.preview.services)
         }
     }
 

@@ -10,17 +10,19 @@ struct SetupPosterFan: View {
     let posters: [String]
     /// The episode code on the watching poster (`AppSetup.Preview.code`).
     let code: String
-    let isGhost: Bool
+
+    @Environment(\.redactionReasons) private var redactionReasons
 
     static let sideSize = CGSize(width: 82, height: 123)
     static let centreSize = CGSize(width: 94, height: 141)
     static let corner: CGFloat = 10
 
     var body: some View {
-        if isGhost {
+        if redactionReasons.isGhost {
             ZStack {
-                ghostSide(-1)
-                ghostSide(1)
+                ForEach([-1, 1], id: \.self) { sign in
+                    behind(sign, RoundedRectangle(cornerRadius: Self.corner).fill(.white.opacity(0.08)))
+                }
                 RoundedRectangle(cornerRadius: Self.corner)
                     .fill(.white.opacity(0.11))
                     .frame(width: Self.centreSize.width, height: Self.centreSize.height)
@@ -40,20 +42,16 @@ struct SetupPosterFan: View {
         }
     }
 
-    /// A poster behind the front one, tilted out to the side `sign` names
-    /// (−1 leading, 1 trailing).
     private func side(_ poster: String, _ sign: CGFloat) -> some View {
-        Picture(poster, .poster, radius: Self.corner, title: "")
-            .frame(width: Self.sideSize.width, height: Self.sideSize.height)
-            .rotationEffect(.degrees(9 * sign))
-            .offset(x: 60 * sign, y: 8)
+        behind(sign, Picture(poster, .poster, radius: Self.corner, title: ""))
             .opacity(0.9)
             .shadow(color: .black.opacity(0.75), radius: 14, y: 10)
     }
 
-    private func ghostSide(_ sign: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: Self.corner)
-            .fill(.white.opacity(0.08))
+    /// Behind the front poster, tilted out to the side `sign` names
+    /// (−1 leading, 1 trailing).
+    private func behind(_ sign: CGFloat, _ card: some View) -> some View {
+        card
             .frame(width: Self.sideSize.width, height: Self.sideSize.height)
             .rotationEffect(.degrees(9 * sign))
             .offset(x: 60 * sign, y: 8)

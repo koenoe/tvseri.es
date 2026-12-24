@@ -7,13 +7,15 @@ import SwiftUI
 /// ghost is the same row in blank tiles.
 struct SetupHistorySync: View {
     let services: [AppSetup.Preview.Service]
-    let isGhost: Bool
+
+    @Environment(\.redactionReasons) private var redactionReasons
 
     /// The stack's stagger, front to back.
     private static let stackOffsets: [CGFloat] = [0, 4, -4]
+    private static let ghostFills = [0.09, 0.07, 0.06]
 
     var body: some View {
-        if isGhost {
+        if redactionReasons.isGhost {
             ghost
         } else {
             let sources = Array(services.prefix(Self.stackOffsets.count).enumerated())
@@ -57,22 +59,17 @@ struct SetupHistorySync: View {
     private var ghost: some View {
         HStack(spacing: Spacing.s16) {
             HStack(spacing: -12) {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.white.opacity(0.09))
-                    .frame(width: 48, height: 48)
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.white.opacity(0.07))
-                    .frame(width: 48, height: 48)
-                    .offset(y: 4)
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.white.opacity(0.06))
-                    .frame(width: 48, height: 48)
-                    .offset(y: -4)
+                ForEach(0..<3, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(.white.opacity(Self.ghostFills[index]))
+                        .frame(width: 48, height: 48)
+                        .offset(y: Self.stackOffsets[index])
+                }
             }
             HStack(spacing: 5) {
-                Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
-                Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
-                Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
+                ForEach(0..<3, id: \.self) { _ in
+                    Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
+                }
                 GlyphIcon(glyph: .arrowRight16, size: 13)
                     .foregroundStyle(.white.opacity(0.12))
             }

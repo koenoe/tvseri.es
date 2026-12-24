@@ -9,10 +9,8 @@ struct SetupEmptyCard: View {
     let glyph: Glyph
 
     @Environment(\.openWelcome) private var openWelcome
-    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
-        let isGhost = redactionReasons.isGhost
         ProfileEmptyState(
             glyph: glyph,
             title: empty.title,
@@ -21,6 +19,6 @@ struct SetupEmptyCard: View {
             Button(empty.action) { openWelcome(at: empty.part) }
                 .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
         }
-        .prewarmsWelcome(at: empty.part, isGhost: isGhost)
+        .prewarmsWelcome(at: empty.part)
     }
 }

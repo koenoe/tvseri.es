@@ -6,7 +6,8 @@ import SwiftUI
 /// answer names none. Its ghost is six blank tiles in the same grid.
 struct SetupServicesGrid: View {
     let services: [AppSetup.Preview.Service]
-    let isGhost: Bool
+
+    @Environment(\.redactionReasons) private var redactionReasons
 
     private static let tile: CGFloat = 54
     private static let corner: CGFloat = 13
@@ -18,7 +19,7 @@ struct SetupServicesGrid: View {
 
     var body: some View {
         LazyVGrid(columns: Self.columns, spacing: 10) {
-            if isGhost {
+            if redactionReasons.isGhost {
                 ForEach(0..<6, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: Self.corner)
                         .fill(.white.opacity(0.08))

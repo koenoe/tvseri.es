@@ -4,7 +4,7 @@ import SwiftUI
 /// Finish setting up (matching web `SetupRow.tsx` Variant 2: `BAR_GLASS` +
 /// poster colour aura): same `WebGlassChrome` surface and 12 pt corners as
 /// `InProgressLane`, soft poster/brand colour bloom behind the right-hand
-/// preview stage, five progress pills in the top eyebrow, step headline & copy,
+/// preview stage, a progress pill per part in the top eyebrow, step headline & copy,
 /// and one solid white primary CTA into the Welcome flow at `setup.next`.
 struct FinishSettingUpRow: View {
     let setup: AppSetup
@@ -22,12 +22,11 @@ struct FinishSettingUpRow: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let isGhost = redactionReasons.isGhost
-        // Every word, the posters and the handle are the server's.
-        let doneLabel = setup.count
 
+        // Every word, the posters and the handle are the server's.
         HStack(alignment: .center, spacing: Spacing.s32) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
-                eyebrow(doneLabel: doneLabel, isGhost: isGhost)
+                eyebrow(isGhost: isGhost)
 
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     Text(verbatim: setup.heading)
@@ -59,15 +58,9 @@ struct FinishSettingUpRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if kitWide {
-                SetupPreviewStage(
-                    next: setup.next,
-                    posters: setup.posters,
-                    handle: setup.handle,
-                    preview: setup.preview,
-                    isGhost: isGhost
-                )
-                .frame(width: 248, height: 172)
-                .accessibilityHidden(true)
+                SetupPreviewStage(setup: setup)
+                    .frame(width: 248, height: 172)
+                    .accessibilityHidden(true)
             }
         }
         .padding(kitWide ? Spacing.s24 : Spacing.s20)
@@ -92,10 +85,10 @@ struct FinishSettingUpRow: View {
         }
         .monospacedDigit()
         .recordsSnapshotFrame("finish-setting-up")
-        .prewarmsWelcome(at: setup.next, isGhost: isGhost)
+        .prewarmsWelcome(at: setup.next)
     }
 
-    private func eyebrow(doneLabel: String, isGhost: Bool) -> some View {
+    private func eyebrow(isGhost: Bool) -> some View {
         // The dot sits on the title's first line, so a title that wraps at
         // a large text size keeps it beside its opening words.
         let title = HStack(alignment: .top, spacing: 10) {
@@ -119,12 +112,12 @@ struct FinishSettingUpRow: View {
         }
 
         let progress = HStack(spacing: Spacing.s12) {
-            Text(verbatim: doneLabel)
+            Text(verbatim: setup.count)
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.56))
                 .fixedSize()
 
-            SetupBars(bars: setup.bars, next: setup.next, isGhost: isGhost)
+            SetupBars(bars: setup.bars, next: setup.next)
         }
 
         // 36 kept clear on the right for the ×, so the row is picked and
@@ -156,12 +149,13 @@ struct FinishSettingUpRow: View {
     }
 }
 
-/// Five progress pills in the eyebrow: white for done, glowing cyan for next,
+/// The eyebrow's progress pills, one a part: white for done, glowing cyan for next,
 /// subtle translucent white for remaining.
 private struct SetupBars: View {
     let bars: [AppSetup.Bar]
     let next: SetupPart
-    let isGhost: Bool
+
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         HStack(spacing: 5) {
@@ -172,7 +166,7 @@ private struct SetupBars: View {
                     .fill(fill(done: bar.done, isNext: isNext))
                     .frame(width: 18, height: 3.5)
                     .shadow(
-                        color: !isGhost && isNext ? Color.cyan.opacity(0.7) : .clear,
+                        color: !redactionReasons.isGhost && isNext ? Color.cyan.opacity(0.7) : .clear,
                         radius: 4
                     )
             }
@@ -181,7 +175,7 @@ private struct SetupBars: View {
     }
 
     private func fill(done: Bool, isNext: Bool) -> Color {
-        if isGhost { return .white.opacity(0.1) }
+        if redactionReasons.isGhost { return .white.opacity(0.1) }
         if done { return .white }
         if isNext { return .cyan }
         return .white.opacity(0.24)

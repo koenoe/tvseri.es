@@ -14,7 +14,7 @@ struct ReleaseTile: View {
     @Environment(\.kitWide) private var isWide
     @Environment(\.redactionReasons) private var redaction
     /// How much the viewer's type grows a line of the written title.
-    @ScaledMetric(relativeTo: .title2) private var titleScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .title3) private var titleScale: CGFloat = 1
 
     var body: some View {
         let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color, hasAired: tile.inferredHasAired())

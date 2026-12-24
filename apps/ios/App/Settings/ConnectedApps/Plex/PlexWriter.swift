@@ -14,19 +14,20 @@ struct PlexWriter {
     /// The answer in place, then the place's own answer read again
     let apply: (PlexReply) async -> Void
 
-    /// Create my Plex URL, or New URL; `said` is the card's own toast
-    func create(said: String) async -> Bool {
-        await write(said: said) { () throws(LoadError) in try await model.createPlexURL() }
+    /// Create my Plex URL, or New URL; `said` is the card's own toast. The
+    /// card as it is then, nil when it couldn't be
+    func create(said: String) async -> PlexCard? {
+        await write(said: said) { () throws(LoadError) in try await model.createPlexURL() }?.plex
     }
 
     func disconnect(said: String) async -> Bool {
-        await write(said: said) { () throws(LoadError) in try await model.disconnectPlex() }
+        await write(said: said) { () throws(LoadError) in try await model.disconnectPlex() } != nil
     }
 
     /// Pause, its toast with Undo; Undo sends the other value back,
     /// untoasted (the web's `setPaused`)
     func pause(_ paused: Bool, words: PlexCard.Options.Pause, undoable: Bool = true) async -> Bool {
-        let done = await write(said: nil) { () throws(LoadError) in try await model.updatePlex(paused: paused) }
+        let done = await write(said: nil) { () throws(LoadError) in try await model.updatePlex(paused: paused) } != nil
         if done, undoable {
             toast?.show(paused ? words.paused : words.resumed, isError: false, undoLabel: words.undo) {
                 _ = await pause(!paused, words: words, undoable: false)
@@ -37,7 +38,7 @@ struct PlexWriter {
 
     /// Whose plays count: an account a play named, or nil for everyone
     func only(_ accountId: Int?) async -> Bool {
-        await write(said: nil) { () throws(LoadError) in try await model.updatePlex(onlyAccountId: .some(accountId)) }
+        await write(said: nil) { () throws(LoadError) in try await model.updatePlex(onlyAccountId: .some(accountId)) } != nil
     }
 
     /// The whole URL, read as Show or Copy asks; nil, with the field's
@@ -58,19 +59,19 @@ struct PlexWriter {
         toast?.show(words.copied, isError: false)
     }
 
-    private func write(said: String?, _ send: () async throws(LoadError) -> PlexReply) async -> Bool {
+    private func write(said: String?, _ send: () async throws(LoadError) -> PlexReply) async -> PlexReply? {
         do throws(LoadError) {
             let reply = try await send()
             if let said { toast?.show(said, isError: false) }
             await apply(reply)
-            return true
+            return reply
         } catch {
             if error.endedSession {
                 toast?.showSignIn()
             } else if let unreachable {
                 toast?.show(unreachable, isError: true)
             }
-            return false
+            return nil
         }
     }
 }

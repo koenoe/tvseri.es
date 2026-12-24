@@ -58,14 +58,11 @@ struct PlexPassBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: plex.state) { _, state in
+        .onChange(of: plex.state) { old, state in
             isFresh = true
-            // Waiting again, there's a new URL: the pass and its page each
-            // hold one, and the other's made it
-            if state != .on, state != .paused {
-                url = nil
-                revealed = false
-            }
+            // Its row gone, or back: the pass and its page each hold a URL,
+            // and the other may have made a new one
+            if !showsURL(old) || !showsURL(state) { forgetURL() }
         }
         .animation(.snappy(duration: 0.24), value: plex.create == nil)
         .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
@@ -143,7 +140,7 @@ struct PlexPassBody: View {
                 .passBlock(PassFace.plex, 1)
                 .transition(.opacity)
         }
-        let urlIsHere = plex.state == .on || plex.state == .paused
+        let urlIsHere = showsURL(plex.state)
         if plex.options != nil || (urlIsHere && plex.url != nil) {
             PassBlockRows {
                 if let options = plex.options {
@@ -184,16 +181,27 @@ struct PlexPassBody: View {
         Task {
             switch asked {
             case let .newURL(words):
-                // The old URL stops at once: the new one shows
-                guard await writer.create(said: words.toast), let field = plex.url else { return }
-                url = nil
-                await read(field)
+                guard let made = await writer.create(said: words.toast) else { return }
+                // The old URL stops at once; the new one shows where its row
+                // still is, and is never read where nothing shows it
+                forgetURL()
+                if showsURL(made.state), let field = made.url { await read(field) }
             case let .disconnect(words):
                 guard await writer.disconnect(said: words.toast) else { return }
-                url = nil
-                revealed = false
+                forgetURL()
             }
         }
+    }
+
+    /// Where the URL's row is: on the pass while it waits for a first play,
+    /// on its page from then on
+    private func showsURL(_ state: PlexCard.State) -> Bool {
+        page ? state == .on || state == .paused : state == .wait
+    }
+
+    private func forgetURL() {
+        url = nil
+        revealed = false
     }
 
     private func toggle(_ field: PlexCard.URLField) {

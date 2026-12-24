@@ -191,6 +191,27 @@ extension WindowSuites {
             #expect(stepped == "Week \(current), \(Self.episodes(year.weeks[current - 1]))", "\(stepped ?? "")")
         }
 
+        /// A calendar day is read as a date, never "2026-12-14", with Today
+        /// and the open day said.
+        @Test func aCalendarDayIsReadAsADate() async throws {
+            AccessibilityTree.enable()
+            let (window, session) = try await Self.profile("alex", at: .calendar, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            let calendar = try #require(session.calendar)
+            let raw = AccessibilityTree.elements(in: window) { $0.contains(/^[0-9]{4}-[0-9]{2}-[0-9]{2}/) }
+            #expect(raw.isEmpty, "\(raw.compactMap(\.accessibilityLabel))")
+            let month = try #require(session.selectedCalendarMonth)
+            for day in calendar.days where day.date.hasPrefix(month) && !day.tickets.isEmpty {
+                let number = try #require(Int(day.date.suffix(2)))
+                let cell = try #require(
+                    AccessibilityTree.first(in: window) { $0.contains(" \(number), \(month.prefix(4))") && $0.hasSuffix(day.summary) },
+                    "no cell says \(day.date)"
+                )
+                #expect((cell.accessibilityLabel ?? "").hasPrefix("Today, ") == (day.date == calendar.today), "\(cell.accessibilityLabel ?? "")")
+                #expect(cell.accessibilityTraits.contains(.selected) == (day.date == session.selectedCalendarDay), "\(day.date)")
+            }
+        }
+
         private static func episodes(_ count: Int) -> String {
             "\(count) \(count == 1 ? "episode" : "episodes")"
         }

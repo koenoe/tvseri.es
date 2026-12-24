@@ -41,7 +41,7 @@ final class CalendarMonthControlTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(heading.frame.minY, window.midY, "the day's list was already up")
 
-        let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '2026-12-14'")).firstMatch
+        let day = app.buttons.matching(identifier: "calendar-day-2026-12-14").firstMatch
         XCTAssertTrue(day.waitForExistence(timeout: 3), "the month has no December 14")
         day.tap()
         let up = NSPredicate { _, _ in heading.frame.minY >= window.minY && heading.frame.minY < window.midY }
@@ -119,7 +119,7 @@ final class CalendarMonthControlTests: XCTestCase {
     @MainActor
     func testADaysTicketOpensItsSeries() {
         let app = openCalendar()
-        let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[0-9]{4}-[0-9]{2}-[0-9]{2}, .+")).firstMatch
+        let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-2'")).firstMatch
         XCTAssertTrue(day.waitForExistence(timeout: 10), "no day with episodes in the month")
         day.tap()
         let ticket = app.buttons.matching(identifier: "schedule-ticket").firstMatch

@@ -98,7 +98,9 @@ struct ProfileCalendarDayCell: View, Equatable {
             }
             .buttonStyle(TileButton())
             .windowFrame(anchor, enabled: model.pose == .wide)
-            .accessibilityLabel(model.accessibilityLabel)
+            .accessibilityLabel(model.isToday ? "Today, \(model.accessibilityLabel)" : model.accessibilityLabel)
+            .accessibilityAddTraits(model.isOpen ? .isSelected : [])
+            .accessibilityIdentifier("calendar-day-\(model.iso)")
         } else {
             cellContent(
                 radius: radius,

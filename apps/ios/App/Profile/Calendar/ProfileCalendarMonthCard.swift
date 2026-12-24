@@ -403,7 +403,7 @@ struct ProfileCalendarMonthCard: View {
                     hasFinale: day.hasFinale,
                     episodeCount: day.episodeCount,
                     hasTickets: !day.tickets.isEmpty,
-                    accessibilityLabel: "\(day.date), \(day.summary)"
+                    accessibilityLabel: "\(Self.spokenDay(day.date)), \(day.summary)"
                 )
             }
 
@@ -418,6 +418,20 @@ struct ProfileCalendarMonthCard: View {
                 }
             }
             self.nextDatedMonthByMonth = nextByMonth
+        }
+
+        /// "December 14, 2026" for VoiceOver, as the date picker's days. One
+        /// style for the whole answer: `spokenDayLabel` makes a formatter a
+        /// call for a day in UTC.
+        private static let spokenStyle = Date.FormatStyle(
+            date: .long,
+            time: .omitted,
+            locale: Locale(identifier: "en_US_POSIX"),
+            timeZone: .gmt
+        )
+
+        private static func spokenDay(_ iso: String) -> String {
+            WatchDateCalendar.parseISODay(iso)?.formatted(spokenStyle) ?? iso
         }
     }
 

@@ -217,14 +217,16 @@ export async function answerProfileFollow(
   if (isOwner) {
     throw new AppNotFound();
   }
+  // Read before the write: the API's counter follows from its stream a moment
+  // later, so a read after it may or may not hold this follow
+  const before = await optionalRead(readCount(user.id, 'followers'));
   await apiFetch(follow ? '/user/:id/follow' : '/user/:id/unfollow', {
     accessToken: viewer.accessToken,
     method: follow ? 'POST' : 'DELETE',
     params: { id: user.id },
   });
-  const count = await optionalRead(readCount(user.id, 'followers'));
   return {
-    followerCount: count ?? (follow ? 1 : 0),
+    followerCount: Math.max(0, (before ?? 0) + (follow ? 1 : -1)),
     following: follow,
   };
 }

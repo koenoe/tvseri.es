@@ -104,7 +104,7 @@ struct ProfileStoreTests {
         await statsSession.loadStats(year: 2025, model: model)
         #expect(statsSession.stats?.year == 2025)
 
-        model.profileStore.recordFollow(ProfileFollowResult(followerCount: 10, following: true), username: "juno")
+        model.profileStore.recordFollow(ProfileFollowResult(following: true), username: "juno")
         #expect(model.profileStore.followState(for: "juno") != nil)
 
         await model.endSession()

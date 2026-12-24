@@ -211,6 +211,40 @@ struct ProfileSessionWriteTests {
         #expect(session.identity?.followersCount == answered.followersCount)
     }
 
+    /// The count is the page's own, moved by one, never one the write's
+    /// answer carries: the API counts a follow a moment after it. A later
+    /// read that holds the follow stands as it is.
+    @Test func aSavedFollowMovesTheCountByOneUntilAReadHoldsIt() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let read = Mutex((followers: 41, following: false))
+        let overviewPath = Self.overviewPath
+        await h.server.answerAPI { request in
+            if request.url?.path() == overviewPath {
+                let now = read.withLock { $0 }
+                return (200, [:], (try? Fixture.data("app/profile-overview/visitor.json") { object in
+                    var identity = object["identity"] as? [String: Any] ?? [:]
+                    identity["followersCount"] = now.followers
+                    identity["following"] = now.following
+                    object["identity"] = identity
+                }) ?? Data())
+            }
+            return (200, [:], Data(#"{"followerCount":1,"following":true}"#.utf8))
+        }
+        let model = h.model()
+        let session = ProfileSession(username: "juno", region: "GB")
+        await session.loadOverview(model: model)
+
+        #expect(await session.toggleFollow("juno", currentlyFollowing: false, model: model))
+        #expect(session.identity?.following == true)
+        #expect(session.identity?.followersCount == 42)
+
+        // Two more joined since.
+        read.withLock { $0 = (44, true) }
+        await session.loadOverview(model: model, force: true)
+        #expect(session.identity?.followersCount == 44)
+    }
+
     // MARK: History rows split by a page
 
     @Test func aSplitRowFromTwoSourcesKeepsEachEpisodesSource() throws {

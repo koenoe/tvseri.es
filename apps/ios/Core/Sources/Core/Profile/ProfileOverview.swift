@@ -2,7 +2,6 @@ import Foundation
 
 /// `POST`/`DELETE /api/app/u/[username]/follow` response payload.
 public struct ProfileFollowResult: Decodable, Sendable, Equatable {
-    public var followerCount: Int
     public var following: Bool
 }
 

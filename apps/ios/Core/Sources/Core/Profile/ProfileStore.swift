@@ -33,8 +33,13 @@ public final class ProfileStore {
     /// Whether the viewer follows `username`: a press in flight, then the
     /// last confirmed answer this session, then the row's own (`fallback`).
     public func isFollowing(_ username: String, fallback: Bool) -> Bool {
+        livePress(for: username) ?? fallback
+    }
+
+    /// A press in flight, then the last one saved this session.
+    func livePress(for username: String) -> Bool? {
         let key = username.handleKey
-        return pendingFollow[key] ?? liveFollow[key]?.following ?? fallback
+        return pendingFollow[key] ?? liveFollow[key]?.following
     }
 
     /// A follow write for `username` is in flight.

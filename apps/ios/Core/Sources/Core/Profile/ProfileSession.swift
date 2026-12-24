@@ -217,15 +217,13 @@ public final class ProfileSession {
     /// answer knows no followers, Member since or services).
     public var identity: ProfileIdentity? {
         guard var base = overview?.identity ?? anyStats?.identity else { return nil }
-        if let liveFollow = modelFollowOverride {
-            base.following = liveFollow.following
-            base.followersCount = liveFollow.followerCount
-        }
-        // A press in flight shows at once, its count moved by one.
-        if let pending = boundModel?.profileStore.pendingFollow[username],
-           pending != (base.following ?? false) {
-            base.followersCount = max(0, base.followersCount + (pending ? 1 : -1))
-            base.following = pending
+        // A press in flight, then the last one saved. An answer from before it
+        // has its count moved by one; one that already holds it stands as read.
+        if let following = boundModel?.profileStore.livePress(for: username) {
+            if following != (base.following ?? false) {
+                base.followersCount = max(0, base.followersCount + (following ? 1 : -1))
+            }
+            base.following = following
         }
         return base
     }
@@ -261,10 +259,6 @@ public final class ProfileSession {
     }
 
     @ObservationIgnored weak var boundModel: AppModel?
-
-    private var modelFollowOverride: ProfileFollowResult? {
-        boundModel?.profileStore.followState(for: username)
-    }
 
     public var watchesOn: [ProfileProviderIcon] {
         if overview?.identity.isOwner == true, let live = boundModel?.profileStore.liveWatchesOn {

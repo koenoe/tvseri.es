@@ -1,8 +1,7 @@
 import Core
 import SwiftUI
 
-/// The full-screen welcome (Final · D · Stage): a full-bleed opening styled
-/// like `SignedOutScreen`, then the server's steps one at a time, each saving
+/// The full-screen welcome: a full-bleed opening, then the server's steps one at a time, each saving
 /// as it goes (`WelcomeCoverStage`). The top row and the foot are the steps'
 /// bars (`safeAreaBar`, each holding its controls), so their scroll views
 /// fade under both with the system's soft edge, and one horizontal grid runs

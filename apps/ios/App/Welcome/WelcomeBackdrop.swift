@@ -1,9 +1,8 @@
 import Core
 import SwiftUI
 
-/// Full-bleed opening backdrop using `SignedOutScreen`'s exact scrim recipe:
-/// full-screen backdrop image with a subtle top scrim, wide leading scrim, and
-/// smooth bottom foot scrim melting into `ground` with zero seams.
+/// The opening's full-bleed backdrop: a subtle scrim at the top, one at the
+/// leading side open wide, and the foot's, melting into `ground`.
 struct WelcomeIntroBackdrop: View {
     let backdrop: String
     let ground: Color
@@ -51,9 +50,8 @@ struct WelcomeIntroBackdrop: View {
     }
 }
 
-/// Full-screen blurred atmosphere for steps 1–5 matching the prototype's
-/// `.atmo` + `.atmo-fade`: pre-blurred `DecodeSlot.ambient` art scaled to fill
-/// the entire viewport under a light vertical dark veil so colour breathes top
+/// The steps' full-screen blurred atmosphere: pre-blurred
+/// `DecodeSlot.ambient` art scaled to fill the entire viewport under a light vertical dark veil so colour breathes top
 /// to bottom without double-dimming into flat black, crossfading smoothly when
 /// the focused series changes.
 struct WelcomeGround: View {
@@ -67,9 +65,8 @@ struct WelcomeGround: View {
         ZStack {
             Self.veilInk
             if !backdrop.isEmpty {
-                // Prototype `.atmo`: `brightness(.5)` dims bright backdrops
-                // (like yellow Bad Monkey) into a rich cinema glow before
-                // the vertical `.atmo-fade` gradient.
+                // At half strength, so a bright backdrop (like yellow Bad
+                // Monkey) is a rich cinema glow before the vertical veil.
                 Picture(HeroShade.ambientSource(backdrop), .ambient)
                     .id(backdrop)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

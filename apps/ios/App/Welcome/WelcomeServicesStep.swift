@@ -1,8 +1,7 @@
 import Core
 import SwiftUI
 
-/// Step 1 (Services): matches prototype `D · Stage` (`servicesPickerSettings`):
-/// vertically centred block, display title + TopPill, Popular card with quiet
+/// The services step: a vertically centred block, the step's head, the Popular card with quiet
 /// inline region line (`Services in … · Change`), rounded-16 toggle tiles folded
 /// cleanly to 2 full rows per pose, and a quiet centred `Show all N ⌄` link.
 struct WelcomeServicesStep: View {

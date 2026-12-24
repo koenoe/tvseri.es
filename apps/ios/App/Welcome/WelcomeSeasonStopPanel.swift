@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// Watched's "Up to season n" picker for a series with more seasons than
+/// Watched's "Stopped after Sn" picker for a series with more seasons than
 /// fit as answers (`UpToSeasonSelector.compactLimit`): a season chip for
 /// each but the last ("All of it" is the last) in the glass panel.
 struct WelcomeSeasonStopPanel: View {

@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// Prototype `svc-failed`: keeps the Popular card shell with `×`, the error
+/// The services that failed: keeps the Popular card shell with `×`, the error
 /// line + Try again button, and two rows of ghost service tiles.
 struct WelcomeServicesFailedCard: View {
     let welcome: Welcome

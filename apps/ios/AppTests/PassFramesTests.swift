@@ -84,6 +84,13 @@ extension WindowSuites {
             SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "frame-\(id).png"))
         }
 
+        /// A sign-in opened here never leaves the phone
+        @Test func aSignInsPageIsABlankOne() throws {
+            let page = try Self.blank(Self.json("connections/none"))
+            let addresses = (page["cards"] as? [[String: Any]] ?? []).compactMap { ($0["signIn"] as? [String: Any])?["url"] as? String }
+            #expect(!addresses.isEmpty && addresses.allSatisfy { $0 == "about:blank" }, "\(addresses)")
+        }
+
         // MARK: Motion
 
         /// The passes' moments on the real screens, closed, one run each:
@@ -91,7 +98,7 @@ extension WindowSuites {
         /// change (an answer let through, a tap) and records its numbers.
         @Test func aPassIssuesWithoutADroppedFrame() async throws {
             SnapshotFrames.frames = [:]
-            let none = try Self.json("connections/none")
+            let none = try Self.blank(Self.json("connections/none"))
             let gate = DemoGate([Self.connections])
             let book = DemoBook()
             let model = DemoServices.model(.signedIn, gates: [gate], answers: [Self.connections: try Self.text(none)], book: book)
@@ -654,9 +661,11 @@ extension WindowSuites {
         }
 
         /// The sign-in pages blank: nothing leaves the test
-        private static func blank(_ page: [String: Any]) throws -> [String: Any] {
-            guard let object = try JSONSerialization.jsonObject(with: Data(text(page).replacing("https://www.netflix.com/", with: "about:blank").utf8)) as? [String: Any] else { return page }
-            return object
+        private static func blank(_ page: [String: Any]) -> [String: Any] {
+            setting(page, "cards", (page["cards"] as? [[String: Any]] ?? []).map { card in
+                guard let signIn = card["signIn"] as? [String: Any] else { return card }
+                return setting(card, "signIn", setting(signIn, "url", "about:blank"))
+            })
         }
 
         private static func scroll(_ window: UIWindow, to frameName: String) {

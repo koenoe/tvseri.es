@@ -1,21 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
   failApiReads,
   paramsOf,
-  useStubApi,
-  verifyStubToken,
 } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-// The cached reads (`'use cache'`) run uncached here, against the stub API
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
@@ -24,11 +15,6 @@ const landing = (kind: string, slug: string) =>
     appRequest(`/discover/${kind}/${slug}`, { viewer: null }),
     paramsOf({ kind, slug }),
   );
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 const OUTAGE = 'public, s-maxage=30, stale-while-revalidate=86400';
 const SHORT = 'public, s-maxage=86400, stale-while-revalidate=21600';

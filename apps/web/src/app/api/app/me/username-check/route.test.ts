@@ -1,30 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import {
-  appRequest,
-  useStubApi,
-  verifyStubToken,
-} from '../../_lib/testing/appCall';
+import { appRequest } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
+import '../../_lib/testing/stubbedDoor';
 
 // after `appCall`: the fixtures' image URLs are fixed when first evaluated
 const { VIEWERS } = await import(
   '../../../../../../e2e/stub-api/fixtures/show/store.ts'
 );
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
 const { GET } = await import('./route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 /** rae, whose saved username the app sends along (`saved`), as the web's form holds it */
 const check = (username: string, viewer: string | null = VIEWERS.rae.id) =>

@@ -6,22 +6,15 @@ import {
   accountGone,
   answerApiReads,
   appRequest,
-  useStubApi,
-  verifyStubToken,
 } from '../_lib/testing/appCall';
 import { expectContract } from '../_lib/testing/contract';
+import '../_lib/testing/stubbedDoor';
 
 const [{ VIEWERS, reset }, { settingsOf }] = await Promise.all([
   import('../../../../../e2e/stub-api/fixtures/show/store.ts'),
   import('../../../../../e2e/stub-api/fixtures/settings/store.ts'),
 ]);
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
 // "Another one"'s handles, fixed so the contract holds still
 vi.mock('@tvseri.es/utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tvseri.es/utils')>();
@@ -42,12 +35,10 @@ const nina = VIEWERS.nina.id;
 /** Before renames were stamped: a handle of their own was chosen */
 const LEGACY = '2025-06-01T00:00:00.000Z';
 
-beforeEach(async () => {
-  await useStubApi();
+beforeEach(() => {
   // nina signs up today, after renames began stamping the username (13 Dec
   // 2026): her own handle counts only once she keeps or changes it
   vi.setSystemTime(Date.parse('2026-12-20T12:00:00Z'));
-  authClient.verify.mockImplementation(verifyStubToken);
   reset('nina');
   const settings = settingsOf(nina);
   if (settings) {

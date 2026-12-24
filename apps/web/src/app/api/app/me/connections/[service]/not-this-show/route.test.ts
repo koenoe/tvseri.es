@@ -1,24 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   answerApiReads,
   appRequest,
   paramsOf,
-  useStubApi,
-  verifyStubToken,
 } from '../../../../_lib/testing/appCall';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
+import '../../../../_lib/testing/stubbedDoor';
 
 const { DELETE } = await import('./route');
 

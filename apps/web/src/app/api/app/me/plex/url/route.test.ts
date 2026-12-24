@@ -1,23 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  answerApiReads,
-  appRequest,
-  useStubApi,
-  verifyStubToken,
-} from '../../../_lib/testing/appCall';
+import { answerApiReads, appRequest } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
+import '../../../_lib/testing/stubbedDoor';
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
+beforeEach(() => {
   vi.stubEnv('SITE_URL', 'https://www.tvseri.es');
 });
 

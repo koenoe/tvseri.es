@@ -6,26 +6,13 @@ import type {
 } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  answerApiReads,
-  appRequest,
-  useStubApi,
-  verifyStubToken,
-} from '../../_lib/testing/appCall';
+import { answerApiReads, appRequest } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
+beforeEach(() => {
   // Plex's URL starts with the site's origin: the production one here
   vi.stubEnv('SITE_URL', 'https://www.tvseri.es');
 });

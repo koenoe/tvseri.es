@@ -1,5 +1,5 @@
 import type { LibrarySummary } from '@tvseri.es/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { apiFetch } from '@/lib/api/client';
 import { VIEWERS } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
@@ -8,25 +8,11 @@ import {
   accountGone,
   answerApiReads,
   appRequest,
-  useStubApi,
-  verifyStubToken,
 } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-  revalidateTag: () => undefined,
-}));
+import '../../../_lib/testing/stubbedDoor';
 
 const { POST } = await import('./route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('POST /api/app/me/library/bulk', () => {
   it('applies a bulk library action and says how many it changed', async () => {

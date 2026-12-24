@@ -1,20 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   appRequest,
   paramsOf,
-  useStubApi,
-  verifyStubToken,
 } from '../../../../../../../_lib/testing/appCall';
 import { expectContract } from '../../../../../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-// The cached reads (`'use cache'`) run uncached here, against the stub API
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../../../../../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
@@ -30,11 +21,6 @@ const get = (
     }),
     paramsOf({ episode, id, season }),
   );
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 type Block = Readonly<{ role: string }>;
 

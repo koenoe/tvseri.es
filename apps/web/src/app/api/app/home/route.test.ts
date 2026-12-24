@@ -2,32 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_TODAY } from '../../../../../e2e/fixtures/home/base.ts';
 
-import {
-  appRequest,
-  failApiReads,
-  useStubApi,
-  verifyStubToken,
-} from '../_lib/testing/appCall';
+import { appRequest, failApiReads } from '../_lib/testing/appCall';
 import { expectContract } from '../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-// The cached reads (`'use cache'`) run uncached here, against the stub API
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
 const home = (viewer?: string | null) =>
   GET(appRequest('/home', { viewer }), undefined);
 
-beforeEach(async () => {
-  await useStubApi();
+beforeEach(() => {
   // Home's stub builds its day for its own today (`FIXTURE_TODAY`)
   vi.setSystemTime(Date.parse(`${FIXTURE_TODAY}T12:00:00Z`));
-  authClient.verify.mockImplementation(verifyStubToken);
 });
 
 type Tile = Readonly<{ logo: string; logoRatio: number | null }>;

@@ -1,20 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import {
-  appRequest,
-  paramsOf,
-  useStubApi,
-  verifyStubToken,
-} from '../../_lib/testing/appCall';
+import { appRequest, paramsOf } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-// The cached reads (`'use cache'`) run uncached here, against the stub API
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import { authClient } from '../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
@@ -32,11 +20,6 @@ const get = (
 /** The series in a region the app names (`?region=`) */
 const inRegion = (id: string, region: string) =>
   get(id, undefined, undefined, `?region=${region}`);
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 const apiPaths = () =>
   vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);

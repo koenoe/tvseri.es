@@ -1,30 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { VIEWERS } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
-import {
-  appRequest,
-  paramsOf,
-  useStubApi,
-  verifyStubToken,
-} from '../../../_lib/testing/appCall';
+import { appRequest, paramsOf } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
 const get = (id: string, viewer?: string | null) =>
   GET(appRequest(`/series/${id}/history`, { viewer }), paramsOf({ id }));
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('GET /api/app/series/:id/history', () => {
   it('returns every regular season with the viewer’s marks and dates', async () => {

@@ -1,11 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  answerApiReads,
-  appRequest,
-  useStubApi,
-  verifyStubToken,
-} from '../../../_lib/testing/appCall';
+import { describe, expect, it } from 'vitest';
+import { answerApiReads, appRequest } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
+import '../../../_lib/testing/stubbedDoor';
 
 // after `appCall`: the fixtures' image URLs are fixed when first evaluated
 const [{ settingsOf }, { VIEWERS }] = await Promise.all([
@@ -13,20 +9,8 @@ const [{ settingsOf }, { VIEWERS }] = await Promise.all([
   import('../../../../../../../e2e/stub-api/fixtures/show/store.ts'),
 ]);
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
 const { GET } = await import('./route');
 const services = await import('../route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 const LAST_SYNC = Date.UTC(2026, 10, 11, 21, 14);
 

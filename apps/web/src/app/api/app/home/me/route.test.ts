@@ -4,11 +4,10 @@ import {
   answerApiReads,
   appRequest,
   failApiReads,
-  useStubApi,
-  verifyStubToken,
 } from '../../_lib/testing/appCall';
 
 import { expectContract } from '../../_lib/testing/contract';
+import '../../_lib/testing/stubbedDoor';
 
 const [{ FIXTURE_TODAY }, { settingsOf }, { VIEWERS }] = await Promise.all([
   import('../../../../../../e2e/fixtures/home/base.ts'),
@@ -16,19 +15,10 @@ const [{ FIXTURE_TODAY }, { settingsOf }, { VIEWERS }] = await Promise.all([
   import('../../../../../../e2e/stub-api/fixtures/show/store.ts'),
 ]);
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
 const { GET } = await import('./route');
 
-beforeEach(async () => {
-  await useStubApi();
+beforeEach(() => {
   vi.setSystemTime(Date.parse(`${FIXTURE_TODAY}T12:00:00Z`));
-  authClient.verify.mockImplementation(verifyStubToken);
 });
 
 describe('GET /api/app/home/me', () => {

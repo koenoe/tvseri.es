@@ -1,23 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import {
-  appRequest,
-  failApiReads,
-  useStubApi,
-  verifyStubToken,
-} from '../../_lib/testing/appCall';
+import { appRequest, failApiReads } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
+import '../../_lib/testing/stubbedDoor';
 
 const { TRENDING } = await import(
   '../../../../../../e2e/fixtures/home/core.ts'
 );
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
 
 const { GET } = await import('./route');
 
@@ -29,11 +18,6 @@ const idOf = (title: string) =>
 
 const statesOf = (ids: string, viewer: string | null = MEMBER) =>
   GET(appRequest(`/me/series-states?ids=${ids}`, { viewer }), undefined);
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('GET /api/app/me/series-states', () => {
   it('answers each series’ control as the web draws it: the pair, or one button in its words', async () => {

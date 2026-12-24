@@ -13,18 +13,9 @@ import {
   answerApiReads,
   appRequest,
   paramsOf,
-  useStubApi,
-  verifyStubToken,
 } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-  revalidateTag: () => undefined,
-}));
+import '../../../_lib/testing/stubbedDoor';
 
 const { POST } = await import('./route');
 const history = await import('../history/route');
@@ -102,9 +93,7 @@ const records = async () => {
 const numbers = (result: AppSeriesMarkResult) =>
   result.seasons.map((season) => season.number);
 
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
+beforeEach(() => {
   // alex as the stub seeds him: S1, S2 (S2E3 undated, S2E5 skipped, S2E6 from
   // a Netflix sync), S3E1 to E4, Next up S3E5; favourited
   reset('alex');

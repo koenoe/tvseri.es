@@ -4,8 +4,6 @@ import {
   answerApiReads,
   appRequest,
   paramsOf,
-  useStubApi,
-  verifyStubToken,
 } from '../../../../../_lib/testing/appCall';
 import { expectContract } from '../../../../../_lib/testing/contract';
 import {
@@ -13,17 +11,12 @@ import {
   SEASON_1,
   TOP_BOY,
 } from '../../../../../_lib/testing/reviewEntries';
+import '../../../../../_lib/testing/stubbedDoor';
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 const catalogue = vi.hoisted(() => ({
   loadSeason: vi.fn(),
   loadSeries: vi.fn(),
   revalidateViewerStats: vi.fn(),
-}));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
 }));
 // The matcher's catalogue reads, as the web action's tests stub them
 vi.mock('@/lib/series/forWrite', () => ({
@@ -35,9 +28,7 @@ vi.mock('@/lib/stats/revalidateViewerStats', () => ({
   revalidateViewerStats: catalogue.revalidateViewerStats,
 }));
 
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
+beforeEach(() => {
   catalogue.loadSeries.mockResolvedValue(TOP_BOY);
   catalogue.loadSeason.mockResolvedValue(SEASON_1);
   catalogue.revalidateViewerStats.mockReset();

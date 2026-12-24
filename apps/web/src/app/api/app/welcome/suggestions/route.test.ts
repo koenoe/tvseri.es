@@ -5,22 +5,14 @@ import {
   answerApiReads,
   appRequest,
   failApiReads,
-  useStubApi,
-  verifyStubToken,
 } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
+import { authClient } from '../../_lib/testing/stubbedDoor';
 
 const [{ VIEWERS, reset }, { providersFor }] = await Promise.all([
   import('../../../../../../e2e/stub-api/fixtures/show/store.ts'),
   import('../../../../../../e2e/stub-api/fixtures/settings/store.ts'),
 ]);
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
 
 const { GET } = await import('./route');
 const { GET: STATES } = await import('../states/route');
@@ -49,9 +41,7 @@ const asked = (path: string) =>
     .mock.calls.map(([input]) => new URL(String(input)))
     .filter((url) => url.pathname === path);
 
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
+beforeEach(() => {
   reset('nina');
   reset('alex');
 });

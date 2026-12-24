@@ -1,13 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   accountGone,
   answerApiReads,
   appRequest,
   failApiReads,
-  useStubApi,
-  verifyStubToken,
 } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
+import '../../_lib/testing/stubbedDoor';
 
 // after `appCall`: the fixtures' image URLs are fixed when first evaluated
 const [{ settingsOf }, { VIEWERS }] = await Promise.all([
@@ -15,19 +14,7 @@ const [{ settingsOf }, { VIEWERS }] = await Promise.all([
   import('../../../../../../e2e/stub-api/fixtures/show/store.ts'),
 ]);
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
 const { GET, PUT } = await import('./route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('PUT /api/app/me/watch-providers', () => {
   const saves = () =>

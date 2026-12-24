@@ -1,27 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   answerApiReads,
   appRequest,
   paramsOf,
-  useStubApi,
-  verifyStubToken,
 } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('GET /api/app/u/[username]/history', () => {
   it('returns the owner grouped history with Came from and Jump to', async () => {

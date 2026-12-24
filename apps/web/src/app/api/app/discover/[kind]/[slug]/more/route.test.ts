@@ -1,20 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import {
-  appRequest,
-  paramsOf,
-  useStubApi,
-  verifyStubToken,
-} from '../../../../_lib/testing/appCall';
+import { appRequest, paramsOf } from '../../../../_lib/testing/appCall';
 import { expectContract } from '../../../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-// The cached reads (`'use cache'`) run uncached here, against the stub API
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
 
@@ -49,11 +37,6 @@ function pagedStub() {
     return Response.json({ ...(await first.json()), nextPage: 3, page: 2 });
   });
 }
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('GET /api/app/discover/:kind/:slug/more', () => {
   it('reads a length’s grid on: its next page and the cursor after it', async () => {

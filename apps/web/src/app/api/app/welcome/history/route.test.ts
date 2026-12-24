@@ -8,25 +8,14 @@ import type {
 import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  answerApiReads,
-  appRequest,
-  useStubApi,
-  verifyStubToken,
-} from '../../_lib/testing/appCall';
+import { answerApiReads, appRequest } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
+import '../../_lib/testing/stubbedDoor';
 
 const [{ VIEWERS, reset }, { settingsOf }] = await Promise.all([
   import('../../../../../../e2e/stub-api/fixtures/show/store.ts'),
   import('../../../../../../e2e/stub-api/fixtures/settings/store.ts'),
 ]);
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
 
 const { GET } = await import('./route');
 
@@ -50,9 +39,7 @@ const pick = (providers: ReadonlyArray<WatchProvider>) => {
   }
 };
 
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
+beforeEach(() => {
   reset('nina');
   vi.stubEnv('SITE_URL', 'https://www.tvseri.es');
   pick([]);

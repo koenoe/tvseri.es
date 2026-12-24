@@ -1,25 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import {
-  appRequest,
-  useStubApi,
-  verifyStubToken,
-} from '../../_lib/testing/appCall';
+import { appRequest } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
-
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
+import '../../_lib/testing/stubbedDoor';
 
 const { GET } = await import('./route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 describe('GET /api/app/search/me', () => {
   it('returns the member for an @handle query', async () => {

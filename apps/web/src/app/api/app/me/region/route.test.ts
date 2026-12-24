@@ -1,12 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
   answerApiReads,
   appRequest,
-  useStubApi,
-  verifyStubToken,
+  failApiReads,
 } from '../../_lib/testing/appCall';
 import { expectContract } from '../../_lib/testing/contract';
+import '../../_lib/testing/stubbedDoor';
 
 // after `appCall`: the fixtures' image URLs are fixed when first evaluated
 const [{ settingsOf }, { VIEWERS }] = await Promise.all([
@@ -14,19 +15,7 @@ const [{ settingsOf }, { VIEWERS }] = await Promise.all([
   import('../../../../../../e2e/stub-api/fixtures/show/store.ts'),
 ]);
 
-const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
-vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
-vi.mock('next/cache', () => ({
-  cacheLife: () => undefined,
-  cacheTag: () => undefined,
-}));
-
 const { PUT } = await import('./route');
-
-beforeEach(async () => {
-  await useStubApi();
-  authClient.verify.mockImplementation(verifyStubToken);
-});
 
 const choose = (body: string) =>
   PUT(
@@ -118,12 +107,7 @@ describe('PUT /api/app/me/region', () => {
   });
 
   it('is Failed, nothing saved, when the API refuses the write', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname === '/me' && init?.method === 'PUT'
-        ? Promise.resolve(Response.json({}, { status: 503 }))
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-    );
+    failApiReads('/me');
     const res = await choose(JSON.stringify({ region: 'NL' }));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
@@ -132,9 +116,7 @@ describe('PUT /api/app/me/region', () => {
   // It answered every refused write 502 or Unauthorized, so a deleted
   // account stayed signed in
   it('passes AccountGone through as the sign-out', async () => {
-    answerApiReads(['/me'], () =>
-      Response.json({ message: 'AccountGone' }, { status: 401 }),
-    );
+    answerApiReads(['/me'], accountGone);
     const res = await choose(JSON.stringify({ region: 'NL' }));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'AccountGone' });

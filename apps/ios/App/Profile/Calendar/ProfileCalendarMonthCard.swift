@@ -373,8 +373,8 @@ struct ProfileCalendarMonthCard: View {
         }
 
         /// "December 14, 2026" for VoiceOver, as the date picker's days. One
-        /// style for the whole answer: `spokenDayLabel` makes a formatter a
-        /// call for a day in UTC.
+        /// style for the whole answer: `spokenDayLabel` speaks the phone's
+        /// own day, and these are days in UTC.
         private static let spokenStyle = Date.FormatStyle(
             date: .long,
             time: .omitted,
@@ -383,7 +383,7 @@ struct ProfileCalendarMonthCard: View {
         )
 
         private static func spokenDay(_ iso: String) -> String {
-            WatchDateCalendar.parseISODay(iso)?.formatted(spokenStyle) ?? iso
+            RelativeDate.parseDay(iso)?.formatted(spokenStyle) ?? iso
         }
     }
 

@@ -170,7 +170,7 @@ public enum RelativeDate {
 
     /// A real calendar day in `YYYY-MM-DD`, at noon UTC: the same day in
     /// the zones west of it too, where midnight is still the day before.
-    static func parseDay(_ text: String) -> Date? {
+    public static func parseDay(_ text: String) -> Date? {
         let parts = text.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
               let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])

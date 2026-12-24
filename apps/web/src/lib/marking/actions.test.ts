@@ -357,6 +357,21 @@ describe('the show read does not wait for the profile', () => {
   });
 });
 
+describe('a session the API refuses', () => {
+  const gone = new ApiError(401, 'AccountGone');
+
+  it('is answered in the action’s word, never thrown', async () => {
+    vi.mocked(api.postScope).mockRejectedValueOnce(gone);
+    expect(
+      await markScope({ seriesId: 136315, when: { kind: 'now' } }),
+    ).toMatchObject({ error: 'unauthenticated', ok: false });
+    vi.mocked(api.patchPrefs).mockRejectedValueOnce(gone);
+    expect(await bulkLibrary({ items: [{ id: 1 }], op: 'stop' })).toMatchObject(
+      { error: 'unauthenticated', ok: false },
+    );
+  });
+});
+
 describe('markEpisodes: a restore, and a plain mark', () => {
   it('a restore reaches the API exactly; a mark records no service the viewer doesn’t have', async () => {
     const { loadWatchProviders } = await import('@/lib/series/loaders');

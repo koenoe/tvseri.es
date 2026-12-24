@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reset } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
 import { resetLibrary } from '../../../../../../../e2e/stub-api/fixtures/user-profile/pages-library.ts';
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
   paramsOf,
   useStubApi,
@@ -749,6 +751,16 @@ describe('POST /api/app/series/:id/marks', () => {
       expect(await res.json()).toEqual({ error: 'Failed' });
       expect(await me()).toEqual(before);
     });
+  });
+
+  it('is the sign-out when the account went between the read and the write', async () => {
+    answerApiReads([/\/watched\/batch$/], accountGone);
+    const res = await post(BEAR, {
+      episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
+      kind: 'mark-episodes',
+    });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
   });
 
   it('rejects invalid commands with 400 InvalidRequest', async () => {

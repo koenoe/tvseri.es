@@ -22,6 +22,7 @@ import {
   cookieViewerWithProfile,
   type ViewerContext,
 } from '@/auth/viewerContext';
+import { apiFailure } from '@/lib/actions/apiFailure';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { type ActionResult, actionError } from '@/lib/actions/result';
 import { resolveRegion } from '@/lib/geo';
@@ -97,7 +98,7 @@ async function act<S extends v.GenericSchema, K extends WriteKind>(
   const result = await writeMarks(signedIn.ctx, command(parsed.output), {
     region: resolveRegion,
     series: signedIn.series,
-  });
+  }).catch((error) => apiFailure('marking', error));
   return isNoProfile(result) ? actionError(await missingUser()) : result;
 }
 

@@ -1,20 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('server-only', () => ({}));
-vi.mock('@/lib/api/client', () => {
-  class ApiError extends Error {
-    constructor(
-      readonly status: number,
-      readonly code?: string,
-    ) {
-      super(code ?? `API request failed with status ${status}`);
-    }
-  }
-  return { ApiError };
-});
+import { ApiError } from '@/lib/api/client';
 
-const { ApiError } = await import('@/lib/api/client');
-const { apiFailure } = await import('./apiFailure');
+import { apiFailure } from './apiFailure';
+
+vi.mock('server-only', () => ({}));
 
 /** Each action's statuses, as the actions pass them */
 const SITES = {

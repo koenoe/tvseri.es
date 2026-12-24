@@ -4,7 +4,7 @@ import { ACCOUNT_GONE } from '@tvseri.es/constants';
 import { unstable_rethrow } from 'next/navigation';
 
 import { isAccountGone } from '@/auth/me';
-import { ApiError } from '@/lib/api/client';
+import { ApiError, refusesViewer } from '@/lib/api/client';
 
 /**
  * How a route handler that answers for one viewer answers, whatever carries
@@ -20,14 +20,6 @@ export const privateJson = (body: unknown, status = 200): Response =>
     headers: { 'Cache-Control': PRIVATE_CACHE_CONTROL },
     status,
   });
-
-/**
- * Whether the API refused the viewer (`AccountGone`, a token it refused):
- * answered as a 401 however far the work had come, so the client signs out
- * or refreshes its token rather than read it as a failed write
- */
-export const refusesViewer = (error: unknown): boolean =>
-  isAccountGone(error) || (error instanceof ApiError && error.status === 401);
 
 /**
  * A failed read's answer: the API's `AccountGone` passes through as it is

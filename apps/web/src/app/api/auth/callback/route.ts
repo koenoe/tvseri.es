@@ -29,6 +29,7 @@ import { isFirstSignIn } from '@/auth/firstSignIn';
 import { consumeLogin, LOGIN_CALLBACK_PATH, startLogin } from '@/auth/login';
 import { checkUser } from '@/auth/me';
 import { createSession, setUserDisplayCookie } from '@/auth/sessionCookies';
+import { apiFailure } from '@/lib/actions/apiFailure';
 import getBaseUrl from '@/lib/getBaseUrl';
 import { stampWelcomeFor } from '@/lib/welcome/account';
 import { welcomePath } from '@/lib/welcome/link';
@@ -95,7 +96,7 @@ export async function GET(req: NextRequest): Promise<Response> {
         await stampWelcomeFor(
           { accessToken: exchanged.tokens.access },
           { seen: true },
-        );
+        ).catch((error) => apiFailure('settings', error));
         return redirect(welcomePath({ next: returnTo }), 302);
       }
     }

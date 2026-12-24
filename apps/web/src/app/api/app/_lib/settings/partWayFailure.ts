@@ -1,9 +1,8 @@
 import 'server-only';
 
 import { apiFailure } from '@/lib/actions/apiFailure';
+import { refusesViewer } from '@/lib/api/client';
 import { appErrorText } from '@/lib/connections/appState';
-
-import { refusesViewer } from '../../../_lib/answers';
 
 /**
  * A review write that stopped part-way, worded as the web's toast words

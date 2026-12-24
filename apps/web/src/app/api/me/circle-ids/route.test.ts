@@ -1,18 +1,16 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api/client';
+
 const getViewer = vi.fn();
 vi.mock('@/auth/viewer', () => ({ getViewer }));
 
-class ApiError extends Error {
-  readonly status: number;
-  constructor(status: number) {
-    super(`API ${status}`);
-    this.status = status;
-  }
-}
-const apiFetch = vi.fn();
-vi.mock('@/lib/api/client', () => ({ ApiError, apiFetch }));
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/client')>()),
+  apiFetch,
+}));
 
 const { GET } = await import('./route');
 

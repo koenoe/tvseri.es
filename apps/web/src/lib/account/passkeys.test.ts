@@ -123,7 +123,6 @@ describe('finishPasskeyAddFor', () => {
     [409, 'PasskeyAlreadyAdded', 'already-added'],
     [409, 'PasskeyLimit', 'limit'],
     [403, 'ReauthRequired', 'reauth-required'],
-    [401, undefined, 'unauthenticated'],
     [500, undefined, 'failed'],
   ] as const)('maps the API’s %i %s to `%s`', async (status, code, error) => {
     apiFetch.mockRejectedValue(new ApiError(status, code));
@@ -131,6 +130,12 @@ describe('finishPasskeyAddFor', () => {
       await finishPasskeyAddFor(viewerWith({}), { response: RESPONSE }),
     ).toEqual({ error, ok: false });
   });
+});
+
+it('throws a session the API refused, which each door answers itself', async () => {
+  const gone = new ApiError(401, 'AccountGone');
+  apiFetch.mockRejectedValue(gone);
+  await expect(startPasskeyAddFor(viewerWith({}))).rejects.toBe(gone);
 });
 
 describe('renamePasskeyFor', () => {

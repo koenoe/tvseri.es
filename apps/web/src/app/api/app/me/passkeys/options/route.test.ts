@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
+  changeApiAnswer,
   useStubApi,
   verifyStubToken,
 } from '../../../_lib/testing/appCall';
@@ -74,11 +77,8 @@ describe('POST /api/app/me/passkeys/options', () => {
   });
 
   it('is ReauthRequired for a session that signed in too long ago', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) =>
-      new URL(String(input)).pathname === '/me/passkeys/options'
-        ? Response.json({ message: 'ReauthRequired' }, { status: 403 })
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    answerApiReads(['/me/passkeys/options'], () =>
+      Response.json({ message: 'ReauthRequired' }, { status: 403 }),
     );
     const res = await start(VIEWERS.rae.id);
     expect(res.status).toBe(403);
@@ -87,17 +87,18 @@ describe('POST /api/app/me/passkeys/options', () => {
     await expectContract('error', 'reauth-required', body);
   });
 
+  it('is the sign-out for a gone account', async () => {
+    answerApiReads(['/me/passkeys/options'], accountGone);
+    const res = await start(VIEWERS.rae.id);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
+  });
+
   it('is Failed when the options name no relying party', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const res = await (stub?.(input, init) ??
-        Promise.reject(new Error('no stub')));
-      if (new URL(String(input)).pathname !== '/me/passkeys/options') {
-        return res;
-      }
-      const { rp, ...rest } = await res.json();
-      return Response.json({ ...rest, rp: { name: rp.name } });
-    });
+    changeApiAnswer('/me/passkeys/options', (body) => ({
+      ...(body as object),
+      rp: { name: 'tvseri.es' },
+    }));
     const res = await start(VIEWERS.rae.id);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });

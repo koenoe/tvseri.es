@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ApiError } from '@/lib/api/client';
+import { ApiError, refusesViewer } from '@/lib/api/client';
 
 import { type ActionError, actionError } from './result';
 
@@ -60,4 +60,21 @@ export function apiFailure<E extends string = never>(
   }
   console.error(`[${label}]`, error instanceof ApiError ? error.status : error);
   return actionError<ActionError>('failed');
+}
+
+/**
+ * `apiFailure` for a core that the web's actions and the app's routes share:
+ * a session the API refused is thrown, because only the door knows its
+ * answer (the app signs a gone account out, an action says
+ * `unauthenticated`).
+ */
+export function coreFailure<E extends string = never>(
+  label: string,
+  error: unknown,
+  statuses: StatusMap<E> = {},
+) {
+  if (refusesViewer(error)) {
+    throw error;
+  }
+  return apiFailure(label, error, statuses);
 }

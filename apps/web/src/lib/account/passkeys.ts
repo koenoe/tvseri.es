@@ -12,7 +12,7 @@ import {
 import * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
-import { apiFailure } from '@/lib/actions/apiFailure';
+import { coreFailure } from '@/lib/actions/apiFailure';
 import {
   type ActionError,
   type ActionResult,
@@ -24,7 +24,8 @@ import { apiFetch } from '@/lib/api/client';
 /**
  * Settings' passkeys over the API (`/me/passkeys`), for the web's actions
  * and the app's routes alike. The token is enough (no `GET /me`). Every
- * change answers the whole list, as Settings shows it.
+ * change answers the whole list, as Settings shows it, and throws only a
+ * session the API refused (`coreFailure`).
  */
 
 /**
@@ -68,7 +69,7 @@ export async function startPasskeyAddFor(
       }),
     );
   } catch (error) {
-    return apiFailure('passkeys', error, ADD_REFUSALS);
+    return coreFailure('passkeys', error, ADD_REFUSALS);
   }
 }
 
@@ -94,7 +95,7 @@ export async function finishPasskeyAddFor(
       }),
     );
   } catch (error) {
-    return apiFailure('passkeys', error, ADD_REFUSALS);
+    return coreFailure('passkeys', error, ADD_REFUSALS);
   }
 }
 
@@ -119,7 +120,7 @@ export async function renamePasskeyFor(
       }),
     );
   } catch (error) {
-    return apiFailure('passkeys', error);
+    return coreFailure('passkeys', error);
   }
 }
 
@@ -138,6 +139,6 @@ export async function removePasskeyFor(
       }),
     );
   } catch (error) {
-    return apiFailure('passkeys', error);
+    return coreFailure('passkeys', error);
   }
 }

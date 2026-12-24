@@ -2,6 +2,8 @@ import { createTestAuthenticator } from '@tvseri.es/utils/passkeyAuthenticator';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
   useStubApi,
   verifyStubToken,
@@ -122,6 +124,14 @@ describe('GET /api/app/me/passkeys', () => {
 });
 
 describe('POST /api/app/me/passkeys', () => {
+  it('is the sign-out for a gone account', async () => {
+    const { body: creation } = await start(VIEWERS.rae.id);
+    answerApiReads(['/me/passkeys'], accountGone);
+    const res = await add(VIEWERS.rae.id, registration(creation.challenge));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
+  });
+
   it('adds the platform’s passkey under the name it sends, answering the list', async () => {
     const { body: creation } = await start(VIEWERS.rae.id);
     const res = await add(VIEWERS.rae.id, registration(creation.challenge));

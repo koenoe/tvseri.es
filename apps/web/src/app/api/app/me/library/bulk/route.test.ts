@@ -5,6 +5,8 @@ import { apiFetch } from '@/lib/api/client';
 import { VIEWERS } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
 import { stubToken } from '../../../../../../../e2e/stub-api/inProcess.ts';
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
   useStubApi,
   verifyStubToken,
@@ -182,6 +184,19 @@ describe('POST /api/app/me/library/bulk', () => {
       undefined,
     );
     expect(res.status).toBe(200);
+  });
+
+  it('is the sign-out for a gone account, when nothing was saved', async () => {
+    answerApiReads([/\/prefs$/], accountGone);
+    const res = await POST(
+      appRequest('/me/library/bulk', {
+        body: JSON.stringify({ action: 'stop', seriesIds: [1, 2] }),
+        method: 'POST',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
   });
 
   it('400s invalid payloads and 401s signed out', async () => {

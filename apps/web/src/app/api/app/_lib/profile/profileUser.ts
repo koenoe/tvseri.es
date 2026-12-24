@@ -6,9 +6,8 @@ import type {
   TvSeries,
 } from '@tvseri.es/schemas';
 
-import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
-import { ApiError, apiFetch } from '@/lib/api/client';
+import { apiFetch, refusesViewer } from '@/lib/api/client';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type ProfileCounts, readProfileCounts } from '@/lib/profile/counts';
 import { isDayZero } from '@/lib/profile/dayZero';
@@ -43,10 +42,7 @@ export async function requireAppProfile(
 /** Catch non-auth API failures cleanly so secondary blocks degrade gracefully. */
 export function optionalProfileRead<T>(read: Promise<T>): Promise<T | null> {
   return read.catch((error: unknown) => {
-    if (
-      isAccountGone(error) ||
-      (error instanceof ApiError && error.status === 401)
-    ) {
+    if (refusesViewer(error)) {
       throw error;
     }
     return null;

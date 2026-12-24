@@ -22,15 +22,10 @@ export const PUT = appRoute(
       return appError('InvalidRequest', 400);
     }
     const stamped = await stampWelcomeFor(viewer, input.output);
-    if (!stamped.ok) {
-      return stamped.error === 'unauthenticated'
-        ? appError('Unauthorized', 401)
-        : appError('Failed', 502);
-    }
     return {
-      dismissed: stamped.data.welcomeDismissedAt !== undefined,
-      usernameChosen: stamped.data.usernameChosenAt !== undefined,
-      welcomeSeen: stamped.data.welcomeSeenAt !== undefined,
+      dismissed: stamped.welcomeDismissedAt !== undefined,
+      usernameChosen: stamped.usernameChosenAt !== undefined,
+      welcomeSeen: stamped.welcomeSeenAt !== undefined,
     };
   },
 );

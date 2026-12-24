@@ -48,6 +48,14 @@ export function isUpstreamFailure(error: unknown): error is ApiError {
   );
 }
 
+/**
+ * Whether the API refused the viewer (`AccountGone`, a token it refused):
+ * answered as a 401 however far the work had come, so the client signs out
+ * or refreshes its token rather than read it as a failed write
+ */
+export const refusesViewer = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.status === 401;
+
 export type AuthContext = Readonly<{
   accessToken?: string;
 }>;

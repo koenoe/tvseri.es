@@ -62,7 +62,7 @@ describe('GET /api/auth/callback', () => {
     });
     // A returning person: the account is a year older than this login
     me.checkUser.mockResolvedValue(signedIn('2025-11-13T10:00:00Z'));
-    welcome.stampWelcomeFor.mockResolvedValue({ data: {}, ok: true });
+    welcome.stampWelcomeFor.mockResolvedValue({});
   });
 
   it('creates the session and returns to where the login started', async () => {
@@ -108,6 +108,16 @@ describe('GET /api/auth/callback', () => {
     const hint = lastWrite('__tvseries_welcome');
     expect(hint?.value).toBe('1');
     expect(hint?.options).toMatchObject({ httpOnly: false, path: '/' });
+  });
+
+  it('still shows the welcome when its stamp fails', async () => {
+    me.checkUser.mockResolvedValue(signedIn('2026-11-13T10:00:42Z'));
+    welcome.stampWelcomeFor.mockRejectedValue(new Error('down'));
+
+    const res = await callback('?code=code-1&state=state-1');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('/welcome?next=%2Fu%2Favery');
   });
 
   it('never sends a new account to the welcome again once a client showed it', async () => {

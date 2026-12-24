@@ -22,10 +22,10 @@ import { createLimiter } from '@tvseri.es/utils';
 import type * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
-import { apiFailure } from '@/lib/actions/apiFailure';
+import { apiFailure, coreFailure } from '@/lib/actions/apiFailure';
 import { type NoProfile, noProfile } from '@/lib/actions/noProfile';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
-import { ApiError } from '@/lib/api/client';
+import { ApiError, refusesViewer } from '@/lib/api/client';
 import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
 import { loadWatchProviders } from '@/lib/series/loaders';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
@@ -130,20 +130,14 @@ const BULK_CONCURRENCY = 6;
 
 /** An API failure, with what a multi-request write saved before it failed */
 function failed(error: unknown): ActionResult<never> {
-  if (error instanceof PartialWriteError) {
-    const reason = failed(error.reason);
-    if (reason.ok) {
-      return reason;
-    }
-    const saved = error.watched.length > 0 || error.unmarked.length > 0;
-    return saved
-      ? actionError(reason.error, {
-          unmarked: error.unmarked,
-          watched: error.watched,
-        })
-      : reason;
+  if (!(error instanceof PartialWriteError)) {
+    return coreFailure('marking', error);
   }
-  return apiFailure('marking', error);
+  const { reason, unmarked, watched } = error;
+  // what was saved has to reach the client, a refused session or not
+  return unmarked.length > 0 || watched.length > 0
+    ? actionError(apiFailure('marking', reason).error, { unmarked, watched })
+    : coreFailure('marking', reason);
 }
 
 /**
@@ -580,12 +574,8 @@ async function bulkLibrary(
     const reason = settled.find(
       (result): result is PromiseRejectedResult => result.status === 'rejected',
     )?.reason;
-    if (
-      reason instanceof ApiError &&
-      reason.status === 401 &&
-      done.length === 0
-    ) {
-      return actionError('unauthenticated');
+    if (refusesViewer(reason) && done.length === 0) {
+      throw reason;
     }
     if (done.length > 0 && op.startsWith('favourites')) {
       historyChanged(ctx.id);
@@ -617,9 +607,10 @@ const HANDLERS: Handlers = {
 };
 
 /**
- * Runs one marking write for `ctx`. Every failure is an answer, never a
- * throw: an `ActionError` (with what a partial write saved), or
- * `NO_PROFILE` for the adapter to explain.
+ * Runs one marking write for `ctx`. A failure is an answer: an
+ * `ActionError` (with what a partial write saved), or `NO_PROFILE` for the
+ * adapter to explain. Only a session the API refused before anything was
+ * saved is thrown (`coreFailure`).
  */
 export function writeMarks<K extends WriteKind>(
   ctx: ViewerContext,

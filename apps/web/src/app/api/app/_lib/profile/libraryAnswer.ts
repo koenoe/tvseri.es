@@ -361,9 +361,6 @@ export async function answerProfileBulk(
     throw new ApiError(502, 'No profile');
   }
   if (!result.ok) {
-    if (result.error === 'unauthenticated') {
-      throw new ApiError(401, 'Unauthorized');
-    }
     throw new ApiError(502, 'Bulk write failed');
   }
   return {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getViewer } from '@/auth/viewer';
-import { apiFetch } from '@/lib/api/client';
+import { ApiError, apiFetch } from '@/lib/api/client';
 
 import {
   finishPasskeyAdd,
@@ -70,6 +70,16 @@ describe('finishPasskeyAdd', () => {
     });
     expect(apiFetch).not.toHaveBeenCalled();
   });
+});
+
+it.each([
+  ['startPasskeyAdd', () => startPasskeyAdd()],
+  ['finishPasskeyAdd', () => finishPasskeyAdd(RESPONSE)],
+  ['renamePasskey', () => renamePasskey('bWFj', 'Mac')],
+  ['removePasskey', () => removePasskey('bWFj')],
+])('%s answers a session the API refused as signed out', async (_, ask) => {
+  vi.mocked(apiFetch).mockRejectedValue(new ApiError(401, 'AccountGone'));
+  expect(await ask()).toEqual({ error: 'unauthenticated', ok: false });
 });
 
 describe('startPasskeyAdd', () => {

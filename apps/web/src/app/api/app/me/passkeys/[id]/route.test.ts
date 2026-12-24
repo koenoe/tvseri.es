@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  accountGone,
+  answerApiReads,
   appRequest,
   paramsOf,
   useStubApi,
@@ -80,6 +82,16 @@ describe('PATCH /api/app/me/passkeys/[id]', () => {
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'NotFound' });
   });
+});
+
+it.each([
+  ['rename', () => rename(MAC, '{"name":"Mac"}')],
+  ['remove', () => remove(MAC)],
+])('a gone account’s %s is the sign-out', async (_, ask) => {
+  answerApiReads([/^\/me\/passkeys\//], accountGone);
+  const res = await ask();
+  expect(res.status).toBe(401);
+  expect(await res.json()).toEqual({ error: 'AccountGone' });
 });
 
 describe('DELETE /api/app/me/passkeys/[id]', () => {

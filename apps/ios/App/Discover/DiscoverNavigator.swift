@@ -10,8 +10,8 @@ import SwiftUI
 /// person's Known for series flashed up, the person slid back over it).
 /// On Discover's own stack back is to Discover's first page; on another
 /// tab's stack (a landing opened from a series, Home or the Library) it is
-/// back to where the first landing was opened from ("Back"). Set up by `.landingNavigation(path:)`, so no
-/// closure sits in the environment.
+/// back to where the first landing was opened from ("Back"). Set up by
+/// `.landingNavigation(path:)`, so no closure sits in the environment.
 @MainActor
 @Observable
 final class DiscoverNavigator {

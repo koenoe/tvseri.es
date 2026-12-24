@@ -14,7 +14,7 @@ extension WindowSuites {
                 tile: PosterTile(id: 1, poster: "", title: "Severance", source: "test", width: 112),
                 fact: "2022"
             )
-            let window = try SnapshotWindow.show(NavigationStack { poster }, in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(NavigationStack { poster }.environment(DemoServices.model(.signedOut)), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Severance", in: window) != nil })
             #expect(AccessibilityTree.elements(in: window) { $0 == "Severance" }.count == 1)

@@ -26,7 +26,8 @@ struct MarkPressTests {
     @Test func anUndoAfterTheSessionEndedAsksToSignIn() async throws {
         let toast = ToastCenter()
         #expect(await Target(undone: .signedOut).press(Self.plan, toast: toast))
-        let undo = try #require(toast.current?.actions.first { $0.label == "Undo" }?.run)
+        let action = toast.current?.actions.first { $0.label == "Undo" }
+        let undo = try #require(action?.run)
         await undo()
         #expect(toast.current?.message == MarkingCopy.signInMessage)
     }

@@ -272,7 +272,6 @@ const IOS_GLYPHS = [
   ['calendar-days', 18],
   ['history', 18],
   ['library', 18],
-  ['overview', 18],
   ['stats', 18],
   // Profile overview & subpage glyphs (web Lucide SVGs):
   ['bookmark', 13],

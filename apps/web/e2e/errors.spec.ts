@@ -37,4 +37,26 @@ test.describe('404', () => {
       timeout: afterRelease(),
     });
   });
+
+  // 3 Dec 2026: on Next 16.5.0 every link on the static 404 loaded a new
+  // document, so the click lost the router's cache and flashed white
+  test('its links open in the app, not as a new document', async ({ page }) => {
+    await page.goto('/shows/breaking-bad');
+    // the prefill comes with hydration: from here a click is the router's
+    await expect(page.getByRole('searchbox')).toHaveValue('breaking bad');
+    const documents: string[] = [];
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) {
+        documents.push(request.url());
+      }
+    });
+    await page
+      .getByRole('region', { name: 'Or start something new' })
+      .getByRole('link')
+      .first()
+      .click();
+    await expect(page).toHaveURL('/225171/pluribus');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(documents).toEqual([]);
+  });
 });

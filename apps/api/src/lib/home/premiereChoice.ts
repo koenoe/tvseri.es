@@ -1,4 +1,4 @@
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { PremiereKind, TvSeries } from '@tvseri.es/schemas';
 
 import { mostPopularDrawable } from './weekRelease';
 
@@ -6,13 +6,24 @@ const MAX_ITEMS = 20;
 
 /**
  * Well known: TMDB popularity is a rolling score (the top series sit in the
- * hundreds), which is all a new series has; votes are lifetime attention,
- * which a returning one keeps between seasons.
+ * hundreds), votes are lifetime attention, which a returning series keeps
+ * between seasons. A new one has no votes and nobody watching yet: days before
+ * it starts, Harry Potter scored 45 and most others under 5.
  */
-const WELL_KNOWN = Object.freeze({ popularity: 150, voteCount: 3000 });
+const WELL_KNOWN = Object.freeze({
+  newPopularity: 30,
+  popularity: 150,
+  voteCount: 3000,
+});
 
-const isWellKnown = ({ popularity, voteCount }: TvSeries) =>
-  popularity >= WELL_KNOWN.popularity || voteCount >= WELL_KNOWN.voteCount;
+const isWellKnown = ({
+  kind,
+  series: { popularity, voteCount },
+}: Readonly<{ kind: PremiereKind; series: TvSeries }>) =>
+  popularity >=
+    (kind === 'new-series'
+      ? WELL_KNOWN.newPopularity
+      : WELL_KNOWN.popularity) || voteCount >= WELL_KNOWN.voteCount;
 
 /**
  * The most popular of the window, by day (a day's own by popularity), and the
@@ -20,7 +31,7 @@ const isWellKnown = ({ popularity, voteCount }: TvSeries) =>
  * Popularity decides which are kept, or a busy first week fills the row.
  */
 export const choosePremieres = <
-  T extends Readonly<{ date: string; series: TvSeries }>,
+  T extends Readonly<{ date: string; kind: PremiereKind; series: TvSeries }>,
 >(
   drafts: ReadonlyArray<T>,
 ): ReadonlyArray<T & Readonly<{ lead?: true }>> => {
@@ -32,7 +43,7 @@ export const choosePremieres = <
     ),
   ].sort((a, b) => a.date.localeCompare(b.date));
   const lead = kept.find(
-    ({ series }) => !!series.backdropImage && isWellKnown(series),
+    (draft) => !!draft.series.backdropImage && isWellKnown(draft),
   );
   return kept.map((draft) =>
     draft === lead ? { ...draft, lead: true } : draft,

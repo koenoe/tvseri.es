@@ -1,4 +1,4 @@
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { PremiereKind, TvSeries } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +11,7 @@ const draftsArb = fc
     fc.record({
       backdropImage: imageArb,
       id: fc.integer({ max: 999, min: 1 }),
+      kind: fc.constantFrom<PremiereKind>('new-series', 'season-premiere'),
       popularity: fc.integer({ max: 300, min: 0 }),
       posterImage: fc.oneof(
         { arbitrary: imageArb, weight: 1 },
@@ -22,19 +23,22 @@ const draftsArb = fc
   )
   .chain((list) =>
     fc.tuple(
-      ...list.map((series) =>
+      ...list.map(({ kind, ...series }) =>
         fc
           .integer({ max: 28, min: 10 })
-          .map((day) => ({ date: `2026-11-${day}`, series })),
+          .map((day) => ({ date: `2026-11-${day}`, kind, series })),
       ),
     ),
   )
   .map((drafts) =>
-    drafts.map(({ date, series }) => ({ date, series: series as TvSeries })),
+    drafts.map(({ series, ...draft }) => ({
+      ...draft,
+      series: series as TvSeries,
+    })),
   );
 
-const isWellKnown = ({ popularity, voteCount }: TvSeries) =>
-  popularity >= 150 || voteCount >= 3_000;
+const isWellKnown = (kind: PremiereKind, { popularity, voteCount }: TvSeries) =>
+  popularity >= (kind === 'new-series' ? 30 : 150) || voteCount >= 3_000;
 
 describe('choosePremieres (properties)', () => {
   it('Premieres is short only when the window is: a poster counts before the cut, no series left out is more popular, and the kept go by day (home-36)', () => {
@@ -63,7 +67,8 @@ describe('choosePremieres (properties)', () => {
         const kept = choosePremieres(drafts);
         const leads = kept.filter(({ lead }) => lead);
         const fit = kept.filter(
-          ({ series }) => series.backdropImage && isWellKnown(series),
+          ({ kind, series }) =>
+            series.backdropImage && isWellKnown(kind, series),
         );
         expect(leads).toHaveLength(fit.length > 0 ? 1 : 0);
         for (const lead of leads) {
@@ -82,8 +87,13 @@ describe('choosePremieres (properties)', () => {
 });
 
 describe('choosePremieres: well known', () => {
-  const draft = (popularity: number, voteCount: number) => ({
+  const draft = (
+    kind: PremiereKind,
+    popularity: number,
+    voteCount: number,
+  ) => ({
     date: '2026-11-20',
+    kind,
     series: {
       backdropImage: 'b.jpg',
       popularity,
@@ -92,12 +102,21 @@ describe('choosePremieres: well known', () => {
     } as TvSeries,
   });
 
+  // A new series has no votes and nobody watching yet (Harry Potter scored 45
+  // the day before it started)
   it.each([
-    [150, 0, true],
-    [149.9, 0, undefined],
-    [0, 3_000, true],
-    [0, 2_999, undefined],
-  ])('popularity %d with %d votes: lead %s', (popularity, votes, lead) => {
-    expect(choosePremieres([draft(popularity, votes)])[0]?.lead).toBe(lead);
-  });
+    ['season-premiere', 150, 0, true],
+    ['season-premiere', 149.9, 0, undefined],
+    ['season-premiere', 0, 3_000, true],
+    ['season-premiere', 0, 2_999, undefined],
+    ['new-series', 30, 0, true],
+    ['new-series', 29.9, 0, undefined],
+  ] as const)(
+    '%s, popularity %d with %d votes: lead %s',
+    (kind, popularity, votes, lead) => {
+      expect(choosePremieres([draft(kind, popularity, votes)])[0]?.lead).toBe(
+        lead,
+      );
+    },
+  );
 });

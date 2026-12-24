@@ -47,6 +47,7 @@ describe('discoverWindow', () => {
         'first_air_date.gte': WINDOW.start,
         'first_air_date.lte': WINDOW.end,
         sort_by: 'popularity.desc',
+        'vote_count.gte': 0,
       },
       {
         'air_date.gte': WINDOW.start,

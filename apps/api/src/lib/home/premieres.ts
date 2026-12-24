@@ -1,20 +1,34 @@
 import { HOME_BUILDS_VERSION } from '@tvseri.es/constants';
-import type { PremiereKind, Premieres, TvSeries } from '@tvseri.es/schemas';
+import type {
+  PremiereKind,
+  Premieres,
+  SeriesFacts,
+  TvSeries,
+} from '@tvseri.es/schemas';
 import {
   addDaysUtc,
   daysBetweenUtc,
-  episodeKindOf,
+  isSeasonPremiere,
   todayUtc,
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
 import { readDayBuild } from '@/lib/db/cache/readThroughDay';
 import { STORIES_ONLY } from '@/lib/duration/buckets';
+import { getSeriesFactsReport } from '@/lib/seriesFacts';
 import { mapSettledPartial } from '@/utils/limit';
 import { discoverWindow } from './discoverWindow';
 import { choosePremieres } from './premiereChoice';
 
 const WINDOW_DAYS = 60;
-const MAX_DETAILS = 30;
+
+/**
+ * Discover can't ask for season premieres, and the first pages of what airs in
+ * the window are shows in mid-season. So it is read deep, without the shows
+ * that aired in the last eight days (a weekly one always has).
+ */
+const AIRING_PAGES = 8;
+const ON_AIR_DAYS = 8;
+const MAX_LOOKUPS = 100;
 
 type Draft = Readonly<{
   date: string;
@@ -23,64 +37,69 @@ type Draft = Readonly<{
   series: TvSeries;
 }>;
 
+/** The next episode, where it opens a season in the window; a special never does */
+const seasonOpener = (
+  facts: SeriesFacts | undefined,
+  today: string,
+  end: string,
+): Pick<Draft, 'date' | 'seasonNumber'> | undefined => {
+  const next = facts?.nextEpisodeToAir;
+  if (!facts || !next?.airDate || next.seasonNumber === 0) {
+    return undefined;
+  }
+  const date = next.airDate.slice(0, 10);
+  return date >= today && date <= end && isSeasonPremiere(next, facts.seasons)
+    ? { date, seasonNumber: next.seasonNumber }
+    : undefined;
+};
+
 const compute = async (
   today: string,
 ): Promise<Readonly<{ failed: number; premieres: Premieres }>> => {
   const end = addDaysUtc(today, WINDOW_DAYS);
 
-  // Two pages hold more returning shows than are looked up (MAX_DETAILS)
-  const discovered = await discoverWindow({
-    airingPages: 2,
-    end,
-    only: STORIES_ONLY,
-    start: today,
-  });
-  let failed = discovered.failed;
+  const [discovered, onAir] = await Promise.all([
+    discoverWindow({
+      airingPages: AIRING_PAGES,
+      end,
+      only: STORIES_ONLY,
+      start: today,
+    }),
+    // Best effort: without it the look-ups below go to shows in mid-season
+    discoverWindow({
+      airingPages: AIRING_PAGES,
+      end: addDaysUtc(today, -1),
+      only: STORIES_ONLY,
+      start: addDaysUtc(today, -ON_AIR_DAYS),
+    }).catch(() => ({ airing: [], failed: 1, newSeries: [] })),
+  ]);
+  let failed = discovered.failed + onAir.failed;
 
-  // Returning shows: only a next episode that opens a season. A finale or a
-  // special isn't a premiere, and an airing show's next episode is days
-  // away, so finales would fill the rail before any premiere weeks off
-  const returning = discovered.airing.slice(0, MAX_DETAILS);
-  const details = await mapSettledPartial(returning, async (item) => {
-    const series = await getShow(item.id);
-    const next = series?.nextEpisodeToAir;
-    if (!series || !next?.airDate || next.seasonNumber === 0) {
-      return undefined;
-    }
-    const date = next.airDate.slice(0, 10);
-    if (date < today || date > end) {
-      return undefined;
-    }
-    const kind = episodeKindOf(
-      next,
-      (series.seasons ?? []).map((season) => ({
-        episodeCount: season.numberOfEpisodes ?? 0,
-        firstEpisodeNumber: season.firstEpisodeNumber,
-        seasonNumber: season.seasonNumber,
-      })),
-    );
-    return kind === 'season-premiere'
-      ? ({
-          date,
-          kind,
-          seasonNumber: next.seasonNumber,
-          series,
-        } satisfies Draft)
-      : undefined;
-  });
+  const midSeason = new Set(
+    [...onAir.airing, ...onAir.newSeries.map(({ series }) => series)].map(
+      ({ id }) => id,
+    ),
+  );
+  const returning = discovered.airing
+    .filter(({ id }) => !midSeason.has(id))
+    .slice(0, MAX_LOOKUPS);
+  // Stored a day per show, so most of these look-ups cost TMDB nothing
+  const report = await getSeriesFactsReport(returning.map(({ id }) => id));
+  failed += report.failed.size;
 
-  failed += details.failed;
   const chosen = choosePremieres<Draft>([
     ...discovered.newSeries,
-    ...details.values,
+    ...returning.flatMap((series): ReadonlyArray<Draft> => {
+      const opener = seasonOpener(report.facts.get(series.id), today, end);
+      return opener ? [{ ...opener, kind: 'season-premiere', series }] : [];
+    }),
   ]);
 
-  // Discover names no service, so a new series' details are read too, and the
-  // lead's with the artwork it is drawn on. A failed read costs the ticket
-  // those facts, never the ticket
-  const enriched = await mapSettledPartial(
-    chosen.filter(({ kind, lead }) => lead || kind === 'new-series'),
-    ({ lead, series }) => getShow(series.id, { artwork: lead }),
+  // Discover names no service: that is in the details, the lead's with the
+  // artwork it is drawn on. A failed read costs the ticket those facts, never
+  // the ticket
+  const enriched = await mapSettledPartial(chosen, ({ lead, series }) =>
+    getShow(series.id, { artwork: lead }),
   );
   failed += enriched.failed;
   const detailed = new Map(

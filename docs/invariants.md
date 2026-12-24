@@ -117,7 +117,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-33 | New this week is short only when the week is: art counts before the cut, and no series left out is more popular | `apps/api/src/lib/home/weekRelease.property.test.ts` |
 | home-34 | New this week has the same series, those on a streaming service first, each part in the order it came | `apps/api/src/lib/home/weekRelease.property.test.ts` |
 | home-35 | how much is out counts within the season that premiered, wherever TMDB numbers it from, never the series | `apps/api/src/lib/home/weekRelease.property.test.ts` |
-| home-36 | Premieres is short only when the window is: a poster counts before the cut, no series left out is more popular, and the kept go by day | `apps/api/src/lib/home/premiereChoice.property.test.ts` |
+| home-36 | Premieres is short only when the window is: a poster and enough attention count before the cut, no series left out is more popular, and the kept go by day | `apps/api/src/lib/home/premiereChoice.property.test.ts` |
 | home-37 | Premieres has one lead at most: the nearest well-known series of the row with a backdrop, none when there is none | `apps/api/src/lib/home/premiereChoice.property.test.ts` |
 | home-38 | Premieres is the same for every visitor: its own list, whatever the rows above draw and whoever is looking | `apps/web/src/lib/home/rows.property.test.ts` |
 | import-1 | only certain evidence is written: a show whose episode titles are only similar to the cell never matches | `packages/import/src/matcher.property.test.ts` |

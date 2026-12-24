@@ -45,6 +45,8 @@ export const discoverWindow = async ({
       'first_air_date.gte': start,
       'first_air_date.lte': end,
       sort_by: 'popularity.desc',
+      // Discover's floor is one vote, and a series nobody could watch yet has none
+      'vote_count.gte': 0,
     }),
     ...Array.from({ length: airingPages }, (_, index) =>
       fetchDiscoverTvSeries({

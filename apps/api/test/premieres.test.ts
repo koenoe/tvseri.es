@@ -21,6 +21,7 @@ const show = (id: number, extra: Record<string, unknown> = {}) => ({
   first_air_date: '2020-01-01',
   id,
   name: `Show ${id}`,
+  popularity: 50,
   poster_path: `/p${id}.jpg`,
   vote_count: 100,
   ...extra,
@@ -33,6 +34,19 @@ const season = (n: number, count: number) => ({
   name: `Season ${n}`,
   season_number: n,
 });
+
+const onAir = (ids: ReadonlyArray<number>) => {
+  onTmdb(
+    '/discover/tv',
+    { results: ids.map((id) => show(id)) },
+    { query: { 'air_date.gte': '2026-11-04' } },
+  );
+  onTmdb(
+    '/discover/tv',
+    { results: [] },
+    { query: { 'first_air_date.gte': '2026-11-04' } },
+  );
+};
 
 const fetchPremieres = async () => {
   const response = await request('/premieres');
@@ -55,7 +69,7 @@ beforeEach(() => {
           first_air_date: '2026-11-12',
           popularity: 400,
         }),
-        show(9, { first_air_date: '2026-12-20', popularity: 5 }),
+        show(9, { first_air_date: '2026-12-20', popularity: 20 }),
       ],
     },
     { query: { 'first_air_date.gte': '2026-11-12' } },
@@ -65,11 +79,15 @@ beforeEach(() => {
     { results: [show(2), show(3), show(4), show(5), show(6)] },
     { query: { 'air_date.gte': '2026-11-12' } },
   );
-  onTmdb(
-    '/discover/tv',
-    { results: [] },
-    { query: { 'air_date.gte': '2026-11-12', page: '2' } },
-  );
+  for (let page = 2; page <= 8; page += 1) {
+    onTmdb(
+      '/discover/tv',
+      { results: [] },
+      { query: { 'air_date.gte': '2026-11-12', page: String(page) } },
+    );
+  }
+  // What aired in the last eight days
+  onAir([]);
 
   // 2: season 4 premiere in 5 days, a popular returning show
   onTmdb('/tv/2', {
@@ -108,7 +126,7 @@ beforeEach(() => {
     seasons: [season(1, 3)],
   });
   onTmdb('/tv/9', {
-    ...show(9, { first_air_date: '2026-12-20', popularity: 5 }),
+    ...show(9, { first_air_date: '2026-12-20', popularity: 20 }),
     seasons: [season(1, 2)],
   });
 });
@@ -181,12 +199,48 @@ describe('GET /premieres', () => {
     ]);
   });
 
+  it('looks past the shows on air, however popular, for the ones coming back', async () => {
+    const midSeason = Array.from({ length: 120 }, (_, i) => 300 + i);
+    onAir(midSeason);
+    onTmdb(
+      '/discover/tv',
+      { results: [...midSeason.map((id) => show(id)), show(2)] },
+      { query: { 'air_date.gte': '2026-11-12' } },
+    );
+
+    const { body } = await fetchPremieres();
+    expect(body.items.map((i) => i.series.id)).toEqual([1, 2, 9]);
+    expect(
+      requestedUrls().some((url) => url.pathname.endsWith('/tv/300')),
+    ).toBe(false);
+  });
+
+  it('counts a series that has no votes yet, and leaves out one nobody looks at', async () => {
+    onTmdb(
+      '/discover/tv',
+      {
+        results: [
+          show(1, {
+            first_air_date: '2026-11-12',
+            popularity: 400,
+            vote_count: 0,
+          }),
+          show(9, { first_air_date: '2026-12-20', popularity: 3 }),
+        ],
+      },
+      { query: { 'first_air_date.gte': '2026-11-12', 'vote_count.gte': '0' } },
+    );
+
+    const { body } = await fetchPremieres();
+    expect(body.items.map((i) => i.series.id)).toEqual([1, 2]);
+  });
+
   it('leaves out a premiere without a poster, and leads with one that has a backdrop', async () => {
-    onTmdb('/tv/2', {
-      ...show(2, { poster_path: null, vote_count: 9000 }),
-      next_episode_to_air: episode(4, 1, '2026-11-17'),
-      seasons: [season(4, 8)],
-    });
+    onTmdb(
+      '/discover/tv',
+      { results: [show(2, { poster_path: null })] },
+      { query: { 'air_date.gte': '2026-11-12' } },
+    );
     onTmdb(
       '/discover/tv',
       {
@@ -236,7 +290,7 @@ describe('GET /premieres', () => {
     const discovers = requestedUrls().filter((url) =>
       url.pathname.endsWith('/discover/tv'),
     );
-    expect(discovers).toHaveLength(3);
+    expect(discovers).toHaveLength(18);
     for (const url of discovers) {
       expect(url.searchParams.get('without_genres')?.split(',')).toEqual(
         expect.arrayContaining(['10763', '10767']),
@@ -246,7 +300,7 @@ describe('GET /premieres', () => {
 
   it('names the service of a new series too, and still lists it when its details can’t be read', async () => {
     onTmdb('/tv/9', {
-      ...show(9, { first_air_date: '2026-12-20', popularity: 5 }),
+      ...show(9, { first_air_date: '2026-12-20', popularity: 20 }),
       networks: [{ id: 213, logo_path: '/netflix.png', name: 'Netflix' }],
       seasons: [season(1, 2)],
     });

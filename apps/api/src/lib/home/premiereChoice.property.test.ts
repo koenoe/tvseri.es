@@ -41,14 +41,20 @@ const isWellKnown = (kind: PremiereKind, { popularity, voteCount }: TvSeries) =>
   popularity >= (kind === 'new-series' ? 30 : 150) || voteCount >= 3_000;
 
 describe('choosePremieres (properties)', () => {
-  it('Premieres is short only when the window is: a poster counts before the cut, no series left out is more popular, and the kept go by day (home-36)', () => {
+  it('Premieres is short only when the window is: a poster and enough attention count before the cut, no series left out is more popular, and the kept go by day (home-36)', () => {
     fc.assert(
       fc.property(draftsArb, (drafts) => {
         const kept = choosePremieres(drafts);
         const ids = kept.map(({ series }) => series.id);
-        const drawable = drafts.filter(({ series }) => series.posterImage);
+        const drawable = drafts.filter(
+          ({ series }) => series.posterImage && series.popularity >= 10,
+        );
         expect(kept).toHaveLength(Math.min(20, drawable.length));
-        expect(kept.every(({ series }) => series.posterImage)).toBe(true);
+        expect(
+          kept.every(
+            ({ series }) => series.posterImage && series.popularity >= 10,
+          ),
+        ).toBe(true);
         const least = Math.min(...kept.map(({ series }) => series.popularity));
         for (const { series } of drawable) {
           if (!ids.includes(series.id)) {
@@ -107,8 +113,8 @@ describe('choosePremieres: well known', () => {
   it.each([
     ['season-premiere', 150, 0, true],
     ['season-premiere', 149.9, 0, undefined],
-    ['season-premiere', 0, 3_000, true],
-    ['season-premiere', 0, 2_999, undefined],
+    ['season-premiere', 10, 3_000, true],
+    ['season-premiere', 10, 2_999, undefined],
     ['new-series', 30, 0, true],
     ['new-series', 29.9, 0, undefined],
   ] as const)(

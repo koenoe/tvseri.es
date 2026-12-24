@@ -4,6 +4,9 @@ import { mostPopularDrawable } from './weekRelease';
 
 const MAX_ITEMS = 20;
 
+/** Under this hardly anyone looks at it: a short row beats an obscure one */
+const MIN_POPULARITY = 10;
+
 /**
  * Well known: TMDB popularity is a rolling score (the top series sit in the
  * hundreds), votes are lifetime attention, which a returning series keeps
@@ -39,7 +42,8 @@ export const choosePremieres = <
     ...mostPopularDrawable(
       drafts,
       MAX_ITEMS,
-      ({ posterImage }) => !!posterImage,
+      ({ popularity, posterImage }) =>
+        !!posterImage && popularity >= MIN_POPULARITY,
     ),
   ].sort((a, b) => a.date.localeCompare(b.date));
   const lead = kept.find(

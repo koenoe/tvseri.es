@@ -14,14 +14,15 @@ public enum InternalConsole {
 
     /// The network logger the transport records through. The auth server is
     /// never logged (token requests and answers carry the refresh token);
-    /// nor are a service's link (its body is the streaming session) and the
-    /// Plex URL's answer (a secret). `Authorization` and token fields are
+    /// nor are a service's link (its body is the streaming session), the
+    /// Plex URL's answer (a secret) and App Attest's routes (they answer the
+    /// app token). `Authorization`, the app token and token fields are
     /// redacted everywhere else.
     public static func networkLogger(store: LoggerStore = .shared, authHost: String) -> NetworkLogger {
         var configuration = NetworkLogger.Configuration()
         configuration.excludedHosts = [authHost]
-        configuration.excludedURLs = ["*/me/connections/*/link", "*/me/plex/url"]
-        configuration.sensitiveHeaders = ["Authorization"]
+        configuration.excludedURLs = ["*/api/app/attest/*", "*/me/connections/*/link", "*/me/plex/url"]
+        configuration.sensitiveHeaders = ["Authorization", "x-app-token"]
         configuration.sensitiveDataFields = ["access_token", "refresh_token", "accessToken", "refreshToken"]
         return NetworkLogger(store: store, configuration: configuration)
     }

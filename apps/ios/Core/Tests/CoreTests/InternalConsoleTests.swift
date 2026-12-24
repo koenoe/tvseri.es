@@ -27,7 +27,7 @@ struct InternalConsoleTests {
         let transport = URLSessionTransport(configuration: StubURLProtocol.configuration(for: server), logger: logger)
         let tokens = InMemoryTokenStore()
         let session = AuthSession(store: tokens, refresher: AuthServer(host: FakeServer.authHost, transport: transport))
-        let client = APIClient(host: FakeServer.apiHost, info: ClientInfo(version: "42"), session: session, transport: transport)
+        let client = APIClient(host: FakeServer.apiHost, info: ClientInfo(version: "42"), session: session, transport: transport, integrity: HeldAppToken())
         let old = await server.issuePair()
         try tokens.write(Tokens(accessToken: old.access, refreshToken: old.refresh, expiresAt: .now - 60))
 
@@ -37,12 +37,12 @@ struct InternalConsoleTests {
         let tasks = try store.tasks()
         #expect(!tasks.isEmpty)
         let logged = tasks.map(Self.everything).joined(separator: "\n")
-        for secret in [old.access, old.refresh, new.accessToken, new.refreshToken] {
+        for secret in [old.access, old.refresh, new.accessToken, new.refreshToken, HeldAppToken.token] {
             #expect(!logged.contains(secret), "\(secret) is in the log")
         }
     }
 
-    @Test func itsLogHoldsNoStreamingSessionOrPlexURL() async throws {
+    @Test func itsLogHoldsNoStreamingSessionPlexURLOrAppToken() async throws {
         let h = Harness()
         try await h.signIn()
         let store = try LoggerStore(storeURL: URL(filePath: "/dev/null"), options: [.inMemory, .synchronous])
@@ -53,6 +53,7 @@ struct InternalConsoleTests {
 
         _ = try await client.post("/api/app/me/connections/netflix/link", json: ["value": "session-secret"])
         _ = try await client.post("/api/app/me/plex/url")
+        _ = try await client.post("/api/app/attest/verify")
         _ = try await client.get("/api/app/me/connections/netflix")
 
         #expect(try store.tasks().compactMap(\.url).map { URL(string: $0)?.path() } == ["/api/app/me/connections/netflix"])
@@ -71,4 +72,12 @@ struct InternalConsoleTests {
         .compactMap(\.self)
         .joined(separator: "\n")
     }
+}
+
+/// An install that already earned its app token.
+private struct HeldAppToken: AppTokenProviding {
+    static let token = "app-token-of-this-install"
+
+    func currentToken() async -> String? { Self.token }
+    func renew(rejected _: String?) async -> String? { nil }
 }

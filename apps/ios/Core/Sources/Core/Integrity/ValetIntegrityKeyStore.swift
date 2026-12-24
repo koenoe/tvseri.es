@@ -11,11 +11,8 @@ public final class ValetIntegrityKeyStore: IntegrityKeyStore {
 
     /// `accessGroup` is the full group, `<Team ID>.<group>`.
     public init?(accessGroup: String) {
-        let parts = accessGroup.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 2,
-              let group = SharedGroupIdentifier(appIDPrefix: parts[0], nonEmptyGroup: parts[1])
-        else { return nil }
-        valet = .sharedGroupValet(withExplicitlySet: group, accessibility: .afterFirstUnlockThisDeviceOnly)
+        guard let valet = Valet.shared(accessGroup: accessGroup) else { return nil }
+        self.valet = valet
     }
 
     public func read() throws(TokenStoreError) -> IntegrityKey? {

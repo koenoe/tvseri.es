@@ -81,6 +81,25 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: isBack, limit: 60), "Undo left S03E04 \(answered)")
         }
 
+        /// A later chip marks only what's still open before it: an episode
+        /// already watched keeps the day it was watched.
+        @Test func aChipLeavesWatchedEpisodesAlone() async throws {
+            PressGate.shared.reset()
+            defer { PressGate.shared.reset() }
+            let page = try await Self.overview()
+            defer { page.window.isHidden = true }
+            let store = page.model.seriesStore
+            // Severance's lane season, E05 watched on another page.
+            let season = DemoSeriesData.seasonNextUp.replacing(#""episodeNumber":5,"mark":"next""#, with: #""episodeNumber":5,"mark":"watched""#)
+            store.seed(95396, season: try JSONDecoder().decode(Season.self, from: Data(season.utf8)), number: 2)
+            await SnapshotWindow.frames(5)
+
+            let chip = try #require(AccessibilityTree.element(labelled: "Mark up to S02E06 watched", in: page.window))
+            #expect(chip.accessibilityActivate())
+            #expect(await SnapshotWindow.frames(until: { !store.entry(95396).savingRefs.isEmpty }, limit: 30), "the chip wrote nothing")
+            #expect(store.entry(95396).savingRefs == [Episode.Ref(seasonNumber: 2, episodeNumber: 6)])
+        }
+
         private static func overview() async throws -> (window: UIWindow, model: AppModel) {
             let model = DemoServices.model(.signedIn)
             await model.refresh()

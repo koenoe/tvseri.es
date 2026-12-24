@@ -245,7 +245,12 @@ struct ProfileCatchingUpLane: View {
 
     private func markThroughChip(_ item: ProfileOverview.CatchingUpItem, throughIndex: Int) {
         guard throughIndex < item.chips.count else { return }
-        let refs = item.chips.prefix(throughIndex + 1).map { item.ref(of: $0) }
+        // A chip lit since this answer is watched already: marking it again
+        // would move it to today.
+        let refs = item.chips.prefix(throughIndex + 1)
+            .map { item.ref(of: $0) }
+            .filter { !model.seriesStore.isWatched($0, of: item.seriesId) }
+        guard !refs.isEmpty else { return }
         let marks = model.marks(item.seriesId)
         // The run redraws from the next episode under the finger: one
         // press, one write (the web's `CatchUpRun`).

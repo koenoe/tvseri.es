@@ -27,7 +27,7 @@ struct ProfileFavouritesSection: View {
                 title: "Favourites",
                 trailing: {
                     if !items.isEmpty && favourites.totalCount > 0 {
-                        HeadLink(title: favourites.totalCount.formatted(), action: onOpenFavourites)
+                        HeadLink(title: favourites.totalCount.grouped, action: onOpenFavourites)
                     }
                 }
             )
@@ -204,24 +204,6 @@ struct ProfileFavouritesSection: View {
 
     /// A visitor gets one fact fewer (no history fact, web `favouriteFacts`).
     private func facts(_ slice: ProfileOverview.FavouriteSlice) -> [SliceFact] {
-        slice.facts.prefix(isOwner ? 4 : 3).map { SliceFact(text: $0, glyph: glyphForFact($0)) }
-    }
-
-    private func glyphForFact(_ fact: String) -> Glyph {
-        let lower = fact.lowercased()
-        if lower.contains("season") || lower.contains("miniseries") {
-            return .season13
-        } else if lower.contains("ongoing") || lower.contains("returning") {
-            return .onAir13
-        } else if lower.contains("ended") || lower.contains("canceled") || lower.contains("cancelled") {
-            return .flag13
-        } else if lower.contains("finished") || lower.contains("up to date") {
-            return .complete13
-        } else if lower.contains("watching") {
-            return .eye13
-        } else if lower.contains("h") || lower.contains("m") {
-            return .clock13
-        }
-        return .info14
+        slice.facts.prefix(isOwner ? 4 : 3).map { SliceFact(text: $0, glyph: ProfileFactGlyph.favourite($0)) }
     }
 }

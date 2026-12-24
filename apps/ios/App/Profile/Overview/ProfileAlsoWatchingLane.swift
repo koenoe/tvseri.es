@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Web `AlsoWatching` (`visitor/AlsoWatching.tsx` + `AlsoRow.tsx`): cyan dot,
-/// count pill, cap 2 borderless `bg-white/4` rows (`40 × 60` poster, code pill,
+/// count pill, up to 2 (the server's cap) borderless `bg-white/4` rows (`40 × 60` poster, code pill,
 /// relative date, `NewToYouTag(.inline)`, and `32 × 32` `WatchlistAdd` circle).
 struct ProfileAlsoWatchingLane: View {
     let alsoWatching: ProfileOverview.AlsoWatching
@@ -12,12 +12,8 @@ struct ProfileAlsoWatchingLane: View {
 
     @Environment(\.pose) private var pose
 
-    @State private var expanded = false
-
     var body: some View {
         let items = alsoWatching.items
-        let limit = expanded ? items.count : 2
-        let shown = Array(items.prefix(limit))
 
         ProfileLaneCard(
             title: "Also watching",
@@ -38,11 +34,8 @@ struct ProfileAlsoWatchingLane: View {
                     )
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(shown) { item in
+                        ForEach(items) { item in
                             rowView(item)
-                        }
-                        if items.count > 2 {
-                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                 }

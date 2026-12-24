@@ -11,7 +11,7 @@ struct ProfileTasteSplitLane: View {
     @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
-        let items = Array(tasteSplit.items.prefix(2))
+        let items = tasteSplit.items
 
         ProfileLaneCard(
             title: "Where your tastes split",
@@ -109,7 +109,7 @@ struct ProfileTasteSplitLane: View {
             }
             .frame(height: 4)
 
-            Text(count.formatted())
+            Text(count.grouped)
                 .kitFont(.meta)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.8))

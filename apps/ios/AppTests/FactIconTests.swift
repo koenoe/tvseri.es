@@ -17,6 +17,29 @@ struct FactIconTests {
         #expect(Glyph.network13.symbol == nil)
     }
 
+    /// The profile's answers send some facts as words alone: each takes the
+    /// icon the website gives its kind, a status whatever TMDB calls it.
+    @Test func aProfilesFactInWordsAloneTakesTheWebsIcon() {
+        let favourites: [(String, Glyph)] = [
+            ("1 season", .season13), ("Miniseries", .season13), ("23h 20m", .clock13), ("9h", .clock13),
+            ("Returning", .onAir13), ("S02 renewed", .onAir13), ("In production", .onAir13),
+            ("Ended", .flag13), ("Cancelled", .flag13),
+            ("Finished Nov 3", .complete13), ("Up to date", .complete13), ("Watching S01", .eye13),
+        ]
+        for (fact, glyph) in favourites { #expect(ProfileFactGlyph.favourite(fact) == glyph, "\(fact)") }
+
+        let hero: [(String, Glyph)] = [
+            ("58m", .clock13), ("3 seasons, complete", .season13), ("34h", .clock13), ("Popular this week", .onAir13),
+            ("Finished by 3 people you follow", .users13),
+            ("Returning", .flag13), ("S02 renewed", .flag13), ("Cancelled", .flag13),
+        ]
+        for (fact, glyph) in hero { #expect(ProfileFactGlyph.hero(fact) == glyph, "\(fact)") }
+
+        #expect(["2025", "2 seasons", "Crime"].map(ProfileFactGlyph.shared) == [.calendar13, .season13, .tag13])
+        #expect(ProfileFactGlyph.relation("You’re both up to date") == .complete13)
+        #expect(ProfileFactGlyph.relation("You’re both watching") == .eye13)
+    }
+
     @Test func aHomeTileDrawsTheServersIconNotOneForItsKind() throws {
         let json = #"""
         {"airDate":"","backdrop":"","color":"","facts":["HBO","Drama"],"id":1,"label":"","line":"","logo":"",

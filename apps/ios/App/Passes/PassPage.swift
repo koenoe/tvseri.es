@@ -21,6 +21,7 @@ struct PassPage: View {
     let review: ConnectionReviewWriter
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.passFlight) private var flight
     @State private var wrongOpen = false
 
     var body: some View {
@@ -30,6 +31,7 @@ struct PassPage: View {
         // Settled here to the last, it ends in words; a read without one has no block
         let reviews = shown?.review != nil
         let marks = shown?.activity != nil || shown?.latest != nil
+        let listsMarks = shown?.activity.map { !PassEarlier.marks($0, shown: card.lastWatched, day: flight?.day(card.id)).isEmpty } ?? false
         VStack(alignment: .leading, spacing: Spacing.s12) {
             if failed, let part = Self.part(expected) {
                 PassPageFailed(id: card.id, part: part, onRetry: onRetry)
@@ -40,7 +42,7 @@ struct PassPage: View {
                     .transition(.opacity)
             }
             if let activity = shown?.activity {
-                if activity.marks.count > (card.lastWatched == nil ? 0 : 1) {
+                if listsMarks {
                     PassEarlier(id: card.id, activity: activity, shown: card.lastWatched, now: now)
                         .passGhost(isGhost)
                         .passBlock(card.id, reviews ? 1 : 0)
@@ -57,6 +59,7 @@ struct PassPage: View {
         }
         .animation(reduceMotion ? nil : PassMotion.block, value: card.scope == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: shown?.activity == nil)
+        .animation(reduceMotion ? nil : PassMotion.block, value: listsMarks)
         .animation(reduceMotion ? nil : PassMotion.block, value: shown?.latest == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: detail?.notThisShow?.items.count)
         .animation(reduceMotion ? nil : PassMotion.block, value: reviews)

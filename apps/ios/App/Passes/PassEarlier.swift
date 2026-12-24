@@ -21,49 +21,52 @@ struct PassEarlier: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var room = 0
 
-    var body: some View {
-        let day = pressed
-        let marks = day.map { day in activity.marks.filter { WeekBars.key(of: $0.at.date) == day.key } } ?? earlier
-        let rows = marks.prefix((day == nil ? 3 : 4) + room)
-        if !marks.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    heading(day?.label ?? activity.words.earlier, count: day == nil ? nil : marks.count)
-                        .padding(.bottom, Spacing.s4)
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, mark in
-                        row(mark, when: day == nil ? RelativeDate.when(mark.at.date, now: now, timeZone: .current) : RelativeDate.clock(mark.at.date))
-                            .overlay(alignment: .top) {
-                                if index > 0 { Color.white.opacity(0.08).frame(height: 1).padding(.leading, 36 + Spacing.s12).accessibilityHidden(true) }
-                            }
-                            .transition(arrives(index))
-                    }
-                }
-                // The last row's own room is the block's
-                .padding(.bottom, -Spacing.s12)
-                .id(day?.key)
-                .transition(.opacity)
-                if marks.count > rows.count {
-                    PassShowMore(label: activity.words.showMore) {
-                        withAnimation(reduceMotion ? nil : PassMotion.block) { room += 10 }
-                    }
-                    .padding(.top, Spacing.s16)
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(verbatim: activity.words.earlier))
-            .animation(reduceMotion ? PassMotion.reducedIn : PassMotion.easeOut(0.22), value: day?.key)
-            .onChange(of: day?.key) { _, key in
-                room = 0
-                if let day { AccessibilityNotification.Announcement(WeekBars.dayName(day)).post() } else if key == nil {
-                    AccessibilityNotification.Announcement(activity.words.earlier).post()
-                }
-            }
-        }
-    }
-
-    private var earlier: [ConnectionDetail.Activity.Mark] {
+    /// The marks it lists: the pressed day's, the pass's own among them,
+    /// else those before the pass's own. With none there is no block
+    static func marks(_ activity: ConnectionDetail.Activity, shown: PassLastWatched?, day: String?) -> [ConnectionDetail.Activity.Mark] {
+        let ofDay = day.map { day in activity.marks.filter { WeekBars.key(of: $0.at.date) == day } } ?? []
+        if !ofDay.isEmpty { return ofDay }
         guard let shown, let first = activity.marks.first, first.at.at == shown.at.at else { return activity.marks }
         return Array(activity.marks.dropFirst())
+    }
+
+    var body: some View {
+        let day = pressed
+        let marks = Self.marks(activity, shown: shown, day: day?.key)
+        let rows = marks.prefix((day == nil ? 3 : 4) + room)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                heading(day?.label ?? activity.words.earlier, count: day == nil ? nil : marks.count)
+                    .padding(.bottom, Spacing.s4)
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, mark in
+                    row(mark, when: day == nil ? RelativeDate.when(mark.at.date, now: now, timeZone: .current) : RelativeDate.clock(mark.at.date))
+                        .overlay(alignment: .top) {
+                            if index > 0 { Color.white.opacity(0.08).frame(height: 1).padding(.leading, 36 + Spacing.s12).accessibilityHidden(true) }
+                        }
+                        .transition(arrives(index))
+                }
+            }
+            // The last row's own room is the block's
+            .padding(.bottom, -Spacing.s12)
+            .id(day?.key)
+            .transition(.opacity)
+            if marks.count > rows.count {
+                PassShowMore(label: activity.words.showMore) {
+                    withAnimation(reduceMotion ? nil : PassMotion.block) { room += 10 }
+                }
+                .padding(.top, Spacing.s16)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: activity.words.earlier))
+        .animation(reduceMotion ? PassMotion.reducedIn : PassMotion.easeOut(0.22), value: day?.key)
+        // From the start: a press can be what brings the block
+        .onChange(of: day?.key, initial: true) { old, _ in
+            room = 0
+            if let day { AccessibilityNotification.Announcement(WeekBars.dayName(day)).post() } else if old != nil {
+                AccessibilityNotification.Announcement(activity.words.earlier).post()
+            }
+        }
     }
 
     private var pressed: WeekBars.Day? {

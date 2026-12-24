@@ -38,6 +38,7 @@ struct PlexPassBody: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.passFlight) private var flight
     @State private var url: String?
     @State private var revealed = false
     @State private var reading = false
@@ -66,6 +67,7 @@ struct PlexPassBody: View {
         }
         .animation(.snappy(duration: 0.24), value: plex.create == nil)
         .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
+        .animation(.snappy(duration: 0.24), value: listsMarks)
         .animation(.snappy(duration: 0.24), value: plex.steps.isEmpty)
         .confirmationDialog(
             Text(verbatim: plex.name),
@@ -124,6 +126,16 @@ struct PlexPassBody: View {
         }
     }
 
+    /// Its page's marks, ghosts of them until they're read
+    private var activity: ConnectionDetail.Activity? {
+        detail == nil ? plex.lastWatched.map { _ in .placeholder(week: plex.week) } : detail?.activity
+    }
+
+    private var listsMarks: Bool {
+        guard page, let activity else { return false }
+        return !PassEarlier.marks(activity, shown: plex.lastWatched, day: flight?.day(PassFace.plex)).isEmpty
+    }
+
     @ViewBuilder
     private var connected: some View {
         if plex.state == .paused, let pause = plex.options?.pause {
@@ -131,10 +143,9 @@ struct PlexPassBody: View {
                 .passBlock(PassFace.plex, 0, rows: true)
                 .transition(.opacity)
         }
-        let expected = detail != nil ? nil : plex.lastWatched.map { _ in ConnectionDetail.Activity.placeholder(week: plex.week) }
-        if failed, expected != nil {
+        if failed, detail == nil, activity != nil {
             PassPageFailed(id: PassFace.plex, part: PassEarlier.title, onRetry: onRetry)
-        } else if let activity = detail == nil ? expected : detail?.activity, activity.marks.count > (plex.lastWatched == nil ? 0 : 1) {
+        } else if listsMarks, let activity {
             PassEarlier(id: PassFace.plex, activity: activity, shown: plex.lastWatched, now: now)
                 .passGhost(detail == nil)
                 .passBlock(PassFace.plex, 1)

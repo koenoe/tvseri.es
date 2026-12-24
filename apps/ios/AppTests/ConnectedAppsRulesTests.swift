@@ -89,6 +89,48 @@ extension WindowSuites {
             #expect((AccessibilityTree.first(in: window) { $0 == whole } != nil) == shows, "\(from): the token shows unasked")
         }
 
+        // MARK: A pressed day
+
+        /// A pass whose one mark is the one on its face: its day pressed
+        /// shows that episode, as the web's `EarlierBlock`, and pressed again
+        /// leaves nothing behind
+        @Test func theOnlyMarksDayShowsItsEpisode() async throws {
+            let at = ((Date.now.timeIntervalSince1970 - 3600) * 1000).rounded()
+            let moment: [String: Any] = ["at": at, "prefix": "", "style": "day-first"]
+            var detail = try PassFramesTests.json("connection-detail/live")
+            var activity = try #require(detail["activity"] as? [String: Any])
+            let mark = try #require((activity["marks"] as? [[String: Any]])?.first)
+            activity["marks"] = [mark.merging(["at": moment, "episodeTitle": "The only one"]) { $1 }]
+            detail["activity"] = activity
+            var page = try PassFramesTests.json("connections/linked")
+            page["cards"] = (page["cards"] as? [[String: Any]] ?? []).map { card in
+                guard card["id"] as? String == "netflix" else { return card }
+                var card = card
+                card["lastWatched"] = (card["lastWatched"] as? [String: Any] ?? [:]).merging(["at": moment]) { $1 }
+                card["week"] = (card["week"] as? [String: Any] ?? [:]).merging(["marks": [at]]) { $1 }
+                return card
+            }
+            let window = try await settings(answers: [
+                "/api/app/me/connections": try PassFramesTests.text(page),
+                "/api/app/me/connections/netflix": try PassFramesTests.text(detail),
+            ])
+            defer { window.isHidden = true }
+            try await press("Netflix", in: window)
+            _ = await SnapshotWindow.frames(until: { PassFlightDriver.latest?.settled == "netflix" }, limit: 300)
+            _ = await SnapshotWindow.settle()
+            let day = try #require(WeekBars.week(marks: [Date(timeIntervalSince1970: at / 1000)]).first { $0.count > 0 })
+            let name = WeekBars.dayName(day)
+            let episode: () -> NSObject? = { AccessibilityTree.first(in: window) { $0.contains("The only one") } }
+            #expect(episode() == nil, "the pass's own episode is listed under it")
+
+            try await press(name, in: window)
+            #expect(await SnapshotWindow.frames(until: { episode() != nil }, limit: 180), "\(name) shows nothing")
+            _ = await SnapshotWindow.settle()
+            shoot(window, "pass-only-mark-day")
+            try await press(name, in: window)
+            #expect(await SnapshotWindow.frames(until: { episode() == nil }, limit: 180), "\(name) let go of kept its episode")
+        }
+
         // MARK: Larger type, and what a finger reaches
 
         /// How far back's days: 36 tall, and 44 to press, as every small control

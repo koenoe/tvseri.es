@@ -79,7 +79,7 @@ struct PageLoadTests {
         let failed = await model.loadPage(.discover(), showing: drawn) { _ in }
 
         #expect(failed == .notFound)
-        #expect(model.cached(.discover()) == nil)
+        #expect(model.stored(.discover()) == nil, "gone from the disk too")
     }
 
     @Test func aReadThatFailsOverADrawnPageKeepsIt() async throws {

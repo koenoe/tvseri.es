@@ -70,28 +70,6 @@ struct LibraryPagesSelectionTests {
         #expect(session.selectedCalendarDay == "2027-01-18")
     }
 
-    @Test func todayGoesBackToTodayFromAnyMonth() throws {
-        let session = try calendarSession()
-        session.selectCalendarDay("2027-01-18")
-        session.showCalendarToday()
-        #expect(session.selectedCalendarMonth == "2026-11")
-        #expect(session.selectedCalendarDay == "2026-11-12")
-    }
-
-    /// Today and a day's tap ask the closed page to bring the picked day's
-    /// list into view; stepping the month never does.
-    @Test func todayAndADayTapRevealTheDayButAMonthStepDoesNot() throws {
-        let session = try calendarSession()
-        session.stepCalendarMonth(by: 1)
-        session.showCalendarMonth("2027-01")
-        #expect(session.calendarDayReveals == 0)
-        session.revealCalendarDay("2027-01-18")
-        #expect(session.selectedCalendarDay == "2027-01-18")
-        #expect(session.calendarDayReveals == 1)
-        session.showCalendarToday()
-        #expect(session.calendarDayReveals == 2)
-    }
-
     @Test func theStepsAreOffBeforeTheAnswer() {
         let session = ProfileSession(username: "alex", region: "GB")
         #expect(!session.canStepCalendarMonth(by: 1))

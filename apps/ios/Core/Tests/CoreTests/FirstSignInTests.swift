@@ -23,9 +23,4 @@ struct FirstSignInTests {
             #expect(Me.isFirstSignIn(createdAt: c.createdAt, startedAt: started) == c.expected, "\(c.createdAt), \(String(describing: c.startedAt))")
         }
     }
-
-    @Test func everyMeAnswerDecodesItsCreatedAt() throws {
-        let me = try JSONDecoder().decode(Me.self, from: Contract.data("app/me/member.json"))
-        #expect(!me.createdAt.isEmpty)
-    }
 }

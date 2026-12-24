@@ -83,16 +83,6 @@ struct ConnectedAppsTests {
         #expect(page.groups.streaming.title == "Streaming services")
     }
 
-    /// Disney+ links through the extension: its card says so in a fact and
-    /// sits muted where the app can't connect it
-    @Test func aServiceTheAppCantConnectOffersNoConnect() throws {
-        let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/linked.json"))
-        let disney = try #require(page.cards.first { $0.id == "disney" })
-        #expect(disney.surface == .unavailable)
-        #expect(disney.status.dot == .dash)
-        #expect(disney.connect == nil)
-    }
-
     /// A changed profile is linked and needs Connect again, with its sign-in
     @Test func aChangedProfileOffersConnectAgain() throws {
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/profile-changed.json"))
@@ -129,6 +119,8 @@ struct ConnectedAppsTests {
         let unlinked = try #require(none.cards.first { $0.id == "disney" })
         #expect(unlinked.connect == nil)
         #expect(unlinked.signIn == nil)
+        #expect(unlinked.surface == .unavailable)
+        #expect(unlinked.status.dot == .dash)
         #expect(unlinked.pill?.tone == .unavailable)
         #expect(unlinked.note?.contains("extension") == true)
 

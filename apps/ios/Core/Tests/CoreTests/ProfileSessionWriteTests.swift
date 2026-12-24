@@ -195,7 +195,8 @@ struct ProfileSessionWriteTests {
         let h = Harness()
         try await h.signIn()
         let reads = Reads()
-        try await answering(h, reads: reads)
+        let status = Mutex(200)
+        try await answering(h, reads: reads) { status.withLock { $0 } }
         let model = h.model()
         let session = ProfileSession(username: "juno", region: "GB")
         await session.loadOverview(model: model)
@@ -214,6 +215,13 @@ struct ProfileSessionWriteTests {
 
         #expect(await result)
         #expect(!session.isTogglingFollow)
+
+        // One the server refuses goes back to what the last answer said.
+        let answered = try #require(session.identity)
+        status.withLock { $0 = 502 }
+        #expect(await !session.toggleFollow("juno", currentlyFollowing: answered.following ?? false, model: model))
+        #expect(session.identity?.following == answered.following)
+        #expect(session.identity?.followersCount == answered.followersCount)
     }
 
     // MARK: History rows split by a page

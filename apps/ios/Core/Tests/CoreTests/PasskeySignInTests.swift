@@ -11,7 +11,7 @@ import Testing
 struct PasskeySignInTests {
     /// The platform's answer for a passkey the server knows: the challenge
     /// it was handed, signed.
-    private static func assertion(for challenge: PasskeyChallenge, id: Data = FakeServer.passkeyID, userID: Data? = Data("01STUBALEX".utf8)) -> PasskeyAssertion {
+    static func assertion(for challenge: PasskeyChallenge, id: Data = FakeServer.passkeyID, userID: Data? = Data("01STUBALEX".utf8)) -> PasskeyAssertion {
         let client = #"{"type":"webauthn.get","challenge":"\#(challenge.challenge.base64URLEncodedString())","origin":"https://\#(challenge.relyingParty)"}"#
         return PasskeyAssertion(
             credentialID: id,
@@ -153,26 +153,6 @@ struct PasskeySignInTests {
 
         #expect(model.phase == .signedOut)
         #expect(model.signInError == .refused)
-    }
-
-    @Test(arguments: [
-        (FakeServer.TokenAnswer.invalidGrant, SignInError.refused),
-        (.otherClientError, .unavailable),
-        (.json500, .unavailable),
-        (.html502, .unavailable),
-        (.timeout, .unavailable),
-        (.malformed, .unavailable),
-    ])
-    func theAuthServersAnswerMapsToTheSignInError(_ answer: FakeServer.TokenAnswer, _ error: SignInError) async {
-        let h = Harness()
-        let model = h.model()
-        await h.server.answerToken(with: answer)
-
-        await model.signInWithPasskey { Self.assertion(for: $0) }
-
-        #expect(model.phase == .signedOut)
-        #expect(model.signInError == error)
-        #expect(!model.isSigningIn)
     }
 
     // MARK: The Apple pill: Apple and saved passkeys in one sheet

@@ -44,22 +44,4 @@ struct PublicReadTests {
         }
         #expect(await h.server.apiCalls.isEmpty)
     }
-
-    @Test func aMissingSeriesIsNotFoundAndDropsWhatWasKept() async throws {
-        let h = Harness()
-        let body = body
-        await h.server.answerAPI { _ in (200, ["ETag": #""v1""#], body) }
-        struct Greeting: Decodable, Sendable { let text: String }
-        let screen = Screen<Greeting>(key: "series-1", path: "/api/app/series/1", access: .public)
-        _ = try await h.services.screens.load(screen)
-        #expect(h.services.screens.stored(screen) != nil)
-
-        await h.server.answerAPI { _ in (404, [:], Data(#"{"error":"NotFound"}"#.utf8)) }
-        // Past the window in which a public answer stands without asking.
-        h.clock.advance(by: ScreenLoader.publicFreshness + 1)
-        await #expect(throws: LoadError.api(.notFound)) {
-            try await h.services.screens.load(screen)
-        }
-        #expect(h.services.screens.stored(screen) == nil)
-    }
 }

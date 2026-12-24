@@ -60,6 +60,7 @@ struct LibraryBulkTests {
         let outcome = try #require(await session.runBulk(action, seriesIds: [11, 12], model: model))
         #expect(outcome.message == message)
         #expect(!outcome.isError)
+        #expect(outcome.failed.isEmpty)
         #expect(outcome.retry == nil)
         let undo = try #require(outcome.undo)
 
@@ -150,23 +151,6 @@ struct LibraryBulkTests {
         let again = try #require(await session.runBulk(retry, model: model))
         #expect(again.message == "1 couldn’t be removed")
         #expect(recorder.sent.withLock { $0.last?.seriesIds } == [13])
-    }
-
-    /// Overview's Stop all is the shelves' bulk stop (the web's
-    /// `usePausedAnswers` calls the same `bulk`): the shared wording, one
-    /// Undo (a bulk unstop), and the series to bring back into the lane.
-    @Test func stopAllSaysItInTheSharedWordsWithOneUndo() async throws {
-        let h = Harness()
-        try await h.signIn()
-        let model = h.model()
-        let recorder = await server(h)
-        let session = ProfileSession(username: "alex", region: "GB")
-
-        let outcome = try #require(await session.runBulk(.stop, seriesIds: [11, 12], model: model))
-        #expect(outcome.message == MarkingCopy.bulkDone(.stop, count: 2))
-        #expect(outcome.failed.isEmpty)
-        #expect(outcome.undo == BulkWrite(action: .unstop, seriesIds: [11, 12]))
-        #expect(recorder.sent.withLock { $0 } == [Sent(action: "stop", seriesIds: [11, 12])])
     }
 
     /// A partial Stop all brings back only the rows that failed, with Try

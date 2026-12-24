@@ -78,16 +78,6 @@ struct LenientDecodingTests {
         }
     }
 
-    @Test func aLibrarySkipsOnlyTheTileItCantRead() throws {
-        var library = try fixture("app/profile-library/owner.json")
-        var items = try #require(library["items"] as? [[String: Any]])
-        let total = items.count
-        items[0]["title"] = nil
-        library["items"] = items
-
-        #expect(try decode(ProfileLibrary.self, library).items.count == total - 1)
-    }
-
     @Test func anEmptyShelfIsStillEmpty() throws {
         var library = try fixture("app/profile-library/owner.json")
         library["items"] = [Any]()

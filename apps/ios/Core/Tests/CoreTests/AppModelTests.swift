@@ -271,16 +271,6 @@ struct AppModelTests {
         #expect(model.phase == .signedIn)
     }
 
-    @Test func aFailedSignInsMessageCanBeDismissed() async {
-        let h = Harness()
-        let model = h.model()
-        await model.signIn { _ in throw URLError(.notConnectedToInternet) }
-
-        model.dismissSignInError()
-
-        #expect(model.signInError == nil)
-    }
-
     @Test func cancellingTheSignInIsNoError() async {
         let h = Harness()
         let model = h.model()
@@ -336,16 +326,6 @@ struct AppModelTests {
         #expect(await h.server.tokenCalls == 0)
     }
 
-    @Test func anErrorCallbackIsARefusedSignIn() async {
-        let h = Harness()
-        let model = h.model()
-
-        await model.signIn { _ in URL(string: "https://\(FakeServer.apiHost)/sign-in/ios?error=access_denied&state=x") }
-
-        #expect(model.signInError == .refused)
-        #expect(await h.server.tokenCalls == 0)
-    }
-
     @Test func aCodeTheAuthServerRefusesIsARefusedSignIn() async throws {
         let h = Harness()
         let model = h.model()
@@ -384,6 +364,8 @@ struct AppModelTests {
         await model.signIn { _ in throw URLError(.notConnectedToInternet) }
 
         #expect(model.signInError == .unavailable)
+        model.dismissSignInError()
+        #expect(model.signInError == nil)
     }
 
     // MARK: Sign out

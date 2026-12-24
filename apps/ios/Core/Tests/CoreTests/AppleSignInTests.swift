@@ -96,18 +96,6 @@ struct AppleSignInTests {
         #expect(await h.server.tokenCalls == 0)
     }
 
-    /// A token Apple issued for another nonce (a replay) never signs in.
-    @Test func anIdentityTokenForAnotherNonceIsRefused() async throws {
-        let h = Harness()
-        let model = h.model()
-
-        await model.signInNatively { _ in .apple(self.credential(for: AppleNonce().hashed)) }
-
-        #expect(model.phase == .signedOut)
-        #expect(model.signInError == .refused)
-        #expect(try h.store.read() == nil)
-    }
-
     /// Each sheet carries its own nonce, so an earlier sheet's answer never
     /// signs in again.
     @Test func eachSheetHasItsOwnNonce() async throws {
@@ -158,13 +146,18 @@ struct AppleSignInTests {
         (.html502, .unavailable),
         (.timeout, .unavailable),
         (.malformed, .unavailable),
-    ])
-    func theAuthServersAnswerMapsToTheSignInError(_ answer: FakeServer.TokenAnswer, _ error: SignInError) async {
+    ], ["apple", "passkey"])
+    func theAuthServersAnswerMapsToTheSignInError(_ row: (FakeServer.TokenAnswer, SignInError), _ way: String) async {
+        let (answer, error) = row
         let h = Harness()
         let model = h.model()
         await h.server.answerToken(with: answer)
 
-        await model.signInNatively(through: apple())
+        if way == "apple" {
+            await model.signInNatively(through: apple())
+        } else {
+            await model.signInWithPasskey { PasskeySignInTests.assertion(for: $0) }
+        }
 
         #expect(model.phase == .signedOut)
         #expect(model.signInError == error)

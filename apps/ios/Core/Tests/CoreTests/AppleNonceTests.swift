@@ -1,5 +1,4 @@
 import Core
-import CryptoKit
 import Foundation
 import Testing
 
@@ -7,14 +6,6 @@ import Testing
 /// it in the identity token; the auth server gets the raw value and hashes it
 /// again to match.
 struct AppleNonceTests {
-    @Test func theHashIsTheLowercaseHexSHA256OfTheRawValue() {
-        let nonce = AppleNonce()
-
-        let expected = SHA256.hash(data: Data(nonce.raw.utf8)).map { String(format: "%02x", $0) }.joined()
-        #expect(nonce.hashed == expected)
-        #expect(nonce.hashed.count == 64)
-    }
-
     /// The vector the auth server's test asserts too (apps/auth), so both
     /// sides provably hash the same way.
     @Test func knownAnswer() {

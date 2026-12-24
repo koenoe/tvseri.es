@@ -9,7 +9,7 @@ struct CalendarSelectionPropertyTests {
     /// d98dc7e2e, 34148664e: a tapped day "seemed to do nothing", its list
     /// below the screen. de3dcb2f8: Today turned off once today was picked,
     /// though it still brought the day's list back. Whatever came before: a
-    /// day tap and Today each ask the day's list into view exactly once, a
+    /// day tap and Today each pick their day and ask its list into view once, a
     /// month step or pick never does; Today always lands on today's month;
     /// the shown month is always one of the calendar's; ‹ › are on exactly
     /// when there's a month that way.
@@ -35,13 +35,14 @@ struct CalendarSelectionPropertyTests {
                     session.stepCalendarMonth(by: delta)
                 case 1:
                     session.showCalendarMonth(random.pick(months))
-                case 2:
-                    session.revealCalendarDay(random.pick(days))
-                case 3:
-                    session.selectCalendarDay(random.pick(days))
+                case 2, 3:
+                    let day = random.pick(days)
+                    if action == 2 { session.revealCalendarDay(day) } else { session.selectCalendarDay(day) }
+                    #expect(session.selectedCalendarDay == day, "\(label): \(day) isn't the picked day")
                 default:
                     session.showCalendarToday()
                     #expect(session.selectedCalendarMonth == todayMonth, "\(label): Today showed \(String(describing: session.selectedCalendarMonth))")
+                    #expect(session.selectedCalendarDay == calendar.today, "\(label): Today picked another day")
                 }
                 let asked = action == 2 || action == 4 ? 1 : 0
                 #expect(session.calendarDayReveals == reveals + asked, "\(label): action \(action) asked \(session.calendarDayReveals - reveals) times")

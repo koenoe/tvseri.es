@@ -31,45 +31,6 @@ struct ProfileStoreTests {
         #expect(cachedSession.activeLedger?.seriesId == firstSession.activeLedger?.seriesId)
     }
 
-    @Test func optimisticFollowAndRollbackOnFailure() async throws {
-        let h = Harness()
-        try await h.signIn()
-        let model = h.model()
-
-        let visitorData = try Contract.data("app/profile-overview/visitor.json")
-        let followData = try Contract.data("app/profile-follow/unfollowed.json")
-        let shouldFailFollow = Mutex(false)
-
-        await h.server.answerAPI { request in
-            switch (request.httpMethod, request.url?.path()) {
-            case ("GET", "/api/app/u/juno/overview"):
-                return (200, [:], visitorData)
-            case ("DELETE", "/api/app/u/juno/follow"), ("POST", "/api/app/u/juno/follow"):
-                if shouldFailFollow.withLock({ $0 }) {
-                    return (502, [:], Data())
-                }
-                return (200, [:], followData)
-            default:
-                return (404, [:], Data())
-            }
-        }
-
-        let session = ProfileSession(username: "juno", region: "GB")
-        await session.loadOverview(model: model)
-
-        let ok = await session.toggleFollow("juno", currentlyFollowing: true, model: model)
-        #expect(ok)
-        #expect(model.profileStore.followState(for: "juno") != nil)
-        let afterFollow = session.identity
-
-        shouldFailFollow.withLock { $0 = true }
-        let failed = await session.toggleFollow("juno", currentlyFollowing: false, model: model)
-        #expect(!failed)
-        // Rollback preserves the confirmed pre-failure follow state.
-        #expect(session.identity?.following == afterFollow?.following)
-        #expect(session.identity?.followersCount == afterFollow?.followersCount)
-    }
-
     @Test func libraryQueryFiltersAndBulkActionUpdateState() async throws {
         let h = Harness()
         try await h.signIn()

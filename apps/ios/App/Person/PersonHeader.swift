@@ -73,8 +73,8 @@ private struct PersonIdentity: View {
 /// face kept in frame; without a photo the person glyph on white/7 (Degus).
 struct PersonPortrait: View {
     let image: String
-    var size = CGSize(width: 112, height: 150)
-    var radius: CGFloat = 12
+    let size: CGSize
+    let radius: CGFloat
     var glyph: Glyph = .user24
 
     var body: some View {

@@ -75,7 +75,11 @@ struct HubSectionBody: View {
         case let .duration(cells):
             DurationRow(cells: cells)
         case let .favourites(shows):
-            RankedRow(shows: shows)
+            // The web's `Row look="hubRanked"`: each place an outlined
+            // numeral behind its poster.
+            PosterRow(items: shows.enumerated().map { index, show in
+                PosterRow.Item(id: show.id, poster: show.poster, title: show.title, rank: index + 1)
+            }, source: "discover-favourites")
         case let .goDeeper(cards):
             GoDeeperRow(cards: cards)
         case let .decade(decade):

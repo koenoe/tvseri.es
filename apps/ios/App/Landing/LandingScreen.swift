@@ -19,7 +19,7 @@ struct LandingScreen: View {
     /// knows.
     @State private var states: SeriesStates?
     /// A decade's card from its ranked list (LA7).
-    @State private var presentation = OverlayPresenter<LandingSheet>()
+    @State private var presentation = OverlayPresenter<Landing.LandscapeItem>()
     /// Its own, as the series page's: a decade's sheet lies over the shell's.
     @State private var toast = ToastCenter()
 
@@ -60,17 +60,13 @@ struct LandingScreen: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .duoOverlays(presentation, toast: toast) { sheet in
-            switch sheet {
-            case let .decade(item): DecadeSheet(item: item, onClose: close)
-            }
+        .duoOverlays(presentation, toast: toast) { item in
+            DecadeSheet(item: item, onClose: close)
         } cardHeader: { _ in
             // The card's title is the series' own line in its body.
             OverlayHeader(title: "", onClose: close)
-        } cardBody: { sheet, _ in
-            switch sheet {
-            case let .decade(item): DecadeOverlayBody(item: item, onClose: close)
-            }
+        } cardBody: { item, _ in
+            DecadeOverlayBody(item: item, onClose: close)
         } cardFill: { _, _ in
             CardLiquidGlassFill()
         } panels: { _ in

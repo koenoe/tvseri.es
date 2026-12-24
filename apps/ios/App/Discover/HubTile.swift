@@ -26,29 +26,21 @@ struct HubTile: View {
     /// A calm tile's mark: its section's, open wide only.
     let calmGlyph: Glyph
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         if let route = DiscoverRoute(tile.target) {
-            NavigationLink(value: route) { HubTileFace(tile: tile, size: size, deck: deck, calmGlyph: calmGlyph) }
+            NavigationLink(value: route) { face }
                 .buttonStyle(TileButton())
                 .accessibilityLabel(Text(verbatim: tile.name))
                 .accessibilityValue(Text(verbatim: tile.line))
         }
     }
-}
 
-/// The tile's look, also its loading ghost's frame.
-struct HubTileFace: View {
-    let tile: Discover.Tile
-    let size: HubTile.Size
-    var deck = HubTile.Deck.regular
-    let calmGlyph: Glyph
-
-    @Environment(\.pose) private var pose
-
-    var body: some View {
+    private var face: some View {
         let wide = pose == .wide
         let radius = Self.radius(wide: wide)
-        ZStack(alignment: .bottomLeading) {
+        return ZStack(alignment: .bottomLeading) {
             art(wide: wide)
             caption(wide: wide)
                 .padding(Self.captionInsets(size, wide: wide))
@@ -140,7 +132,7 @@ struct HubTileFace: View {
     }
 
     /// `NAME`: big title2 → title1, compact body → title3, small body → title2.
-    static func nameToken(_ size: HubTile.Size, wide: Bool) -> KitFont {
+    static func nameToken(_ size: Size, wide: Bool) -> KitFont {
         switch size {
         case .big: wide ? .title1 : .title2
         case .compact: wide ? .title3 : .body
@@ -149,7 +141,7 @@ struct HubTileFace: View {
     }
 
     /// `1.3cap` of the name; a compact tile's 23 open wide.
-    static func wordmarkHeight(_ size: HubTile.Size, wide: Bool) -> CGFloat {
+    static func wordmarkHeight(_ size: Size, wide: Bool) -> CGFloat {
         switch size {
         case .big: wide ? 30 : 19
         case .compact, .small: wide ? 23 : 15
@@ -157,7 +149,7 @@ struct HubTileFace: View {
     }
 
     /// `TILE_INSET[size].caption`: 12 across and 10 under on a phone.
-    static func captionInsets(_ size: HubTile.Size, wide: Bool) -> EdgeInsets {
+    static func captionInsets(_ size: Size, wide: Bool) -> EdgeInsets {
         guard wide else { return EdgeInsets(top: 12, leading: 12, bottom: 10, trailing: 12) }
         switch size {
         case .big: return EdgeInsets(top: 32, leading: 32, bottom: 30, trailing: 32)

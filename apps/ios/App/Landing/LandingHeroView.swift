@@ -10,16 +10,10 @@ import SwiftUI
 /// script switch closes it.
 struct LandingHeroView: View {
     let landing: Landing
-    var retry: () async -> Void = {}
+    @Binding var script: Landing.Scripts.Key?
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
-    @Binding var script: Landing.Scripts.Key?
-
-    init(landing: Landing, script: Binding<Landing.Scripts.Key?> = .constant(nil), retry: @escaping () async -> Void = {}) {
-        self.landing = landing
-        self.retry = retry
-        _script = script
-    }
 
     private var hero: Landing.Hero { landing.hero }
 

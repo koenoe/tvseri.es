@@ -6,12 +6,12 @@ import SwiftUI
 /// treemap 560 tall, each tile at the server's cell, 4 inside it, a tap
 /// selecting it (a white ring) and the card under the map showing it.
 /// Closed and held tall a ranked list with each one's vote bar; a tap
-/// opens its card through the landing's overlay host (`LandingSheet`).
+/// opens its card through the landing's overlay host.
 struct DecadeLandscape: View {
     let items: [Landing.LandscapeItem]
 
     @Environment(\.pose) private var pose
-    @Environment(OverlayPresenter<LandingSheet>.self) private var presenter: OverlayPresenter<LandingSheet>?
+    @Environment(OverlayPresenter<Landing.LandscapeItem>.self) private var presenter: OverlayPresenter<Landing.LandscapeItem>?
     @State private var selected = 0
 
     var body: some View {
@@ -28,7 +28,7 @@ struct DecadeLandscape: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     DecadeListRow(rank: index + 1, item: item, selected: index == selected) {
                         selected = index
-                        presenter?.open(.decade(item))
+                        presenter?.open(item)
                     }
                 }
             }
@@ -57,7 +57,7 @@ private struct Treemap: View {
                     width: size.width * cell.width / 100,
                     height: size.height * cell.height / 100
                 )
-                TreemapTile(item: item, votesLine: item.cell.votesLine, selected: index == selected, watched: watched.contains(item.id)) {
+                TreemapTile(item: item, selected: index == selected, watched: watched.contains(item.id)) {
                     selected = index
                 }
                 .padding(4)
@@ -74,13 +74,13 @@ private struct Treemap: View {
 /// "24,000 votes" where it fits) 16 in from the sides, 12 up.
 private struct TreemapTile: View {
     let item: Landing.LandscapeItem
-    let votesLine: Bool
     let selected: Bool
     let watched: Bool
     let select: () -> Void
 
     var body: some View {
         let scrim = Color(.sRGB, red: 10 / 255, green: 11 / 255, blue: 14 / 255)
+        let votesLine = item.cell.votesLine
         Button(action: select) {
             ZStack(alignment: .bottomLeading) {
                 Picture(item.backdrop, .hero, radius: 0, slot: .still)
@@ -236,6 +236,15 @@ private struct DecadeListRow: View {
         .accessibilityLabel(Text(verbatim: "\(rank). \(item.title), \(item.votes) votes"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
+
+/// The one overlay a landing shows: a decade's card from its ranked list,
+/// the bottom card closed, a sheet held tall. Open wide the treemap draws the
+/// card under the map, so it closes when the window turns wide.
+extension Landing.LandscapeItem: @MainActor DuoOverlay {
+    var wideForm: DuoWideForm { .none }
+
+    var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .fit) }
 }
 
 /// A decade's card in the landing's overlay: the words, then the mark pair

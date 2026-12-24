@@ -174,6 +174,27 @@ extension WindowSuites {
             #expect(AccessibilityTree.element(labelled: "More actions for \(row.title)", in: window) != nil)
         }
 
+        /// The year's bars are bare shapes: VoiceOver reads one week at a
+        /// time, from this one, and steps through them.
+        @Test func theYearsBarsReadAWeekAtATime() async throws {
+            AccessibilityTree.enable()
+            let (window, session) = try await Self.profile("alex", at: .overview, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            let year = try #require(session.overview?.yearSoFar)
+            let bars = try #require(AccessibilityTree.element(labelled: "Episodes a week", in: window))
+            #expect(bars.accessibilityTraits.contains(.adjustable))
+            let current = year.weeks.count - 1
+            #expect(bars.accessibilityValue == "This week, \(Self.episodes(year.weeks[current]))", "\(bars.accessibilityValue ?? "")")
+            bars.accessibilityDecrement()
+            await SnapshotWindow.frames(3)
+            let stepped = AccessibilityTree.element(labelled: "Episodes a week", in: window)?.accessibilityValue
+            #expect(stepped == "Week \(current), \(Self.episodes(year.weeks[current - 1]))", "\(stepped ?? "")")
+        }
+
+        private static func episodes(_ count: Int) -> String {
+            "\(count) \(count == 1 ? "episode" : "episodes")"
+        }
+
         /// A profile's page, loaded.
         private static func profile(_ username: String, at destination: LibraryDestination, in pose: SnapshotWindow.Pose) async throws -> (UIWindow, ProfileSession) {
             let model = DemoServices.model(.signedIn)

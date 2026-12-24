@@ -9,7 +9,11 @@ struct ProfileYearSoFarSection: View {
     let isOwner: Bool
     var onOpenStats: () -> Void = {}
 
-    @State private var selectedWeek: Int?
+    /// The week under the finger. Gesture state, so a press the system takes
+    /// over (a scroll, a call) clears the tip too.
+    @GestureState private var selectedWeek: Int?
+    /// The week VoiceOver reads; nil is this one.
+    @State private var spokenWeek: Int?
 
     var body: some View {
         let weeks = resolvedWeeks
@@ -78,21 +82,17 @@ struct ProfileYearSoFarSection: View {
                 .contentShape(.rect)
                 .gesture(
                     DragGesture(minimumDistance: 0)
-                        .onChanged { value in
+                        .updating($selectedWeek) { value, week, _ in
                             guard yearSoFar.hasEpisodes, totalWidth > 0 else { return }
                             let fraction = max(0, min(0.999, value.location.x / totalWidth))
-                            selectedWeek = Int(fraction * CGFloat(count))
-                        }
-                        .onEnded { _ in
-                            selectedWeek = nil
+                            week = Int(fraction * CGFloat(count))
                         }
                 )
 
                 if let active = selectedWeek, (0..<count).contains(active) {
                     barTooltip(
-                        count: weeks[active],
-                        weekNumber: active + 1,
-                        isCurrent: active == currentIndex,
+                        episodes: Self.episodes(weeks[active]),
+                        week: Self.weekName(active, currentIndex: currentIndex),
                         totalWidth: totalWidth,
                         index: active,
                         totalBars: count
@@ -101,27 +101,48 @@ struct ProfileYearSoFarSection: View {
             }
         }
         .frame(height: 56)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Episodes a week")
+        .accessibilityValue(spokenValue(weeks: weeks, currentIndex: currentIndex))
+        .accessibilityAdjustableAction { direction in
+            let step = switch direction {
+            case .increment: 1
+            case .decrement: -1
+            @unknown default: 0
+            }
+            spokenWeek = min(max((spokenWeek ?? currentIndex) + step, 0), count - 1)
+        }
+    }
+
+    private func spokenValue(weeks: [Int], currentIndex: Int) -> String {
+        let index = min(spokenWeek ?? currentIndex, weeks.count - 1)
+        return "\(Self.weekName(index, currentIndex: currentIndex)), \(Self.episodes(weeks[index]))"
+    }
+
+    private static func weekName(_ index: Int, currentIndex: Int) -> String {
+        index == currentIndex ? "This week" : "Week \(index + 1)"
+    }
+
+    private static func episodes(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "episode" : "episodes")"
     }
 
     private func barTooltip(
-        count: Int,
-        weekNumber: Int,
-        isCurrent: Bool,
+        episodes: String,
+        week: String,
         totalWidth: CGFloat,
         index: Int,
         totalBars: Int
     ) -> some View {
-        let epText = "\(count) \(count == 1 ? "episode" : "episodes")"
-        let sub = isCurrent ? "This week" : "Week \(weekNumber)"
         let centerX = totalWidth * (CGFloat(index) + 0.5) / CGFloat(max(1, totalBars))
         let clampedX = max(56, min(totalWidth - 56, centerX))
 
         return VStack(alignment: .leading, spacing: 2) {
-            Text(epText)
+            Text(episodes)
                 .kitFont(.caption, weight: .medium)
                 .monospacedDigit()
                 .foregroundStyle(.white)
-            Text(sub)
+            Text(week)
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
         }

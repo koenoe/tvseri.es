@@ -29,7 +29,7 @@ struct LandingSectionView: View {
         } else {
             VStack(alignment: .leading, spacing: headGap(wide: wide)) {
                 if hasHead {
-                    LandingRowHead(section: section, shown: shownTab?.key, select: select)
+                    LandingRowHead(section: section, shown: shownTab?.key, select: select) {}
                         .recordsSnapshotFrame("lead-\(section.id)-head")
                         .padding(.horizontal, Spacing.page)
                 }
@@ -43,7 +43,7 @@ struct LandingSectionView: View {
     }
 
     /// A grid's and a landscape's title is a label only (the web draws no
-    /// heading); the numbered list draws its own, with its pages.
+    /// heading); the numbered list draws its own, for its pages.
     private var hasHead: Bool {
         section.kind != .grid && section.kind != .landscape && section.kind != .ranked
     }
@@ -111,11 +111,13 @@ struct LandingSectionView: View {
 /// title2; open wide on its line, 20 apart, the switch (8 more in), then
 /// the subtitle in body-sm white/60 after its 14 pt icon. Closed and held
 /// tall the switch is a line of its own under the name, 24 down, and the
-/// subtitle isn't drawn.
-struct LandingRowHead: View {
+/// subtitle isn't drawn. `trailing` closes the line open wide (the numbered
+/// list's pages).
+struct LandingRowHead<Trailing: View>: View {
     let section: Landing.Section
-    let shown: String?
+    var shown: String?
     let select: (String) -> Void
+    @ViewBuilder let trailing: Trailing
 
     @Environment(\.pose) private var pose
 
@@ -157,6 +159,7 @@ struct LandingRowHead: View {
                 }
                 .foregroundStyle(.white.opacity(0.6))
             }
+            if wide { trailing }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

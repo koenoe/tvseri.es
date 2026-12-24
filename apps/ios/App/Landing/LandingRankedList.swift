@@ -23,7 +23,7 @@ struct LandingRankedList: View {
     var body: some View {
         let wide = pose == .wide
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            head(wide: wide)
+            head
                 .recordsSnapshotFrame("lead-\(section.id)-head")
                 .padding(.horizontal, Spacing.page)
             Group {
@@ -52,24 +52,10 @@ struct LandingRankedList: View {
         }
     }
 
-    @ViewBuilder private func head(wide: Bool) -> some View {
-        HStack(alignment: .center, spacing: Spacing.s20) {
-            Text(verbatim: section.title.text(wide: wide))
-                .kitFont(.title2)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-                .layoutPriority(1)
-            if wide, !section.subtitle.isEmpty {
-                IconLine(section.icon?.glyph, size: 14, font: .bodySm) {
-                    Text(verbatim: section.subtitle)
-                        .kitFont(.bodySm)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.white.opacity(0.6))
-            }
+    private var head: some View {
+        LandingRowHead(section: section, select: { _ in }) {
             Spacer(minLength: 0)
-            if wide, items.count > Self.pageSize {
+            if items.count > Self.pageSize {
                 let pages = (items.count + Self.pageSize - 1) / Self.pageSize
                 Text(verbatim: "\(page * Self.pageSize + 1)–\(min((page + 1) * Self.pageSize, items.count)) of \(items.count)")
                     .kitFont(.bodySm)

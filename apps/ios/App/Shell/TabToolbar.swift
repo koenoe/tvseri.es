@@ -16,7 +16,7 @@ extension View {
     /// items stay mounted and are switched with `.hidden()`, as every page
     /// switches its own, so a tab switch rebuilds no platform item.
     func tabToolbar<Content: ToolbarContent>(@ToolbarContentBuilder _ content: () -> Content) -> some View {
-        toolbar { TabToolbarContent(content: content()) }
+        toolbar { content().tabHidden(false) }
     }
 }
 
@@ -37,15 +37,5 @@ private struct TabHiddenContent<Content: ToolbarContent>: ToolbarContent {
 
     var body: some ToolbarContent {
         content.hidden(hidden || !onShow)
-    }
-}
-
-private struct TabToolbarContent<Content: ToolbarContent>: ToolbarContent {
-    let content: Content
-
-    @Environment(\.tabOnShow) private var onShow
-
-    var body: some ToolbarContent {
-        content.hidden(!onShow)
     }
 }

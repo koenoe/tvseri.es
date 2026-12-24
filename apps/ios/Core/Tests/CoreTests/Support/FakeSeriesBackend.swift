@@ -16,6 +16,8 @@ final class FakeSeriesBackend: SeriesStoreBackend {
     var meAnswer: SeriesMe?
     var seasonAnswer: Season?
     var historyAnswer: SeriesHistory?
+    /// Holds a season's reload until the test lets it through.
+    var seasonGate: ManualGate?
 
     func send(_ input: SeriesMarkInput, series id: Int, region: String) async throws(SeriesWriteError) -> SeriesMarkResult {
         sent.append(Sent(input: input, series: id))
@@ -30,6 +32,7 @@ final class FakeSeriesBackend: SeriesStoreBackend {
 
     func reloadSeason(_ number: Int, series id: Int) async -> Season? {
         reads.append("season \(number)")
+        await seasonGate?.wait()
         return seasonAnswer
     }
 

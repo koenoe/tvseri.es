@@ -97,11 +97,12 @@ public final class SeriesEntry {
     }
 
     /// Takes a read, or refuses it (false). A refused read of something
-    /// the store doesn't hold is owed: read again once the writes go quiet.
+    /// the store doesn't hold, or that it owed (`owed`), is owed: read again
+    /// once the writes go quiet.
     @discardableResult
-    func receive(me: SeriesMe, stamp: ReadStamp?) -> Bool {
+    func receive(me: SeriesMe, stamp: ReadStamp?, owed: Bool = false) -> Bool {
         guard accepts(stamp) else {
-            if base.me == nil { owesMe = true; payOwedReads() }
+            if owed || base.me == nil { owesMe = true; payOwedReads() }
             return false
         }
         base.me = me
@@ -110,9 +111,9 @@ public final class SeriesEntry {
     }
 
     @discardableResult
-    func receive(season: Season, as number: Int, stamp: ReadStamp?) -> Bool {
+    func receive(season: Season, as number: Int, stamp: ReadStamp?, owed: Bool = false) -> Bool {
         guard accepts(stamp) else {
-            if base.seasons[number] == nil { owedSeasons.insert(number); payOwedReads() }
+            if owed || base.seasons[number] == nil { owedSeasons.insert(number); payOwedReads() }
             return false
         }
         base.seasons[number] = season
@@ -121,9 +122,9 @@ public final class SeriesEntry {
     }
 
     @discardableResult
-    func receive(history: SeriesHistory, stamp: ReadStamp?) -> Bool {
+    func receive(history: SeriesHistory, stamp: ReadStamp?, owed: Bool = false) -> Bool {
         guard accepts(stamp) else {
-            if base.history == nil { owesHistory = true; payOwedReads() }
+            if owed || base.history == nil { owesHistory = true; payOwedReads() }
             return false
         }
         base.history = history
@@ -359,6 +360,7 @@ public final class SeriesEntry {
         pending.removeAll { $0.press == press }
         epoch &+= 1
         redraw()
+        payOwedReads()
     }
 
     private func drop(_ id: UUID) {
@@ -366,6 +368,7 @@ public final class SeriesEntry {
         pending.remove(at: index)
         epoch &+= 1
         redraw()
+        payOwedReads()
     }
 
     @ObservationIgnored weak var backend: (any SeriesStoreBackend)?
@@ -375,7 +378,8 @@ public final class SeriesEntry {
     @ObservationIgnored var onChange: (() -> Void)?
 
     /// The reads an answer left owed, once no write is pending (one would
-    /// make them stale), each read once.
+    /// make them stale). One that fails stays owed until the next write
+    /// settles, never tried in a loop on a dead connection.
     private func payOwedReads() {
         guard pending.isEmpty, let backend else { return }
         let seasons = owedSeasons
@@ -389,15 +393,26 @@ public final class SeriesEntry {
         let region = region
         let id = id
         Task { @MainActor [weak self] in
-            if me, let fresh = await backend.reloadMe(series: id, region: region) {
-                self?.receive(me: fresh, stamp: stamp)
+            if me {
+                if let fresh = await backend.reloadMe(series: id, region: region) {
+                    self?.receive(me: fresh, stamp: stamp, owed: true)
+                } else {
+                    self?.owesMe = true
+                }
             }
             for number in seasons.sorted() {
-                guard let fresh = await backend.reloadSeason(number, series: id) else { continue }
-                self?.receive(season: fresh, as: number, stamp: stamp)
+                if let fresh = await backend.reloadSeason(number, series: id) {
+                    self?.receive(season: fresh, as: number, stamp: stamp, owed: true)
+                } else {
+                    self?.owedSeasons.insert(number)
+                }
             }
-            if history, let fresh = await backend.reloadHistory(series: id) {
-                self?.receive(history: fresh, stamp: stamp)
+            if history {
+                if let fresh = await backend.reloadHistory(series: id) {
+                    self?.receive(history: fresh, stamp: stamp, owed: true)
+                } else {
+                    self?.owesHistory = true
+                }
             }
         }
     }

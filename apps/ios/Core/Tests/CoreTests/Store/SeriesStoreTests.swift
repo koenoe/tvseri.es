@@ -331,6 +331,74 @@ struct SeriesStoreTests {
         #expect(entry.seasons[4] != nil)
     }
 
+    // MARK: Owed reads
+
+    private func favourite(_ value: Bool) -> MarkPlan {
+        MarkPlan(commands: [.setInList(list: .favorites, value: value)])
+    }
+
+    /// Offline as the owed season is read: it stays owed, and is read with
+    /// the next write that settles rather than at once (no loop on a dead
+    /// connection).
+    @Test func anOwedReadThatFailsIsMadeAgainAfterTheNextWrite() async throws {
+        let (store, backend) = try store()
+        let press = Task { await store.press(bear, mark(e5)) }
+        await backend.answer(try Fixture.markResult("mark-episodes") { $0["seasons"] = [] })
+        _ = await press.value
+        await backend.settle()
+        #expect(backend.reads == ["season 3"])
+
+        let next = Task { await store.press(bear, favourite(false)) }
+        await backend.answer(try Fixture.markResult("mark-episodes") { $0["seasons"] = [] })
+        _ = await next.value
+        await backend.settle()
+
+        #expect(backend.reads == ["season 3", "season 3"])
+    }
+
+    /// A write that begins and settles while the owed season is read: the
+    /// answer may predate it, so the season is read again.
+    @Test func anOwedReadAWriteOvertookIsMadeAgain() async throws {
+        let (store, backend) = try store()
+        let entry = store.entry(bear)
+        let gate = ManualGate()
+        backend.seasonGate = gate
+        backend.seasonAnswer = try Fixture.decode(Season.self, "app/season/next-up.json")
+        let press = Task { await store.press(bear, mark(e5)) }
+        await backend.answer(try Fixture.markResult("mark-episodes") { $0["seasons"] = [] })
+        _ = await press.value
+        await gate.waitUntilEntered()
+
+        let next = Task { await store.press(bear, favourite(false)) }
+        await backend.answer(try Fixture.markResult("mark-episodes") { $0["seasons"] = [] })
+        _ = await next.value
+        #expect(entry.seasons[3]?.episode(numbered: 5)?.mark.isWatched == true)
+        await gate.release()
+        await backend.settle()
+
+        #expect(backend.reads == ["season 3", "season 3"])
+        #expect(entry.seasons[3] == backend.seasonAnswer, "the second read, made after the write, is taken")
+    }
+
+    /// A read refused because a write was out, and that write then fails.
+    @Test func aReadRefusedByAWriteThatFailsIsReadAgain() async throws {
+        let (store, backend) = try store()
+        let entry = store.entry(bear)
+        let airing = try Fixture.decode(Season.self, "app/season/airing.json")
+        backend.seasonAnswer = airing
+        let stamp = entry.readStamp
+
+        let press = Task { await store.press(bear, mark(e5)) }
+        await backend.until(sent: 1)
+        #expect(!store.receive(bear, season: airing, number: 4, stamp: stamp))
+        await backend.fail()
+        _ = await press.value
+        await backend.settle()
+
+        #expect(backend.reads == ["season 4"])
+        #expect(entry.seasons[4] != nil)
+    }
+
     @Test func endingTheSessionEmptiesEachSeriesInPlace() throws {
         let (store, _) = try store()
         let entry = store.entry(bear)

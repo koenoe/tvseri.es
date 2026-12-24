@@ -272,15 +272,15 @@ public final class SearchSession {
 
     /// No search: every task stopped and every answer, ghost and failure gone.
     private func resetResults() {
-        cancelAllTasks()
+        searchTask?.cancel()
+        searchTask = nil
+        finishRequestTimers()
         enterAheadKey = nil
         lastSubmittedKey = ""
         scheduledKey = ""
         inFlightKey = nil
         results = nil
         members = []
-        isShowingGhosts = false
-        isStale = false
         failedQuery = nil
     }
 
@@ -312,34 +312,11 @@ public final class SearchSession {
 
         // Instant hit from in-memory cache (backspacing / re-typing).
         if isHandleQuery, signedIn, let cachedMembers = memberCache.value(for: key) {
-            cancelAllTasks()
-            lastSubmittedKey = key
-            members = cachedMembers
-            let answer = SearchResults(
-                first: .series,
-                people: [],
-                query: key,
-                series: [],
-                status: nil
-            )
-            results = answer
-            isShowingGhosts = false
-            isStale = false
-            failedQuery = nil
-            onSearchResults?(answer)
-            openAhead(key)
+            land(Self.answer(of: cachedMembers, key: key, typed: displayQuery), members: cachedMembers, for: key, typed: displayQuery)
             return
         }
         if !isHandleQuery, let cached = cache.value(for: key) {
-            cancelAllTasks()
-            lastSubmittedKey = key
-            results = Self.shown(cached, typed: displayQuery)
-            members = []
-            isShowingGhosts = false
-            isStale = false
-            failedQuery = nil
-            onSearchResults?(cached)
-            openAhead(key)
+            land(cached, for: key, typed: displayQuery)
             return
         }
 
@@ -378,27 +355,12 @@ public final class SearchSession {
 
             do {
                 if isHandleQuery && signedIn {
-                    let meAnswer = try await model.searchMe(key)
+                    let members = try await model.searchMe(key).members
                     guard !Task.isCancelled, self.scheduledKey == key else { return }
-                    self.inFlightKey = nil
-                    self.finishRequestTimers()
-                    self.members = meAnswer.members
                     // Nobody has this handle yet: they may the next time it
                     // is typed, so only a member found is kept.
-                    if !meAnswer.members.isEmpty {
-                        self.memberCache.set(meAnswer.members, for: key)
-                    }
-                    let answer = SearchResults(
-                        first: .series,
-                        people: [],
-                        query: key,
-                        series: [],
-                        status: meAnswer.members.isEmpty ? "Nothing for “\(displayQuery)”" : nil
-                    )
-                    self.results = answer
-                    self.failedQuery = nil
-                    self.onSearchResults?(answer)
-                    self.openAhead(key)
+                    if !members.isEmpty { self.memberCache.set(members, for: key) }
+                    self.land(Self.answer(of: members, key: key, typed: displayQuery), members: members, for: key, typed: displayQuery)
                     return
                 }
 
@@ -406,15 +368,8 @@ public final class SearchSession {
                 // badges come live from `model.homeViewer.watchedIds`.
                 let answer = try await model.search(key)
                 guard !Task.isCancelled, self.scheduledKey == key else { return }
-
-                self.inFlightKey = nil
-                self.finishRequestTimers()
                 self.cache.set(answer, for: key)
-                self.results = Self.shown(answer, typed: displayQuery)
-                self.members = []
-                self.failedQuery = nil
-                self.onSearchResults?(answer)
-                self.openAhead(key)
+                self.land(answer, for: key, typed: displayQuery)
             } catch {
                 guard !Task.isCancelled, self.scheduledKey == key else { return }
                 self.inFlightKey = nil
@@ -429,6 +384,29 @@ public final class SearchSession {
         }
     }
 
+    /// An answer lands, kept or fresh: all it changes, in one turn. The
+    /// hook hears it as the server sent it, a waiting Return opens its top.
+    private func land(
+        _ answer: SearchResults,
+        members: [SearchMe.MemberResult] = [],
+        for key: String,
+        typed: String
+    ) {
+        finishRequestTimers()
+        lastSubmittedKey = key
+        inFlightKey = nil
+        results = Self.shown(answer, typed: typed)
+        self.members = members
+        failedQuery = nil
+        onSearchResults?(answer)
+        openAhead(key)
+    }
+
+    /// A handle's answer has no series or people: its member, or nobody.
+    private static func answer(of members: [SearchMe.MemberResult], key: String, typed: String) -> SearchResults {
+        SearchResults(first: .series, people: [], query: key, series: [], status: members.isEmpty ? "Nothing for “\(typed)”" : nil)
+    }
+
     private func finishRequestTimers() {
         ghostTask?.cancel()
         ghostTask = nil
@@ -436,15 +414,6 @@ public final class SearchSession {
         staleTask = nil
         isShowingGhosts = false
         isStale = false
-    }
-
-    private func cancelAllTasks() {
-        searchTask?.cancel()
-        searchTask = nil
-        ghostTask?.cancel()
-        ghostTask = nil
-        staleTask?.cancel()
-        staleTask = nil
     }
 
     private static func loadRecent(signedIn: Bool, from defaults: UserDefaults) -> [SearchRecentSeries] {

@@ -152,9 +152,12 @@ struct SearchSessionTests {
         await h.server.answerAPI { _ in (200, [:], Data(#"{"members":[]}"#.utf8)) }
         let model = h.model()
         let session = makeSession(defaults: h.defaults)
-        session.updateQuery("@koen", model: model)
+        var heard: [String?] = []
+        session.onSearchResults = { heard.append($0.status) }
+        session.updateQuery("@Koen", model: model)
         await session.settle()
-        #expect(session.results?.status == "Nothing for “@koen”")
+        #expect(session.results?.status == "Nothing for “@Koen”")
+        #expect(heard == ["Nothing for “@Koen”"], "VoiceOver says it as typed too")
 
         session.clear()
         await h.server.answerAPI { _ in (200, [:], Data(#"{"members":[{"id":"u1","username":"koen"}]}"#.utf8)) }

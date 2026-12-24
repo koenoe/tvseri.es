@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// The services step: a vertically centred block, the step's head, the Popular card with quiet
-/// inline region line (`Services in … · Change`), rounded-16 toggle tiles folded
-/// cleanly to 2 full rows per pose, and a quiet centred `Show all N ⌄` link.
+/// The services step, a vertically centred block: the head, then the Popular
+/// card with its quiet region line (`Services in … · Change`), rounded-16
+/// toggle tiles folded cleanly to 2 full rows per pose, and a quiet centred
+/// `Show all N ⌄` link.
 struct WelcomeServicesStep: View {
     let welcome: Welcome
     let session: WelcomeSession
@@ -26,35 +27,27 @@ struct WelcomeServicesStep: View {
     @State private var pendingSwitchSelected: [StreamingService] = []
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                VStack(spacing: Spacing.s16) {
-                    WelcomeStepHead(
-                        title: welcome.services.title,
-                        bodyText: welcome.services.body
-                    )
-                    if let top = session.top {
-                        RankPill(text: "\(top.label) · \(top.title)")
-                    }
-                }
-
-                if let page = settingsData.services {
-                    servicesContent(page)
-                } else if settingsData.servicesFailed {
-                    WelcomeServicesFailedCard(welcome: welcome, settingsData: settingsData)
-                } else {
-                    servicesContent(.placeholder)
-                        .placeholderState()
+        WelcomeStepScroll {
+            VStack(spacing: Spacing.s16) {
+                WelcomeStepHead(
+                    title: welcome.services.title,
+                    bodyText: welcome.services.body
+                )
+                if let top = session.top {
+                    RankPill(text: "\(top.label) · \(top.title)")
                 }
             }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-            .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
-            .frame(maxWidth: .infinity)
+
+            if let page = settingsData.services {
+                servicesContent(page)
+            } else if settingsData.servicesFailed {
+                WelcomeServicesFailedCard(welcome: welcome, settingsData: settingsData)
+            } else {
+                servicesContent(.placeholder)
+                    .placeholderState()
+            }
         }
-        .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .defaultScrollAnchor(.center, for: .alignment)
         .onChange(of: settingsData.services?.region.code, initial: true) { _, _ in
             syncOrder()
         }

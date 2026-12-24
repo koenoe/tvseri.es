@@ -158,6 +158,36 @@ struct WelcomeStepHead: View {
     }
 }
 
+/// A step's scroll, and what stands in for it (its skeleton, the failed
+/// screen): one frame, so each lands where the one before stood.
+struct WelcomeStepScroll<Content: View>: View {
+    /// At most 560 wide
+    var narrow = false
+    /// Shorter than its room it stands centred there
+    var centred = true
+    /// The room under its last line
+    var foot: CGFloat = Spacing.s24
+    @ViewBuilder let content: Content
+
+    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                content
+            }
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+            .padding(.top, WelcomeLayout.stepTopPadding)
+            .padding(.bottom, foot)
+            .frame(maxWidth: narrow ? 560 : .infinity)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .defaultScrollAnchor(centred ? .center : nil, for: .alignment)
+    }
+}
+
 extension View {
     /// The floating foot's room: one line on the steps' grid, the same for
     /// a step's controls, the skeleton's ghosts and the failed screen's Try

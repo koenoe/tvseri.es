@@ -1,8 +1,7 @@
 import Core
 import SwiftUI
 
-/// The services card's quiet region line (prototype `.regionLine` +
-/// `.tlink`): the flag, "Services in {country} · {origin}" in the server's
+/// The services card's quiet region line: the flag, "Services in {country} · {origin}" in the server's
 /// words, and Change. Where the region came from is the server's word
 /// (`region.chosen`), never read from its English.
 struct WelcomeRegionLine: View {

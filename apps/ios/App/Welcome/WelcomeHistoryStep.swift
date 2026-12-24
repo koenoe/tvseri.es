@@ -15,24 +15,15 @@ struct WelcomeHistoryStep: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                // As wide as the passes: a line less, and a first sync's Sync
-                // now stands clear of the foot's fade (18 Dec: half under it)
-                WelcomeStepHead(title: welcome.history.title, bodyText: welcome.history.body, closedBodyWidth: 402)
-                content
-                    // Closed, the passes' column is 402 (spec §2), 8 in
-                    // from the steps' 24
-                    .padding(.horizontal, pose == .closed && !kitWide ? Spacing.s8 : 0)
-            }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-            .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, WelcomeLayout.footFadeRoom)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+        WelcomeStepScroll(narrow: true, foot: WelcomeLayout.footFadeRoom) {
+            // As wide as the passes: a line less, and a first sync's Sync
+            // now stands clear of the foot's fade (18 Dec: half under it)
+            WelcomeStepHead(title: welcome.history.title, bodyText: welcome.history.body, closedBodyWidth: 402)
+            content
+                // Closed, the passes' column is 402 (spec §2), 8 in
+                // from the steps' 24
+                .padding(.horizontal, pose == .closed && !kitWide ? Spacing.s8 : 0)
         }
-        .scrollIndicators(.hidden)
-        .defaultScrollAnchor(.center, for: .alignment)
         .welcomeFootClear()
         .task { await data.loadWelcomeHistory(model) }
     }

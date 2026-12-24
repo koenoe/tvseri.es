@@ -12,7 +12,6 @@ struct WelcomeUsernameStep: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
     @Environment(\.toastCenter) private var toast
     @State private var draft: ProfileDraft
     @State private var checker = UsernameChecker()
@@ -34,62 +33,53 @@ struct WelcomeUsernameStep: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                WelcomeStepHead(
-                    title: welcome.username.title,
-                    bodyText: welcome.username.body
+        WelcomeStepScroll(narrow: true) {
+            WelcomeStepHead(
+                title: welcome.username.title,
+                bodyText: welcome.username.body
+            )
+
+            VStack(alignment: .leading, spacing: Spacing.s20) {
+                UsernameField(
+                    username: $draft.username,
+                    hint: hint,
+                    address: welcome.username.address,
+                    focus: $fieldFocused,
+                    showLabel: false,
+                    submitLabel: .continue,
+                    style: .welcome,
+                    onRetry: {
+                        let name = draft.username
+                        Task { await checker.recheck(name, model: model, oldLink: false) }
+                    },
+                    onSubmit: submit
                 )
 
-                VStack(alignment: .leading, spacing: Spacing.s20) {
-                    UsernameField(
-                        username: $draft.username,
-                        hint: hint,
-                        address: welcome.username.address,
-                        focus: $fieldFocused,
-                        showLabel: false,
-                        submitLabel: .continue,
-                        style: .welcome,
-                        onRetry: {
-                            let name = draft.username
-                            Task { await checker.recheck(name, model: model, oldLink: false) }
-                        },
-                        onSubmit: submit
-                    )
-
-                    FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8) {
-                        if !welcome.username.alternatives.isEmpty {
-                            Button {
-                                pickAnother()
-                            } label: {
-                                CapsuleLabel(verbatim: welcome.username.another, glyph: .shuffle16, size: .sm)
-                            }
-                            .buttonStyle(.borderedCapsule(.sm))
+                FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8) {
+                    if !welcome.username.alternatives.isEmpty {
+                        Button {
+                            pickAnother()
+                        } label: {
+                            CapsuleLabel(verbatim: welcome.username.another, glyph: .shuffle16, size: .sm)
                         }
-                        Text(verbatim: welcome.username.rules)
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .fixedSize(horizontal: false, vertical: true)
+                        .buttonStyle(.borderedCapsule(.sm))
                     }
+                    Text(verbatim: welcome.username.rules)
+                        .kitFont(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(WelcomeLayout.cardPadding(for: pose))
-                .settingsCard()
-
-                WelcomeProfilePreview(
-                    welcome: welcome,
-                    session: session,
-                    handle: canSubmit ? draft.username : draft.savedUsername
-                )
             }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-            .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            .padding(WelcomeLayout.cardPadding(for: pose))
+            .settingsCard()
+
+            WelcomeProfilePreview(
+                welcome: welcome,
+                session: session,
+                handle: canSubmit ? draft.username : draft.savedUsername
+            )
         }
-        .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .defaultScrollAnchor(.center, for: .alignment)
         .onAppear {
             let currentUsername = action.submittedUsername ?? model.me?.username
             if let currentUsername, draft.savedUsername == welcome.username.current {

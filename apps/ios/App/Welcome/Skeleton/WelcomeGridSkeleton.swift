@@ -9,27 +9,18 @@ struct WelcomeGridSkeleton: View {
 
     private var withTabs: Bool { part == .watched }
 
-    @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
-
     var body: some View {
-        ScrollView {
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                WelcomeSkeletonHead(bodyLines: withTabs ? 2 : 1)
-                if withTabs {
-                    Ghost(shape: Capsule())
-                        .frame(width: 248, height: 36)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-                // Before the answer names Watched's first tab: the list the
-                // step opens on until then.
-                WelcomePosterGhostGrid(subline: (part == .watching ? .watching : WelcomeSession.firstWatchedList).readsServices)
+        WelcomeStepScroll(centred: false) {
+            WelcomeSkeletonHead(bodyLines: withTabs ? 2 : 1)
+            if withTabs {
+                Ghost(shape: Capsule())
+                    .frame(width: 248, height: 36)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-            .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
+            // Before the answer names Watched's first tab: the list the
+            // step opens on until then.
+            WelcomePosterGhostGrid(subline: (part == .watching ? WelcomeList.watching : WelcomeSession.firstWatchedList).readsServices)
         }
-        .scrollIndicators(.hidden)
         .safeAreaBar(edge: .bottom) { WelcomeSkeletonFoot(leading: .search) }
         .ghostPulse()
         .accessibilityHidden(true)

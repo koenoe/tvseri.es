@@ -7,19 +7,10 @@ import SwiftUI
 /// again the foot's primary (`WelcomeCoverStage`).
 struct WelcomeLoadFailed: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        ScrollView {
+        WelcomeStepScroll(narrow: true) {
             WelcomeStepHead(title: model.config.welcome.failed, bodyText: model.config.welcome.failedBody)
-                .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-                .padding(.top, WelcomeLayout.stepTopPadding)
-                .padding(.bottom, Spacing.s24)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
-        .defaultScrollAnchor(.center, for: .alignment)
     }
 }

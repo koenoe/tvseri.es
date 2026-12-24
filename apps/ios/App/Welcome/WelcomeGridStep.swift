@@ -20,48 +20,40 @@ struct WelcomeGridStep: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
 
     private var activeList: WelcomeList {
         part == .watching ? .watching : session.watchedList
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                WelcomeStepHead(
-                    title: part == .watching ? welcome.watching.title : welcome.watched.title,
-                    bodyText: part == .watching ? welcome.watching.body : welcome.watched.body
-                )
+        WelcomeStepScroll(centred: false) {
+            WelcomeStepHead(
+                title: part == .watching ? welcome.watching.title : welcome.watched.title,
+                bodyText: part == .watching ? welcome.watching.body : welcome.watched.body
+            )
 
-                if part == .watched, welcome.watched.tabs.count > 1 {
-                    SegmentedSwitch(
-                        items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
-                        selection: session.watchedList.rawValue,
-                        label: welcome.watched.title
-                    ) { raw in
-                        guard let next = WelcomeList(rawValue: raw) else { return }
-                        session.watchedList = next
-                    }
-                    .frame(maxWidth: .infinity, alignment: .center)
+            if part == .watched, welcome.watched.tabs.count > 1 {
+                SegmentedSwitch(
+                    items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
+                    selection: session.watchedList.rawValue,
+                    label: welcome.watched.title
+                ) { raw in
+                    guard let next = WelcomeList(rawValue: raw) else { return }
+                    session.watchedList = next
                 }
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
 
-                if search.hasQuery {
-                    WelcomeGridSearchResults(part: part, welcome: welcome, session: session) { tiles in
-                        posterGrid(tiles, whole: true)
-                    }
-                } else {
-                    WelcomeSuggestionsGrid(part: part, list: activeList, welcome: welcome, session: session) { tiles, whole in
-                        posterGrid(tiles, whole: whole)
-                    }
+            if search.hasQuery {
+                WelcomeGridSearchResults(part: part, welcome: welcome, session: session) { tiles in
+                    posterGrid(tiles, whole: true)
+                }
+            } else {
+                WelcomeSuggestionsGrid(part: part, list: activeList, welcome: welcome, session: session) { tiles, whole in
+                    posterGrid(tiles, whole: whole)
                 }
             }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-            .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
-            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background { WelcomeGridSearchRunner(part: part, session: session, search: search) }
         .task(id: activeList) {

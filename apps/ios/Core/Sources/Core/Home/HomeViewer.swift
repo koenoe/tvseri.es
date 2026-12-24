@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import Synchronization
 
 /// Holds the signed-in viewer's personal Home overlay (`/api/app/home/me`),
 /// live optimistic watchlist toggles, watched IDs (for Watched poster badges),
@@ -203,44 +202,16 @@ public final class HomeViewer {
         await awaitShared(created)
     }
 
+    /// Waits on a shared load. A caller called off returns at once, and the
+    /// load goes on for the rest: a page left mid-launch never holds up the
+    /// splash or drops what Home is waiting for.
     private func awaitShared(_ task: Task<Void, Never>) async {
-        struct WaitState {
-            var finished = false
-            var continuation: CheckedContinuation<Void, Never>?
+        let (done, sink) = AsyncStream.makeStream(of: Void.self)
+        Task {
+            await task.value
+            sink.finish()
         }
-        let state = Mutex(WaitState())
-        let resume: @Sendable () -> Void = {
-            let cont: CheckedContinuation<Void, Never>? = state.withLock { s in
-                guard !s.finished else { return nil }
-                s.finished = true
-                let c = s.continuation
-                s.continuation = nil
-                return c
-            }
-            cont?.resume()
-        }
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                let shouldResumeNow: Bool = state.withLock { s in
-                    if s.finished || Task.isCancelled {
-                        s.finished = true
-                        return true
-                    }
-                    s.continuation = continuation
-                    return false
-                }
-                if shouldResumeNow {
-                    continuation.resume()
-                    return
-                }
-                Task {
-                    await task.value
-                    resume()
-                }
-            }
-        } onCancel: {
-            resume()
-        }
+        for await _ in done {}
     }
 
     /// Reloads `/home/me` after a bulk write, or a mark that brought a

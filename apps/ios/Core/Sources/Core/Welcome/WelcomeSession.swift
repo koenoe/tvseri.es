@@ -378,12 +378,6 @@ public final class WelcomeSession {
         return tiles.filter { words($0.seriesId) != .onWatching }
     }
 
-    /// The step a state an earlier run (or the web) left was picked on: the
-    /// one it counts on (`WelcomeState.Kind.part`).
-    private static func stepOf(_ state: WelcomeState) -> SetupPart {
-        state.kind.part
-    }
-
     /// Reads the states of `ids` again after a mark, answered in `part`; a
     /// series answered again since `expectedRevisions` keeps its newer state.
     func refreshStates(
@@ -434,7 +428,7 @@ public final class WelcomeSession {
             if let state = entry.state {
                 if !answered.contains(id) {
                     answered.append(id)
-                    answeredIn[id] = Self.stepOf(state)
+                    answeredIn[id] = state.kind.part
                 }
             } else if answeredIn[id] != nil {
                 answered.removeAll { $0 == id }
@@ -469,7 +463,7 @@ public final class WelcomeSession {
             // seen counts as watched, anything else as watching.
             if previous == nil, let state = tile.state, !answered.contains(tile.seriesId) {
                 answered.append(tile.seriesId)
-                answeredIn[tile.seriesId] = Self.stepOf(state)
+                answeredIn[tile.seriesId] = state.kind.part
             }
         }
     }
@@ -516,7 +510,7 @@ extension WelcomeSession {
         // Drawn as it writes when the history is here (the card's picker
         // needs it): a stop that is All of it shows as All of it.
         let drawn = page.history?.resolved(answer) ?? answer
-        apply(provisional(drawn), to: id, in: part)
+        apply(Self.provisional(drawn, words: welcome), to: id, in: part)
         let history: SeriesHistory
         if let loaded = page.history {
             history = loaded
@@ -532,7 +526,7 @@ extension WelcomeSession {
             }
         }
         if history.resolved(answer) != drawn, answerRevisions[id] == revision {
-            apply(provisional(history.resolved(answer)), to: id, in: part)
+            apply(Self.provisional(history.resolved(answer), words: welcome), to: id, in: part)
         }
         let watchlisted = page.me?.lists.watchlist ?? (before?.kind == .watchlist)
         guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {
@@ -559,7 +553,7 @@ extension WelcomeSession {
         update(id) { $0.state = before }
         if let before, hadBefore {
             if !answered.contains(id) { answered.append(id) }
-            answeredIn[id] = stepBefore ?? Self.stepOf(before)
+            answeredIn[id] = stepBefore ?? before.kind.part
         } else {
             answered.removeAll { $0 == id }
             answeredIn[id] = nil
@@ -589,10 +583,6 @@ extension WelcomeSession {
     /// server words the state the marks leave (the web's `welcomeStateOf`),
     /// so the label doesn't change when the states read lands: up to S01E01
     /// is "Just started".
-    private func provisional(_ answer: WelcomeAnswer) -> WelcomeState? {
-        Self.provisional(answer, words: welcome)
-    }
-
     static func provisional(_ answer: WelcomeAnswer, words: Welcome?) -> WelcomeState? {
         let answers = words?.watching.answers
         let states = words?.states

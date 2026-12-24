@@ -8,10 +8,8 @@ extension WindowSuites {
     /// The hero's first screen for the web-vs-app pairs (the Seen-before
     /// card, the progress line, the rating and circles) on production's
     /// recorded answers: Stick and South Park on bright art, Nocturne on
-    /// dark, per Duo pose (`hero-<series>-<pose>.png`). Then the card held
-    /// tall under Reduce Transparency's solid look
-    /// (`prompt-solid-<series>.png`). Writes to `SNAPSHOT_DIR`;
-    /// skipped without it.
+    /// dark, per Duo pose (`hero-<series>-<pose>.png`). Writes to
+    /// `SNAPSHOT_DIR`; skipped without it.
     @MainActor
     struct HeroPairSnapshotTests {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -29,19 +27,9 @@ extension WindowSuites {
                 await SnapshotArtwork.recorded(series.answer)
                 for pose in SnapshotWindow.all {
                     try Data().write(to: folder.appending(path: "logs/started-hero-\(series.name)-\(pose.name)"))
-                    let image = try await Self.render(series.id, in: pose, look: .automatic)
+                    let image = try await Self.render(series.id, in: pose)
                     SnapshotPNG.write(image, to: folder.appending(path: "hero-\(series.name)-\(pose.name).png"))
                 }
-            }
-        }
-
-        @Test(.enabled(if: folder != nil))
-        func theCardUnderReduceTransparency() async throws {
-            let folder = try Self.output()
-            for series in Self.series where series.name != "stick" {
-                await SnapshotArtwork.recorded(series.answer)
-                let image = try await Self.render(series.id, in: SnapshotWindow.tall, look: .solid)
-                SnapshotPNG.write(image, to: folder.appending(path: "prompt-solid-\(series.name).png"))
             }
         }
 
@@ -122,12 +110,11 @@ extension WindowSuites {
 
         /// The series page signed out, its first screen once the pictures
         /// have faded in. A fresh page each time, so no dismissal carries.
-        private static func render(_ id: Int, in pose: SnapshotWindow.Pose, look: PanelGlass.Look) async throws -> UIImage {
+        private static func render(_ id: Int, in pose: SnapshotWindow.Pose) async throws -> UIImage {
             UserDefaults.standard.removeObject(forKey: "promptDismissed")
             let root = NavigationStack {
                 SeriesScreen(id: id).toolbarVisibility(.hidden, for: .navigationBar)
             }
-            .environment(\.panelGlassLook, look)
             .environment(DemoServices.model(.signedOut))
             let window = try SnapshotWindow.show(root, in: pose)
             defer { window.isHidden = true }

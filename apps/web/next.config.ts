@@ -96,13 +96,14 @@ const nextConfig = {
       static: 1800,
     },
     /**
-     * Turbopack's default 50 kB minChunkSize merges the ~30–40 kB shared
-     * Header/icon chunks into each route and error boundary separately,
-     * duplicating them 4–7× (+37–55 kB gzip per page). Lowering it to 40 kB
+     * Turbopack's default 20 kB minChunkSize merges the shared Header/icon
+     * chunks (12–16 kB minified) into each route and error boundary
+     * separately, duplicating them 4–7× (+37–55 kB gzip per page). 16 kB
      * keeps those shared chunks deduplicated without inflating chunk counts.
+     * Sizes are of minified code since Next 16.5: this was 40 kB before.
      */
     turbopackChunking: {
-      minChunkSize: 40_000,
+      minChunkSize: 16_000,
     },
   },
   async headers() {

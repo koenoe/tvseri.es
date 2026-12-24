@@ -139,7 +139,8 @@ struct InProgressLane: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            // The press starts the page's load and warms the tile's menu.
+            .buttonStyle(TileButton())
             .seriesZoomSource(route)
             .seriesContextMenu(SeriesMenuTile(item), on: .inProgressLane, in: RoundedRectangle(cornerRadius: 8))
 

@@ -37,11 +37,13 @@ extension AppModel {
     /// the read failed, or `.notFound` whatever is drawn (gone on the
     /// server: the kept copy is dropped with it); a read called off (the
     /// page left: a tab switch, a push) is no failure, so the page keeps the
-    /// `last` one it says, and asks again when it's back.
+    /// `last` one it says, and asks again when it's back. `joining: false`:
+    /// as `load(_:joining:)`.
     public func loadPage<Value: Equatable>(
         _ screen: Screen<Value>,
         showing drawn: Value?,
         failed last: PageFailure? = nil,
+        joining: Bool = true,
         show: (Value) -> Void
     ) async -> PageFailure? {
         var drawn = drawn
@@ -50,7 +52,7 @@ extension AppModel {
             show(kept)
         }
         do throws(LoadError) {
-            let fresh = try await load(screen)
+            let fresh = try await load(screen, joining: joining)
             if fresh != drawn {
                 show(fresh)
             }

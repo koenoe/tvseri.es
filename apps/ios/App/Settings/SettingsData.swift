@@ -23,9 +23,9 @@ final class SettingsData {
     private(set) var servicesSyncStale = false
     /// The member's passkeys; a write's answer replaces them.
     var passkeys: Passkeys?
-    private(set) var passkeysFailed = false
+    private(set) var passkeysFailure: PageFailure?
     private(set) var counts: SettingsCounts?
-    private(set) var countsFailed = false
+    private(set) var countsFailure: PageFailure?
     /// Connected apps: the page, and its row's line (the web's menu streams
     /// it in), read as Settings opens: the page then opens on that answer.
     var connectedApps: ConnectedApps?
@@ -50,7 +50,7 @@ final class SettingsData {
     private(set) var reviewLeft: [String: Int] = [:]
     /// The welcome's connect step (`GET /api/app/welcome/history`)
     private(set) var welcomeHistory: WelcomeHistory?
-    private(set) var welcomeHistoryFailed = false
+    private(set) var welcomeHistoryFailure: PageFailure?
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
@@ -172,23 +172,11 @@ final class SettingsData {
 
     func loadPasskeys(_ model: AppModel) async {
         guard model.phase == .signedIn else { return }
-        if passkeys == nil { passkeys = await model.restore(.passkeys) }
-        do {
-            passkeys = try await model.load(.passkeys)
-            passkeysFailed = false
-        } catch {
-            if !Task.isCancelled { passkeysFailed = passkeys == nil }
-        }
+        passkeysFailure = await model.loadPage(.passkeys, showing: passkeys, failed: passkeysFailure) { passkeys = $0 }
     }
 
     func loadCounts(_ model: AppModel) async {
-        if counts == nil { counts = await model.restore(.settingsCounts) }
-        do {
-            counts = try await model.load(.settingsCounts)
-            countsFailed = false
-        } catch {
-            if !Task.isCancelled { countsFailed = counts == nil }
-        }
+        countsFailure = await model.loadPage(.settingsCounts, showing: counts, failed: countsFailure) { counts = $0 }
     }
 }
 
@@ -290,16 +278,8 @@ extension SettingsData {
     /// The welcome's connect step: read as it shows and after each write
     func loadWelcomeHistory(_ model: AppModel, joining: Bool = true) async {
         guard model.phase == .signedIn else { return }
-        if welcomeHistory == nil, let kept = await model.restore(WelcomeHistory.screen) {
-            welcomeHistory = kept
-        }
-        do {
-            let history = try await model.loadWelcomeHistory(joining: joining)
-            welcomeHistoryFailed = false
-            if history != welcomeHistory { welcomeHistory = history }
-        } catch {
-            // Called off (the step before moved on) isn't failed
-            if !Task.isCancelled { welcomeHistoryFailed = welcomeHistory == nil }
+        welcomeHistoryFailure = await model.loadPage(WelcomeHistory.screen, showing: welcomeHistory, failed: welcomeHistoryFailure, joining: joining) {
+            welcomeHistory = $0
         }
     }
 

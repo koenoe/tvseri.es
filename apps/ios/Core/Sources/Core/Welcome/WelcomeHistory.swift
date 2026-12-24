@@ -42,9 +42,3 @@ public struct WelcomeHistory: Decodable, Sendable, Equatable {
 
     public static let screen = Screen<WelcomeHistory>(key: "welcome-history", path: "/api/app/welcome/history")
 }
-
-extension AppModel {
-    public func loadWelcomeHistory(joining: Bool = true) async throws(LoadError) -> WelcomeHistory {
-        try await load(WelcomeHistory.screen, joining: joining)
-    }
-}

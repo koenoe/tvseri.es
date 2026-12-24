@@ -52,7 +52,7 @@ struct PasskeysSettingsView: View {
     private var content: some View {
         if let list = data.passkeys {
             passkeys(list)
-        } else if data.passkeysFailed {
+        } else if data.passkeysFailure != nil {
             RetryLine(message: .passkeysUnavailable) {
                 await data.loadPasskeys(model)
             }

@@ -21,7 +21,7 @@ struct SettingsAnswersTests {
         #expect(log.all.contains(path), "the read never started")
         read.cancel()
         await read.value
-        #expect(!data.welcomeHistoryFailed)
+        #expect(data.welcomeHistoryFailure == nil)
     }
 
     /// The saved username has its words on the phone already: only a name

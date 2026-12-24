@@ -65,7 +65,7 @@ struct YourDataView: View {
         if let counts = data.counts {
             YourDataStats(counts: counts)
                 .recordsSnapshotFrame("settings-stats")
-        } else if data.countsFailed {
+        } else if data.countsFailure != nil {
             RetryLine(message: "\(String(localized: .yourData)) didn’t load.") {
                 await data.loadCounts(model)
             }

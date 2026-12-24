@@ -36,7 +36,7 @@ struct WelcomeHistoryStep: View {
                 data: data,
                 reload: { await data.loadWelcomeHistory(model, joining: false) }
             )
-        } else if data.welcomeHistoryFailed {
+        } else if data.welcomeHistoryFailure != nil {
             RetryLine(message: "\(welcome.history.title) didn\u{2019}t load.") {
                 await data.loadWelcomeHistory(model)
             }

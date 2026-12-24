@@ -5,12 +5,12 @@ import SwiftUI
 /// desktop month, or the compact month and the picked day; then the series
 /// without a date yet. The month's name opens the months sheet.
 struct LibraryCalendarBody: View {
-    @Bindable var session: ProfileSession
+    let session: ProfileSession
     let form: LibraryCalendarForm
-    var onOpenLibrary: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(LibraryNavigation.self) private var navigation
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,8 +39,12 @@ struct LibraryCalendarBody: View {
                     }
                     .padding(.horizontal, Spacing.page)
                 } else if !loading, calendar.days.isEmpty, calendar.noDateYet.total == 0 {
-                    ProfileCalendarEmpty(isOwner: calendar.isOwner, username: calendar.username, onOpenLibrary: onOpenLibrary)
-                        .padding(.horizontal, Spacing.page)
+                    // To the shelf the web opens first: the answer's once
+                    // known, else yours Watching and a member's Favourites.
+                    ProfileCalendarEmpty(isOwner: calendar.isOwner, username: calendar.username) {
+                        navigation.select(LibraryDestination(shelf: session.library?.defaultShelf ?? (calendar.isOwner ? .watching : .favourites)))
+                    }
+                    .padding(.horizontal, Spacing.page)
                 } else {
                     content(calendar, activeMonth: activeMonth)
                         .placeholderPage(loading)
@@ -87,11 +91,13 @@ struct LibraryCalendarBody: View {
     @ViewBuilder
     private func content(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
+            // Each form its own card, replaced when the form changes: one
+            // card for both would animate from one into the other.
             switch form {
             case .month:
-                monthGrid(calendar, activeMonth: activeMonth)
+                monthCard(calendar, activeMonth: activeMonth)
             case .compact:
-                compactMonth(calendar, activeMonth: activeMonth)
+                monthCard(calendar, activeMonth: activeMonth)
                 LibraryCalendarDay(session: session, calendar: calendar)
                     .id(Self.dayID)
                     // Read only when a reveal asks, so it never redraws the page.
@@ -111,45 +117,33 @@ struct LibraryCalendarBody: View {
         .padding(.horizontal, Spacing.page)
     }
 
-    /// The web's desktop month: poster cells, the legend (‹ › are the
-    /// toolbar's); a day opens as the popover on its cell (the Library's
-    /// presenter).
-    private func monthGrid(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
-        let dayOpen = if case .calendarDay = presenter.presentation.activeTarget { true } else { false }
+    /// The month form is the web's desktop month, whose day opens as the
+    /// popover on its cell (the Library's presenter). The compact one is the
+    /// web's phone month at any pose, its picked day under it, with the
+    /// summary except closed, where it took a line the outer display can't
+    /// spare (owner on the Duo, 11 Dec); VoiceOver still hears it with the
+    /// month's name.
+    private func monthCard(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
+        let isMonth = form == .month
+        let popoverOpen = if isMonth, case .calendarDay = presenter.presentation.activeTarget { true } else { false }
         return ProfileCalendarMonthCard(
             calendar: calendar,
             revision: session.calendarRevision,
             activeMonth: activeMonth,
-            selectedDay: dayOpen ? session.selectedCalendarDay : nil,
+            selectedDay: !isMonth || popoverOpen ? session.selectedCalendarDay : nil,
             onSelectMonth: { session.showCalendarMonth($0) },
-            onSelectDay: { date, frame in presenter.openCalendarDay(date: date, frame: frame) },
-            onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
-            monthStep: session.calendarMonthStep
-        )
-        // The web's desktop cells at any pose wide enough for them.
-        .environment(\.pose, .wide)
-        .environment(\.kitWide, true)
-        .recordsSnapshotFrame("calendar-month")
-    }
-
-    /// The month in the closed display's cells, as the web draws it at this
-    /// width, with the summary the header open wide always has, except
-    /// closed, where it took a line the outer display can't spare (owner on
-    /// the Duo, 11 Dec); VoiceOver still hears it with the month's name.
-    private func compactMonth(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
-        ProfileCalendarMonthCard(
-            calendar: calendar,
-            revision: session.calendarRevision,
-            activeMonth: activeMonth,
-            selectedDay: session.selectedCalendarDay,
-            onSelectMonth: { session.showCalendarMonth($0) },
-            onSelectDay: { date, _ in session.revealCalendarDay(date) },
+            onSelectDay: { date, frame in
+                if isMonth {
+                    presenter.openCalendarDay(date: date, frame: frame)
+                } else {
+                    session.revealCalendarDay(date)
+                }
+            },
             onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
             monthStep: session.calendarMonthStep,
             showsSummary: pose != .closed
         )
-        .environment(\.pose, .closed)
-        .environment(\.kitWide, false)
+        .environment(\.kitWide, isMonth)
         .recordsSnapshotFrame("calendar-month")
     }
 }

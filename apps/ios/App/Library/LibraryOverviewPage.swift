@@ -8,12 +8,11 @@ import SwiftUI
 /// identity pill where the menu isn't on screen (`LibraryIdentityPill`),
 /// and the menu's head where it is: no header in the page (owner, 11 Dec).
 struct LibraryOverviewPage: View {
-    @Bindable var session: ProfileSession
-    var onSelectSection: (LibraryDestination) -> Void = { _ in }
-    var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
+    let session: ProfileSession
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(LibraryNavigation.self) private var navigation
 
     var body: some View {
         #if DEBUG
@@ -23,8 +22,8 @@ struct LibraryOverviewPage: View {
             ProfileOverviewView(
                 session: session,
                 toast: presenter.toast,
-                onSelectSection: onSelectSection,
-                onOpenLibrary: onOpenLibrary,
+                onSelectSection: { navigation.select($0) },
+                onOpenLibrary: { navigation.open($0, lens: $1, in: session) },
                 onOpenRemote: { presenter.openRemote($0, frame: $1, model: model) },
                 onOpenHistory: { presenter.openHistory($0, model: model) }
             )

@@ -5,7 +5,7 @@ import SwiftUI
 /// menu each. Shared by the split view, its menu and the list screens and
 /// the pages in `App/Library/Pages/`; `LibraryDestinationView` maps each
 /// case to its view.
-enum LibraryDestination: Hashable {
+enum LibraryDestination: CaseIterable, Hashable {
     /// The landing, the profile's own page (the web's `/u/{name}`): no menu
     /// row; the identity at the menu's head opens it (owner, 10 Dec).
     case overview
@@ -103,5 +103,10 @@ enum LibraryDestination: Hashable {
         case .all: .all
         default: nil
         }
+    }
+
+    /// The page of `shelf`; a shelf this build doesn't know opens Watching.
+    init(shelf: ProfileLibrary.Shelf) {
+        self = Self.allCases.first { $0.shelf == shelf } ?? .watching
     }
 }

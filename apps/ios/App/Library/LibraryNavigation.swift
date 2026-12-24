@@ -176,6 +176,18 @@ final class LibraryNavigation {
         }
     }
 
+    /// A link to a shelf, with a member's lens (Favourites' count opens it
+    /// on New to you, as the web's `?with=new`): the shelf and lens are set
+    /// before the page shows, so its first read is the lensed one.
+    func open(_ shelf: ProfileLibrary.Shelf, lens: ProfileLibrary.WithFilter? = nil, in session: ProfileSession) {
+        let destination = LibraryDestination(shelf: shelf)
+        if let target = destination.shelf {
+            session.libraryShelf = target
+            session.libraryWith = lens
+        }
+        select(destination)
+    }
+
     /// A menu row: that page, with nothing pushed on
     /// it. Held tall the menu slides away to show it.
     func select(_ destination: LibraryDestination) {

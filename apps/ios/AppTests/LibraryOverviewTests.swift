@@ -34,10 +34,10 @@ struct LibraryStructureTests {
     /// page reads that shelf.
     @Test func everyShelfMapsToItsOwnPage() {
         for shelf in ProfileLibrary.Shelf.allCases where shelf != .unknown {
-            #expect(LibraryDestinationView.destination(for: shelf).shelf == shelf, "\(shelf)")
+            #expect(LibraryDestination(shelf: shelf).shelf == shelf, "\(shelf)")
         }
-        #expect(LibraryDestinationView.destination(for: .upToDate) == .upToDate)
-        #expect(LibraryDestinationView.destination(for: .unknown) == .watching)
+        #expect(LibraryDestination(shelf: .upToDate) == .upToDate)
+        #expect(LibraryDestination(shelf: .unknown) == .watching)
     }
 
     /// A member's Library has the same rows (the web hides no tab from a

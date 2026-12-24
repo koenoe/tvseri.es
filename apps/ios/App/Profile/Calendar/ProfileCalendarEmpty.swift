@@ -2,11 +2,11 @@ import Core
 import SwiftUI
 
 /// The Calendar with nothing coming up: what lands here, and a way to the
-/// library (the Profile shell's Calendar and the Library's).
+/// library.
 struct ProfileCalendarEmpty: View {
     let isOwner: Bool
     let username: String
-    var onOpenLibrary: (() -> Void)?
+    let onOpenLibrary: () -> Void
 
     @Environment(\.pose) private var pose
 
@@ -36,17 +36,13 @@ struct ProfileCalendarEmpty: View {
                 .kitFont(.bodySm, lineHeight: 22)
                 .foregroundStyle(.white.opacity(0.72))
 
-            if let onOpenLibrary {
-                Button {
-                    onOpenLibrary()
-                } label: {
-                    HStack(spacing: Spacing.s6) {
-                        Text(buttonTitle)
-                        GlyphIcon(glyph: .chevronRight16, size: 13)
-                    }
+            Button(action: onOpenLibrary) {
+                HStack(spacing: Spacing.s6) {
+                    Text(buttonTitle)
+                    GlyphIcon(glyph: .chevronRight16, size: 13)
                 }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
             }
+            .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(pose == .closed ? Spacing.s20 : Spacing.s24 + Spacing.s4)

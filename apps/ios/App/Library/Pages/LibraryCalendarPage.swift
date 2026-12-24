@@ -29,8 +29,6 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
 /// Long-press on a ticket: the ticket menu, each write with its Undo.
 struct LibraryCalendarPage: View {
     let session: ProfileSession
-    /// The empty Calendar's way to the library.
-    var onOpenLibrary: (() -> Void)?
 
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.legibilityWeight) private var legibility
@@ -45,11 +43,7 @@ struct LibraryCalendarPage: View {
 
     private func page(_ form: LibraryCalendarForm) -> some View {
         LibraryPageHost(session: session, section: .calendar) {
-            LibraryCalendarBody(
-                session: session,
-                form: form,
-                onOpenLibrary: onOpenLibrary
-            )
+            LibraryCalendarBody(session: session, form: form)
         }
         .tabToolbar { steps }
         .libraryNavigationTitle("Calendar")

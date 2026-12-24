@@ -27,6 +27,7 @@ struct LandingScreen: View {
         let screen = Screen<Landing>.landing(kind, slug: slug)
         let answer = landing ?? model.cached(screen)
         let loading = answer == nil
+        let marked = answer?.markedSeriesIds ?? []
         Group {
             if failure == .notFound {
                 // The web's `notFound()` for an unknown slug or kind.
@@ -79,7 +80,8 @@ struct LandingScreen: View {
         .environment(\.seriesStates, states)
         .environment(\.toastCenter, toast)
         .task { await load() }
-        .task(id: model.phase) { await loadStates() }
+        // One read for the whole landing: its Spotlight and a decade's cards.
+        .task(id: model.phase == .signedIn ? marked : nil) { await loadStates(marked) }
     }
 
     private func close() {
@@ -90,17 +92,14 @@ struct LandingScreen: View {
         // The last failure stands until the answer, as Home's.
         failure = await model.loadPage(.landing(kind, slug: slug), showing: landing, failed: failure) { landing = $0 }
         if failure == .notFound { landing = nil }
-        await loadStates()
     }
 
-    /// One read for the whole landing: its Spotlight and a decade's cards.
-    private func loadStates() async {
+    private func loadStates(_ ids: [Int]) async {
         guard model.phase == .signedIn else {
             states = nil
             return
         }
-        let screen = Screen<Landing>.landing(kind, slug: slug)
-        guard let ids = (landing ?? model.cached(screen))?.markedSeriesIds, !ids.isEmpty else { return }
+        guard !ids.isEmpty else { return }
         if let read = try? await model.load(.seriesStates(ids)) {
             states = read
         }

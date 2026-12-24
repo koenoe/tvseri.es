@@ -192,7 +192,8 @@ extension HomeScreen {
             }
             if weekFailed, let weekHead {
                 failedRow(title: weekHead.title) {
-                    ThisWeekGhost(count: max(model.homeViewer.slotHint.thisWeekCount, 1), head: weekHead)
+                    // Three is the shortest week there is.
+                    ThisWeekGhost(count: max(model.homeViewer.slotHint.thisWeekCount, 3), head: weekHead)
                 }
                 .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                 .zIndex(1)

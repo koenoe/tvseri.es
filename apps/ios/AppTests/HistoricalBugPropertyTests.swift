@@ -448,7 +448,7 @@ struct HistoricalBugPropertyTests {
 
         for (pose, width) in [(Pose.closed, CGFloat(336)), (.wide, CGFloat(887))] {
             let sectionHost = UIHostingController(
-                rootView: ThisWeekGhost(count: 2, head: .sample)
+                rootView: ThisWeekGhost(count: 3, head: .sample)
                     .frame(width: width)
                     .environment(\.pose, pose)
             )

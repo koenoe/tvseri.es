@@ -22,6 +22,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     /// The last answer had a sync note (the web's `data-home-sync`): the
     /// title row's ghost holds its place open wide.
     public var hasSyncNote: Bool
+    /// This week's tickets, up to 4 (4 and more): three or more, or none.
     public var thisWeekCount: Int
     /// This week's heading from the last answer that had one, for the ghost
     /// and a failed read's card before an answer: the app has no words of
@@ -89,7 +90,10 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         // A hint saved before the count: the full lane, as the ghost drew it then.
         continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
         hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false
-        thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
+        // The row starts at three series (the server's rule): a hint saved
+        // before that would hold a row that never comes.
+        let week = try c.decode(Int.self, forKey: .thisWeekCount)
+        thisWeekCount = week < 3 ? 0 : week
         // A hint saved before the heading (or a broken one) has none.
         thisWeekHead = (try? c.decodeIfPresent(HomeMe.ThisWeekHead.self, forKey: .thisWeekHead)) ?? nil
         hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)

@@ -20,7 +20,7 @@ extension WindowSuites {
             let suite = "home-whole-failed-\(seenHeading)"
             let defaults = try #require(UserDefaults(suiteName: suite))
             defaults.removePersistentDomain(forName: suite)
-            HomeSlotHint(thisWeekCount: 2, thisWeekHead: seenHeading ? .sample : nil).save(to: defaults)
+            HomeSlotHint(thisWeekCount: 3, thisWeekHead: seenHeading ? .sample : nil).save(to: defaults)
             let model = AppModel(services: DemoServices.services(.signedIn, failures: ["GET /api/app/home/me": 503]), defaults: defaults)
             await model.refresh()
             AccessibilityTree.enable()

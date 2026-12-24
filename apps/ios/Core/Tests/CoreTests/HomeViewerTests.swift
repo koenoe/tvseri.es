@@ -205,6 +205,18 @@ struct HomeViewerTests {
         #expect(hint.trackedIds == [1])
     }
 
+    /// This week starts at three series: a hint saved when it could hold one
+    /// or two reads as none, so no ghost waits for a row that never comes.
+    @Test(arguments: 0...4)
+    func aSavedWeekOfOneOrTwoIsNone(_ saved: Int) throws {
+        let data = try JSONEncoder().encode(HomeSlotHint(thisWeekCount: saved, thisWeekHead: .init(subtitle: "s", title: "t")))
+        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: data)
+        let drawn = saved < 3 ? 0 : saved
+        #expect(hint.thisWeekCount == drawn)
+        #expect(hint.hasTopPersonal == (drawn > 0))
+        #expect(HomeMe.placeholder(for: hint).thisWeek.count == drawn)
+    }
+
     @Test func aHintFromTheGetStartedBuildReadsAsNoSlot() throws {
         let saved = Data(#"{"topSlot":"getStarted","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"trackedIds":[]}"#.utf8)
         let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)

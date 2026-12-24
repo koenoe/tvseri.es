@@ -33,6 +33,15 @@ extension WindowSuites {
             #expect(layout.height == (pose == .closed ? 324 : 340))
         }
 
+        /// The approved ticket at every ordinary text size: the stub beside
+        /// the words, the row as high as by default.
+        @Test(arguments: poses, DynamicTypeSize.allCases.filter { !$0.isAccessibilitySize })
+        func theTicketKeepsItsShape(_ pose: Pose, _ typeSize: DynamicTypeSize) {
+            let layout = PremiereTicketLayout(row: 350, pose: pose, typeSize: typeSize)
+            #expect(!layout.stacks)
+            #expect(layout.height == PremiereTicketLayout(row: 350, pose: pose, typeSize: .large).height)
+        }
+
         /// The website's `@max-[301px]:hidden`: 300 or narrower has none.
         @Test func aNarrowLeadLeavesItsServiceOut() {
             #expect(!PremiereTicketLayout(row: 340, pose: .closed, typeSize: .large).hasService)
@@ -46,9 +55,9 @@ extension WindowSuites {
         func nothingInTheFootIsCut(_ pose: Pose, _ typeSize: DynamicTypeSize) {
             let layout = PremiereTicketLayout(row: pose == .closed ? 350 : 919, pose: pose, typeSize: typeSize)
             for legibility in [LegibilityWeight.regular, .bold] {
-                func size(_ text: some View, in width: CGFloat = .infinity) -> CGSize {
+                func size(_ text: some View, type: DynamicTypeSize? = nil, in width: CGFloat = .infinity) -> CGSize {
                     UIHostingController(rootView: text
-                        .dynamicTypeSize(min(typeSize, PremiereTicketLayout.largestType))
+                        .dynamicTypeSize(type ?? layout.type)
                         .environment(\.legibilityWeight, legibility))
                         .sizeThatFits(in: CGSize(width: width, height: .infinity))
                 }
@@ -69,7 +78,7 @@ extension WindowSuites {
                     let stub = layout.stacks ? layout.width(lead: lead) : layout.stub(lead: lead) - 2
                     for days in [0, 1, 13, 60, 120] {
                         let countdown = RelativeDate.countdownOf(daysToGo: days)
-                        let drawn = size(TicketStub(countdown: countdown, kind: .premiere, look: .upright).fixedSize())
+                        let drawn = size(TicketStub(countdown: countdown, kind: .premiere, look: .upright).fixedSize(), type: layout.stubType)
                         #expect(drawn.width - 2 <= stub, "\(countdown), \(context)")
                         #expect(drawn.height <= (layout.stacks ? layout.stub(lead: lead) : layout.foot), "\(countdown), \(context)")
                     }
@@ -118,7 +127,7 @@ extension WindowSuites {
             let cases: [(name: String, tiles: [Home.Tile], type: DynamicTypeSize)] = [
                 ("lead", tiles, .large), ("nolead", Array(tiles.dropFirst()), .large), ("nologo", written, .large),
                 ("noservice", named, .large), ("chip", chip, .large), ("loading", [], .large),
-                ("xlarge", tiles, .xLarge), ("ax3", tiles, .accessibility3), ("ax5", tiles, .accessibility5),
+                ("xxxlarge", tiles, .xxxLarge), ("ax3", tiles, .accessibility3), ("ax5", tiles, .accessibility5),
             ]
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 for variant in cases {

@@ -6,17 +6,19 @@ import SwiftUI
 struct PremiereTicketLayout: Equatable {
     static let gap = Spacing.s12
     static let corner: CGFloat = 12
-    /// The foot's type stops here, 2.7 times its size: past it "MONTHS" is
-    /// wider than a poster.
-    static let largestType = DynamicTypeSize.accessibility3
 
     let isOpen: Bool
     /// The small ticket's picture; the lead's is as high.
     let poster: CGSize
     let leadWidth: CGFloat
     let foot: CGFloat
-    /// The stub lies over the words from the first size its column and a
-    /// whole date no longer fit beside each other.
+    /// The foot's type. Below the accessibility sizes it stops where a whole
+    /// date still fits beside the stub, so the ticket keeps its shape; at them
+    /// where "MONTHS" is still narrower than a poster.
+    let type: DynamicTypeSize
+    /// The stub's: a column of 60 holds its words at the default size only.
+    let stubType: DynamicTypeSize
+    /// At the accessibility sizes the stub lies over the words.
     let stacks: Bool
     /// The lines the foot keeps for the words, and for the date.
     let lines: Int
@@ -25,13 +27,14 @@ struct PremiereTicketLayout: Equatable {
 
     /// `row`: from the page margin to the window's edge.
     init(row: CGFloat, pose: Pose, typeSize: DynamicTypeSize) {
-        let type = min(typeSize, Self.largestType)
+        stacks = typeSize.isAccessibilitySize
+        type = min(typeSize, stacks ? .accessibility3 : .xLarge)
+        stubType = stacks ? type : min(type, .large)
         isOpen = pose != .closed
         let width: CGFloat = isOpen ? 176 : 168
         poster = CGSize(width: width, height: width * 1.5)
         // 16:9, or less where the next ticket wouldn't peek 40 less the gap.
         leadWidth = max(width, min(poster.height * 16 / 9, row - 40))
-        stacks = type > .large
         lines = type >= .accessibility2 ? 2 : 1
         if stacks {
             let stub = TicketStub.Look.upright

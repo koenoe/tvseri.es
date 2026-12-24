@@ -2,8 +2,8 @@ import Core
 import SwiftUI
 
 /// The ticket's foot (the web's `TICKET_FOOT`): the stub with how long until
-/// it airs, and what it is and when. In larger type the stub lies over the
-/// words, torn along its lower edge.
+/// it airs, and what it is and when. At the accessibility sizes the stub
+/// lies over the words, torn along its lower edge.
 struct PremiereFoot: View {
     let tile: Home.Tile
     let layout: PremiereTicketLayout
@@ -16,6 +16,7 @@ struct PremiereFoot: View {
         arrangement {
             TicketStub(countdown: tile.countdown(now: today), kind: .premiere, look: .upright, tear: layout.stacks ? .horizontal : .vertical)
                 .frame(width: layout.stacks ? nil : stub, height: layout.stacks ? stub : nil)
+                .dynamicTypeSize(layout.stubType)
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 words
                 when
@@ -27,7 +28,7 @@ struct PremiereFoot: View {
         }
         .frame(height: layout.foot)
         .background(.white.opacity(0.05))
-        .dynamicTypeSize(...PremiereTicketLayout.largestType)
+        .dynamicTypeSize(layout.type)
     }
 
     /// The lead's service ends its line where it fits beside the words.

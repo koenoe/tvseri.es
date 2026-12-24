@@ -21,7 +21,7 @@ struct BakedGlassImage: View {
         Color.clear
             .overlay {
                 if let image {
-                    Image(decorative: image, scale: key.blur.scale)
+                    Image(decorative: image, scale: 1)
                         .resizable()
                 }
             }

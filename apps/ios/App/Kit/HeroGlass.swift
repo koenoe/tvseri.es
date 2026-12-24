@@ -12,10 +12,9 @@ struct HeroGlass: View {
 
     @Environment(\.windowSize) private var window
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.glassBlur) private var blur
 
     var body: some View {
-        let plan = Self.plan(hero, window: window, displayScale: displayScale, blur: blur)
+        let plan = Self.plan(hero, window: window, displayScale: displayScale)
         VStack(spacing: 0) {
             BakedGlassImage(key: plan.key, fades: plan.fades, make: plan.make)
                 .frame(width: plan.size.width, height: plan.size.height)
@@ -33,15 +32,15 @@ struct HeroGlass: View {
         let make: @Sendable () async -> GlassBake.Made?
     }
 
-    static func plan(_ hero: PanelGlass.Backdrop, window: CGSize, displayScale: CGFloat, blur: GlassBake.Blur) -> Plan {
+    static func plan(_ hero: PanelGlass.Backdrop, window: CGSize, displayScale: CGFloat) -> Plan {
         let recipe = HeroShadeRecipe(.show, height: hero.height, window: window)
         let size = bakeSize(width: hero.frame.width, height: hero.height, recipe: recipe)
         let addresses = addresses(hero, pose: Pose(window), displayScale: displayScale)
         return Plan(
-            key: key(hero, recipe: recipe, size: size, blur: blur),
+            key: key(hero, recipe: recipe, size: size),
             size: size,
             fades: addresses.sharp.map { !ArtworkCache.isInMemory($0, slot: .hero) } ?? false,
-            make: make(hero, recipe: recipe, width: size.width, addresses: addresses, displayScale: displayScale, blur: blur)
+            make: make(hero, recipe: recipe, width: size.width, addresses: addresses, displayScale: displayScale)
         )
     }
 
@@ -53,12 +52,11 @@ struct HeroGlass: View {
         CGSize(width: width, height: height + recipe.reach + inkPad)
     }
 
-    nonisolated static func key(_ hero: PanelGlass.Backdrop, recipe: HeroShadeRecipe, size: CGSize, blur: GlassBake.Blur) -> GlassBake.Key {
+    nonisolated static func key(_ hero: PanelGlass.Backdrop, recipe: HeroShadeRecipe, size: CGSize) -> GlassBake.Key {
         GlassBake.Key(
             source: hero.backdrop.isEmpty ? hero.color : hero.backdrop,
             recipe: "hero.v1.\(hero.color).h\(Int(hero.height.rounded())).side\(Int((recipe.sideStrength * 1000).rounded()))",
-            size: size,
-            blur: blur
+            size: size
         )
     }
 
@@ -76,8 +74,7 @@ struct HeroGlass: View {
         recipe: HeroShadeRecipe,
         width: CGFloat,
         addresses: (sharp: URL?, ambient: URL?),
-        displayScale: CGFloat,
-        blur: GlassBake.Blur
+        displayScale: CGFloat
     ) -> @Sendable () async -> GlassBake.Made? {
         let sharpAddress = addresses.sharp
         let ambientAddress = addresses.ambient
@@ -89,7 +86,7 @@ struct HeroGlass: View {
             if sharpAddress != nil, pictures.0 == nil { return nil }
             // Without its glow it's drawn as `HeroShade` stands then, not kept.
             let isWhole = ambientAddress == nil || pictures.1 != nil
-            return bake(hero, recipe: recipe, width: width, sharp: pictures.0, ambient: pictures.1, blur: blur)
+            return bake(hero, recipe: recipe, width: width, sharp: pictures.0, ambient: pictures.1)
                 .map { GlassBake.Made(image: $0, isWhole: isWhole) }
         }
     }
@@ -107,8 +104,7 @@ struct HeroGlass: View {
         recipe: HeroShadeRecipe,
         width: CGFloat,
         sharp: CGImage?,
-        ambient: CGImage?,
-        blur: GlassBake.Blur
+        ambient: CGImage?
     ) -> CGImage? {
         let height = hero.height
         let box = height + recipe.reach
@@ -119,7 +115,7 @@ struct HeroGlass: View {
         let half = GlassDrawing.halfInk(hero.color)
         let boxRect = CGRect(x: 0, y: 0, width: width, height: box)
         let artRect = CGRect(x: 0, y: 0, width: width, height: height)
-        guard let source = GlassBake.draw(drawn, scale: blur.scale, { context in
+        guard let source = GlassBake.draw(drawn, { context in
             context.setFillColor(ink)
             context.fill(CGRect(origin: .zero, size: drawn))
             if let ambient {
@@ -162,8 +158,8 @@ struct HeroGlass: View {
                 GlassDrawing.linear(context, side, color: ink, in: boxRect, from: .leading, to: .trailing)
             }
         }) else { return nil }
-        guard let blurred = GlassBake.blurred(source, radius: PanelGlass.blurRadius, over: nil, blur: blur) else { return nil }
-        let kept = CGRect(x: 0, y: 0, width: blurred.width, height: Int(((box + inkPad) * blur.scale).rounded()))
+        guard let blurred = GlassBake.blurred(source, radius: PanelGlass.blurRadius, over: nil) else { return nil }
+        let kept = CGRect(x: 0, y: 0, width: blurred.width, height: Int((box + inkPad).rounded()))
         return blurred.cropping(to: kept)
     }
 

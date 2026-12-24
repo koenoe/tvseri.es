@@ -11,12 +11,10 @@ extension WindowSuites {
     /// pill, the borrowed pick's muted ones, and the series hero's frosted
     /// panel. Each pair is drawn in a real window, so Core Animation runs the
     /// live blur. With `SNAPSHOT_DIR` set, writes `glass-<kind>-<pose>-live.png`
-    /// and `-baked.png`, and `calibrate` logs every blur it tried.
+    /// and `-baked.png`.
     @MainActor
     struct GlassBakeSnapshotTests {
-        private nonisolated static let folder = PairShots.folder
-        static let artURL = PairShots.artURL
-        static let color = PairShots.color
+        private static let color = PairShots.color
 
         /// What a baked pane may differ from the live one by, in 8-bit levels
         /// over the panes: the mean over every channel, and the 99.9th
@@ -40,8 +38,8 @@ extension WindowSuites {
         func theBakedGlassMatchesTheLiveBlurInEveryPose(_ kind: Kind) async throws {
             PairShots.seed()
             for pose in SnapshotWindow.all {
-                let live = try await Self.shoot(kind, pose: pose, blur: nil)
-                let baked = try await Self.shoot(kind, pose: pose, blur: GlassBake.blur)
+                let live = try await Self.shoot(kind, pose: pose, live: true)
+                let baked = try await Self.shoot(kind, pose: pose, live: false)
                 try PairShots.write(live.image, "glass-\(kind)-\(pose.name)-live")
                 try PairShots.write(baked.image, "glass-\(kind)-\(pose.name)-baked")
                 let diff = try PixelDiff(live.image, baked.image, in: live.panes)
@@ -55,50 +53,27 @@ extension WindowSuites {
         }
 
         /// The limit means something: a blur 30% short of the live one, or
-        /// none at all, falls outside it.
-        @Test func aWrongBlurFallsOutsideTheLimit() async throws {
+        /// none at all, falls outside it. Each wrong bake is kept under an
+        /// address of its own, never the picture's the other pairs draw.
+        @Test(arguments: [0.7, 0.01])
+        func aWrongBlurFallsOutsideTheLimit(share: Double) async throws {
             PairShots.seed()
             let pose = SnapshotWindow.tall
-            let live = try await Self.shoot(.card, pose: pose, blur: nil)
-            var short = GlassBake.blur
-            short.sigmaPerPoint *= 0.7
-            var none = GlassBake.blur
-            none.sigmaPerPoint = 0.01
-            for blur in [short, none] {
-                let wrong = try await Self.shoot(.card, pose: pose, blur: blur)
-                let diff = try PixelDiff(live.image, wrong.image, in: live.panes)
-                PairShots.log("wrong blur \(blur.sigmaPerPoint): \(diff)", file: "glass-bake")
-                #expect(!diff.within(Self.limit(.card)), "A blur of \(blur.sigmaPerPoint) passed: \(diff)")
-            }
-        }
+            let live = try await Self.shoot(.card, pose: pose, live: true)
 
-        /// Finds the bake that matches: sigmas near 1 per point, in linear
-        /// light or gamma-encoded sRGB; then the best at 3×. A tool for when the live look changes; not a
-        /// gate.
-        @Test(.enabled(if: folder != nil))
-        func calibrate() async throws {
-            PairShots.seed()
-            let pose = SnapshotWindow.tall
-            for kind in Kind.allCases {
-                let live = try await Self.shoot(kind, pose: pose, blur: nil)
-                var best: (GlassBake.Blur, PixelDiff)?
-                for space in [GlassBake.Blur.Space.linear, .sRGB] {
-                    for sigma in [0.8, 0.9, 1.0, 1.1, 1.25] {
-                        let blur = GlassBake.Blur(sigmaPerPoint: sigma, space: space, scale: 1)
-                        let shot = try await Self.shoot(kind, pose: pose, blur: blur)
-                        let diff = try PixelDiff(live.image, shot.image, in: live.panes)
-                        PairShots.log("calibrate \(kind) \(space) sigma \(sigma): \(diff)", file: "glass-bake")
-                        if best == nil || diff.p999 < best!.1.p999 || (diff.p999 == best!.1.p999 && diff.mean < best!.1.mean) {
-                            best = (blur, diff)
-                        }
-                    }
-                }
-                guard var blur = best?.0 else { continue }
-                PairShots.log("calibrate \(kind) best: \(blur) \(best!.1)", file: "glass-bake")
-                blur.scale = 3
-                let shot = try await Self.shoot(kind, pose: pose, blur: blur)
-                PairShots.log("calibrate \(kind) best at 3x: \(try PixelDiff(live.image, shot.image, in: live.panes))", file: "glass-bake")
-            }
+            let address = "https://snapshot.invalid/wrong-blur-\(share).png"
+            let url = try #require(URL(string: address))
+            ArtworkCache.seed(try #require(PairShots.picturePNG), as: url, slot: .card, displayScale: Self.displayScale)
+            let card = Self.card(.card, address, pose: pose)
+            let picture = await ArtworkCache.decoded(url, slot: .card, displayScale: Self.displayScale)
+            let source = try #require(CardGlass.source(card.art, picture: picture, size: card.size, kitWide: card.kitWide))
+            let short = try #require(GlassBake.blurred(source, radius: WebGlass.blurRadius * share, over: card.art.ink))
+            ArtworkCache.storeMade(short, forKey: CardGlass.key(card.art, size: card.size, kitWide: card.kitWide).cacheKey)
+
+            let wrong = try await Self.shoot(.card, pose: pose, live: false, address: address)
+            let diff = try PixelDiff(live.image, wrong.image, in: live.panes)
+            PairShots.log("wrong blur \(share): \(diff)", file: "glass-bake")
+            #expect(!diff.within(Self.limit(.card)), "\(share) of the blur passed: \(diff)")
         }
 
         // MARK: - Drawing
@@ -113,25 +88,29 @@ extension WindowSuites {
         /// Where each fixture sits in the window.
         private static let origin = CGPoint(x: 32, y: 40)
 
-        /// `blur` nil draws the live reference; otherwise the app's glass,
-        /// baked with `blur` before the window shows it.
-        private static func shoot(_ kind: Kind, pose: SnapshotWindow.Pose, blur: GlassBake.Blur?) async throws -> Shot {
+        private static func card(_ kind: Kind, _ address: String, pose: SnapshotWindow.Pose) -> (art: CardArt, size: CGSize, kitWide: Bool) {
+            let kitWide = pose.name == SnapshotWindow.wide.name
+            let size = CGSize(width: pose.size.width - pose.bar - 2 * origin.x, height: kitWide ? 420 : 360)
+            return (CardArt(backdrop: address, poster: "", color: color, muted: kind == .pick), size, kitWide)
+        }
+
+        /// The live reference, or the app's glass, baked before the window
+        /// shows it.
+        private static func shoot(_ kind: Kind, pose: SnapshotWindow.Pose, live: Bool, address: String = PairShots.artURL) async throws -> Shot {
             let width = pose.size.width - pose.bar
             let fixture: AnyView
             let panes: [CGRect]
             let whole: CGRect
             switch kind {
             case .card, .pick:
-                let kitWide = pose.name == SnapshotWindow.wide.name
-                let size = CGSize(width: width - 2 * origin.x, height: kitWide ? 420 : 360)
-                let art = CardArt(backdrop: artURL, poster: "", color: color, muted: kind == .pick)
-                let card = CardFixture(art: art, size: size, kitWide: kitWide, live: blur == nil)
-                if let blur {
-                    let address = Picture.address(art.picture, slot: .card, pose: Pose(pose.size), displayScale: displayScale)
-                    let make = CardGlass.make(art, size: size, kitWide: kitWide, address: address, displayScale: displayScale, blur: blur)
-                    _ = await GlassBake.bake(CardGlass.key(art, size: size, kitWide: kitWide, blur: blur), make: make)
+                let (art, size, kitWide) = Self.card(kind, address, pose: pose)
+                let card = CardFixture(art: art, size: size, kitWide: kitWide, live: live)
+                if !live {
+                    let picture = Picture.address(art.picture, slot: .card, pose: Pose(pose.size), displayScale: displayScale)
+                    let make = CardGlass.make(art, size: size, kitWide: kitWide, address: picture, displayScale: displayScale)
+                    _ = await GlassBake.bake(CardGlass.key(art, size: size, kitWide: kitWide), make: make)
                 }
-                fixture = AnyView(card.environment(\.glassBlur, blur ?? GlassBake.blur).padding(.leading, origin.x).padding(.top, origin.y))
+                fixture = AnyView(card.padding(.leading, origin.x).padding(.top, origin.y))
                 panes = card.panes.map { $0.offsetBy(dx: origin.x, dy: origin.y) }
                 whole = CGRect(origin: origin, size: size)
             case .panel:
@@ -140,15 +119,13 @@ extension WindowSuites {
                 case SnapshotWindow.tall.name: 720
                 default: pose.size.height
                 }
-                let hero = PanelGlass.Backdrop(backdrop: artURL, color: color, height: height, frame: CGRect(x: 0, y: 0, width: width, height: height))
-                if let blur {
-                    let recipe = HeroShadeRecipe(.show, height: height, window: pose.size)
-                    let size = HeroGlass.bakeSize(width: width, height: height, recipe: recipe)
-                    let make = HeroGlass.make(hero, recipe: recipe, width: width, addresses: HeroGlass.addresses(hero, pose: Pose(pose.size), displayScale: displayScale), displayScale: displayScale, blur: blur)
-                    _ = await GlassBake.bake(HeroGlass.key(hero, recipe: recipe, size: size, blur: blur), make: make)
+                let hero = PanelGlass.Backdrop(backdrop: address, color: color, height: height, frame: CGRect(x: 0, y: 0, width: width, height: height))
+                if !live {
+                    let plan = HeroGlass.plan(hero, window: pose.size, displayScale: displayScale)
+                    _ = await GlassBake.bake(plan.key, make: plan.make)
                 }
-                let panel = PanelFixture(hero: hero, live: blur == nil)
-                fixture = AnyView(panel.environment(\.glassBlur, blur ?? GlassBake.blur))
+                let panel = PanelFixture(hero: hero, live: live)
+                fixture = AnyView(panel)
                 panes = [panel.panel]
                 whole = panel.panel
             }

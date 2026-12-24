@@ -43,7 +43,7 @@ extension WindowSuites {
                 GeometryReader { proxy in
                     let size = proxy.size
                     BakedGlassImage(
-                        key: GlassBake.Key(source: source, recipe: "pose-test", size: size, blur: GlassBake.blur),
+                        key: GlassBake.Key(source: source, recipe: "pose-test", size: size),
                         fades: false,
                         make: {
                             // The first size bakes at once; a later one takes
@@ -110,7 +110,7 @@ extension WindowSuites {
         }
 
         private nonisolated static func red() -> CGImage? {
-            GlassBake.draw(CGSize(width: 4, height: 4), scale: 1) { context in
+            GlassBake.draw(CGSize(width: 4, height: 4)) { context in
                 context.setFillColor(UIColor.red.cgColor)
                 context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
             }

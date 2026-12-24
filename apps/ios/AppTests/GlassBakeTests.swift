@@ -13,8 +13,8 @@ struct GlassBakeTests {
     @Test func aKeyBakesOnceAndOffTheMainThread() async throws {
         let log = BakeLog()
         let source = "test://\(UUID().uuidString)"
-        let small = GlassBake.Key(source: source, recipe: "test", size: CGSize(width: 8, height: 8), blur: GlassBake.blur)
-        let large = GlassBake.Key(source: source, recipe: "test", size: CGSize(width: 16, height: 8), blur: GlassBake.blur)
+        let small = GlassBake.Key(source: source, recipe: "test", size: CGSize(width: 8, height: 8))
+        let large = GlassBake.Key(source: source, recipe: "test", size: CGSize(width: 16, height: 8))
         let make: @Sendable () async -> GlassBake.Made? = {
             log.ran(onMain: Self.isMainThread())
             try? await Task.sleep(for: .milliseconds(50))
@@ -48,7 +48,7 @@ struct GlassBakeTests {
         let png = try #require(PairShots.picturePNG)
         ArtworkCache.seed(png, as: art, slot: .hero, displayScale: PairShots.displayScale)
         let hero = PanelGlass.Backdrop(backdrop: address, color: PairShots.color, height: 520, frame: CGRect(x: 0, y: 0, width: 400, height: 520))
-        let plan = HeroGlass.plan(hero, window: SnapshotWindow.closed.size, displayScale: PairShots.displayScale, blur: GlassBake.blur)
+        let plan = HeroGlass.plan(hero, window: SnapshotWindow.closed.size, displayScale: PairShots.displayScale)
 
         #expect(await GlassBake.bake(plan.key, make: plan.make) != nil, "the panel is left bare")
         #expect(GlassBake.cached(plan.key) == nil, "the glass without its glow was kept")
@@ -63,7 +63,7 @@ struct GlassBakeTests {
     }
 
     private nonisolated static func image() -> CGImage? {
-        GlassBake.draw(CGSize(width: 8, height: 8), scale: 1) { context in
+        GlassBake.draw(CGSize(width: 8, height: 8)) { context in
             context.setFillColor(CGColor(gray: 0.5, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
         }

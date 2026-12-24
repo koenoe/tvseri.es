@@ -192,8 +192,7 @@ struct HeroVeil: View {
         GlassBake.Key(
             source: address.absoluteString,
             recipe: "veil.v1.\(recipe.kind).h\(Int(recipe.height.rounded()))",
-            size: CGSize(width: width, height: recipe.box),
-            blur: GlassBake.blur
+            size: CGSize(width: width, height: recipe.box)
         )
     }
 
@@ -206,7 +205,7 @@ struct HeroVeil: View {
         let box = recipe.box
         let fill = max(width / size.width, box / size.height)
         let top = (box - size.height * fill) / 2
-        return GlassBake.draw(size, scale: 1) { context in
+        return GlassBake.draw(size) { context in
             let rect = CGRect(origin: .zero, size: size)
             GlassDrawing.filling(context, ambient, in: rect)
             context.setBlendMode(.destinationIn)

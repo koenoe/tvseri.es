@@ -15,14 +15,13 @@ struct CardGlass: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.displayScale) private var displayScale
     @Environment(\.pose) private var pose
-    @Environment(\.glassBlur) private var blur
 
     var body: some View {
         let address = Picture.address(art.picture, slot: .card, pose: pose, displayScale: displayScale)
         BakedGlassImage(
-            key: Self.key(art, size: size, kitWide: kitWide, blur: blur),
+            key: Self.key(art, size: size, kitWide: kitWide),
             fades: address.map { !ArtworkCache.isInMemory($0, slot: .card) } ?? false,
-            make: Self.make(art, size: size, kitWide: kitWide, address: address, displayScale: displayScale, blur: blur)
+            make: Self.make(art, size: size, kitWide: kitWide, address: address, displayScale: displayScale)
         )
         .frame(width: size.width, height: size.height)
         .offset(x: -pane.minX, y: -pane.minY)
@@ -34,8 +33,7 @@ struct CardGlass: View {
         size: CGSize,
         kitWide: Bool,
         address: URL?,
-        displayScale: CGFloat,
-        blur: GlassBake.Blur
+        displayScale: CGFloat
     ) -> @Sendable () async -> GlassBake.Made? {
         {
             let picture: CGImage? = if let address {
@@ -46,7 +44,7 @@ struct CardGlass: View {
             // A picture that didn't load isn't baked as missing: the next
             // appearance tries again.
             if address != nil, picture == nil { return nil }
-            return bake(art, picture: picture, size: size, kitWide: kitWide, blur: blur).map { GlassBake.Made(image: $0) }
+            return bake(art, picture: picture, size: size, kitWide: kitWide).map { GlassBake.Made(image: $0) }
         }
     }
 
@@ -54,7 +52,7 @@ struct CardGlass: View {
     nonisolated static let mutedDim = 0.15
     nonisolated static let mutedSaturation = 0.7
 
-    nonisolated static func key(_ art: CardArt, size: CGSize, kitWide: Bool, blur: GlassBake.Blur) -> GlassBake.Key {
+    nonisolated static func key(_ art: CardArt, size: CGSize, kitWide: Bool) -> GlassBake.Key {
         let recipe = if let scene = art.scene {
             "scene.v1.\(art.color).\(scene)"
         } else {
@@ -63,8 +61,7 @@ struct CardGlass: View {
         return GlassBake.Key(
             source: art.picture.isEmpty ? art.color : art.picture,
             recipe: recipe,
-            size: size,
-            blur: blur
+            size: size
         )
     }
 
@@ -73,11 +70,10 @@ struct CardGlass: View {
         _ art: CardArt,
         picture: CGImage?,
         size: CGSize,
-        kitWide: Bool,
-        blur: GlassBake.Blur
+        kitWide: Bool
     ) -> CGImage? {
-        guard let source = source(art, picture: picture, size: size, kitWide: kitWide, blur: blur) else { return nil }
-        return GlassBake.blurred(source, radius: WebGlass.blurRadius, over: art.ink, blur: blur)
+        guard let source = source(art, picture: picture, size: size, kitWide: kitWide) else { return nil }
+        return GlassBake.blurred(source, radius: WebGlass.blurRadius, over: art.ink)
     }
 
     /// `CardBackdrop` drawn as the bake sees it: the art, the pick's mute,
@@ -86,17 +82,16 @@ struct CardGlass: View {
         _ art: CardArt,
         picture: CGImage?,
         size: CGSize,
-        kitWide: Bool,
-        blur: GlassBake.Blur
+        kitWide: Bool
     ) -> CGImage? {
         guard size.width >= 1, size.height >= 1 else { return nil }
         let rect = CGRect(origin: .zero, size: size)
         if let scene = art.scene {
-            return GlassBake.draw(size, scale: blur.scale) { context in
+            return GlassBake.draw(size) { context in
                 draw(scene, picture: picture, ink: art.ink, context, in: rect)
             }
         }
-        guard var base = GlassBake.draw(size, scale: blur.scale, { context in
+        guard var base = GlassBake.draw(size, { context in
             context.setFillColor(WebGlass.cardShadeCGColor)
             context.fill(rect)
             if let picture {
@@ -110,10 +105,10 @@ struct CardGlass: View {
                 context.fill(rect)
             }
         }) else { return nil }
-        if art.muted, let muted = saturated(base, mutedSaturation, blur: blur) {
+        if art.muted, let muted = saturated(base, mutedSaturation) {
             base = muted
         }
-        return GlassBake.draw(size, scale: blur.scale) { context in
+        return GlassBake.draw(size) { context in
             GlassDrawing.filling(context, base, in: rect)
             CardShade.draw(context, in: rect, kitWide: kitWide)
         }
@@ -134,7 +129,7 @@ struct CardGlass: View {
     }
 
     /// SwiftUI's `saturation(_:)`: the luminance-weighted colour matrix.
-    private nonisolated static func saturated(_ image: CGImage, _ amount: Double, blur: GlassBake.Blur) -> CGImage? {
+    private nonisolated static func saturated(_ image: CGImage, _ amount: Double) -> CGImage? {
         let s = CGFloat(amount)
         let luma: (r: CGFloat, g: CGFloat, b: CGFloat) = (0.2126, 0.7152, 0.0722)
         let rest = 1 - s
@@ -144,6 +139,6 @@ struct CardGlass: View {
         filter?.setValue(CIVector(x: luma.r * rest, y: luma.g * rest + s, z: luma.b * rest, w: 0), forKey: "inputGVector")
         filter?.setValue(CIVector(x: luma.r * rest, y: luma.g * rest, z: luma.b * rest + s, w: 0), forKey: "inputBVector")
         guard let output = filter?.outputImage else { return nil }
-        return GlassBake.render(output, extent: CGRect(x: 0, y: 0, width: image.width, height: image.height), blur: blur)
+        return GlassBake.render(output, extent: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     }
 }

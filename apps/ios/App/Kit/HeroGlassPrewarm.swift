@@ -15,10 +15,9 @@ private struct HeroGlassPrewarm: ViewModifier {
 
     @Environment(\.windowSize) private var window
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.glassBlur) private var blur
 
     func body(content: Content) -> some View {
-        let plan = wanted && hero.frame.width > 0 ? HeroGlass.plan(hero, window: window, displayScale: displayScale, blur: blur) : nil
+        let plan = wanted && hero.frame.width > 0 ? HeroGlass.plan(hero, window: window, displayScale: displayScale) : nil
         content.task(id: plan?.key) {
             guard let plan, GlassBake.cached(plan.key) == nil else { return }
             _ = await GlassBake.bake(plan.key, make: plan.make)

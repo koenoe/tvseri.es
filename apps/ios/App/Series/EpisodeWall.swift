@@ -182,12 +182,7 @@ struct EyePill: View {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.glassCircle(40, roomy: false))
-                .overlay {
-                    Circle()
-                        .strokeBorder(.white, lineWidth: 2)
-                        .frame(width: 40, height: 40)
-                        .allowsHitTesting(false)
-                }
+                .pressedRing(true, diameter: 40)
             } else {
                 Button(action: press) {
                     let s = spec(isPrimary: isPrimary)

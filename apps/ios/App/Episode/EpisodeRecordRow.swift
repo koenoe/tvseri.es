@@ -70,14 +70,7 @@ struct EpisodeRecordRow: View {
                     }
                 }
                 .buttonStyle(.glassCircle(44))
-                .overlay {
-                    if watched {
-                        Circle()
-                            .strokeBorder(.white, lineWidth: 2)
-                            .frame(width: 44, height: 44)
-                            .allowsHitTesting(false)
-                    }
-                }
+                .pressedRing(watched, diameter: 44)
                 .disabled(busy || episode.mark == .unaired)
                 .sensoryFeedback(.success, trigger: markTapTick)
                 .accessibilityLabel(watched ? Text("Unmark \(episode.code)") : Text(.episodeMarkWatched(episode.code)))
@@ -155,7 +148,6 @@ struct EpisodeRecordRow: View {
                         airDateText: episode.airDateText.isEmpty ? nil : episode.airDateText,
                         isWatched: watched,
                         isSkipped: skipped,
-                        allowSkip: true,
                         activeChoice: episode.record?.activeDateChoice(
                             mark: episode.mark,
                             airDate: episode.airDate.isEmpty ? nil : episode.airDate

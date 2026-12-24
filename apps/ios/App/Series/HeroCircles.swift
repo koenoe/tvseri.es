@@ -22,11 +22,7 @@ struct HeroCircles: View {
     var onEditHistory: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.signInActions) private var signInActions
     @Environment(\.pose) private var pose
-    @State private var watchTapTick = 0
-    @State private var favTapTick = 0
-    @State private var watchlistTapTick = 0
 
     var body: some View {
         let gap = pose == .closed ? Spacing.s8 : Spacing.s12
@@ -36,7 +32,6 @@ struct HeroCircles: View {
         let favourite = signedIn && (me?.lists.favourite == true)
         let watchlist = signedIn && (me?.lists.watchlist == true)
 
-        let isDisabled = locked
         if loading {
             HStack(spacing: gap) {
                 ForEach(0..<3, id: \.self) { _ in
@@ -48,58 +43,40 @@ struct HeroCircles: View {
         } else {
             GlassEffectContainer(spacing: gap) {
                 HStack(spacing: gap) {
-                    circle(
-                        eyeLabel(allWatched: allWatched),
-                        systemName: allWatched ? "eye.fill" : "eye",
-                        glyphSize: glyphSize,
+                    HeroCircle(
+                        label: eyeLabel(allWatched: allWatched),
+                        icon: GlyphIcon(systemName: allWatched ? "eye.fill" : "eye", fitting: Glyph.eye24.drawn(at: glyphSize)),
                         pressed: allWatched,
-                        disabled: isDisabled || !hasAired || wholeSeriesBusy
+                        feedback: .success
                     ) {
-                        if !signedIn {
-                            signInActions.ask()
-                        } else {
-                            watchTapTick += 1
-                            presses?.toggleWholeSeries()
-                        }
+                        presses?.toggleWholeSeries()
                     }
-                    .sensoryFeedback(.success, trigger: watchTapTick)
+                    .disabled(locked || !hasAired || wholeSeriesBusy)
                     .modifier(WholeSeriesEyeContextMenu(
-                        enabled: signedIn && hasAired && !isDisabled,
+                        enabled: signedIn && hasAired && !locked,
                         onMarkUndated: { presses?.markWholeSeriesUndated() },
                         onEditHistory: { onEditHistory?() }
                     ))
 
-                    circle(
-                        listLabel(String(localized: .favourite)),
-                        glyph: favourite ? .heartFilled24 : .heart24,
-                        glyphSize: glyphSize,
+                    HeroCircle(
+                        label: listLabel(String(localized: .favourite)),
+                        icon: icon(favourite ? .heartFilled24 : .heart24, size: glyphSize),
                         pressed: favourite,
-                        disabled: isDisabled
+                        feedback: .selection
                     ) {
-                        if !signedIn {
-                            signInActions.ask()
-                        } else {
-                            favTapTick += 1
-                            presses?.toggleFavourite()
-                        }
+                        presses?.toggleFavourite()
                     }
-                    .sensoryFeedback(.selection, trigger: favTapTick)
+                    .disabled(locked)
 
-                    circle(
-                        listLabel(String(localized: .watchlist)),
-                        glyph: watchlist ? .bookmarkFilled24 : .bookmark24,
-                        glyphSize: glyphSize,
+                    HeroCircle(
+                        label: listLabel(String(localized: .watchlist)),
+                        icon: icon(watchlist ? .bookmarkFilled24 : .bookmark24, size: glyphSize),
                         pressed: watchlist,
-                        disabled: isDisabled
+                        feedback: .selection
                     ) {
-                        if !signedIn {
-                            signInActions.ask()
-                        } else {
-                            watchlistTapTick += 1
-                            presses?.toggleWatchlist()
-                        }
+                        presses?.toggleWatchlist()
                     }
-                    .sensoryFeedback(.selection, trigger: watchlistTapTick)
+                    .disabled(locked)
                 }
             }
             .disabled(model.isSigningIn)
@@ -122,56 +99,55 @@ struct HeroCircles: View {
     /// The web's `UNAVAILABLE_REASON`.
     private static let unavailableReason = "Your progress didn’t load"
 
-    private func circle(
-        _ title: String,
-        glyph: Glyph,
-        glyphSize: CGFloat,
-        pressed: Bool,
-        disabled: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        circle(title, pressed: pressed, disabled: disabled, action: action) {
-            GlyphIcon(glyph: glyph, fitting: glyph.drawn(at: glyphSize))
-        }
+    private func icon(_ glyph: Glyph, size: CGFloat) -> GlyphIcon {
+        GlyphIcon(glyph: glyph, fitting: glyph.drawn(at: size))
     }
+}
 
-    private func circle(
-        _ title: String,
-        systemName: String,
-        glyphSize: CGFloat,
-        pressed: Bool,
-        disabled: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        circle(title, pressed: pressed, disabled: disabled, action: action) {
-            GlyphIcon(systemName: systemName, fitting: Glyph.eye24.drawn(at: glyphSize))
+/// One of the three: ringed while it's on. Signed out it asks to sign in,
+/// without a tap to feel.
+private struct HeroCircle: View {
+    let label: String
+    let icon: GlyphIcon
+    let pressed: Bool
+    let feedback: SensoryFeedback
+    let action: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.signInActions) private var signInActions
+    @State private var tapTick = 0
+
+    var body: some View {
+        Button {
+            if model.phase == .signedIn {
+                tapTick += 1
+                action()
+            } else {
+                signInActions.ask()
+            }
+        } label: {
+            icon.foregroundStyle(pressed ? .white : .white.opacity(0.75))
         }
+        .buttonStyle(.glassCircle(48, roomy: true))
+        .pressedRing(pressed, diameter: 48)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(pressed ? [.isToggle, .isSelected] : .isToggle)
+        .sensoryFeedback(feedback, trigger: tapTick)
     }
+}
 
-    private func circle(
-        _ title: String,
-        pressed: Bool,
-        disabled: Bool,
-        action: @escaping () -> Void,
-        @ViewBuilder icon: () -> some View
-    ) -> some View {
-        let size: CGFloat = 48
-        return Button(action: action) {
-            icon()
-                .foregroundStyle(pressed ? .white : .white.opacity(0.75))
-        }
-        .buttonStyle(.glassCircle(size, roomy: true))
-        .overlay {
+extension View {
+    /// The 2 pt white ring of a glass circle that is on (the hero's three,
+    /// the record row's eye, a watched row's).
+    func pressedRing(_ pressed: Bool, diameter: CGFloat) -> some View {
+        overlay {
             if pressed {
                 Circle()
                     .strokeBorder(.white, lineWidth: 2)
-                    .frame(width: size, height: size)
+                    .frame(width: diameter, height: diameter)
                     .allowsHitTesting(false)
             }
         }
-        .disabled(disabled)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(pressed ? [.isToggle, .isSelected] : .isToggle)
     }
 }
 

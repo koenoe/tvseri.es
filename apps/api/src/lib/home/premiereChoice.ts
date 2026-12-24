@@ -8,6 +8,12 @@ const MAX_ITEMS = 20;
 const MIN_POPULARITY = 10;
 
 /**
+ * A series with seasons behind it and hardly a vote is obscure, however its
+ * week goes: Yamishibai (63 votes) took Ahsoka's place. A new one has none yet.
+ */
+const MIN_RETURNING_VOTES = 100;
+
+/**
  * Well known: TMDB popularity is a rolling score (the top series sit in the
  * hundreds), votes are lifetime attention, which a returning series keeps
  * between seasons. A new one has no votes and nobody watching yet: days before
@@ -40,7 +46,10 @@ export const choosePremieres = <
 ): ReadonlyArray<T & Readonly<{ lead?: true }>> => {
   const kept = [
     ...mostPopularDrawable(
-      drafts,
+      drafts.filter(
+        ({ kind, series }) =>
+          kind === 'new-series' || series.voteCount >= MIN_RETURNING_VOTES,
+      ),
       MAX_ITEMS,
       ({ popularity, posterImage }) =>
         !!posterImage && popularity >= MIN_POPULARITY,

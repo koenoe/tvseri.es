@@ -17,7 +17,10 @@ const draftsArb = fc
         { arbitrary: imageArb, weight: 1 },
         { arbitrary: fc.constant('poster.jpg'), weight: 3 },
       ),
-      voteCount: fc.integer({ max: 4_000, min: 0 }),
+      voteCount: fc.oneof(
+        fc.integer({ max: 4_000, min: 0 }),
+        fc.integer({ max: 110, min: 90 }),
+      ),
     }),
     { maxLength: 50, selector: ({ id }) => id },
   )
@@ -37,6 +40,10 @@ const draftsArb = fc
     })),
   );
 
+/** Enough attention: a returning series also has a hundred votes behind it */
+const isLookedAt = (kind: PremiereKind, series: TvSeries) =>
+  series.popularity >= 10 && (kind === 'new-series' || series.voteCount >= 100);
+
 const isWellKnown = (kind: PremiereKind, { popularity, voteCount }: TvSeries) =>
   popularity >= (kind === 'new-series' ? 30 : 150) || voteCount >= 3_000;
 
@@ -47,12 +54,13 @@ describe('choosePremieres (properties)', () => {
         const kept = choosePremieres(drafts);
         const ids = kept.map(({ series }) => series.id);
         const drawable = drafts.filter(
-          ({ series }) => series.posterImage && series.popularity >= 10,
+          ({ kind, series }) => series.posterImage && isLookedAt(kind, series),
         );
         expect(kept).toHaveLength(Math.min(20, drawable.length));
         expect(
           kept.every(
-            ({ series }) => series.posterImage && series.popularity >= 10,
+            ({ kind, series }) =>
+              series.posterImage && isLookedAt(kind, series),
           ),
         ).toBe(true);
         const least = Math.min(...kept.map(({ series }) => series.popularity));
@@ -111,8 +119,8 @@ describe('choosePremieres: well known', () => {
   // A new series has no votes and nobody watching yet (Harry Potter scored 45
   // the day before it started)
   it.each([
-    ['season-premiere', 150, 0, true],
-    ['season-premiere', 149.9, 0, undefined],
+    ['season-premiere', 150, 100, true],
+    ['season-premiere', 149.9, 100, undefined],
     ['season-premiere', 10, 3_000, true],
     ['season-premiere', 10, 2_999, undefined],
     ['new-series', 30, 0, true],

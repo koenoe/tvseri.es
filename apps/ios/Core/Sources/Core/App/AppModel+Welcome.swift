@@ -65,7 +65,9 @@ extension AppModel {
     private func stampWelcome(_ body: [String: Bool]) async -> Bool {
         guard phase == .signedIn else { return false }
         do {
-            _ = try await sendProfileRequest(WelcomeStamped.self) {
+            // It answers the stamps as sent: nothing to take from it.
+            struct Stamped: Decodable {}
+            _ = try await sendProfileRequest(Stamped.self) {
                 try await services.client.put("/api/app/me/welcome", json: body)
             }
             return true

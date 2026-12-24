@@ -21,7 +21,6 @@ public enum WeekBars {
     public static let minBar: Double = 8
 
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     /// The seven days ending on `today` in `zone`, oldest first, stepping by
     /// calendar date (a week with a clock change still has seven days)
@@ -48,7 +47,7 @@ public enum WeekBars {
             let dayKey = key(parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
             return Day(
                 key: dayKey,
-                label: "\(weekday) \(months[((parts.month ?? 1) - 1) % 12]) \(parts.day ?? 0)",
+                label: "\(weekday) \(RelativeDate.shortMonths[((parts.month ?? 1) - 1) % 12]) \(parts.day ?? 0)",
                 letter: String(weekday.prefix(1)),
                 count: counts[dayKey] ?? 0,
                 isToday: index == 6

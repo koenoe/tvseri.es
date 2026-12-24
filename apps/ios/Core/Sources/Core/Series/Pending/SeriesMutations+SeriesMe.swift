@@ -131,7 +131,6 @@ extension SeriesMutations {
             }
         }
         let share = percentage(watched + skipped, of: states.count)
-        me.progress.share = Double(share)
         me.progress.percent = "\(share)%"
         if let fact = me.progress.facts.firstIndex(where: { $0.kind == .watched || $0.kind == .count }) {
             me.progress.facts[fact].text = skipped > 0 ? "\(watched) watched" : "\(watched) of \(states.count) watched"

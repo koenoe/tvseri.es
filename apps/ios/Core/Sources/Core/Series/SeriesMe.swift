@@ -49,7 +49,6 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         public var label: String
         public var percent: String
         public var runs: [Run]
-        public var share: Double
     }
 
     public enum SeasonTone: String, OpenEnum {

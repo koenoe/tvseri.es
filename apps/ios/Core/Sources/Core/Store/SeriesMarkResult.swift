@@ -39,7 +39,6 @@ public struct SeriesMarkResult: Decodable, Sendable, Equatable {
 
 /// Where the series sits after the write (`WriteState` for one series).
 public struct SeriesPlacement: Decodable, Sendable, Equatable {
-    public var counts: ProfileLibrary.Counts
     /// The card's `lastWatchedService` for the Up next after the write.
     public var lastWatchedService: String?
     public var series: Series
@@ -51,14 +50,12 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
         /// False when the server hasn't stored the series' facts: `upNext`
         /// is then unknown, not gone.
         public var factsKnown: Bool
-        /// On In progress, stopped and snoozed included.
-        public var inProgress: Bool
         public var library: LibraryOn
         public var stopped: Bool
         public var upNext: UpNext?
 
         private enum CodingKeys: String, CodingKey {
-            case factsKnown, inProgress, library, stop, upNext
+            case factsKnown, library, stop, upNext
         }
 
         private struct Stop: Decodable {
@@ -68,7 +65,6 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             factsKnown = try c.decode(Bool.self, forKey: .factsKnown)
-            inProgress = try c.decode(Bool.self, forKey: .inProgress)
             library = try c.decode(LibraryOn.self, forKey: .library)
             stopped = (try c.decode(Stop.self, forKey: .stop)).stopped
             do {
@@ -81,31 +77,11 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case counts, lastWatchedService, series, upNextFacts
-    }
-
-    private struct CountsAnswer: Decodable {
-        var all, favourites, finished, stopped, watching, watchlist: Int
-        var upToDate: Int?
-
-        private enum CodingKeys: String, CodingKey {
-            case all, favourites, finished, stopped, watching, watchlist
-            case upToDate = "up-to-date"
-        }
+        case lastWatchedService, series, upNextFacts
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let n = try c.decode(CountsAnswer.self, forKey: .counts)
-        counts = ProfileLibrary.Counts(
-            all: n.all,
-            favourites: n.favourites,
-            finished: n.finished,
-            stopped: n.stopped,
-            upToDate: n.upToDate ?? 0,
-            watching: n.watching,
-            watchlist: n.watchlist
-        )
         lastWatchedService = try c.decodeIfPresent(String.self, forKey: .lastWatchedService)
         series = try c.decode(Series.self, forKey: .series)
         upNextFacts = c.section([UpNextFact].self, forKey: .upNextFacts)
@@ -146,7 +122,6 @@ public struct LibraryOn: Decodable, Sendable, Equatable {
 /// line comes worded beside it (`SeriesPlacement.upNextFacts`).
 public struct UpNext: Decodable, Sendable, Equatable {
     public struct NextToAir: Decodable, Sendable, Equatable {
-        public var airDate: String
         public var episode: Int
         public var season: Int
     }

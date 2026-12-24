@@ -55,9 +55,8 @@ public final class APIClient: Sendable {
     }
 
     /// A `POST` without a body (e.g. following a member).
-    public func post(_ path: String, query: KeyValuePairs<String, String> = [:]) async throws(APIError) -> APIResponse {
-        let items = query.queryItems
-        return try await send(APIRequest(method: "POST", path: path, query: items))
+    public func post(_ path: String) async throws(APIError) -> APIResponse {
+        try await send(APIRequest(method: "POST", path: path))
     }
 
     /// A `POST` with a JSON body (marking writes, list toggles, series prefs, bulk actions).
@@ -160,7 +159,7 @@ public final class APIClient: Sendable {
     }
 
     private static func isIntegrityRequired(_ raw: Raw) -> Bool {
-        raw.statusCode == 401 && (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .integrityRequired
+        raw.statusCode == 401 && raw.error == .integrityRequired
     }
 
     private struct APIRequest {
@@ -176,6 +175,11 @@ public final class APIClient: Sendable {
         let statusCode: Int
         let body: Data
         let response: HTTPURLResponse
+
+        /// What a failed answer says; nil without a body that says it.
+        var error: AppErrorCode? {
+            (try? JSONDecoder().decode(AppErrorBody.self, from: body))?.error
+        }
     }
 
     /// `&`, `+` and `=` are legal in a query string but would split or change
@@ -223,7 +227,7 @@ public final class APIClient: Sendable {
     /// A 401 `AccountGone` is the API's word that the account was deleted:
     /// the session ends, with no refresh.
     private func endIfAccountGone(_ raw: Raw) async throws(APIError) {
-        guard (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .accountGone else { return }
+        guard raw.error == .accountGone else { return }
         await session.accountGone()
         throw .signedOut
     }
@@ -242,10 +246,10 @@ public final class APIClient: Sendable {
             throw .upgradeRequired
         case 503:
             throw .serviceUnavailable(retryAfter: RetryAfter.parse(raw.response.value(forHTTPHeaderField: "Retry-After"), now: now()))
-        case 502 where (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .saved:
+        case 502 where raw.error == .saved:
             throw .savedUnread
         case 400, 403, 409:
-            if let code = (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error, code.isRefusal {
+            if let code = raw.error, code.isRefusal {
                 throw .refused(code)
             }
             throw .unexpectedStatus(raw.statusCode)

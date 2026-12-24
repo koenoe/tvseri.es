@@ -356,8 +356,6 @@ public enum MarkVia: Sendable, Equatable, Encodable {
 
     /// Seen it: "Marked Severance as seen".
     case markSeen
-    /// Mark next: the code alone, no episode title.
-    case markNext
     /// "Mark the N before too": "Marked The 3 before · Just now".
     case beforeToo
     /// I'm up to…: "Marked up to S03E05 · Yesterday · unmarked …".
@@ -376,8 +374,6 @@ public enum MarkVia: Sendable, Equatable, Encodable {
         switch self {
         case .markSeen:
             try c.encode("markSeen", forKey: .press)
-        case .markNext:
-            try c.encode("markNext", forKey: .press)
         case .beforeToo:
             try c.encode("beforeToo", forKey: .press)
         case let .markUpTo(ref, when, omitWhen):

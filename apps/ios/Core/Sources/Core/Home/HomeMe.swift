@@ -4,7 +4,6 @@ import Foundation
 public struct HomeMe: Decodable, Sendable, Equatable {
     public struct ContinueItem: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
-        public var airedCount: Int
         public var airedPercent: Double
         public var allOutOn: String?
         public var backdrop: String

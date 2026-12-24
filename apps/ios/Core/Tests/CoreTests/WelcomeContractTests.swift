@@ -14,7 +14,6 @@ struct WelcomeContractTests {
             ("welcome", { _ = try Self.decoder.decode(Welcome.self, from: $0) }),
             ("welcome-suggestions", { _ = try Self.decoder.decode(WelcomeSuggestions.self, from: $0) }),
             ("welcome-states", { _ = try Self.decoder.decode(WelcomeStates.self, from: $0) }),
-            ("welcome-stamped", { _ = try Self.decoder.decode(WelcomeStamped.self, from: $0) }),
             ("me", { _ = try Self.decoder.decode(Me.self, from: $0) }),
             ("home-me", { _ = try Self.decoder.decode(HomeMe.self, from: $0) }),
             ("profile-overview", { _ = try Self.decoder.decode(ProfileOverview.self, from: $0) }),

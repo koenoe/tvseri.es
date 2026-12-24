@@ -167,7 +167,6 @@ struct SeriesMutationsTests {
 
         #expect(me.progress.runs == answered.runs)
         #expect(me.progress.percent == answered.percent)
-        #expect(me.progress.share == answered.share)
         #expect(me.progress.facts.prefix(2) == answered.facts.prefix(2))
 
         SeriesMutations.apply(.unmarkEpisodes([Episode.Ref(seasonNumber: 3, episodeNumber: 5)]), to: &me)

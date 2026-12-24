@@ -40,7 +40,6 @@ extension SeriesMutations {
         var card = item
         if let facts { card.facts = facts }
         let done = upNext.seasonDone ?? upNext.seasonWatched
-        card.airedCount = done
         card.allOutOn = upNext.allOutOn
         card.code = upNext.code
         card.episode = upNext.episode
@@ -79,7 +78,6 @@ extension SeriesMutations {
         let nextDone = min(item.totalCount, item.seasonDone + count)
         let nextToWatch = max(0, item.toWatch - count)
         item.watchedCount = isSkip ? item.watchedCount : min(item.totalCount, item.watchedCount + count)
-        item.airedCount = nextDone
         item.seasonDone = nextDone
         item.toWatch = nextToWatch
         if let mins = item.timeLeftMinutes, item.runtime > 0 {

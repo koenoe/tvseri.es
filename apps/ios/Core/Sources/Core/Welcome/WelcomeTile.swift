@@ -116,13 +116,6 @@ public struct WelcomeStates: Decodable, Sendable, Equatable {
     public var states: [Entry]
 }
 
-/// `PUT /api/app/me/welcome`: where the stamps stand after it.
-public struct WelcomeStamped: Decodable, Sendable, Equatable {
-    public var dismissed: Bool
-    public var usernameChosen: Bool
-    public var welcomeSeen: Bool
-}
-
 /// The lists a step's grid can show.
 public enum WelcomeList: String, OpenEnum, CaseIterable {
     case watching

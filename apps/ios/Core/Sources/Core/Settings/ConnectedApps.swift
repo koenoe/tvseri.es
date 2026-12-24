@@ -381,7 +381,7 @@ public struct HowItWorks: Decodable, Sendable, Equatable {
 
         public let nodes: [Node]
         public let pills: [Pill]
-        /// Coming with M3; drawn empty until then
+        /// Nil only in the page's placeholder, which draws the box empty
         public let service: Service?
         public let zones: [Zone]
     }

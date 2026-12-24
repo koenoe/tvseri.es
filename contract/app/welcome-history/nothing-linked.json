@@ -57,7 +57,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -124,7 +123,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -191,7 +189,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -258,7 +255,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -325,7 +321,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -392,7 +387,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -478,7 +472,6 @@
     "options": null,
     "state": "none",
     "status": {
-      "after": null,
       "at": null,
       "dot": "none",
       "text": "Not connected"

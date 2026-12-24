@@ -148,8 +148,8 @@ describe('Plex’s line in Your services: its pass’s status', () => {
     }) as WebhookStatus;
 
   const plexLine = (state: PlexState, lastReceivedAt: number | null) => {
-    const { after, at, dot, text } = plexStatusOf(state, lastReceivedAt);
-    return { after: after ?? '', at, dot, text };
+    const { at, dot, text } = plexStatusOf(state, lastReceivedAt);
+    return { after: '', at, dot, text };
   };
 
   it('says Receiving with the last scrobble’s moment', () => {

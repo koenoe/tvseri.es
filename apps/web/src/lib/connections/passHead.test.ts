@@ -39,7 +39,6 @@ const headOf = (
 describe('a service’s head', () => {
   it('ends with the moment of its last sync, and leaves the profile to the account', () => {
     expect(headOf({})).toEqual({
-      after: null,
       at: AT,
       dot: 'receiving',
       text: 'Last sync ',
@@ -71,9 +70,7 @@ describe('a service’s head', () => {
       ['dash', 'Sync stopped'],
       ['need', 'Signed out'],
     ]);
-    expect(said.every(({ after, at }) => after === null && at === null)).toBe(
-      true,
-    );
+    expect(said.every(({ at }) => at === null)).toBe(true);
   });
 
   it('isn’t connected without a link, with the look its card has', () => {

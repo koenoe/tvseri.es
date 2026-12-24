@@ -53,7 +53,6 @@ export function serviceHeadOf(
   const sync = facts?.sync ?? null;
   const stopped = state !== 'signed-out' && syncStopped(sync);
   return {
-    after: null,
     ...serviceWords(state, sync, facts?.lastSyncedAt ?? null),
     // White is data flowing: a stopped one has a bar
     dot: stopped

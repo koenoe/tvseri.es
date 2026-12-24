@@ -57,7 +57,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -116,7 +115,6 @@
       "signIn": null,
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "dash"
@@ -183,7 +181,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -250,7 +247,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -317,7 +313,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -384,7 +379,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -451,7 +445,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -867,7 +860,6 @@
     },
     "state": "wait",
     "status": {
-      "after": null,
       "at": null,
       "dot": "wait",
       "text": "Waiting for the first scrobble"

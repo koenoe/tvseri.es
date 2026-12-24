@@ -11,7 +11,6 @@ export const plexStatusOf = (
   state: PlexState,
   lastReceivedAt: number | null,
 ): AppPlexCard['status'] => ({
-  after: null,
   at: state === 'on' ? lastReceivedAt : null,
   dot: passDot(state, { need: state === 'broken', running: false }),
   text: STATUS_TEXT[state],

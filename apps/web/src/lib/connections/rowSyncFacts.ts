@@ -1,7 +1,6 @@
 import 'server-only';
 
 import {
-  type AppConnectionCard,
   CONNECTION_SERVICES,
   type ConnectionService,
   type ConnectionSummary,
@@ -18,6 +17,7 @@ import type {
 } from '@/lib/connections/rowSync';
 import {
   factsOf,
+  type RowStatus,
   type StatusFacts,
   serviceStatusOf,
 } from '@/lib/connections/serviceState';
@@ -25,7 +25,7 @@ import { connectedService } from '@/lib/connections/services';
 import { syncStopped } from '@/lib/connections/syncState';
 
 const linkedFact = (
-  { after, at, dot, text }: AppConnectionCard['status'],
+  { after, at, dot, text }: RowStatus,
   problem: boolean,
 ): LinkedFact => ({ after: after ?? '', at, dot, linked: true, problem, text });
 
@@ -46,7 +46,10 @@ const plexFact = (status: WebhookStatus): RowSyncFact => {
     return { linked: false };
   }
   return linkedFact(
-    plexStatusOf(state, status.connected ? status.lastReceivedAt : null),
+    {
+      ...plexStatusOf(state, status.connected ? status.lastReceivedAt : null),
+      after: null,
+    },
     state === 'broken',
   );
 };

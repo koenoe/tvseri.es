@@ -67,7 +67,6 @@
       "signIn": null,
       "state": "wait",
       "status": {
-        "after": null,
         "at": null,
         "text": "First sync running",
         "dot": "running"
@@ -149,7 +148,6 @@
       "signIn": null,
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "dash"
@@ -216,7 +214,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -283,7 +280,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -350,7 +346,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -417,7 +412,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -484,7 +478,6 @@
       },
       "state": "none",
       "status": {
-        "after": null,
         "at": null,
         "text": "Not connected",
         "dot": "none"
@@ -867,7 +860,6 @@
     "options": null,
     "state": "none",
     "status": {
-      "after": null,
       "at": null,
       "dot": "none",
       "text": "Not connected"

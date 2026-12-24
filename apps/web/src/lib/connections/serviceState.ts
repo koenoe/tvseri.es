@@ -180,6 +180,13 @@ export const passStateOf = (
     : 'none';
 };
 
+/** A row's status in Your services: a head's, and the words after its moment */
+export type RowStatus = AppConnectionCard['status'] &
+  Readonly<{
+    /** " · Robin"; null for none */
+    after: string | null;
+  }>;
+
 /**
  * A service's status on its row in Your services: the words, the moment,
  * and the dot by `passDot`'s one rule. Its pass's own head words it in
@@ -188,7 +195,7 @@ export const passStateOf = (
 export function serviceStatusOf(
   service: ConnectedService,
   facts: StatusFacts | null,
-): AppConnectionCard['status'] {
+): RowStatus {
   const state = passStateOf(facts);
   const sync = facts?.sync ?? null;
   const stopped = syncStopped(sync);

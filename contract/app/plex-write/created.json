@@ -89,7 +89,6 @@
     },
     "state": "wait",
     "status": {
-      "after": null,
       "at": null,
       "dot": "wait",
       "text": "Waiting for the first scrobble"

@@ -284,7 +284,6 @@ describe('GET /api/app/me/connections', () => {
       state: 'on',
       // A few words for a closed pass; whose profile is the account's
       status: {
-        after: null,
         at: LAST_SYNC,
         dot: 'receiving',
         text: 'Last sync ',
@@ -410,7 +409,6 @@ describe('GET /api/app/me/connections', () => {
       review: 0,
       state: 'wait',
       status: {
-        after: null,
         at: null,
         dot: 'running',
         text: 'First sync running',

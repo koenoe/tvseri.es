@@ -16,7 +16,6 @@ const facts = (
 describe('plexStatusOf', () => {
   it('words the line per state; only receiving carries its moment', () => {
     expect(plexStatusOf('on', AT)).toEqual({
-      after: null,
       at: AT,
       dot: 'receiving',
       text: 'Receiving · last scrobble ',
@@ -100,7 +99,6 @@ describe('plexPassView', () => {
 describe('Plex’s head', () => {
   it('says each state in a few words, the moment only once plays arrive', () => {
     expect(plexHeadOf('on', AT)).toEqual({
-      after: null,
       at: AT,
       dot: 'receiving',
       text: 'Last play ',

@@ -89,7 +89,6 @@
     },
     "state": "paused",
     "status": {
-      "after": null,
       "at": null,
       "dot": "paused",
       "text": "Paused"

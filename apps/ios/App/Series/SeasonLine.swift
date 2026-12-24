@@ -27,8 +27,8 @@ struct SeasonLine: View {
     /// Off again when the system cancels the drag, which has no `onEnded`.
     @GestureState private var isDragging = false
 
-    private var episodeByNumber: [Int: EpisodeTile] {
-        Dictionary(uniqueKeysWithValues: episodes.map { ($0.episodeNumber, $0) })
+    var episodeByNumber: [Int: EpisodeTile] {
+        Dictionary(episodes.map { ($0.episodeNumber, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     private var dragSpan: ClosedRange<Int>? { paint.span }

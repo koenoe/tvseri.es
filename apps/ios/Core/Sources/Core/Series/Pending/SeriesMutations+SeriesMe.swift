@@ -107,19 +107,39 @@ extension SeriesMutations {
         syncOptimisticProgress(&me)
     }
 
-    static func syncOptimisticProgress(_ me: inout SeriesMe) {
-        guard me.airedCount > 0 else { return }
-        let ratio = min(1, max(0, Double(me.watchedCount) / Double(me.airedCount)))
-        me.progress.share = ratio * 100
-        me.progress.percent = "\(Int((ratio * 100).rounded()))%"
-        let openCount = max(0, me.airedCount - me.watchedCount)
-        var runs: [SeriesMe.Run] = []
-        if me.watchedCount > 0 { runs.append(SeriesMe.Run(count: me.watchedCount, state: .watched)) }
-        if openCount > 0 { runs.append(SeriesMe.Run(count: openCount, state: .open)) }
-        if !runs.isEmpty { me.progress.runs = runs }
-        if let idx = me.progress.facts.firstIndex(where: { $0.kind == .watched || $0.kind == .count }) {
-            me.progress.facts[idx].text = "\(me.watchedCount) of \(me.airedCount) watched"
-            me.progress.facts[idx].short = "\(me.watchedCount)/\(me.airedCount)"
+    /// Moves the line to `watchedCount`, as the server will answer it (the
+    /// web's `progressLine`): the first open episodes turn watched, or the
+    /// last watched ones open, while the skipped and the unaired keep their
+    /// place and count as before.
+    private static func syncOptimisticProgress(_ me: inout SeriesMe) {
+        var states = me.progress.runs.flatMap { Array(repeating: $0.state, count: $0.count) }
+        guard me.airedCount > 0, !states.isEmpty else { return }
+        let skipped = states.count { $0 == .skipped }
+        let watched = min(me.watchedCount, max(0, me.airedCount - skipped))
+        let before = states.count { $0 == .watched }
+        let (from, to): (SeriesMe.RunState, SeriesMe.RunState) = watched > before ? (.open, .watched) : (.watched, .open)
+        let matching = states.indices.filter { states[$0] == from }
+        let count = abs(watched - before)
+        for index in watched > before ? matching.prefix(count) : matching.suffix(count) {
+            states[index] = to
         }
+        me.progress.runs = states.reduce(into: []) { runs, state in
+            if runs.last?.state == state {
+                runs[runs.count - 1].count += 1
+            } else {
+                runs.append(SeriesMe.Run(count: 1, state: state))
+            }
+        }
+        let share = percentage(watched + skipped, of: states.count)
+        me.progress.share = Double(share)
+        me.progress.percent = "\(share)%"
+        if let fact = me.progress.facts.firstIndex(where: { $0.kind == .watched || $0.kind == .count }) {
+            me.progress.facts[fact].text = skipped > 0 ? "\(watched) watched" : "\(watched) of \(states.count) watched"
+        }
+    }
+
+    /// The web's `toPercentage`: rounded down, but 1 once anything is done.
+    private static func percentage(_ done: Int, of total: Int) -> Int {
+        done <= 0 ? 0 : max(1, min(done, total) * 100 / total)
     }
 }

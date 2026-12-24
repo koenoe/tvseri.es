@@ -157,6 +157,69 @@ struct SeriesMutationsTests {
         #expect(seeded?.rating == Episode.Rating(rated: false, text: "No rating"))
     }
 
+    /// The bar while a mark is out is the one its answer brings: the skipped
+    /// episode keeps its place, the counts their words.
+    @Test func aPendingMarkDrawsTheProgressItsAnswerBrings() throws {
+        var me = try Fixture.decode(SeriesMe.self, "app/series-me/partway.json")
+        let answered = try Fixture.markResult("mark-episodes").series.progress
+
+        SeriesMutations.apply(.markNext, to: &me)
+
+        #expect(me.progress.runs == answered.runs)
+        #expect(me.progress.percent == answered.percent)
+        #expect(me.progress.share == answered.share)
+        #expect(me.progress.facts.prefix(2) == answered.facts.prefix(2))
+
+        SeriesMutations.apply(.unmarkEpisodes([Episode.Ref(seasonNumber: 3, episodeNumber: 5)]), to: &me)
+        #expect(try me.progress == Fixture.decode(SeriesMe.self, "app/series-me/partway.json").progress)
+    }
+
+    /// A season still airing: what hasn't aired stays drawn as such, and
+    /// stays in the total.
+    @Test func aPendingMarkKeepsTheUnairedTail() throws {
+        var me = try Fixture.decode(SeriesMe.self, "app/series-me/airing.json")
+
+        SeriesMutations.apply(.markNext, to: &me)
+
+        #expect(me.progress.runs == [
+            .init(count: 1, state: .watched),
+            .init(count: 40, state: .open),
+            .init(count: 6, state: .unaired),
+        ])
+        #expect(me.progress.percent == "2%")
+        #expect(me.progress.facts.first?.text == "1 of 47 watched")
+    }
+
+    /// Whatever is marked and unmarked, the bar keeps its length, its
+    /// skipped and its unaired episodes.
+    @Test(arguments: ["airing", "new", "partway", "stopped"])
+    func pendingMarksNeverMoveTheSkippedOrUnaired(_ state: String) throws {
+        var me = try Fixture.decode(SeriesMe.self, "app/series-me/\(state).json")
+        func count(_ state: SeriesMe.RunState) -> Int {
+            me.progress.runs.reduce(0) { $1.state == state ? $0 + $1.count : $0 }
+        }
+        let (skipped, unaired) = (count(.skipped), count(.unaired))
+        let total = me.progress.runs.reduce(0) { $0 + $1.count }
+        var generator = SeededGenerator(seed: 7)
+        let ref = Episode.Ref(seasonNumber: 1, episodeNumber: 1)
+
+        for _ in 0..<200 {
+            let command: SeriesMarkCommand = switch Int.random(in: 0..<6, using: &generator) {
+            case 0: .markScope(seasonNumber: nil, when: .now)
+            case 1: .unmarkScope(seasonNumber: nil)
+            case 2, 3: .markEpisodes((0..<Int.random(in: 1...9, using: &generator)).map { _ in .init(ref: ref, when: .now) })
+            case 4: .unmarkEpisodes(Array(repeating: ref, count: Int.random(in: 1...9, using: &generator)))
+            default: .markNext
+            }
+            SeriesMutations.apply(command, to: &me)
+            #expect(count(.skipped) == skipped)
+            #expect(count(.unaired) == unaired)
+            #expect(count(.watched) + count(.open) == total - skipped - unaired)
+            #expect(me.progress.runs.allSatisfy { $0.count > 0 })
+            #expect(zip(me.progress.runs, me.progress.runs.dropFirst()).allSatisfy { $0.state != $1.state })
+        }
+    }
+
     @Test func optimisticMarkClampsToAiredCountAndPreservesSkippedInScope() throws {
         var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
         let aired = me.airedCount

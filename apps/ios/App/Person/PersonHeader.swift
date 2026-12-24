@@ -315,7 +315,7 @@ private struct PersonFamily: View {
         if let id = person.id, openPerson != nil,
            let url = URL(string: "\(Self.scheme)://\(id)/\(person.name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")") {
             name.link = url
-            name.font = Font(KitFont.uiFont(face: .inter, size: 14, weight: .medium, textStyle: .subheadline, typeSize: typeSize, legibility: legibility))
+            name.font = Font(KitFont.bodySm.uiFont(weight: .medium, typeSize: typeSize, legibility: legibility))
         }
         return name
     }
@@ -344,7 +344,7 @@ private struct PersonWatchedLine: View {
     private var line: AttributedString {
         var episodes = AttributedString(watched.episodes)
         episodes.foregroundColor = .white
-        episodes.font = Font(KitFont.uiFont(face: .inter, size: 14, weight: .semibold, textStyle: .subheadline, typeSize: typeSize, legibility: legibility))
+        episodes.font = Font(KitFont.bodySm.uiFont(weight: .semibold, typeSize: typeSize, legibility: legibility))
         return AttributedString(String(localized: .personWatched) + " ") + episodes + AttributedString(", " + watched.series)
     }
 }

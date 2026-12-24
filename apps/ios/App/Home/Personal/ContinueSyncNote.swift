@@ -86,14 +86,7 @@ extension [HomeMe.SyncNote.Part] {
             switch part.kind {
             case .strong:
                 run.foregroundColor = .white
-                run.font = Font(KitFont.uiFont(
-                    face: .inter,
-                    size: size,
-                    weight: .semibold,
-                    textStyle: .subheadline,
-                    typeSize: typeSize,
-                    legibility: legibility
-                ))
+                run.font = Font(KitFont.bodySm.uiFont(weight: .semibold, size: size, typeSize: typeSize, legibility: legibility))
             case .sep:
                 run.foregroundColor = .white.opacity(0.4)
             case .text, .clock, .night, .unknown:

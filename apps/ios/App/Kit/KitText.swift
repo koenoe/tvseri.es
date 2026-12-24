@@ -44,10 +44,29 @@ extension KitFont {
     /// `Text` sizes itself, plus the leading `kitFont` adds. For a height
     /// worked out before the text has laid out (`MenuRow.height`).
     func laidOutLineBox(wide: Bool, weight: Font.Weight? = nil, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
-        let spec = spec(wide: wide)
-        let face = Self.uiFont(face: spec.face, size: spec.size, weight: weight ?? spec.weight, textStyle: spec.textStyle, typeSize: typeSize, legibility: nil).lineHeight
+        let face = uiFont(wide: wide, weight: weight, typeSize: typeSize, legibility: nil).lineHeight
         let scale = max(1, displayScale)
         return lineBox(wide: wide, typeSize: typeSize) - face + (face * scale).rounded(.up) / scale
+    }
+
+    /// The token's face, for words styled inside one string, drawn in a canvas
+    /// or measured before they're laid out. `weight` and `size` as `kitFont`'s.
+    func uiFont(
+        wide: Bool = false,
+        weight: Font.Weight? = nil,
+        size: CGFloat? = nil,
+        typeSize: DynamicTypeSize,
+        legibility: LegibilityWeight?
+    ) -> UIFont {
+        let spec = spec(wide: wide)
+        return Self.uiFont(
+            face: spec.face,
+            size: size ?? spec.size,
+            weight: weight ?? spec.weight,
+            textStyle: spec.textStyle,
+            typeSize: typeSize,
+            legibility: legibility
+        )
     }
 
     /// Builds a real variable-axis `UIFont` for Inter (`wght` + `opsz`) or the

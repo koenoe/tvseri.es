@@ -120,15 +120,6 @@ private struct CareerLane: View {
     }
 }
 
-/// The chart's words drawn in its canvases: the `caption` token, scaled
-/// with the reader's text size.
-private enum CareerCaption {
-    static func font(typeSize: DynamicTypeSize, legibility: LegibilityWeight?, weight: Font.Weight? = nil) -> Font {
-        let spec = KitFont.caption.spec(wide: false)
-        return Font(KitFont.uiFont(face: spec.face, size: spec.size, weight: weight ?? spec.weight, textStyle: spec.textStyle, typeSize: typeSize, legibility: legibility))
-    }
-}
-
 /// The label column and the row height for the pose.
 private struct CareerGeometry {
     let wide: Bool
@@ -152,9 +143,9 @@ private struct CareerAxis: View {
             Color.clear.frame(width: geometry.label)
             Canvas { context, size in
                 guard redaction.isEmpty else { return }
-                let font = CareerCaption.font(typeSize: typeSize, legibility: legibility)
+                let font = Font(KitFont.caption.uiFont(typeSize: typeSize, legibility: legibility))
                 // `Career`: Today at 500 white; a death year at 400 /60.
-                let markerFont = CareerCaption.font(typeSize: typeSize, legibility: legibility, weight: marker.died ? nil : .medium)
+                let markerFont = Font(KitFont.caption.uiFont(weight: marker.died ? nil : .medium, typeSize: typeSize, legibility: legibility))
                 let label = context.resolve(Text(verbatim: marker.label).font(markerFont).foregroundStyle(.white.opacity(marker.died ? 0.6 : 1)))
                 let labelSize = label.measure(in: size)
                 let markerFrame = Self.frame(at: marker.at, width: labelSize.width, in: size.width)
@@ -304,7 +295,7 @@ private struct CareerTrack: View {
     /// "✓ 62 of 62 watched" right of the bar, else left of it; else the
     /// tally alone; else nothing.
     private func caption(_ credit: PersonMe.Credit, in context: inout GraphicsContext, size: CGSize, bar: CGRect) {
-        let font = CareerCaption.font(typeSize: typeSize, legibility: legibility)
+        let font = Font(KitFont.caption.uiFont(typeSize: typeSize, legibility: legibility))
         let gap: CGFloat = 6
         for words in [credit.count, credit.tally] {
             let text = context.resolve(Text(verbatim: "✓ \(words)").font(font).foregroundStyle(.white.opacity(0.8)))

@@ -160,7 +160,7 @@ struct ProfileVisitorMatchCard: View {
             if part.kind == .series, let id = part.seriesId {
                 segment.foregroundColor = .white
                 // Through the kit's face, so its weight and Bold Text hold.
-                segment.font = Font(KitFont.uiFont(face: .inter, size: 14, weight: .semibold, textStyle: .subheadline, typeSize: typeSize, legibility: legibility))
+                segment.font = Font(KitFont.bodySm.uiFont(weight: .semibold, typeSize: typeSize, legibility: legibility))
                 segment.underlineStyle = Text.LineStyle(pattern: .solid, color: theme.color.opacity(0.6))
                 segment.link = URL(string: "tvseries-proof://series/\(id)")
             } else {

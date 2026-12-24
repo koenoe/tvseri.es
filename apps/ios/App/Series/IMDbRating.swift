@@ -35,16 +35,8 @@ struct IMDbRating: View {
 
     private var badge: some View {
         let star: CGFloat = wide ? 28 : 26
-        let outOfTenSize: CGFloat = wide ? 16 : 15
         let isRated = imdb.rating != nil
-        let outOfTenFont = KitFont.uiFont(
-            face: .inter,
-            size: outOfTenSize,
-            weight: .regular,
-            textStyle: .subheadline,
-            typeSize: typeSize,
-            legibility: legibility
-        )
+        let outOfTenFont = KitFont.bodySm.uiFont(size: wide ? 16 : 15, typeSize: typeSize, legibility: legibility)
         return HStack(alignment: .center, spacing: Spacing.s12) {
             starView(size: star * scale, rated: isRated)
                 .frame(width: star * scale, height: star * scale)
@@ -85,10 +77,9 @@ struct IMDbRating: View {
         func laidOut(_ face: CGFloat, box: CGFloat) -> CGFloat {
             box - face + (face * pixel).rounded(.up) / pixel
         }
-        let valueFace = KitFont.uiFont(face: .inter, size: wide ? 28 : 24, weight: .semibold, textStyle: .title2, typeSize: typeSize, legibility: nil).lineHeight
+        let valueFace = KitFont.numeral.uiFont(wide: wide, weight: .semibold, size: wide ? 28 : 24, typeSize: typeSize, legibility: nil).lineHeight
         let value = laidOut(valueFace, box: UIFontMetrics(forTextStyle: .title2).scaledValue(for: wide ? 26 : 24, compatibleWith: traits))
-        let metaSpec = KitFont.meta.spec(wide: wide)
-        let votesFace = KitFont.uiFont(face: metaSpec.face, size: metaSpec.size, weight: metaSpec.weight, textStyle: metaSpec.textStyle, typeSize: typeSize, legibility: nil).lineHeight
+        let votesFace = KitFont.meta.uiFont(wide: wide, typeSize: typeSize, legibility: nil).lineHeight
         let votes = laidOut(votesFace, box: KitFont.meta.lineBox(wide: wide, lineHeight: 13, typeSize: typeSize))
         let star = UIFontMetrics(forTextStyle: .title3).scaledValue(for: wide ? 28 : 26, compatibleWith: traits)
         return max(star, value + Spacing.s2 + votes)

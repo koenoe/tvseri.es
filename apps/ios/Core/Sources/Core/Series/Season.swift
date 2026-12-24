@@ -263,6 +263,14 @@ public struct Season: Decodable, Sendable, Equatable {
             line[nextIndex].mark = .next
         }
 
+        // An unknown runtime counts as the season's usual one (the web's
+        // `fallbackRuntime`).
+        let runtimes = tilesByNumber.values.map(\.runtimeMinutes).filter { $0 > 0 }
+        let usualRuntime = runtimes.isEmpty
+            ? 0
+            : Int((Double(runtimes.reduce(0, +)) / Double(runtimes.count)).rounded())
+        let allMinutes = runtimes.reduce(0, +) + (tilesByNumber.count - runtimes.count) * usualRuntime
+
         let nextNumber = nextIndex.map { line[$0].episodeNumber }
         var nextFocus: Focus?
         var nextOpen: [EpisodeTile] = []
@@ -280,7 +288,7 @@ public struct Season: Decodable, Sendable, Equatable {
             guard var tile = tilesByNumber[seg.episodeNumber] else { continue }
             tile.mark = seg.mark
             if seg.mark == .open || seg.mark == .next {
-                openMinutes += tile.runtimeMinutes
+                openMinutes += tile.runtimeMinutes > 0 ? tile.runtimeMinutes : usualRuntime
             }
             if seg.episodeNumber == nextNumber {
                 nextFocus = Focus(episode: tile, left: "")
@@ -304,28 +312,15 @@ public struct Season: Decodable, Sendable, Equatable {
         if doneTiles.isEmpty {
             watched = nil
         } else {
-            let existingStackDates = Dictionary(
-                (watched?.items ?? []).compactMap { item -> (Int, String)? in
-                    guard case let .stack(stack) = item,
-                          let firstEp = stack.episodes.first?.episodeNumber,
-                          let dotRange = stack.line.range(of: " · ") else { return nil }
-                    return (firstEp, String(stack.line[dotRange.upperBound...]))
-                },
-                uniquingKeysWith: { _, latest in latest }
-            )
             var items: [WatchedItem] = []
             var run: [EpisodeTile] = []
             func flushRun() {
                 if run.count >= 3, let first = run.first, let last = run.last {
-                    let dateLabel = existingStackDates[first.episodeNumber]
-                        ?? first.record?.at.map { Self.formatMonthYear($0) }
-                    let lineText = dateLabel.map { "\(run.count) episodes · \($0)" } ?? "\(run.count) episodes"
-                    let stack = Stack(
+                    items.append(.stack(Stack(
                         episodes: run,
-                        line: lineText,
+                        line: Self.stackLine(run),
                         title: "\(first.shortCode)–\(last.shortCode) · watched"
-                    )
-                    items.append(.stack(stack))
+                    )))
                 } else {
                     for ep in run {
                         items.append(.episode(ep))
@@ -338,36 +333,61 @@ public struct Season: Decodable, Sendable, Equatable {
                     flushRun()
                     items.append(.episode(tile))
                 } else {
+                    // An open episode in between ends the run.
+                    if let last = run.last, tile.episodeNumber != last.episodeNumber + 1 { flushRun() }
                     run.append(tile)
                 }
             }
             flushRun()
 
-            let headingParts: [String] = [
-                watchedCount > 0 ? "\(watchedCount) watched" : nil,
-                skippedCount > 0 ? "\(skippedCount) skipped" : nil,
-            ].compactMap { $0 }
-            watched = Watched(heading: headingParts.joined(separator: " · "), items: items)
+            let skippedWords = skippedCount > 0 ? " · \(skippedCount) skipped" : ""
+            watched = Watched(heading: "\(watchedCount) watched\(skippedWords)", items: items)
         }
 
-        if !line.isEmpty {
-            if watchedCount > 0 || skippedCount > 0 {
-                facts.count = "\(watchedCount) of \(line.count) watched"
-            } else {
-                let word = line.count == 1 ? "episode" : "episodes"
-                facts.count = "\(line.count) \(word)"
-            }
-            facts.skipped = skippedCount > 0 ? "\(skippedCount) skipped" : nil
+        redrawFacts(
+            watched: watchedCount,
+            skipped: skippedCount,
+            open: openAiredCount,
+            minutes: watchedCount > 0 ? openMinutes : allMinutes
+        )
+    }
+
+    /// The header's count and time after a mark, as the web's `seasonFacts`
+    /// words them. `minutes`: what is left, or the whole season's while
+    /// nothing is watched.
+    private mutating func redrawFacts(watched: Int, skipped: Int, open: Int, minutes: Int) {
+        facts.skipped = skipped > 0 ? "\(skipped) skipped" : nil
+        let aired = watched + skipped + open
+        // Nothing out yet: no mark changes its count or its first day.
+        guard aired > 0 else { return }
+        // Still airing: the last fact is the next day out, whatever is marked.
+        guard aired == line.count else {
+            facts.count = "\(watched) of \(aired) watched"
+            return
+        }
+        facts.count = watched > 0 && open > 0
+            ? "\(watched) of \(aired) watched"
+            : "\(aired) \(aired == 1 ? "episode" : "episodes")"
+        if watched > 0, open == 0 {
+            facts.last = Last(kind: .eye, text: "Watched")
+        } else if minutes > 0 {
+            facts.last = Last(kind: .clock, text: DurationFormat.minutes(minutes) + (watched > 0 ? " left" : ""))
+        } else {
+            facts.last = nil
         }
     }
 
-    private static func formatMonthYear(_ ms: Double) -> String {
-        Date(timeIntervalSince1970: ms / 1000).formatted(
-            Date.FormatStyle()
-                .year()
-                .month(.abbreviated)
-                .locale(Locale(identifier: "en_US_POSIX"))
-        )
+    /// A stack's line, as the web's `stackLine`: "4 episodes · Jul 2025", or
+    /// its first and last month.
+    private static func stackLine(_ run: [EpisodeTile]) -> String {
+        let count = "\(run.count) episodes"
+        let dates = run.compactMap { $0.record?.at }
+        guard let first = dates.min().map(monthYear), let last = dates.max().map(monthYear) else { return count }
+        return "\(count) · \(first == last ? first : "\(first) – \(last)")"
+    }
+
+    private static func monthYear(_ ms: Double) -> String {
+        RelativeDate.monthYear(Date(timeIntervalSince1970: ms / 1000))
     }
 }
 

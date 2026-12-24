@@ -149,12 +149,12 @@ public enum RelativeDate {
     /// `nil` when `createdAt` is not a readable ISO-8601 timestamp.
     public static func memberSince(from createdAt: String, now: Date) -> String? {
         guard let joined = instant(createdAt) else { return nil }
-        if day(joined) == day(now) { return "today" }
-        let parts = utc.dateComponents([.year, .month], from: joined)
-        guard let month = parts.month, let year = parts.year, (1...12).contains(month) else {
-            return nil
-        }
-        return "\(shortMonths[month - 1]) \(year)"
+        return day(joined) == day(now) ? "today" : monthYear(joined)
+    }
+
+    /// `formatMonthYear`: "Jul 2025", in UTC.
+    static func monthYear(_ date: Date) -> String {
+        "\(shortMonths[utc.component(.month, from: date) - 1]) \(utc.component(.year, from: date))"
     }
 
     /// True when both moments fall on one UTC day.

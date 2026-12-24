@@ -101,6 +101,78 @@ struct ServerFactsContractTests {
 
         #expect(season.focus?.left == "6 left in Season 3 · 3h 46m")
     }
+
+    /// The wall the app draws after a mark is the server's own: drawn again
+    /// from any season it sent, nothing on it changes.
+    @Test(arguments: [
+        "season/airing", "season/next-up", "season/specials", "season/watched", "series-marks/mark-episodes",
+        "series-marks/mark-ended-stop", "series-marks/restore", "series-marks/stop-at", "series-marks/unmark-episodes",
+    ])
+    func aWallDrawnAgainIsTheServersOwn(_ name: String) throws {
+        let object = try Fixture.object("app/\(name).json")
+        for season in object["seasons"] as? [[String: Any]] ?? [object] {
+            let answered = try Fixture.decode(Season.self, season)
+            var drawn = answered
+            drawn.rebalanceAfterLocalMark(ownsNextUp: answered.line.contains { $0.mark == .next })
+            #expect(drawn == answered, "\(name), season \(answered.number)")
+        }
+    }
+
+    /// A press draws the season its answer brings, before that answer lands.
+    @Test func aPressDrawsTheSeasonItsAnswerBrings() throws {
+        var season = try Fixture.decode(Season.self, "app/season/next-up.json")
+        let answered = try #require(Fixture.markResult("mark-episodes").seasons.first)
+        let marked = try #require(answered.episode(numbered: 5)?.record?.at)
+
+        SeriesMutations.apply(
+            .markEpisodes([.init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: 5), when: .date(Int64(marked)))]),
+            to: &season
+        )
+
+        #expect(season.facts == answered.facts)
+        #expect(season.focus?.left == answered.focus?.left)
+        #expect(season.watched?.heading == answered.watched?.heading)
+        #expect(season.watched?.items.map(Self.stackWords) == answered.watched?.items.map(Self.stackWords))
+    }
+
+    /// The web's `foldWatched`: a run of watched episodes ends at a gap in
+    /// their numbers, so a stack never covers an episode still open.
+    @Test func aStackNeverCoversAnOpenEpisode() throws {
+        var season = try Fixture.decode(Season.self, "app/season/watched.json")
+        SeriesMutations.apply(.unmarkEpisodes([Episode.Ref(seasonNumber: 2, episodeNumber: 8)]), to: &season)
+
+        #expect(season.watched?.items.compactMap(Self.stackWords) == ["E01–E04 · watched · 4 episodes · Jul 2023"])
+        #expect(season.facts.count == "8 of 10 watched")
+        #expect(season.facts.last == Season.Last(kind: .clock, text: "33m left"))
+        #expect(season.watched?.heading == "8 watched · 1 skipped")
+    }
+
+    /// With skips alone the heading still says how many are watched, and a
+    /// runtime the server doesn't know counts as the season's usual one.
+    @Test func skipsAloneAndUnknownRuntimesReadAsTheWebs() throws {
+        var season = try Fixture.decode(Season.self, "app/season/next-up.json") { object in
+            var open = object["open"] as? [[String: Any]] ?? []
+            open[0]["runtime"] = ""
+            open[0]["runtimeMinutes"] = 0
+            object["open"] = open
+        }
+        // E06 (34m) is unknown: it counts as the other nine's mean, 36m.
+        season.rebalanceAfterLocalMark()
+        #expect(season.focus?.left == "6 left in Season 3 · 3h 48m")
+
+        SeriesMutations.apply(.unmarkScope(seasonNumber: 3), to: &season)
+        #expect(season.facts.count == "10 episodes")
+        #expect(season.facts.last == Season.Last(kind: .clock, text: "5h 57m"))
+        SeriesMutations.apply(.prefs(.init(skip: ["S03E01"])), to: &season)
+        #expect(season.watched?.heading == "0 watched · 1 skipped")
+        #expect(season.facts.count == "10 episodes")
+        #expect(season.facts.last == Season.Last(kind: .clock, text: "5h 57m"))
+    }
+
+    private static func stackWords(_ item: Season.WatchedItem) -> String? {
+        guard case let .stack(stack) = item else { return nil }
+        return "\(stack.title) · \(stack.line)"
+    }
 }
 
 /// The Up next card draws the server's facts, only the ones its width has

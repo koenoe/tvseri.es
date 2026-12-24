@@ -59,48 +59,30 @@ struct ProfileStatsFinishedSection: View {
     }
 
     private func phoneCard(_ item: ProfileStats.FinishedItem) -> some View {
-        let route = Self.route(item)
-        let shape = RoundedRectangle(cornerRadius: 12)
-        let shadeGround = Color(ink: item.backdropColor)
-
-        return NavigationLink(value: route) {
-            ZStack(alignment: .bottomLeading) {
-                ProfileFullBleedBackdrop(
-                    url: item.backdrop,
-                    inkColor: item.backdropColor,
-                    shadeStops: [
-                        .init(color: shadeGround.opacity(0.95), location: 0),
-                        .init(color: shadeGround.opacity(0.45), location: 0.65),
-                        .init(color: .clear, location: 0.9),
-                    ]
+        StatsArtCard(
+            route: Self.route(item),
+            backdrop: item.backdrop,
+            color: item.backdropColor,
+            width: 276,
+            height: 172,
+            shade: (foot: 0.95, middle: 0.45, end: 0.9)
+        ) {
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                TitleArt(
+                    logo: item.logo,
+                    title: item.title,
+                    variant: .card,
+                    box: CGSize(width: 180, height: 44),
+                    lines: 2
                 )
-                .frame(width: 276, height: 172)
 
-                VStack(alignment: .leading, spacing: Spacing.s8) {
-                    TitleArt(
-                        logo: item.logo,
-                        title: item.title,
-                        variant: .card,
-                        box: CGSize(width: 180, height: 44),
-                        lines: 2
-                    )
-
-                    HStack(spacing: Spacing.s12) {
-                        MetaItem(text: item.finishedDateText, glyph: .calendar13)
-                        MetaItem(text: item.runtimeText, glyph: .clock13)
-                    }
+                HStack(spacing: Spacing.s12) {
+                    MetaItem(text: item.finishedDateText, glyph: .calendar13)
+                    MetaItem(text: item.runtimeText, glyph: .clock13)
                 }
-                .padding(Spacing.s16)
             }
-            .frame(width: 276, height: 172)
-            .background(Color(.groundDeep))
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-            }
+            .padding(Spacing.s16)
         }
-        .buttonStyle(TileButton())
-        .seriesZoomSource(route)
     }
 
     private static func route(_ item: ProfileStats.FinishedItem) -> SeriesRoute {

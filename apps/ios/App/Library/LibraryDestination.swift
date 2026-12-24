@@ -39,20 +39,12 @@ enum LibraryDestination: Hashable {
     /// Stopped is left out at 0 unless it's the page shown (the web's
     /// `shelvesFor`, `HIDDEN_AT_ZERO`: an empty one says nothing worth
     /// saying); before any shelf answer counts it, it stays within reach.
-    /// Up to date shows at 0 too, and like Stopped before any shelf answer
-    /// counts it: an answer always counts it here (`ProfileLibrary.Counts`),
-    /// so a row the answer added pushed every row and the identity's
-    /// details under it 62 pt down as a member's landing loaded (12 Dec).
-    static func menu(signedIn: Bool, counts: [LibraryDestination: Int] = [:], shown: LibraryDestination? = nil) -> [LibraryDestination] {
+    /// Up to date shows at 0 and uncounted too: a row the answer added
+    /// pushed every row and the identity's details under it 62 pt down as a
+    /// member's landing loaded (12 Dec).
+    static func menu(signedIn: Bool, counts: ProfileLibrary.Counts? = nil, shown: LibraryDestination? = nil) -> [LibraryDestination] {
         guard signedIn else { return [.year] }
-        return menu.filter { destination in
-            if destination == shown { return true }
-            return switch destination {
-            case .stopped: (counts[.stopped] ?? 1) > 0
-            case .upToDate: counts.isEmpty || counts[.upToDate] != nil
-            default: true
-            }
-        }
+        return menu.filter { $0 != .stopped || $0 == shown || (counts?.stopped ?? 1) > 0 }
     }
 
     /// The row's and the page's name. A member's year is the web's tab

@@ -13,7 +13,6 @@ import SwiftUI
 /// actions.
 struct LibraryMenu: View {
     @Bindable var session: ProfileSession
-    let facts: LibraryMenuFacts
 
     @Environment(LibraryNavigation.self) private var navigation
     @Environment(AppModel.self) private var model
@@ -28,7 +27,7 @@ struct LibraryMenu: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    LibraryMenuPages(session: session, facts: facts, signedIn: signedIn) {
+                    LibraryMenuPages(session: session, signedIn: signedIn) {
                         navigation.select($0)
                     }
                 }
@@ -46,11 +45,11 @@ struct LibraryMenu: View {
                 .onChange(of: navigation.menuShown) { _, shown in
                     if shown { proxy.scrollTo(navigation.shown) }
                 }
-                // A row the answer adds above it (Up to date, once the
-                // answer counts it) pushes the shown row down after the
+                // A row an answer brings back above it (Stopped, once it
+                // counts one again) pushes the shown row down after the
                 // opening scroll: Your year ended 54 pt under the card's
                 // foot open wide at the largest text size.
-                .onChange(of: LibraryDestination.menu(signedIn: signedIn, counts: facts.counts, shown: navigation.shown)) {
+                .onChange(of: LibraryDestination.menu(signedIn: signedIn, counts: session.library?.counts, shown: navigation.shown)) {
                     proxy.scrollTo(navigation.shown)
                 }
             }

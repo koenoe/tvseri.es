@@ -15,9 +15,8 @@ struct LibraryClosedMenu: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let session = model.ownerProfile
         NavigationStack {
-            LibraryMenu(session: session, facts: LibraryMenuFacts(counts: session.library?.counts))
+            LibraryMenu(session: model.ownerProfile)
                 .navigationTitle(Text(.tabLibrary))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)

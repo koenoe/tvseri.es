@@ -60,7 +60,6 @@ struct MemberLibraryScreen: View {
                 LibraryColumns(
                     navigation: navigation,
                     session: session,
-                    facts: LibraryMenuFacts(counts: session.library?.counts),
                     layout: layout,
                     actions: actions
                 )

@@ -15,7 +15,6 @@ import SwiftUI
 struct LibraryColumns: View {
     @Bindable var navigation: LibraryNavigation
     let session: ProfileSession
-    let facts: LibraryMenuFacts
     let layout: LibraryNavigation.Layout
     let actions: LibraryProfileActions
     /// Your Library's tab: closed its menu is the shell's card over the tab
@@ -68,7 +67,7 @@ struct LibraryColumns: View {
         }
         // Closed, a member's: their menu sliding in over the page.
         .librarySidePanel(isOpen: closedPanel, width: LibrarySidebarSurface.systemSidebarWidth) {
-            LibraryMenu(session: session, facts: facts)
+            LibraryMenu(session: session)
         }
         .tabToolbar { actions }
         // A menu over the page is modal (owner, 11 Dec): the page's actions
@@ -98,7 +97,7 @@ struct LibraryColumns: View {
 
     /// The menu under the page's bar, Settings' circle on its card.
     private var menuWithSettings: some View {
-        LibraryMenu(session: session, facts: facts)
+        LibraryMenu(session: session)
             .overlay(alignment: .topTrailing) {
                 if hasSettings { LibrarySettingsGear() }
             }

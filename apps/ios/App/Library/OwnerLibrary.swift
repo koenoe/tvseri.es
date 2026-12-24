@@ -43,7 +43,6 @@ struct OwnerLibrary: View {
             LibraryColumns(
                 navigation: navigation,
                 session: session,
-                facts: LibraryMenuFacts(counts: session.library?.counts),
                 layout: layout,
                 actions: profileActions,
                 inTab: true

@@ -17,11 +17,11 @@ struct ProfileCompactCountsTests {
     }
 
     @Test func theLineIsWhole() {
-        #expect(identity(episodes: 9151, finished: 134).compactCounts(wholeLine: true) == "9,151 episodes · 134 finished")
-        #expect(identity(episodes: 1, finished: 0).compactCounts(wholeLine: true) == "1 episode · 0 finished")
+        #expect(identity(episodes: 9151, finished: 134).compactLine(wholeLine: true) == "9,151 episodes · 134 finished")
+        #expect(identity(episodes: 1, finished: 0).compactLine(wholeLine: true) == "1 episode · 0 finished")
     }
 
     @Test func onlyTheLargestTypeLeavesFinishedOut() {
-        #expect(identity(episodes: 9151, finished: 134).compactCounts(wholeLine: false) == "9,151 episodes")
+        #expect(identity(episodes: 9151, finished: 134).compactLine(wholeLine: false) == "9,151 episodes")
     }
 }

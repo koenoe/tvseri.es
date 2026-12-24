@@ -234,8 +234,7 @@ struct ProfileCirclePersonRow: View {
 
             if let level, level != .unknown {
                 let resolved = TasteLevelTheme.resolve(level, redaction: redaction)
-                let word = levelWord ?? resolved.word
-                Text(word)
+                Text(levelWord ?? level.word)
                     .kitFont(.meta, weight: .semibold)
                     .foregroundStyle(resolved.color)
                     .fixedSize(horizontal: true, vertical: false)

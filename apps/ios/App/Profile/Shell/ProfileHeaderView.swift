@@ -40,19 +40,12 @@ struct ProfileHeaderView: View {
 }
 
 extension ProfileIdentity {
-    /// The compact identity's counts: "9,151 episodes · 134 finished", or
-    /// the episodes alone where the line can't be whole (`wholeLine` false).
-    func compactCounts(wholeLine: Bool) -> String {
-        let word = episodesCount == 1 ? "episode" : "episodes"
-        let episodes = "\(episodesCount.formatted()) \(word)"
-        return wholeLine ? "\(episodes) · \(finishedCount.formatted()) finished" : episodes
-    }
-
-    /// The compact identity's line: the counts, or why there are none.
+    /// The compact identity's line: "9,151 episodes · 134 finished", or the
+    /// episodes alone where it can't be whole (`wholeLine` false); without
+    /// counts, why there are none.
     func compactLine(wholeLine: Bool) -> String {
-        if countsFailed { return "Counts unavailable right now" }
-        if episodesCount == 0 { return "No episodes yet" }
-        return compactCounts(wholeLine: wholeLine)
+        guard wholeLine, countsShown, episodesCount > 0 else { return episodesFact }
+        return "\(episodesFact) · \(finishedCount.grouped) finished"
     }
 
     /// The identity pill's line (`LibraryIdentityPill`): a member who follows
@@ -60,7 +53,7 @@ extension ProfileIdentity {
     /// the relation; else the compact line.
     func pillLine(wholeLine: Bool) -> String {
         guard !isOwner, followsYou, !countsFailed else { return compactLine(wholeLine: wholeLine) }
-        return "Follows you · \(followersCount.formatted()) \(followersWord)"
+        return "Follows you · \(followersCount.grouped) \(followersWord)"
     }
 
     var followersWord: String { followersCount == 1 ? "follower" : "followers" }

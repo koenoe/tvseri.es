@@ -8,14 +8,7 @@ struct ProfileCircleMatchKey: View {
     let title: String
     let text: String
 
-    private static let tiers: [(SeriesMe.TasteLevel, String)] = [
-        (.super, "Super"),
-        (.veryHigh, "Very high"),
-        (.high, "High"),
-        (.medium, "Medium"),
-        (.low, "Low"),
-        (.veryLow, "Very low"),
-    ]
+    private static let tiers: [SeriesMe.TasteLevel] = [.super, .veryHigh, .high, .medium, .low, .veryLow]
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
@@ -30,14 +23,14 @@ struct ProfileCircleMatchKey: View {
                 .padding(.top, Spacing.s12)
 
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Self.tiers, id: \.0.rawValue) { tier, title in
+                ForEach(Self.tiers, id: \.self) { tier in
                     HStack(spacing: Spacing.s12) {
                         Circle()
                             .fill(TasteLevelTheme.resolve(tier).color)
                             .frame(width: 8, height: 8)
                             .accessibilityHidden(true)
 
-                        Text(title)
+                        Text(tier.word)
                             .kitFont(.bodySm, weight: .medium)
                             .foregroundStyle(.white.opacity(0.8))
 

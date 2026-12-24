@@ -90,16 +90,22 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         case `super`
         case unknown
 
-        public var label: String {
+        /// The web's `LEVELS` word; "" for a level this build doesn't know.
+        public var word: String {
             switch self {
-            case .veryLow: "Very low match"
-            case .low: "Low match"
-            case .medium: "Medium match"
-            case .high: "High match"
-            case .veryHigh: "Very high match"
-            case .super: "Super match"
-            case .unknown: "No level yet"
+            case .veryLow: "Very low"
+            case .low: "Low"
+            case .medium: "Medium"
+            case .high: "High"
+            case .veryHigh: "Very high"
+            case .super: "Super"
+            case .unknown: ""
             }
+        }
+
+        /// "High match" (`levelLine`)
+        public var label: String {
+            word.isEmpty ? "No level yet" : "\(word) match"
         }
     }
 

@@ -230,9 +230,9 @@ struct ProfileFromCircleSection: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
 
-                if !theme.word.isEmpty {
+                if let word = person.level?.word, !word.isEmpty {
                     HStack(spacing: 3) {
-                        Text(theme.word)
+                        Text(word)
                             .kitFont(.caption, weight: .medium)
                             .foregroundStyle(theme.color)
                         Text("match")

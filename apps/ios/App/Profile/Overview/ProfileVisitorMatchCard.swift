@@ -99,12 +99,12 @@ struct ProfileVisitorMatchCard: View {
 
     @ViewBuilder
     private func headerTitle(theme: TasteLevelTheme) -> some View {
-        if !match.notEnough, !theme.word.isEmpty {
+        if !match.notEnough, let word = match.level?.word, !word.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text("Your compatibility")
                     .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.8))
-                Text("\(theme.word).")
+                Text("\(word).")
                     .kitFont(.title2, weight: .semibold)
                     .foregroundStyle(theme.color)
             }

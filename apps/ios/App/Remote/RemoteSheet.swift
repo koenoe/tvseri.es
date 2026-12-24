@@ -6,9 +6,9 @@ import SwiftUI
 /// its keys at one measured detent.
 struct RemoteSheet: View {
     let series: Series
-    var page: SeriesPage? = nil
-    var toast: ToastCenter? = nil
-    var onOpenHistory: (() -> Void)? = nil
+    let page: SeriesPage
+    let toast: ToastCenter
+    let onOpenHistory: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var height = RemoteMetrics.sheetEstimate
@@ -16,13 +16,9 @@ struct RemoteSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                RemoteContent(
-                    series: series,
-                    page: page,
-                    toast: toast,
-                    onOpenHistory: onOpenHistory,
-                    onClose: { dismiss() }
-                )
+                RemoteKeys(series: series, page: page, toast: toast, onOpenHistory: onOpenHistory) {
+                    dismiss()
+                }
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s16)
             }
@@ -47,30 +43,8 @@ struct RemoteSheet: View {
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
         .overlay {
-            if let toast {
-                ToastOverlay(center: toast)
-            }
+            ToastOverlay(center: toast)
         }
-    }
-}
-
-/// The Remote's keys, signed out or signed in.
-struct RemoteContent: View {
-    let series: Series
-    var page: SeriesPage? = nil
-    var toast: ToastCenter? = nil
-    var onOpenHistory: (() -> Void)? = nil
-    var onClose: (() -> Void)? = nil
-
-    var body: some View {
-        RemoteKeys(
-            page: page,
-            toast: toast,
-            onOpenHistory: onOpenHistory,
-            onClose: onClose
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(.remoteTitle(series.title)))
     }
 }
 
@@ -78,20 +52,14 @@ struct RemoteContent: View {
 /// at the compact sheet's density, hugging them up to the card's cap.
 struct RemoteCardKeys: View {
     let series: Series
-    var page: SeriesPage?
-    var toast: ToastCenter?
-    var onOpenHistory: (() -> Void)?
+    let page: SeriesPage
+    let toast: ToastCenter
+    let onOpenHistory: () -> Void
     let onClose: () -> Void
     let maxHeight: CGFloat
 
     var body: some View {
-        let keys = RemoteContent(
-            series: series,
-            page: page,
-            toast: toast,
-            onOpenHistory: onOpenHistory,
-            onClose: onClose
-        )
+        let keys = RemoteKeys(series: series, page: page, toast: toast, onOpenHistory: onOpenHistory, onClose: onClose)
         .padding(.horizontal, Spacing.s16)
         .padding(.top, Spacing.s4)
         .padding(.bottom, Spacing.s20)
@@ -153,11 +121,7 @@ nonisolated struct RemotePopoverPlacement: Equatable {
         let maxTop = max(Spacing.s12, container.height - cardHeight - Spacing.s16)
         let y = min(max(Spacing.s12, buttonMidY - cardHeight / 2), maxTop)
 
-        let anchorY: CGFloat = if cardHeight > 0 {
-            min(max((buttonMidY - y) / cardHeight, 0.08), 0.92)
-        } else {
-            0.5
-        }
+        let anchorY = min(max((buttonMidY - y) / cardHeight, 0.08), 0.92)
 
         let pullX: CGFloat
         if anchorFrame.isEmpty {
@@ -170,7 +134,7 @@ nonisolated struct RemotePopoverPlacement: Equatable {
         }
 
         let pullY: CGFloat
-        if anchorFrame.isEmpty || cardHeight <= 0 {
+        if anchorFrame.isEmpty {
             pullY = 0
         } else {
             let anchorPointY = y + cardHeight * anchorY
@@ -211,16 +175,8 @@ nonisolated struct RemotePopoverPlacement: Equatable {
             min(max(minTop, buttonLocalY - cardHeight / 2), maxTop)
         }
 
-        let anchorX: CGFloat = if cardWidth > 0 {
-            min(max((buttonLocalX - x) / cardWidth, 0.08), 0.92)
-        } else {
-            0.85
-        }
-        let anchorY: CGFloat = if cardHeight > 0 {
-            min(max((buttonLocalY - y) / cardHeight, 0.04), 0.96)
-        } else {
-            0.1
-        }
+        let anchorX = min(max((buttonLocalX - x) / cardWidth, 0.08), 0.92)
+        let anchorY = min(max((buttonLocalY - y) / cardHeight, 0.04), 0.96)
 
         let anchorPointX = x + cardWidth * anchorX
         let anchorPointY = y + cardHeight * anchorY
@@ -235,6 +191,18 @@ nonisolated struct RemotePopoverPlacement: Equatable {
     }
 }
 
+/// A series' Remote, as its popover shows it.
+struct RemotePopoverItem: Equatable {
+    let page: SeriesPage
+    let series: Series
+    /// The button it opened from, which the card grows out of.
+    let anchorFrame: CGRect
+
+    static func == (lhs: RemotePopoverItem, rhs: RemotePopoverItem) -> Bool {
+        lhs.page === rhs.page
+    }
+}
+
 /// Open wide, the Remote opens beside the tapped `⋯` button (either the
 /// right toolbar `⋯` or an in-content `⋯` such as Continue Watching) as a
 /// floating 336 pt white card (`Show · Remote`, open wide; web's `RemotePanel`
@@ -242,13 +210,10 @@ nonisolated struct RemotePopoverPlacement: Equatable {
 /// tapping outside or tapping `⋯` again morphs it straight back into the
 /// button. Kept continuously mounted via `item` so insertion and removal morphs
 /// always run cleanly.
-struct RemotePopoverOverlay<Item: Equatable>: View {
-    let item: Item?
-    let series: (Item) -> Series
-    var page: (Item) -> SeriesPage? = { _ in nil }
-    var toast: ToastCenter? = nil
-    var anchorFrame: (Item) -> CGRect = { _ in .zero }
-    var onOpenHistory: ((Item) -> Void)? = nil
+struct RemotePopoverOverlay: View {
+    let item: RemotePopoverItem?
+    let toast: ToastCenter
+    let onOpenHistory: () -> Void
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -263,7 +228,7 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
             let maxCardHeight = max(220, proxy.size.height - Spacing.s12 - Spacing.s16)
             let cardWidth = min(RemoteMetrics.popoverWidth, max(240, proxy.size.width - Spacing.s24))
             let effectiveHeight = min(cardHeight, maxCardHeight)
-            let resolvedAnchor = item.map(anchorFrame) ?? lastAnchorFrame
+            let resolvedAnchor = item?.anchorFrame ?? lastAnchorFrame
             let placement = RemotePopoverPlacement.resolve(
                 container: container,
                 anchorFrame: resolvedAnchor,
@@ -287,11 +252,11 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
 
                 ZStack(alignment: .topLeading) {
                     if let item {
-                        let content = RemoteContent(
-                            series: series(item),
-                            page: page(item),
+                        let content = RemoteKeys(
+                            series: item.series,
+                            page: item.page,
                             toast: toast,
-                            onOpenHistory: onOpenHistory.map { open in { open(item) } },
+                            onOpenHistory: onOpenHistory,
                             onClose: onClose
                         )
                         .padding(Spacing.s8)
@@ -326,7 +291,7 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in
             if let next {
-                lastAnchorFrame = anchorFrame(next)
+                lastAnchorFrame = next.anchorFrame
             }
         }
     }

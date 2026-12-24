@@ -105,7 +105,11 @@ struct SeriesOverlayForms {
     /// Open wide: the Remote's popover and the history modal.
     @ViewBuilder
     func panels(_ overlay: SeriesOverlay?) -> some View {
-        let remote: SeriesOverlayTarget? = if case let .remote(target) = overlay { target } else { nil }
+        let remote: RemotePopoverItem? = if case let .remote(target) = overlay {
+            RemotePopoverItem(page: target.page, series: target.series, anchorFrame: target.anchorFrame)
+        } else {
+            nil
+        }
         let history: WatchHistoryItem? = if case let .history(target) = overlay {
             WatchHistoryItem(page: target.page, series: target.series)
         } else {
@@ -114,11 +118,8 @@ struct SeriesOverlayForms {
         ZStack {
             RemotePopoverOverlay(
                 item: remote,
-                series: \.series,
-                page: \.page,
                 toast: toast,
-                anchorFrame: \.anchorFrame,
-                onOpenHistory: onOpenHistory,
+                onOpenHistory: { if let overlay { onOpenHistory(overlay.target) } },
                 onClose: onClose
             )
             WatchHistoryModal(history: history, toast: toast, onClose: onClose)

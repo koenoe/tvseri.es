@@ -8,10 +8,14 @@ import SwiftUI
 ///   title, Edit watch history, Favourites & Watchlist toggles, optional
 ///   Season `Wait to binge`, and `This series` Snooze + Stopped watching.
 struct RemoteKeys: View {
-    var page: SeriesPage? = nil
-    var toast: ToastCenter? = nil
-    var onOpenHistory: (() -> Void)? = nil
-    var onClose: (() -> Void)? = nil
+    /// For the title while the page loads.
+    let series: Series
+    let page: SeriesPage
+    let toast: ToastCenter
+    /// Edit watch history: the host closes the Remote before it presents
+    /// Watch history (DESIGN.md).
+    let onOpenHistory: () -> Void
+    let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
@@ -33,115 +37,81 @@ struct RemoteKeys: View {
     }
 
     var body: some View {
-        if model.phase == .signedIn, let page {
-            Group {
-                if let me = page.me {
-                    memberKeys(page: page, me: me)
-                } else if page.meFailed {
-                    unavailableKeys(page: page)
-                } else {
-                    loadingMemberKeys(page: page)
+        Group {
+            if model.phase == .signedIn {
+                Group {
+                    if let me = page.me {
+                        memberKeys(me)
+                    } else if page.meFailed {
+                        stillKeys(
+                            BigKey(title: Text(verbatim: "Your progress didn’t load"), glyph: .eye20, meta: "Tap to try again") {
+                                Task { await page.retryMe() }
+                            },
+                            meta: "Your progress didn’t load",
+                            ghosted: false
+                        )
+                    } else {
+                        stillKeys(
+                            BigKey(title: Text(verbatim: "Checking…"), glyph: .eye20, state: .pending) {},
+                            meta: "Checking…",
+                            ghosted: true
+                        )
+                    }
                 }
+                .sensoryFeedback(.success, trigger: successTick)
+                .sensoryFeedback(.selection, trigger: selectionTick)
+            } else {
+                signedOutKeys
             }
-            .sensoryFeedback(.success, trigger: successTick)
-            .sensoryFeedback(.selection, trigger: selectionTick)
-        } else {
-            signedOutKeys
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(.remoteTitle(series.title)))
     }
 
-    /// Before the viewer's state answers: Next up checking, Edit watch
-    /// history ready (it needs no state), and the keys that show state as
-    /// flat ghosts in their own boxes, never stateless keys.
-    private func loadingMemberKeys(page: SeriesPage) -> some View {
+    /// Without the viewer's state: Edit watch history ready (it needs none),
+    /// and the keys that show state as flat ghosts in their own boxes while
+    /// it's read, off once that failed; never stateless keys.
+    private func stillKeys(_ big: BigKey, meta: String, ghosted: Bool) -> some View {
         let key = RoundedRectangle(cornerRadius: density.keyRadius)
         return VStack(spacing: Spacing.s8) {
-            BigKey(
-                title: LocalizedStringResource(stringLiteral: "Checking…"),
-                glyph: .eye20,
-                state: .pending
-            ) {}
+            big
 
             KeyRow {
-                KeyButton(
-                    title: .editWatchHistory,
-                    glyph: .history20,
-                    state: .ready
-                ) {
-                    openHistory()
-                }
-                KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
-                    .ghostFace(key, fill: .rkLine)
-                KeyButton(title: .addToWatchlist, glyph: .bookmark20, state: .off) {}
-                    .ghostFace(key, fill: .rkLine)
+                historyKey
+                KeyButton(title: Text(.addToFavourites), mark: .glyph(.heart20), state: .off) {}
+                    .ghostFace(key, active: ghosted, fill: .rkLine)
+                KeyButton(title: Text(.addToWatchlist), mark: .glyph(.bookmark20), state: .off) {}
+                    .ghostFace(key, active: ghosted, fill: .rkLine)
             }
 
-            SectionHead(title: Text("This series"), systemName: "stop.circle")
+            thisSeriesHead
 
             KeyRow {
-                KeyButton(
-                    title: LocalizedStringResource(stringLiteral: "Snooze"),
-                    systemName: "pause.circle",
-                    meta: "Checking…",
-                    state: .off
-                ) {}
-                .ghostFace(key, fill: .rkLine)
-                KeyButton(
-                    title: LocalizedStringResource(stringLiteral: "Stop watching"),
-                    systemName: "stop.circle",
-                    meta: "Checking…",
-                    state: .off
-                ) {}
-                .ghostFace(key, fill: .rkLine)
+                KeyButton(title: Text(verbatim: "Snooze"), mark: .symbol("pause.circle"), meta: meta, state: .off) {}
+                    .ghostFace(key, active: ghosted, fill: .rkLine)
+                KeyButton(title: Text(verbatim: "Stop watching"), mark: .symbol("stop.circle"), meta: meta, state: .off) {}
+                    .ghostFace(key, active: ghosted, fill: .rkLine)
             }
         }
     }
 
-    private func unavailableKeys(page: SeriesPage) -> some View {
-        VStack(spacing: Spacing.s8) {
-            BigKey(
-                title: LocalizedStringResource(stringLiteral: "Your progress didn’t load"),
-                glyph: .eye20,
-                meta: "Tap to try again",
-                state: .ready
-            ) {
-                Task { await page.retryMe() }
-            }
+    private var historyKey: some View {
+        KeyButton(title: Text(.editWatchHistory), mark: .glyph(.history20), action: onOpenHistory)
+    }
 
-            KeyRow {
-                KeyButton(
-                    title: .editWatchHistory,
-                    glyph: .history20,
-                    state: .ready
-                ) {
-                    openHistory()
-                }
-                KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
-                KeyButton(title: .addToWatchlist, glyph: .bookmark20, state: .off) {}
-            }
+    private var thisSeriesHead: some View {
+        SectionHead(title: Text(verbatim: "This series"), mark: .symbol("stop.circle"))
+    }
 
-            SectionHead(title: Text("This series"), systemName: "stop.circle")
-
-            KeyRow {
-                KeyButton(
-                    title: LocalizedStringResource(stringLiteral: "Snooze"),
-                    systemName: "pause.circle",
-                    meta: "Your progress didn’t load",
-                    state: .off
-                ) {}
-                KeyButton(
-                    title: LocalizedStringResource(stringLiteral: "Stop watching"),
-                    systemName: "stop.circle",
-                    meta: "Your progress didn’t load",
-                    state: .off
-                ) {}
-            }
-        }
+    /// Wait to binge, a key alone under its season's head.
+    @ViewBuilder private func waitSection(season: Int, key: some View) -> some View {
+        SectionHead(title: Text(verbatim: "Season \(season)"), mark: .glyph(.season13), note: Text(verbatim: "Airing weekly"))
+        KeyRow { key }
     }
 
     // MARK: - Signed in
 
-    private func memberKeys(page: SeriesPage, me: SeriesMe) -> some View {
+    private func memberKeys(_ me: SeriesMe) -> some View {
         let remote = me.remote
         let nextState: RemoteKeyState = pendingAction == .next
             ? .pending
@@ -160,91 +130,67 @@ struct RemoteKeys: View {
 
         return VStack(spacing: Spacing.s8) {
             BigKey(
-                title: LocalizedStringResource(stringLiteral: pendingAction == .next ? markingTitle : remote.next.label),
+                title: Text(verbatim: pendingAction == .next ? markingTitle : remote.next.label),
                 glyph: .eye20,
                 meta: remote.next.meta.isEmpty ? nil : remote.next.meta,
                 estimate: remote.next.estimate,
                 still: remote.next.still ?? "",
                 state: nextState
             ) {
-                run(
-                    .next,
-                    page: page,
-                    action: .markNext,
-                    isSuccessHaptic: true,
-                    closeOnSuccess: true
-                )
+                run(.next, .markNext)
             }
             .keyboardShortcut("n", modifiers: [])
 
             KeyRow {
-                KeyButton(
-                    title: .editWatchHistory,
-                    glyph: .history20,
-                    state: .ready
-                ) {
-                    openHistory()
-                }
-                .keyboardShortcut("e", modifiers: [])
+                historyKey
+                    .keyboardShortcut("e", modifiers: [])
 
                 KeyButton(
-                    title: LocalizedStringResource(
-                        stringLiteral: me.lists.favourite ? "Remove from favourites" : "Add to favourites"
-                    ),
-                    glyph: me.lists.favourite ? .heartFilled24 : .heart20,
+                    title: Text(verbatim: me.lists.favourite ? "Remove from favourites" : "Add to favourites"),
+                    mark: .glyph(me.lists.favourite ? .heartFilled24 : .heart20),
                     state: favState,
                     isToggle: true
                 ) {
-                    run(.favourite, page: page, action: .toggleFavourite(currentlyOn: me.lists.favourite))
+                    run(.favourite, .toggleFavourite(currentlyOn: me.lists.favourite))
                 }
                 .keyboardShortcut("f", modifiers: [])
 
                 KeyButton(
-                    title: LocalizedStringResource(
-                        stringLiteral: me.lists.watchlist ? "Remove from watchlist" : "Add to watchlist"
-                    ),
-                    glyph: me.lists.watchlist ? .bookmarkFilled24 : .bookmark20,
+                    title: Text(verbatim: me.lists.watchlist ? "Remove from watchlist" : "Add to watchlist"),
+                    mark: .glyph(me.lists.watchlist ? .bookmarkFilled24 : .bookmark20),
                     state: watchState,
                     isToggle: true
                 ) {
-                    run(
-                        .watchlist,
-                        page: page,
-                        action: .toggleWatchlist(
-                            currentlyOn: me.lists.watchlist,
-                            started: me.started,
-                            allWatched: me.allWatched
-                        )
-                    )
+                    run(.watchlist, .toggleWatchlist(
+                        currentlyOn: me.lists.watchlist,
+                        started: me.started,
+                        allWatched: me.allWatched
+                    ))
                 }
                 .keyboardShortcut("w", modifiers: [])
             }
 
             if let wait = remote.wait {
-                SectionHead(
-                    title: Text(verbatim: "Season \(wait.seasonNumber)"),
-                    glyph: .season13,
-                    note: Text("Airing weekly")
-                )
-                KeyRow {
-                    let waitState: RemoteKeyState = pendingAction == .wait
-                        ? .pending
-                        : wait.disabled ? .off : wait.latched ? .on : .ready
-                    KeyButton(
-                        title: LocalizedStringResource(stringLiteral: wait.label),
-                        glyph: .binge13,
+                let waitState: RemoteKeyState = pendingAction == .wait
+                    ? .pending
+                    : wait.disabled ? .off : wait.latched ? .on : .ready
+                waitSection(
+                    season: wait.seasonNumber,
+                    key: KeyButton(
+                        title: Text(verbatim: wait.label),
+                        mark: .glyph(.binge13),
                         meta: pendingAction == .wait ? "Saving…" : wait.meta,
                         kind: .wide,
                         state: waitState,
                         isToggle: true
                     ) {
-                        run(.wait, page: page, action: .toggleWaitToBinge(wait: wait))
+                        run(.wait, .toggleWaitToBinge(wait: wait))
                     }
                     .keyboardShortcut("b", modifiers: [])
-                }
+                )
             }
 
-            SectionHead(title: Text("This series"), systemName: "stop.circle")
+            thisSeriesHead
 
             KeyRow {
                 let snooze = remote.snooze
@@ -260,16 +206,12 @@ struct RemoteKeys: View {
                 }
 
                 KeyButton(
-                    title: LocalizedStringResource(stringLiteral: snooze.label),
-                    systemName: snooze.latched ? "play.fill" : "pause.circle",
+                    title: Text(verbatim: snooze.label),
+                    mark: .symbol(snooze.latched ? "play.fill" : "pause.circle"),
                     meta: snoozeMeta,
                     state: snoozeState
                 ) {
-                    run(
-                        .snooze,
-                        page: page,
-                        action: .toggleSnooze(latched: snooze.latched)
-                    )
+                    run(.snooze, .toggleSnooze(latched: snooze.latched))
                 }
                 .keyboardShortcut("s", modifiers: [])
 
@@ -278,56 +220,41 @@ struct RemoteKeys: View {
                     ? .pending
                     : stop.disabled ? .off : stop.latched ? .on : .ready
                 KeyButton(
-                    title: LocalizedStringResource(stringLiteral: stop.label),
-                    systemName: stop.latched ? "play.fill" : "stop.circle",
+                    title: Text(verbatim: stop.label),
+                    mark: .symbol(stop.latched ? "play.fill" : "stop.circle"),
                     meta: pendingAction == .stop ? "Saving…" : stop.meta,
                     state: stopState
                 ) {
                     if stop.latched {
-                        run(
-                            .stop,
-                            page: page,
-                            action: .toggleStop(latched: true)
-                        )
+                        run(.stop, .toggleStop(latched: true))
                     } else {
                         pendingStop = .series(page.id, title: page.series?.title ?? "")
                     }
                 }
                 .keyboardShortcut("q", modifiers: [])
                 .stopWatchingConfirmation($pendingStop) { _ in
-                    run(
-                        .stop,
-                        page: page,
-                        action: .toggleStop(latched: false)
-                    )
+                    run(.stop, .toggleStop(latched: false))
                 }
             }
         }
     }
 
-    private func run(
-        _ kind: MemberAction,
-        page: SeriesPage,
-        action: SeriesAction,
-        isSuccessHaptic: Bool = false,
-        closeOnSuccess: Bool = false
-    ) {
+    private func run(_ kind: MemberAction, _ action: SeriesAction) {
         switch action.plan() {
         case let .blocked(message):
-            toast?.show(message)
+            toast.show(message)
         case let .run(plan):
             guard pendingAction == nil else { return }
             pendingAction = kind
             Task {
                 defer { pendingAction = nil }
                 guard await page.press(plan, toast: toast) else { return }
-                if isSuccessHaptic {
+                // The next episode marked is the Remote's job done.
+                if kind == .next {
                     successTick += 1
+                    onClose()
                 } else {
                     selectionTick += 1
-                }
-                if closeOnSuccess {
-                    onClose?()
                 }
             }
         case .nothing:
@@ -348,11 +275,11 @@ struct RemoteKeys: View {
 
     private var signedOutKeys: some View {
         let groups = RemoteKey.signedOut
-        let aired = Series.hasAired(page?.series, me: page?.me, hint: hasAiredHint)
+        let aired = Series.hasAired(page.series, me: page.me, hint: hasAiredHint)
         return VStack(spacing: Spacing.s8) {
             if let big = groups.first?.first {
                 BigKey(
-                    title: big.title,
+                    title: Text(big.title),
                     glyph: big.glyph,
                     meta: aired ? nil : "Not aired yet",
                     state: aired ? state(of: big) : .off
@@ -363,45 +290,30 @@ struct RemoteKeys: View {
             ForEach(groups.dropFirst(), id: \.self) { group in
                 KeyRow {
                     ForEach(group, id: \.self) { key in
-                        KeyButton(title: key.title, glyph: key.glyph, state: state(of: key)) {
+                        KeyButton(title: Text(key.title), mark: .glyph(key.glyph), state: state(of: key)) {
                             signIn(from: key)
                         }
                     }
                 }
             }
-            if let wait = page?.series?.wait {
-                SectionHead(
-                    title: Text(verbatim: "Season \(wait.season)"),
-                    glyph: .season13,
-                    note: Text("Airing weekly")
-                )
-                KeyRow {
-                    KeyButton(
-                        title: LocalizedStringResource(stringLiteral: "Wait to binge"),
-                        glyph: .binge13,
+            if let wait = page.series?.wait {
+                waitSection(
+                    season: wait.season,
+                    key: KeyButton(
+                        title: Text(verbatim: "Wait to binge"),
+                        mark: .glyph(.binge13),
                         meta: "\(wait.offer) · sign in to wait",
-                        kind: .wide,
-                        state: .ready
+                        kind: .wide
                     ) {
                         signInActions.ask()
                     }
-                }
+                )
             }
         }
     }
 
     private func state(of key: RemoteKey) -> RemoteKeyState {
         model.isSigningIn && pressed == key ? .pending : .ready
-    }
-
-    /// Edit watch history. DESIGN.md: the host owns closing the Remote
-    /// before it presents Watch History; without one the key just closes.
-    private func openHistory() {
-        if let onOpenHistory {
-            onOpenHistory()
-        } else {
-            onClose?()
-        }
     }
 
     private func signIn(from key: RemoteKey) {

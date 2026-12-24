@@ -17,13 +17,13 @@ struct BigKeyStill: View {
         ZStack {
             if still.isEmpty {
                 shape.fill(Color.rkKey)
-                KeyIcon(glyph: glyph, state: pending ? .pending : .off)
+                KeyIcon(mark: .glyph(glyph), state: pending ? .pending : .off)
             } else {
                 Picture(still, .still)
                 if pending {
                     // The web's veil: white 55% over the picture.
                     Color.white.opacity(0.55)
-                    KeyIcon(glyph: glyph, state: .pending)
+                    KeyIcon(mark: .glyph(glyph), state: .pending)
                 }
             }
         }

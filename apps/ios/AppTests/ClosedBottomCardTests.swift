@@ -23,6 +23,10 @@ extension WindowSuites {
             #expect(drag.offset == 120)
         }
 
+        private func remoteKeys(_ model: AppModel) -> RemoteKeys {
+            RemoteKeys(series: .placeholder, page: SeriesPage(id: 1, region: "US", model: model), toast: ToastCenter(), onOpenHistory: {}, onClose: {})
+        }
+
         /// The closed card's height is its content's, capped at the card's
         /// `maxHeight`: the Remote and a long synopsis, below and above the cap.
         @Test(arguments: [false, true])
@@ -35,7 +39,7 @@ extension WindowSuites {
                         .kitFont(.synopsis)
                         .padding(20)
                 } else {
-                    RemoteKeys()
+                    remoteKeys(model)
                         .padding(.horizontal, Spacing.s16)
                         .padding(.bottom, Spacing.s16)
                         .environment(\.remoteDensity, .compactSheet)
@@ -56,7 +60,7 @@ extension WindowSuites {
 
         @Test func cappedScrollHugsShortContent() {
             let model = DemoServices.model(.signedOut)
-            let keys = RemoteKeys()
+            let keys = remoteKeys(model)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.top, Spacing.s4)
                 .padding(.bottom, Spacing.s16)

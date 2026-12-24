@@ -6,7 +6,7 @@ import SwiftUI
 /// optional return estimate + 3-bar confidence meter when caught up on a
 /// renewed series with no air date.
 struct BigKey: View {
-    let title: LocalizedStringResource
+    let title: Text
     let glyph: Glyph
     /// The server's words under the label; nil keeps the empty line.
     var meta: String?
@@ -25,7 +25,7 @@ struct BigKey: View {
             HStack(spacing: Spacing.s12) {
                 BigKeyStill(still: still, glyph: glyph, pending: state == .pending)
                 VStack(alignment: .leading, spacing: Spacing.s4) {
-                    Text(title)
+                    title
                         .kitFont(.bodySm, weight: .medium)
                         .foregroundStyle(state == .off ? Color.rkW40 : Color.rkText)
                         .lineLimit(lines)

@@ -128,7 +128,7 @@ extension WindowSuites {
         }
 
         @Observable
-        private final class Place {
+        final class Place {
             var path = NavigationPath()
         }
 

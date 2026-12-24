@@ -6,16 +6,14 @@ import SwiftUI
 /// header.
 struct SectionHead: View {
     let title: Text
-    var glyph: Glyph? = nil
-    var systemName: String? = nil
+    let mark: KeyMark
     var note: Text?
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
-            if let systemName {
-                IconLine(systemName: systemName, font: .overline) { words }
-            } else {
-                IconLine(glyph, size: glyph?.pointSize ?? 0, font: .overline) { words }
+            switch mark {
+            case let .symbol(name): IconLine(systemName: name, font: .overline) { words }
+            case let .glyph(glyph): IconLine(glyph, size: glyph.pointSize, font: .overline) { words }
             }
             Spacer(minLength: Spacing.s8)
             if let note {

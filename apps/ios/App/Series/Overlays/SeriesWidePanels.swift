@@ -30,12 +30,9 @@ struct SeriesWidePanels: View {
 
         ZStack {
             RemotePopoverOverlay(
-                item: panel == .remote ? SeriesSheet.remote : nil,
-                series: { _ in series },
-                page: { _ in page },
+                item: panel == .remote ? RemotePopoverItem(page: page, series: series, anchorFrame: remoteAnchor) : nil,
                 toast: toast,
-                anchorFrame: { _ in remoteAnchor },
-                onOpenHistory: { _ in onOpenHistory(nil) },
+                onOpenHistory: { onOpenHistory(nil) },
                 onClose: onClose
             )
             .zIndex(2)

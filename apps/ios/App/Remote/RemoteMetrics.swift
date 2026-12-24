@@ -75,13 +75,10 @@ nonisolated enum RemoteMetrics {
         var smallKeyBottom: CGFloat {
             self == .popover ? Spacing.s8 + Spacing.s2 : Spacing.s12
         }
-
-        /// Top padding for a wide key.
-        var wideKeyTop: CGFloat {
-            Spacing.s12 + Spacing.s2
-        }
     }
 
+    /// Top padding of a wide key with a meta line.
+    static let wideKeyTop = Spacing.s12 + Spacing.s2
     /// The 2 pt edge at a key's foot (`inset 0 -2px` rk-edge); 1 pt pressed.
     static let keyEdge: CGFloat = 2
     /// Still corner radius (6 pt in every density).

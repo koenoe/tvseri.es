@@ -11,22 +11,19 @@ enum CalendarDayPopoverPlacement {
     static func resolve(
         container: CGRect,
         anchorFrame: CGRect,
-        popoverWidth: CGFloat = defaultWidth,
-        popoverHeight: CGFloat,
-        foldRange: ClosedRange<CGFloat> = defaultFoldRange,
-        trailingBarInset: CGFloat = defaultTrailingBarInset
+        popoverHeight: CGFloat
     ) -> CGRect {
-        let clampedWidth = min(popoverWidth, max(240, container.width - Spacing.s32))
+        let clampedWidth = min(defaultWidth, max(240, container.width - Spacing.s32))
         let maxHeight = max(220, container.height - Spacing.s32)
         let resolvedHeight = min(popoverHeight, maxHeight)
 
-        let rightHalfMinX = max(container.minX + Spacing.s16, foldRange.upperBound)
-        let rightHalfMaxX = container.maxX - trailingBarInset - 10
+        let rightHalfMinX = max(container.minX + Spacing.s16, defaultFoldRange.upperBound)
+        let rightHalfMaxX = container.maxX - defaultTrailingBarInset - 10
 
         let leftHalfMinX = container.minX + Spacing.page
-        let leftHalfMaxX = max(leftHalfMinX + clampedWidth, foldRange.lowerBound - 8)
+        let leftHalfMaxX = max(leftHalfMinX + clampedWidth, defaultFoldRange.lowerBound - 8)
 
-        let foldMidX = (foldRange.lowerBound + foldRange.upperBound) / 2
+        let foldMidX = (defaultFoldRange.lowerBound + defaultFoldRange.upperBound) / 2
         let anchorIsLeft = anchorFrame != .zero && anchorFrame.midX <= foldMidX
 
         let minX: CGFloat

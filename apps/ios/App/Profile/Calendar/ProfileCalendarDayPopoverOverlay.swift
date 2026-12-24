@@ -37,22 +37,13 @@ struct ProfileCalendarDayPopoverOverlay: View {
                 }
 
                 if target != nil, let calendar {
-                    let content = ProfileCalendarDayContent(
-                        calendar: calendar,
-                        selectedDate: $selectedDate,
-                        onNavigate: onNavigate
-                    )
-                    .padding(14)
-
-                    CappedHeightLayout(maxHeight: maxScrollHeight) {
-                        ViewThatFits(in: .vertical) {
-                            content
-                            ScrollView {
-                                content
-                            }
-                            .scrollIndicators(.hidden)
-                            .scrollBounceBehavior(.basedOnSize)
-                        }
+                    CappedScroll(maxHeight: maxScrollHeight) {
+                        ProfileCalendarDayContent(
+                            calendar: calendar,
+                            selectedDate: $selectedDate,
+                            onNavigate: onNavigate
+                        )
+                        .padding(14)
                     }
                     .frame(width: frame.width)
                     .background { CardLiquidGlassFill(cornerRadius: 26) }

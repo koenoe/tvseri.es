@@ -68,4 +68,29 @@ struct ProfileCancelledLoadTests {
 
         #expect(page.error(session) != nil, "a failed \(page) load must say so")
     }
+
+    /// A page left and opened again at once: the read its first visit called
+    /// off is no longer one to wait on.
+    @Test func overviewOpenedAsItsReadIsCalledOffReadsAgain() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let gate = ManualGate()
+        let overview = try Contract.data("app/profile-overview/visitor.json")
+        await h.server.answerAPI { _ in (200, [:], overview) }
+        await h.server.onAPIRequest { await gate.wait() }
+
+        let session = ProfileSession(username: "juno", region: "GB", currentYear: 2026)
+        let left = Task { await session.loadOverview(model: model) }
+        await gate.waitUntilEntered()
+        // Both are queued on the main actor in this order: the first caller
+        // leaving, then the page back again.
+        left.cancel()
+        let back = Task { await session.loadOverview(model: model) }
+        await left.value
+        await gate.release()
+        await back.value
+
+        #expect(session.overview != nil)
+    }
 }

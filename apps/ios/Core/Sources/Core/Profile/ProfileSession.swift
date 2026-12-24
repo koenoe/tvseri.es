@@ -318,12 +318,18 @@ public final class ProfileSession {
     private func leaveOverviewRead(_ read: Task<Void, Never>) {
         guard overviewRead?.task == read else { return }
         overviewRead?.readers -= 1
-        if overviewRead?.readers == 0 { read.cancel() }
+        guard overviewRead?.readers == 0 else { return }
+        // Forgotten before it dies: a page opened now reads for itself
+        // instead of waiting on a read that brings nothing.
+        overviewRead = nil
+        loadingOverview = false
+        read.cancel()
     }
 
-    private func readOverview(model: AppModel, joining: Bool, generation: Int) async {
+    private func readOverview(model: AppModel, joining: Bool, generation: Int, read: Int) async {
         do throws(LoadError) {
             let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
+            guard shows(.overview, read: read) else { return }
             overview = fresh
             overviewError = nil
             model.recordLanes(fresh, username: username)

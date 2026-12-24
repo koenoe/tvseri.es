@@ -13,7 +13,6 @@ struct PassCapsule: ButtonStyle {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -25,8 +24,7 @@ struct PassCapsule: ButtonStyle {
             .background(fill == .white ? AnyShapeStyle(.white) : AnyShapeStyle(.white.opacity(0.14)), in: .capsule)
             .contentShape(.capsule.inset(by: -4))
             .opacity(isEnabled ? 1 : 0.5)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(PassMotion.easeOut(0.14), value: configuration.isPressed)
+            .kitPress(configuration.isPressed, animation: PassMotion.easeOut(0.14))
     }
 }
 

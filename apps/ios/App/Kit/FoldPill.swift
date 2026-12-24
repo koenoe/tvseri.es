@@ -120,7 +120,6 @@ struct FoldPill: View {
 private struct FoldPillStyle: ButtonStyle {
     let compact: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let reach: CGFloat = compact ? Spacing.s6 : 0
@@ -132,7 +131,6 @@ private struct FoldPillStyle: ButtonStyle {
             .padding(.vertical, reach)
             .contentShape(.capsule)
             .padding(.vertical, -reach)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }

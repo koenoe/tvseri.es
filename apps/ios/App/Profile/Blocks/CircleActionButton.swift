@@ -45,7 +45,6 @@ private struct ActiveCircleStyle: ButtonStyle {
     let roomy: Bool
 
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let reach = max(0, (44 - diameter) / 2)
@@ -56,7 +55,6 @@ private struct ActiveCircleStyle: ButtonStyle {
             .padding(reach)
             .contentShape(.rect)
             .padding(roomy ? 0 : -reach)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }

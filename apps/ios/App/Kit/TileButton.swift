@@ -2,14 +2,12 @@ import SwiftUI
 
 /// A tile's press: the kit's 0.98 scale, no tint.
 struct TileButton: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.tilePress) private var tilePress
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(.rect)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed, scale: 0.98)
             .onChange(of: configuration.isPressed) { _, pressed in tilePress?.changed(pressed) }
     }
 }

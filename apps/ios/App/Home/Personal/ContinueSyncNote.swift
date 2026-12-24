@@ -49,15 +49,12 @@ struct ContinueSyncNote: View {
 
 /// White/6 under a press and the kit's 0.96 (no scale under Reduce Motion).
 private struct SyncNoteButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
                 Capsule().fill(.white.opacity(configuration.isPressed ? 0.06 : 0))
             }
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed, animation: .easeOut(duration: 0.15))
     }
 }
 

@@ -10,11 +10,9 @@ struct FilledCapsule: ButtonStyle {
     var wide = false
 
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 34
 
     func makeBody(configuration: Configuration) -> some View {
-        let reach = max(0, (44 - height) / 2)
         configuration.label
             .kitFont(wide ? .bodySm : .meta, weight: .medium)
             .lineLimit(1)
@@ -22,12 +20,9 @@ struct FilledCapsule: ButtonStyle {
             .padding(.horizontal, wide ? 14 : Spacing.s4)
             .frame(maxWidth: wide ? nil : .infinity, minHeight: height)
             .background(.white.opacity(configuration.isPressed ? 0.24 : 0.14), in: .capsule)
-            .padding(.vertical, reach)
-            .contentShape(.rect)
-            .padding(.vertical, -reach)
+            .hitReach(from: height)
             .opacity(isEnabled ? 1 : 0.3)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }
 

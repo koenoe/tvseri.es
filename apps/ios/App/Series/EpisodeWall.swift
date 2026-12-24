@@ -271,11 +271,8 @@ private struct EyePillSurface: ViewModifier {
 
 /// The kit's press: 0.96, no tint.
 private struct PressScale: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }

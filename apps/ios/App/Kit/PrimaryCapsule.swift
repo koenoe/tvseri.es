@@ -12,12 +12,10 @@ struct PrimaryCapsule: ButtonStyle {
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.redactionReasons) private var redaction
 
     func makeBody(configuration: Configuration) -> some View {
         let minHeight = size.scaledHeight(at: typeSize)
-        let reach = max(0, (44 - minHeight) / 2)
         // On a placeholder answer it's a flat ghost (the web's `FLAT`).
         let ghost = redaction.isGhost
         configuration.label
@@ -29,11 +27,8 @@ struct PrimaryCapsule: ButtonStyle {
             .padding(.trailing, size.padding)
             .frame(minWidth: minHeight, maxWidth: fullWidth ? .infinity : nil, minHeight: minHeight)
             .background(ghost ? .white.opacity(0.05) : fill(pressed: configuration.isPressed), in: .capsule)
-            .padding(.vertical, reach)
-            .contentShape(.rect)
-            .padding(.vertical, -reach)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .hitReach(from: minHeight)
+            .kitPress(configuration.isPressed)
     }
 
     private func fill(pressed: Bool) -> Color {
@@ -43,8 +38,6 @@ struct PrimaryCapsule: ButtonStyle {
 }
 
 extension ButtonStyle where Self == PrimaryCapsule {
-    static var primaryCapsule: PrimaryCapsule { PrimaryCapsule() }
-
     static func primaryCapsule(
         _ size: CapsuleSize,
         leadingIcon: Bool = false,

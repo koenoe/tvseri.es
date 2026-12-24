@@ -58,7 +58,6 @@ struct DeleteAccountCard: View {
 /// The delete card's capsule: the `sm` capsule's metrics on a red tint.
 private struct DangerCapsule: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -74,7 +73,6 @@ private struct DangerCapsule: ButtonStyle {
             }
             .contentShape(.capsule)
             .opacity(isEnabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }

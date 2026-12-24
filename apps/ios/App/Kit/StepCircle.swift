@@ -7,7 +7,6 @@ struct StepCircle: ButtonStyle {
     let diameter: CGFloat
 
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let reach = max(0, (44 - diameter) / 2)
@@ -20,8 +19,7 @@ struct StepCircle: ButtonStyle {
             .contentShape(.circle)
             .padding(-reach)
             .opacity(isEnabled ? 1 : 0.3)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }
 

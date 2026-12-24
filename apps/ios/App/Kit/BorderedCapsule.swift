@@ -24,12 +24,10 @@ struct BorderedCapsule: ButtonStyle {
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.redactionReasons) private var redaction
 
     func makeBody(configuration: Configuration) -> some View {
         let minHeight = size.scaledHeight(at: typeSize)
-        let reach = max(0, (44 - minHeight) / 2)
         // On a placeholder answer it's a flat ghost (the web's `FLAT`): the
         // label sizes the box unseen, on white/5 with no border.
         let ghost = redaction.isGhost
@@ -51,12 +49,9 @@ struct BorderedCapsule: ButtonStyle {
             )
             .background(.white.opacity(fillOpacity), in: .capsule)
             .overlay(Capsule().strokeBorder(.white.opacity(ghost ? 0 : active ? 0.30 : 0.18), lineWidth: 1))
-            .padding(.vertical, reach)
-            .contentShape(.rect)
-            .padding(.vertical, -reach)
+            .hitReach(from: minHeight)
             .opacity(isEnabled ? 1 : 0.3)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .kitPress(configuration.isPressed)
     }
 }
 

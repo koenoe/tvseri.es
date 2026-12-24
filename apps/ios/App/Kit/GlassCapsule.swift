@@ -10,11 +10,9 @@ struct GlassCapsule: ButtonStyle {
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let minHeight = size.scaledHeight(at: typeSize)
-        let reach = max(0, (44 - minHeight) / 2)
         configuration.label
             .kitFont(size.font, weight: .medium)
             .lineLimit(1)
@@ -23,11 +21,8 @@ struct GlassCapsule: ButtonStyle {
             .padding(.trailing, size.padding)
             .frame(minWidth: minHeight, maxWidth: fullWidth ? .infinity : nil, minHeight: minHeight)
             .glassEffect(.regular.interactive(), in: .capsule)
-            .padding(.vertical, reach)
-            .contentShape(.rect)
-            .padding(.vertical, -reach)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .hitReach(from: minHeight)
+            .kitPress(configuration.isPressed)
     }
 }
 

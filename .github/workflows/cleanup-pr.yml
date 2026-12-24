@@ -9,12 +9,12 @@ name: Cleanup PR Environment
 # A PR that never deployed is cheap: `sst remove` says "Stage not found".
 # By hand, `pr` removes a stage a closed PR left behind.
 #
-# `pull_request_target`, not `pull_request`: GitHub starts no `pull_request`
-# run while a PR conflicts with its base, so one closed that way kept its stage
-# (#1017). It runs with main's secrets, so it must never check out the PR's
-# code: the checkout below takes main, which is all `sst remove` needs.
+# GitHub starts no `pull_request` run while a PR conflicts with its base: one
+# closed that way needs the run by hand (#1017 kept its stage). The event that
+# would cover it, `pull_request_target`, is blocked on public repositories
+# unless a policy lets it in, and it isn't worth opening that door for.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
   workflow_dispatch:
     inputs:
@@ -86,7 +86,7 @@ jobs:
   comment:
     needs: cleanup
     # A run by hand has no PR in its context to comment on
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

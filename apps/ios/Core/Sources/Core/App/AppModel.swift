@@ -125,21 +125,30 @@ public final class AppModel {
     /// Loads the member again (on launch and on returning to the app), then
     /// sends any sign-out's revoke that hasn't landed yet.
     public func refresh() async {
+        await refresh(joining: true)
+    }
+
+    /// Whether `/me` answered. `joining: false` as a session begins: a read
+    /// still out from the one before it carries that member.
+    @discardableResult
+    private func refresh(joining: Bool) async -> Bool {
         Connection.watch()
         settleUnreadSession()
         // Signed out too: public reads carry the app token as well.
         services.prepareIntegrity()
-        await loadMe()
+        let answered = await loadMe(joining: joining)
         await services.sendRevocations()
+        return answered
     }
 
-    private func loadMe() async {
-        guard phase == .signedIn else { return }
+    private func loadMe(joining: Bool) async -> Bool {
+        guard phase == .signedIn else { return false }
         do {
-            let fresh = try await services.screens.load(.me)
-            guard phase == .signedIn else { return }
+            let fresh = try await services.screens.load(.me, joining: joining)
+            guard phase == .signedIn else { return false }
             me = fresh
             memberFailure = nil
+            return true
         } catch .api(let error) {
             let failure = LoadError.api(error)
             if me == nil, !failure.isCancellation { memberFailure = PageFailure(failure) }
@@ -147,6 +156,7 @@ public final class AppModel {
         } catch {
             // An answer this build can't read: keep the last one.
         }
+        return false
     }
 
     /// Signs in through the browser. `open` shows the URL and hands back the
@@ -156,7 +166,13 @@ public final class AppModel {
     /// already, it replaces the session: a fresh sign-in).
     @discardableResult
     public func signIn(via provider: String? = nil, through open: (URL) async throws -> URL?) async -> Bool {
-        guard startSigningIn() else { return false }
+        await newSession(via: provider, through: open) != nil
+    }
+
+    /// The browser's sign-in: nil when no session began, else whether its
+    /// `/me` said whose it is.
+    private func newSession(via provider: String?, through open: (URL) async throws -> URL?) async -> Bool? {
+        guard startSigningIn() else { return nil }
         defer { isSigningIn = false }
 
         let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost, provider: provider)
@@ -166,18 +182,17 @@ public final class AppModel {
             callback = try await open(request.url)
         } catch {
             signInError = .unavailable
-            return false
+            return nil
         }
-        guard let callback else { return false }
+        guard let callback else { return nil }
         do {
-            guard let code = try request.code(from: callback) else { return false }
-            try await beginSession(startedAt: startedAt) { server throws(RefreshFailure) in
+            guard let code = try request.code(from: callback) else { return nil }
+            return try await beginSession(startedAt: startedAt) { server throws(RefreshFailure) in
                 try await server.exchange(code: code, verifier: request.verifier, redirectURI: request.redirectURI)
             }
-            return true
         } catch {
             signInError = error
-            return false
+            return nil
         }
     }
 
@@ -186,17 +201,21 @@ public final class AppModel {
     /// same member again: the session it replaced has its refresh token
     /// revoked. Another account at that sheet: two members' data never mix
     /// on the device, so the session ends (signed out) and the member signs
-    /// in as whoever they meant. A failure is this flow's to say, not the
-    /// sign-in card's.
+    /// in as whoever they meant; the same when `/me` couldn't say who it is.
+    /// A failure is this flow's to say, not the sign-in card's.
     public func signInAgain(through open: (URL) async throws -> URL?) async -> ReauthOutcome {
         let member = me?.id
         let replaced = await services.session.refreshToken()
-        guard await signIn(via: nil, through: open) else {
+        guard let memberRead = await newSession(via: nil, through: open) else {
             guard let error = signInError else { return .cancelled }
             signInError = nil
             return .failed(error)
         }
         await revoke(replaced)
+        guard memberRead else {
+            await signOut()
+            return .failed(.unavailable)
+        }
         guard me?.id == member else {
             await signOut()
             return .otherAccount
@@ -277,11 +296,12 @@ public final class AppModel {
     }
 
     /// The end of every sign-in: the first pair from the auth server, stored
-    /// before it is used, then the member.
+    /// before it is used, then the member. Whether `/me` said who they are.
+    @discardableResult
     func beginSession(
         startedAt: Date,
         _ grant: (AuthServer) async throws(RefreshFailure) -> TokenGrant
-    ) async throws(SignInError) {
+    ) async throws(SignInError) -> Bool {
         let server = services.authServer
         let result: Result<TokenGrant, RefreshFailure> = await services.withBackgroundTime("Finish signing in") {
             do throws(RefreshFailure) {
@@ -299,8 +319,9 @@ public final class AppModel {
         guard await services.session.begin(tokens) else { throw .unavailable }
         sessionUnread = false
         phase = .signedIn
-        await refresh()
+        let memberRead = await refresh(joining: false)
         welcomePending = Me.isFirstSignIn(createdAt: me?.createdAt, startedAt: startedAt)
+        return memberRead
     }
 
     /// A signed-in launch paints the last member (their Library follows) and

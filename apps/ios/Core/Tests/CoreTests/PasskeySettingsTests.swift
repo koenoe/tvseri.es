@@ -229,6 +229,47 @@ struct PasskeySettingsTests {
         #expect(await h.server.revoked.count == 2)
     }
 
+    /// Who signed in is unknown when `/me` doesn't answer: the member kept
+    /// from before proves nothing, so nobody's passkey is added.
+    @Test func aSignInWhoseMemberCantBeReadSignsOut() async throws {
+        let (h, model) = try await Harness.signedIn()
+        await h.server.answerAPI { _ in (503, [:], Data()) }
+
+        #expect(await model.signInAgain { try await h.server.authorize($0) } == .failed(.unavailable))
+        #expect(model.phase == .signedOut)
+        #expect(try h.store.read() == nil)
+    }
+
+    /// A `/me` still out from before the sheet carries the old member: the
+    /// new session reads its own instead of joining it.
+    @Test func aReadFromBeforeTheSheetNeverSpeaksForTheNewSession() async throws {
+        let (h, model) = try await Harness.signedIn()
+        let alex = try Contract.data("app/me/member.json")
+        let sam = try Fixture.data("app/me/member.json") { object in
+            object["id"] = "01STUBOTHER000000000000000"
+            object["username"] = "sam"
+        }
+        let gate = ManualGate()
+        let asked = CallCounter()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/me", asked.next() == 1 { await gate.wait() }
+        }
+        let old = try #require(try h.store.read()).accessToken
+        await h.server.answerAPI { request in
+            (200, [:], request.value(forHTTPHeaderField: "Authorization") == "Bearer \(old)" ? alex : sam)
+        }
+        let before = Task { await model.refresh() }
+        await gate.waitUntilEntered()
+
+        let again = Task { await model.signInAgain { try await h.server.authorize($0) } }
+        try await waitUntil { await h.server.requests(to: "/api/app/me").count > 2 }
+        await gate.release()
+
+        #expect(await again.value == .otherAccount)
+        await before.value
+        #expect(model.phase == .signedOut)
+    }
+
     /// At the limit the options are refused before the platform is asked.
     @Test func atTheLimitThePlatformIsNeverAsked() async throws {
         let (h, model) = try await Harness.signedIn()

@@ -97,141 +97,121 @@ public final class ScreenLoader: Sendable {
     }
 
     private final class InFlight: Sendable {
-        /// What a request's work needs to know to write its answer: its
-        /// session and whether a fresher request for the key superseded it.
-        struct Ticket: Sendable {
-            let generation: UInt64
-            let entryID: UUID
-            let isMember: Bool
-        }
+        private typealias Waiter = CheckedContinuation<Result<any Sendable, LoadError>, Never>
 
-        private struct Entry {
-            let id: UUID
+        private struct Request {
+            let key: String
             let isMember: Bool
-            let generation: UInt64
+            /// The session it left in.
+            let session: UInt64
             let task: Task<Void, Never>
-            var waiters: [UUID: CheckedContinuation<Result<any Sendable, LoadError>, Never>]
+            var waiters: [UUID: Waiter]
         }
 
         private struct State {
-            var generation: UInt64 = 0
-            var entries: [String: Entry] = [:]
-            /// Requests a `joining: false` load superseded: their callers still
-            /// get their answer, but it no longer reaches the disk.
-            var superseded: [UUID: Entry] = [:]
-            var preCancelled: Set<UUID> = []
+            /// Counts the sessions: `endSession()` starts the next.
+            var session: UInt64 = 0
+            /// Every request somebody waits on.
+            var requests: [UUID: Request] = [:]
+            /// The request a key's later callers join, and the only one whose
+            /// answer is kept: one replaced answers just its own callers.
+            var current: [String: UUID] = [:]
+
+            /// A member's request whose session ended may write nothing.
+            func isOver(_ request: Request) -> Bool {
+                request.isMember && request.session != session
+            }
+
+            mutating func take(_ id: UUID) -> Request? {
+                guard let request = requests.removeValue(forKey: id) else { return nil }
+                if current[request.key] == id { current[request.key] = nil }
+                return request
+            }
         }
+
+        private static let cancelled = LoadError.api(.transport(.cancelled))
 
         private let state = Mutex(State())
 
-        /// Writes unless the request's session ended (false) or a fresher
-        /// request superseded it (skipped, still true: its answer stands for
-        /// its own callers).
-        func writeIfCurrent(_ ticket: Ticket, write: () -> Void) -> Bool {
+        /// Writes the answer of request `id` unless a fresher one replaced it
+        /// (skipped, still true: its answer stands for its own callers) or it
+        /// is over (false).
+        func writeIfCurrent(_ id: UUID, write: () -> Void) -> Bool {
             state.withLock { s in
-                if ticket.isMember && s.generation != ticket.generation {
-                    return false
-                }
-                if s.superseded[ticket.entryID] == nil {
-                    write()
-                }
+                guard let request = s.requests[id], !s.isOver(request) else { return false }
+                if s.current[request.key] == id { write() }
                 return true
             }
         }
 
-        var session: UInt64 { state.withLock { $0.generation } }
+        var session: UInt64 { state.withLock { $0.session } }
 
-        /// Runs `write` unless the session `generation` names has ended,
-        /// under the lock `endSession()` takes: it never lands after it.
-        func writeIfSession(_ generation: UInt64, write: () -> Void) {
+        /// Runs `write` unless `session` has ended, under the lock
+        /// `endSession()` takes: it never lands after it.
+        func writeIfSession(_ session: UInt64, write: () -> Void) {
             state.withLock { s in
-                if s.generation == generation { write() }
+                if s.session == session { write() }
             }
         }
 
+        /// Its callers still hear how their requests ended: one of them may be
+        /// the answer that ended the session.
         func endSession() {
-            let memberTasks: [Task<Void, Never>] = state.withLock { s in
-                s.generation &+= 1
-                let live = s.entries.values.filter(\.isMember)
-                let superseded = s.superseded.values.filter(\.isMember)
-                return (live + superseded).map(\.task)
+            let ended = state.withLock { s in
+                s.session &+= 1
+                return s.requests.values.filter(\.isMember).map(\.task)
             }
-            for task in memberTasks {
-                task.cancel()
-            }
+            for task in ended { task.cancel() }
         }
 
         func run<Value: Sendable>(
             key: String,
             isMember: Bool,
             joining: Bool,
-            work: @escaping @Sendable (Ticket) async throws(LoadError) -> Value
+            work: @escaping @Sendable (UUID) async throws(LoadError) -> Value
         ) async throws(LoadError) -> Value {
-            if Task.isCancelled {
-                throw .api(.transport(.cancelled))
-            }
             let waiter = UUID()
             let result: Result<any Sendable, LoadError> = await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in
-                    var replaced: Entry?
-                    let cancelledImmediately: Bool = state.withLock { s in
-                        if s.preCancelled.remove(waiter) != nil || Task.isCancelled {
-                            return true
-                        }
-                        if var existing = s.entries[key] {
-                            let current = existing.isMember == isMember && existing.generation == s.generation
-                            if current && joining {
-                                existing.waiters[waiter] = continuation
-                                s.entries[key] = existing
-                                return false
+                    let calledOff: [Waiter] = state.withLock { s in
+                        // Set before `onCancel` runs: a cancel shows here, or
+                        // finds the waiter there.
+                        guard !Task.isCancelled else { return [continuation] }
+                        var over: Request?
+                        if let id = s.current[key], let request = s.requests[id] {
+                            if joining, request.isMember == isMember, request.session == s.session {
+                                s.requests[id]?.waiters[waiter] = continuation
+                                return []
                             }
-                            if current {
-                                // A request asked to see a write that the one in
-                                // flight may predate: the old one still answers
-                                // its own callers.
-                                s.superseded[existing.id] = existing
-                            } else {
-                                // An entry from an ended session (or the other
-                                // access) is about to be overwritten: its
-                                // `finish` would no longer find it, so its
-                                // waiters would never resume. They are
-                                // resumed below instead.
-                                replaced = existing
-                            }
+                            // Nobody waits on an ended session's answer once
+                            // the next one asks.
+                            if s.isOver(request) { over = s.take(id) }
                         }
-                        let ticket = Ticket(generation: s.generation, entryID: UUID(), isMember: isMember)
-                        let created = Task<Void, Never> {
+                        let id = UUID()
+                        let task = Task<Void, Never> {
                             let outcome: Result<any Sendable, LoadError>
                             do throws(LoadError) {
-                                outcome = .success(try await work(ticket))
+                                outcome = .success(try await work(id))
                             } catch {
                                 outcome = .failure(error)
                             }
-                            self.finish(key: key, entryID: ticket.entryID, result: outcome)
+                            self.finish(id, outcome)
                         }
-                        s.entries[key] = Entry(
-                            id: ticket.entryID,
+                        s.requests[id] = Request(
+                            key: key,
                             isMember: isMember,
-                            generation: ticket.generation,
-                            task: created,
+                            session: s.session,
+                            task: task,
                             waiters: [waiter: continuation]
                         )
-                        return false
+                        s.current[key] = id
+                        return Array((over?.waiters ?? [:]).values)
                     }
-                    if let replaced {
-                        replaced.task.cancel()
-                        for stale in replaced.waiters.values {
-                            stale.resume(returning: .failure(.api(.transport(.cancelled))))
-                        }
-                    }
-                    if cancelledImmediately {
-                        continuation.resume(returning: .failure(.api(.transport(.cancelled))))
-                    }
+                    for waiter in calledOff { waiter.resume(returning: .failure(Self.cancelled)) }
                 }
             } onCancel: {
-                self.cancelWaiter(waiter, forKey: key)
+                self.leave(waiter)
             }
-            state.withLock { _ = $0.preCancelled.remove(waiter) }
             guard let typed = try result.get() as? Value else {
                 throw .undecodable
             }
@@ -241,51 +221,25 @@ public final class ScreenLoader: Sendable {
         /// How many callers wait on the request in flight for `key` (tests:
         /// a joined read is a fact to wait for, not a timing).
         func waiterCount(forKey key: String) -> Int {
-            state.withLock { $0.entries[key]?.waiters.count ?? 0 }
+            state.withLock { s in s.current[key].flatMap { s.requests[$0] }?.waiters.count ?? 0 }
         }
 
-        private func finish(key: String, entryID: UUID, result: Result<any Sendable, LoadError>) {
-            let entry: Entry? = state.withLock { s in
-                if s.entries[key]?.id == entryID {
-                    return s.entries.removeValue(forKey: key)
-                }
-                return s.superseded.removeValue(forKey: entryID)
-            }
-            guard let entry else { return }
-            for continuation in entry.waiters.values {
-                continuation.resume(returning: result)
-            }
+        private func finish(_ id: UUID, _ result: Result<any Sendable, LoadError>) {
+            let request = state.withLock { $0.take(id) }
+            for waiter in (request?.waiters ?? [:]).values { waiter.resume(returning: result) }
         }
 
-        private func cancelWaiter(_ waiter: UUID, forKey key: String) {
-            let result: (CheckedContinuation<Result<any Sendable, LoadError>, Never>?, Task<Void, Never>?) = state.withLock { s in
-                if var entry = s.entries[key], let cont = entry.waiters.removeValue(forKey: waiter) {
-                    var taskToCancel: Task<Void, Never>?
-                    if entry.waiters.isEmpty {
-                        taskToCancel = entry.task
-                        s.entries.removeValue(forKey: key)
-                    } else {
-                        s.entries[key] = entry
-                    }
-                    return (cont, taskToCancel)
-                }
-                if let id = s.superseded.first(where: { $0.value.waiters[waiter] != nil })?.key,
-                   var entry = s.superseded[id],
-                   let cont = entry.waiters.removeValue(forKey: waiter) {
-                    var taskToCancel: Task<Void, Never>?
-                    if entry.waiters.isEmpty {
-                        taskToCancel = entry.task
-                        s.superseded.removeValue(forKey: id)
-                    } else {
-                        s.superseded[id] = entry
-                    }
-                    return (cont, taskToCancel)
-                }
-                s.preCancelled.insert(waiter)
-                return (nil, nil)
+        /// A caller called off gets its answer at once; the last one to leave
+        /// takes the request with it.
+        private func leave(_ waiter: UUID) {
+            let (continuation, unwanted) = state.withLock { s -> (Waiter?, Task<Void, Never>?) in
+                guard let id = s.requests.first(where: { $0.value.waiters[waiter] != nil })?.key else { return (nil, nil) }
+                let continuation = s.requests[id]?.waiters.removeValue(forKey: waiter)
+                let isLast = s.requests[id]?.waiters.isEmpty == true
+                return (continuation, isLast ? s.take(id)?.task : nil)
             }
-            result.1?.cancel()
-            result.0?.resume(returning: .failure(.api(.transport(.cancelled))))
+            unwanted?.cancel()
+            continuation?.resume(returning: .failure(Self.cancelled))
         }
     }
 
@@ -390,7 +344,7 @@ public final class ScreenLoader: Sendable {
            let answered = memory.answered(screen.key, as: Value.self, since: now().addingTimeInterval(-Self.publicFreshness)) {
             return answered
         }
-        return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] ticket throws(LoadError) in
+        return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] request throws(LoadError) in
             // The decoded answer in memory, else the disk's, decoded once
             // and kept: a 304 hands it back as it is
             let known = screen.persists ? memory.kept(screen.key, as: Value.self) : nil
@@ -408,19 +362,19 @@ public final class ScreenLoader: Sendable {
             if response.isNotModified {
                 if let kept {
                     let answeredAt: Date? = isMember ? nil : now()
-                    _ = inFlight.writeIfCurrent(ticket) {
+                    _ = inFlight.writeIfCurrent(request) {
                         memory.set(Memory.Kept(value: kept, etag: etag, answeredAt: answeredAt), for: screen.key)
                     }
                     return kept
                 }
                 // A 304 we didn't ask for (no usable snapshot): ask in full.
-                _ = inFlight.writeIfCurrent(ticket) {
+                _ = inFlight.writeIfCurrent(request) {
                     memory.remove(screen.key)
                     store.remove(screen.key)
                 }
-                return try storeFresh(screen, await get(screen, ifNoneMatch: nil), ticket: ticket, as: Value.self)
+                return try storeFresh(screen, await get(screen, ifNoneMatch: nil), request: request, as: Value.self)
             }
-            return try storeFresh(screen, response, ticket: ticket, as: Value.self)
+            return try storeFresh(screen, response, request: request, as: Value.self)
         }
     }
 
@@ -450,7 +404,7 @@ public final class ScreenLoader: Sendable {
     private func storeFresh<Value: Decodable>(
         _ screen: Screen<Value>,
         _ response: APIResponse,
-        ticket: InFlight.Ticket,
+        request: UUID,
         as type: Value.Type
     ) throws(LoadError) -> Value {
         let decoded: Value
@@ -459,7 +413,7 @@ public final class ScreenLoader: Sendable {
         } catch {
             throw .undecodable
         }
-        let wrote = inFlight.writeIfCurrent(ticket) {
+        let wrote = inFlight.writeIfCurrent(request) {
             guard screen.persists else { return }
             // An outage's answer: never over a good kept copy, and never
             // reused, so Try again asks the server again.

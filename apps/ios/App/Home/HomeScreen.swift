@@ -91,13 +91,7 @@ struct HomeScreen: View {
         let activeHome = answer
         let loading = activeHome == nil
         if loading && failure != nil {
-            FullScreenMessage {
-                Text(.homeUnavailable)
-                    .kitFont(.title1)
-                    .foregroundStyle(.white)
-            } action: {
-                TryAgainButton(.capsule(.md)) { await load() }
-            }
+            FullScreenMessage(.homeUnavailable) { await load() }
         } else {
             // One tree: the real page on a placeholder answer until Home
             // lands, then the same views on the answer, so nothing is rebuilt

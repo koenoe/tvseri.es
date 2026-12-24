@@ -49,19 +49,15 @@ extension WindowSuites {
             }
         }
 
-        /// 43589a2fd: at the largest text sizes the welcome and update
-        /// screens cut their words off. Words longer than the window scroll,
+        /// 43589a2fd: at the largest text sizes a full screen's message was
+        /// cut off. Words longer than the window scroll,
         /// whole, in every pose; short ones fill it with the action at the foot.
         @Test func aFullScreenMessageScrollsRatherThanCuts() async throws {
             for pose in SnapshotWindow.all {
                 for (typeSize, long) in [(DynamicTypeSize.accessibility5, true), (.large, false)] {
                     let words = long ? String(repeating: "Every word of this message stays on the screen. ", count: 20) : "A short message."
-                    let root = FullScreenMessage {
-                        Text(verbatim: words).kitFont(.body).recordsSnapshotFrame("message-words")
-                    } action: {
-                        Button("Continue") {}.recordsSnapshotFrame("message-action")
-                    }
-                    .environment(\.dynamicTypeSize, typeSize)
+                    let root = FullScreenMessage("\(words)") {}
+                        .environment(\.dynamicTypeSize, typeSize)
                     let window = try SnapshotWindow.show(root, in: pose)
                     defer { window.isHidden = true }
                     await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["message-words"] })

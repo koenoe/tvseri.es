@@ -20,13 +20,7 @@ struct LandingIndexScreen: View {
                 // The web's `notFound()` for an unknown slug or kind.
                 PageFailureView(failure: .notFound) {}
             } else if loading && failure != nil {
-                FullScreenMessage {
-                    Text(.landingUnavailable)
-                        .kitFont(.title1)
-                        .foregroundStyle(.white)
-                } action: {
-                    TryAgainButton(.capsule(.md)) { await load() }
-                }
+                FullScreenMessage(.landingUnavailable) { await load() }
             } else {
                 page(answer ?? .placeholder(kind), loading: loading)
                     .placeholderPage(loading)

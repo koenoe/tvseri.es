@@ -45,11 +45,7 @@ extension WindowSuites {
             case .signedOutLibrary: LibraryRoot(navigation: LibraryNavigation())
             case .discover: DiscoverRoot()
             case .message:
-                FullScreenMessage {
-                    Text(verbatim: "Update tvseri.es")
-                } action: {
-                    Button {} label: { Text(verbatim: "Update") }
-                }
+                FullScreenMessage(.homeUnavailable) {}
             }
         }
 

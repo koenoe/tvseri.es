@@ -1,24 +1,33 @@
 import SwiftUI
 
-/// A screen that stands in for the whole app (the update screen): its words
-/// in one reading column on the ground, the one primary action at its foot. It
-/// fills the screen when the words fit and scrolls when they don't (the Duo's
-/// short outer display, the accessibility text sizes), never truncating.
-struct FullScreenMessage<Message: View, Action: View>: View {
-    @ViewBuilder let message: Message
-    @ViewBuilder let action: Action
+/// A page that didn't load, with nothing kept to draw: what happened in one
+/// reading column on the ground, Try again at its foot. It fills the screen
+/// when the words fit and scrolls when they don't (the Duo's short outer
+/// display, the accessibility text sizes), never truncating.
+struct FullScreenMessage: View {
+    private let title: LocalizedStringResource
+    private let retry: () async -> Void
 
     /// The visible height inside the safe area: the column's minimum, so the
     /// action sits at the foot until the words need more.
     @State private var visibleHeight: CGFloat = 0
 
+    init(_ title: LocalizedStringResource, retry: @escaping () async -> Void) {
+        self.title = title
+        self.retry = retry
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s32) {
                 Spacer(minLength: 0)
-                message
+                Text(title)
+                    .kitFont(.title1)
+                    .foregroundStyle(.white)
+                    .recordsSnapshotFrame("message-words")
                 Spacer(minLength: 0)
-                action
+                TryAgainButton(.capsule(.md)) { await retry() }
+                    .recordsSnapshotFrame("message-action")
             }
             .frame(maxWidth: Spacing.readingWidth, alignment: .leading)
             .frame(maxWidth: .infinity)

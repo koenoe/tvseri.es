@@ -7,17 +7,17 @@ import SwiftUI
 /// trailing edge) for cast, synopsis, your circle and I'm up to…, over a
 /// dimmed page that a tap or a swipe right closes.
 struct SeriesWidePanels: View {
-    let page: SeriesPage
-    let series: Series
-    let toast: ToastCenter
+    let overlays: SeriesPageOverlays
     let panel: SeriesSheet?
     /// The bar's ⋯ on screen, so the Remote morphs out of it and back.
     var remoteAnchor = CGRect.zero
-    let onEpisodeStep: (Episode.Ref) -> Void
-    let onOpenHistory: (Int?) -> Void
-    let onClose: () -> Void
 
     @State private var creditsCount: String?
+
+    private var page: SeriesPage { overlays.page }
+    private var series: Series { overlays.series }
+    private var toast: ToastCenter { overlays.toast }
+    private var onClose: () -> Void { overlays.onClose }
 
     var body: some View {
         let (episodeRef, picksDate): (Episode.Ref?, Bool) = if case let .episode(ref, picksDate) = panel { (ref, picksDate) } else { (nil, false) }
@@ -32,22 +32,13 @@ struct SeriesWidePanels: View {
             RemotePopoverOverlay(
                 item: panel == .remote ? RemotePopoverItem(page: page, series: series, anchorFrame: remoteAnchor) : nil,
                 toast: toast,
-                onOpenHistory: { onOpenHistory(nil) },
+                onOpenHistory: { overlays.onOpenHistory(nil) },
                 onClose: onClose
             )
             .zIndex(2)
 
             WideModalOverlay(item: episodeRef, onClose: onClose) { ref in
-                EpisodeSheet(
-                    series: series,
-                    start: ref,
-                    startWithDatePicker: picksDate,
-                    page: page,
-                    toast: toast,
-                    onStep: onEpisodeStep,
-                    onOpenHistory: { onOpenHistory($0) },
-                    onClose: onClose
-                )
+                overlays.episodeSheet(ref, picksDate: picksDate, onClose: onClose)
             } background: { _ in
                 Color(ink: series.art.backdropColor)
             }

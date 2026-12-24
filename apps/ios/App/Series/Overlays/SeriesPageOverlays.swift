@@ -16,22 +16,29 @@ struct SeriesPageOverlays {
     let onOpenHistory: (Int?) -> Void
     let onClose: () -> Void
 
+    /// The episode in every form: with `onClose` it draws its own bar, without
+    /// it the sheet's.
+    func episodeSheet(_ ref: Episode.Ref, picksDate: Bool, onClose: (() -> Void)? = nil) -> EpisodeSheet {
+        EpisodeSheet(
+            series: series,
+            start: ref,
+            startWithDatePicker: picksDate,
+            page: page,
+            toast: toast,
+            onStep: onEpisodeStep,
+            onOpenHistory: { onOpenHistory($0) },
+            onClose: onClose
+        )
+    }
+
     // MARK: - Held tall
 
     @ViewBuilder
     func sheet(_ sheet: SeriesSheet) -> some View {
         switch sheet {
         case let .episode(ref, picksDate):
-            EpisodeSheet(
-                series: series,
-                start: ref,
-                startWithDatePicker: picksDate,
-                page: page,
-                toast: toast,
-                onStep: onEpisodeStep,
-                onOpenHistory: { onOpenHistory($0) }
-            )
-            .navigationTransition(.zoom(sourceID: ref, in: episodes))
+            episodeSheet(ref, picksDate: picksDate)
+                .navigationTransition(.zoom(sourceID: ref, in: episodes))
         case .credits:
             CreditsSheet(series: series, onClose: onClose)
         case .storyline:
@@ -111,16 +118,7 @@ struct SeriesPageOverlays {
                 maxHeight: maxContentHeight
             )
         case let .episode(ref, picksDate):
-            EpisodeSheet(
-                series: series,
-                start: ref,
-                startWithDatePicker: picksDate,
-                page: page,
-                toast: toast,
-                onStep: onEpisodeStep,
-                onOpenHistory: { onOpenHistory($0) },
-                onClose: onClose
-            )
+            episodeSheet(ref, picksDate: picksDate, onClose: onClose)
         case let .history(season):
             WatchHistorySheet(page: page, series: series, initialSeason: season, toast: toast, asSheet: false, onClose: onClose)
         }

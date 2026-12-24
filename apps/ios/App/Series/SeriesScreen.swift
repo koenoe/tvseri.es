@@ -116,17 +116,8 @@ private struct SeriesContent: View {
             } cardFill: { sheet, expanded in
                 if let overlays { overlays.cardFill(sheet, expanded: expanded) }
             } panels: { panel in
-                if let page, let series = page.series {
-                    SeriesWidePanels(
-                        page: page,
-                        series: series,
-                        toast: toast,
-                        panel: panel,
-                        remoteAnchor: moreButtonFrame,
-                        onEpisodeStep: { activeEpisodeRef = $0 },
-                        onOpenHistory: { open(.history(season: $0)) },
-                        onClose: { presentation.close() }
-                    )
+                if let overlays {
+                    SeriesWidePanels(overlays: overlays, panel: panel, remoteAnchor: moreButtonFrame)
                 }
             }
             .environment(\.toastCenter, toast)

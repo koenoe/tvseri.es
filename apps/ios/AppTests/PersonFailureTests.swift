@@ -41,5 +41,20 @@ extension WindowSuites {
                 #expect(abs(AccessibilityTree.frame(of: line, in: window).minX - edge) <= 1, "\(title)'s card starts at \(AccessibilityTree.frame(of: line, in: window).minX), not \(edge)")
             }
         }
+
+        /// The watched line's room is kept while `/me` is on its way, and
+        /// goes once it failed: the page is then the signed-out one.
+        @Test func aFailedViewerPartLeavesNoRoom() async throws {
+            let gate = DemoGate(["\(Self.page)/me"])
+            let model = DemoServices.model(.signedIn, gates: [gate], failures: ["GET \(Self.page)/me": 500])
+            await model.refresh()
+            let window = try show(model)
+            defer { window.isHidden = true }
+            let room = { SnapshotFrames.mounted["person-watched", default: 0] > 0 }
+
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.mounted["person-biography", default: 0] > 0 && room() }, limit: 300), "no room for the line while it loads")
+            await gate.open()
+            #expect(await SnapshotWindow.frames(until: { !room() }, limit: 300), "the failed line kept its room")
+        }
     }
 }

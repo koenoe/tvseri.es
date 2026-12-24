@@ -11,6 +11,7 @@ import SwiftUI
 struct PersonHeader: View {
     let page: PersonPage
     let me: PersonMe?
+    let holdsWatched: Bool
     let onReadMore: () -> Void
     let onAwards: () -> Void
 
@@ -24,7 +25,7 @@ struct PersonHeader: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .recordsSnapshotFrame("person-links")
             }
-            PersonReading(page: page, me: me, onReadMore: onReadMore, onAwards: onAwards)
+            PersonReading(page: page, me: me, holdsWatched: holdsWatched, onReadMore: onReadMore, onAwards: onAwards)
         }
     }
 }
@@ -200,10 +201,10 @@ extension PersonPage.Social.Kind {
 private struct PersonReading: View {
     let page: PersonPage
     let me: PersonMe?
+    let holdsWatched: Bool
     let onReadMore: () -> Void
     let onAwards: () -> Void
 
-    @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -219,7 +220,7 @@ private struct PersonReading: View {
             if let watched = me?.watched {
                 PersonWatchedLine(watched: watched)
                     .recordsSnapshotFrame("person-watched")
-            } else if me == nil, model.phase == .signedIn {
+            } else if holdsWatched {
                 // The web's `WatchedHole` while `/me` is on its way, so the
                 // page doesn't move when the line lands. Once it says
                 // nothing was watched the room goes: Known for keeps one

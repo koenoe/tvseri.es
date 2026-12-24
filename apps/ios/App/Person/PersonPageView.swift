@@ -8,6 +8,8 @@ import SwiftUI
 struct PersonPageView: View {
     let page: PersonPage
     let me: PersonMe?
+    /// `/me` is on its way: the head keeps room for its watched line.
+    var holdsWatched = false
     let loading: Bool
     /// Which of their series the list shows (the bar's Filter sets it).
     @Binding var filter: PersonPage.Filter.ID
@@ -22,7 +24,7 @@ struct PersonPageView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: pose.sectionGap) {
-                    PersonHeader(page: page, me: me, onReadMore: { open(.biography) }) {
+                    PersonHeader(page: page, me: me, holdsWatched: holdsWatched, onReadMore: { open(.biography) }) {
                         scroll(proxy, to: .awards)
                     }
                     .padding(.horizontal, Spacing.page)

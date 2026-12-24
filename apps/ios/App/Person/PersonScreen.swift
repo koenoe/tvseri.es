@@ -11,6 +11,8 @@ struct PersonScreen: View {
     @Environment(AppModel.self) private var model
     @State private var page: PersonPage?
     @State private var me: PersonMe?
+    /// `/me` failed: the page draws as for everyone, with no room held.
+    @State private var meFailure: PageFailure?
     /// Why the page has nothing to draw; a 404 wins over a kept copy.
     @State private var failure: PageFailure?
     @State private var presentation = OverlayPresenter<PersonSheet>()
@@ -30,6 +32,7 @@ struct PersonScreen: View {
                 PersonPageView(
                     page: shown,
                     me: viewerPart,
+                    holdsWatched: model.phase == .signedIn && viewerPart == nil && meFailure == nil,
                     loading: loading,
                     filter: $seriesFilter,
                     open: { presentation.open($0) },
@@ -77,7 +80,10 @@ struct PersonScreen: View {
         .opensPeople(closed: presentation.activeTarget == nil, close: close)
         // The viewer's part is one member's: it never outlives their
         // session, even if the next member's read fails.
-        .onChange(of: model.phase) { _, _ in me = nil }
+        .onChange(of: model.phase) { _, _ in
+            me = nil
+            meFailure = nil
+        }
         .task(id: model.phase) { await load() }
     }
 
@@ -109,7 +115,7 @@ struct PersonScreen: View {
 
     private func loadViewerPart() async {
         guard model.phase == .signedIn else { return }
-        _ = await model.loadPage(.personMe(route.id), showing: me) { me = $0 }
+        meFailure = await model.loadPage(.personMe(route.id), showing: me, failed: meFailure) { me = $0 }
     }
 }
 

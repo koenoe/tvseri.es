@@ -1,10 +1,6 @@
 import 'server-only';
 
-import type {
-  AppProfileHistory,
-  StatsYears,
-  WatchSource,
-} from '@tvseri.es/schemas';
+import type { AppProfileHistory, WatchSource } from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
@@ -13,8 +9,8 @@ import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { parseFrom } from '@/lib/profile/cameFrom';
 import {
   buildDiary,
-  newerMonth as computeNewerMonth,
   monthIndex,
+  newerMonth,
   openingMonth,
   parseMonthKey,
   undatedLine,
@@ -23,7 +19,8 @@ import { filterZero as computeFilterZero } from '@/lib/profile/filterZero';
 import {
   loadCameFrom,
   loadHistoryStart,
-  loadNewerMonth,
+  loadHistoryTimeZone,
+  loadHistoryYears,
   loadOpenImport,
 } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
@@ -36,6 +33,22 @@ const toRecordSource = (tag: Readonly<{ source: WatchSource }> | null) =>
   tag ? recordSourceLookOf(tag.source) : null;
 
 type HistoryStart = Awaited<ReturnType<typeof loadHistoryStart>>;
+
+/**
+ * An older page in the first one's shape: its rows, and the years its month
+ * lines and undated line read. The app adds it to the months it has, so the
+ * newest page and This week are not read again.
+ */
+async function loadOlder(
+  read: Parameters<typeof loadHistoryPage>[0],
+): Promise<HistoryStart> {
+  const [first, timeZone, years] = await Promise.all([
+    loadHistoryPage(read),
+    loadHistoryTimeZone(read.userId),
+    loadHistoryYears(read.userId),
+  ]);
+  return { first, timeZone, week: null, years };
+}
 
 /**
  * What the year index gives every page alike: the jump menu (This week,
@@ -79,7 +92,6 @@ export async function answerProfileHistory(
 
   const from = parseFrom(searchParams.get('from'));
   const month = parseMonthKey(searchParams.get('month'));
-  const within = parseMonthKey(searchParams.get('within'));
   const cursor = searchParams.get('cursor') ?? undefined;
   const openImport = await loadOpenImport(viewer, isOwner);
   const read = { accessToken: token, openImport, userId: user.id };
@@ -91,93 +103,24 @@ export async function answerProfileHistory(
       : optionalProfileRead(fetchLibraryIds(token)),
   ]);
 
-  let items = [] as Awaited<ReturnType<typeof loadHistoryPage>>['items'];
-  let nextCursor: string | null = null;
-  let newerTs: number | null | undefined;
-  let newerMonthBlock: AppProfileHistory['newerMonth'] = null;
-  let timeZone = 'UTC';
-  let jumpData: AppProfileHistory['jump'] = { thisWeek: null, years: [] };
-  let undatedCount = 0;
-  let diaryYears: StatsYears['years'] | undefined;
-  let episodesCount = cameFromResult.list?.everything ?? 0;
-
-  if (within) {
-    const newerRes = await loadNewerMonth(
-      read,
-      within,
-      cameFromResult.from ?? undefined,
-    );
-    items = newerRes.items;
-    nextCursor = newerRes.nextCursor;
-    if (newerRes.prevCursor) {
-      const start = await loadHistoryStart(
-        read,
-        within,
-        isOwner,
-        now,
-        cameFromResult.from,
-      );
-      timeZone = start.timeZone;
-      if (!isUnavailable(start.years)) {
-        diaryYears = start.years.years;
-        const index = monthIndex(start.years.years);
-        newerMonthBlock = computeNewerMonth(within, index);
-        const counted = countedOf(start.week, start.years, index);
-        jumpData = counted.jump;
-        undatedCount = counted.undated;
-        episodesCount ||= counted.total;
-      }
-    }
-  } else if (cursor) {
-    const [page, start] = await Promise.all([
-      loadHistoryPage({
+  const { first, timeZone, week, years } = cursor
+    ? await loadOlder({
         ...read,
         cursor,
         ...(cameFromResult.from ? { from: cameFromResult.from } : {}),
         limit: 100,
-      }),
-      loadHistoryStart(read, month, isOwner, now, cameFromResult.from),
-    ]);
-    items = page.items;
-    nextCursor = page.nextCursor;
-    newerTs = page.newer;
-    timeZone = start.timeZone;
-    if (!isUnavailable(start.years)) {
-      diaryYears = start.years.years;
-      const index = monthIndex(start.years.years);
-      const counted = countedOf(start.week, start.years, index);
-      jumpData = counted.jump;
-      undatedCount = counted.undated;
-      episodesCount ||= counted.total;
-    }
-  } else {
-    const start = await loadHistoryStart(
-      read,
-      month,
-      isOwner,
-      now,
-      cameFromResult.from,
-    );
-    items = start.first.items;
-    nextCursor = start.first.nextCursor;
-    newerTs = start.first.newer;
-    timeZone = start.timeZone;
+      })
+    : await loadHistoryStart(read, month, isOwner, now, cameFromResult.from);
+  const { nextCursor } = first;
 
-    if (!isUnavailable(start.years)) {
-      diaryYears = start.years.years;
-      const index = monthIndex(start.years.years);
-      const opened = openingMonth(index, month);
-      if (month && opened) {
-        newerMonthBlock = computeNewerMonth(opened, index);
-      }
-      const counted = countedOf(start.week, start.years, index);
-      jumpData = counted.jump;
-      undatedCount = counted.undated;
-      episodesCount ||= counted.total;
-    }
-  }
-
-  const months = buildDiary(items, diaryYears, timeZone);
+  const index = isUnavailable(years) ? [] : monthIndex(years.years);
+  const counted = isUnavailable(years) ? null : countedOf(week, years, index);
+  const opened = month ? openingMonth(index, month) : null;
+  const months = buildDiary(
+    first.items,
+    isUnavailable(years) ? undefined : years.years,
+    timeZone,
+  );
 
   const seenNewToYou = new Set<number>();
   const mappedMonths: AppProfileHistory['months'] = months.map((m) => ({
@@ -234,7 +177,7 @@ export async function answerProfileHistory(
     first: mappedMonths[0]?.key ?? null,
     from: cameFromResult.from,
     month,
-    newer: newerTs,
+    newer: first.newer,
     timeZone,
   });
 
@@ -265,15 +208,15 @@ export async function answerProfileHistory(
           unknownLine: cameFromResult.list.caption,
         }
       : null,
-    episodesCount,
+    episodesCount: cameFromResult.list?.everything || counted?.total || 0,
     filterZero,
     isOwner,
-    jump: jumpData,
+    jump: counted?.jump ?? { thisWeek: null, years: [] },
     months: mappedMonths,
-    newerMonth: newerMonthBlock,
+    newerMonth: opened ? newerMonth(opened, index) : null,
     nextCursor,
     undatedLine:
-      nextCursor === null ? undatedLine(undatedCount, isOwner) : null,
+      nextCursor === null ? undatedLine(counted?.undated ?? 0, isOwner) : null,
     username: user.username,
   };
 }

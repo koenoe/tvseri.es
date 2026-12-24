@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  answerApiReads,
   appRequest,
   paramsOf,
   useStubApi,
@@ -39,6 +40,50 @@ describe('GET /api/app/u/[username]/history', () => {
       await GET(appRequest('/u/alex/history'), paramsOf({ username: 'alex' }))
     ).json();
     expect(body.months[0].summary).toMatch(/^\d+ episodes? · (\d+h )?\d+m$/);
+  });
+
+  describe('an older page', () => {
+    const older = async () => {
+      answerApiReads([/\/watched$/], ({ query }) =>
+        Response.json({
+          items: [
+            {
+              episodeNumber: 1,
+              runtime: 50,
+              seasonNumber: 1,
+              seriesId: 1396,
+              slug: 'breaking-bad',
+              title: 'Breaking Bad',
+              userId: 'u',
+              watchedAt: Date.parse('2026-10-20T20:00:00Z'),
+            },
+          ],
+          nextCursor: query.get('cursor') === 'c1' ? 'c2' : 'newest',
+        }),
+      );
+      const res = await GET(
+        appRequest('/u/alex/history?cursor=c1&month=2026-10'),
+        paramsOf({ username: 'alex' }),
+      );
+      return (await res.json()) as {
+        months: { key: string; summary: string }[];
+        nextCursor: string | null;
+      };
+    };
+
+    it('is that page alone: the newest is not read again', async () => {
+      const { months, nextCursor } = await older();
+      expect(nextCursor).toBe('c2');
+      expect(months.map(({ key }) => key)).toEqual(['2026-10']);
+      expect(months[0]?.summary).toContain(' · ');
+      const pages = vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => new URL(String(input)))
+        .filter(({ pathname }) => pathname.endsWith('/watched'));
+      expect(
+        pages.map(({ searchParams }) => searchParams.get('cursor')),
+      ).toEqual(['c1']);
+    });
   });
 
   it('names where each row came from', async () => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  answerApiReads,
   appRequest,
   paramsOf,
   useStubApi,
@@ -45,14 +46,20 @@ describe('GET /api/app/person/:id/awards', () => {
     await expectContract('person-awards', 'cranston', body);
   });
 
+  it('is kept a day, not a week, while Wikidata knows none yet', async () => {
+    answerApiReads([/\/family-and-awards$/], () =>
+      Response.json({ awards: null, family: null }),
+    );
+    const res = await get('17419');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
+    expect(await res.json()).toMatchObject({ nominated: [], won: [] });
+  });
+
   it('is a failed read while Wikidata is down', async () => {
-    const stub = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation((input, init) =>
-      new URL(String(input)).pathname.endsWith('/family-and-awards')
-        ? Promise.resolve(
-            Response.json({ awards: null, degraded: true, family: null }),
-          )
-        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    answerApiReads([/\/family-and-awards$/], () =>
+      Response.json({ awards: null, degraded: true, family: null }),
     );
     expect((await get('17419')).status).toBe(502);
   });

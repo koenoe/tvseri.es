@@ -6,6 +6,7 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { awardCountLine, awardLists } from '@/lib/person/awards';
 import { loadFamilyAndAwards } from '@/lib/person/loaders';
 
+import { CACHE_HEADERS } from '../../../../cacheHeaders';
 import { publicAppRoute } from '../../../_lib/appRoute';
 import { personFor } from '../../../_lib/person/personFor';
 
@@ -19,13 +20,19 @@ const appAward = (
   year: item.year ? String(item.year) : '',
 });
 
+/** Short while Wikidata knows no awards yet, so the first ones show soon */
+const awardsLife = ({ nominated, won }: AppPersonAwards) =>
+  won.length > 0 || nominated.length > 0
+    ? CACHE_HEADERS.medium
+    : CACHE_HEADERS.short;
+
 /**
  * The awards sheet, read when it opens (as the web's
  * `/api/person/:id/awards`): wins, then nominations. Wikidata down is a
  * failed read; the CDN keeps the answer as the web's route does.
  */
 export const GET = publicAppRoute(
-  'medium',
+  awardsLife,
   async (_req, { params }: Context): Promise<AppPersonAwards> => {
     const person = await personFor((await params).id);
     const data = await loadFamilyAndAwards(person.id);

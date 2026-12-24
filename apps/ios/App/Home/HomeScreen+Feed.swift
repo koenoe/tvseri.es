@@ -145,7 +145,6 @@ extension HomeScreen {
             // Closed on this device: gone before the next answer drops it
             let setup = model.setupClosed ? nil : me?.setup
             let hasContinueSlot = me?.continueWatching != nil || me?.syncStrip != nil || continueFailed
-            let hasTopHeroCard = setup != nil || hasContinueSlot
             // Finish setting up above the slot while any part is open (the
             // web's `SetupRow` in `ContinueWatchingSlot`).
             if let setup {
@@ -157,6 +156,7 @@ extension HomeScreen {
                     .zIndex(1)
             }
             let continueTop = setup != nil ? pose.sectionGap : personalTop
+            let weekTop = setup != nil || hasContinueSlot ? pose.sectionGap : personalTop
             if continueFailed {
                 // The web's failed row in Continue watching's own space:
                 // the ghost of the rows the device last saw, the card over it.
@@ -185,7 +185,6 @@ extension HomeScreen {
                             openRemote(SeriesMenuTile(item), anchor: anchor)
                         }
                     )
-                    .placeholderState(personalLoading && !placeholder)
                     .recordsSnapshotFrame("continue-watching")
                     .padding(.top, continueTop)
                     .zIndex(1)
@@ -196,12 +195,12 @@ extension HomeScreen {
                     // Three is the shortest week there is.
                     ThisWeekGhost(count: max(model.homeViewer.slotHint.thisWeekCount, 3), head: weekHead)
                 }
-                .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                .padding(.top, weekTop)
                 .zIndex(1)
             } else if let me, !me.thisWeek.isEmpty, let head = me.thisWeekHead {
                 if personalLoading && !placeholder {
                     ThisWeekGhost(count: me.thisWeek.count, head: head)
-                        .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                        .padding(.top, weekTop)
                         .zIndex(1)
                 } else {
                     ThisWeekSection(
@@ -209,11 +208,10 @@ extension HomeScreen {
                         head: head,
                         onOpenCalendar: { onOpenLibrary(.calendar) }
                     )
-                    .placeholderState(personalLoading && !placeholder)
-                    .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                    .padding(.top, weekTop)
                     .zIndex(1)
                 }
-            } else if let me, let setup = model.setupClosed ? nil : me.setup, let head = me.thisWeekHead {
+            } else if let me, let setup, let head = me.thisWeekHead {
                 // Nothing coming up while setup is open: the section's own
                 // head and the calm empty state (the web's `ThisWeekEmpty`).
                 VStack(alignment: .leading, spacing: Spacing.headGap) {
@@ -227,7 +225,7 @@ extension HomeScreen {
                 }
                 .padding(.horizontal, Spacing.page)
                 .placeholderState(personalLoading && !placeholder)
-                .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                .padding(.top, weekTop)
                 .recordsSnapshotFrame("this-week-empty")
                 .zIndex(1)
             }

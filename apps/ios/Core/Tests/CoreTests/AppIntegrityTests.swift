@@ -24,7 +24,7 @@ struct AppIntegrityTests {
         Data(SHA256.hash(data: Data(challenge.utf8)))
     }
 
-    @Test func theFirstLaunchAttestsANewKeyOverTheChallengesHashAndHoldsItsToken() async {
+    @Test func theFirstLaunchAttestsANewKeyOverTheChallengesHashAndHoldsItsToken() async throws {
         let integrity = integrity()
         await integrity.prepare()
 
@@ -34,7 +34,7 @@ struct AppIntegrityTests {
         // SHA-256 of the challenge's UTF-8 bytes, as the server hashes it
         #expect(state.attestCalls.first?.hash == Self.hash("challenge-1"))
         #expect(server.state.withLock { $0.verified.map(\.challenge) } == ["challenge-1"])
-        #expect(keys.read() == IntegrityKey(keyId: "key-1", attested: true))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-1", attested: true))
         #expect(await integrity.currentToken() == "token-1")
     }
 
@@ -79,12 +79,12 @@ struct AppIntegrityTests {
         #expect(attest.state.withLock { $0.generated.count } == 1)
     }
 
-    @Test func appleServerStillUnavailableKeepsTheKeyForALaterTryAndWaitsBeforeIt() async {
+    @Test func appleServerStillUnavailableKeepsTheKeyForALaterTryAndWaitsBeforeIt() async throws {
         attest.state.withLock { $0.attestFailures = Array(repeating: .serverUnavailable, count: 4) }
         let integrity = integrity()
 
         #expect(await integrity.renew(rejected: nil) == nil)
-        #expect(keys.read() == IntegrityKey(keyId: "key-1", attested: false))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-1", attested: false))
 
         // Cooling down: no new attempt yet
         #expect(await integrity.renew(rejected: nil) == nil)
@@ -93,10 +93,10 @@ struct AppIntegrityTests {
         clock.advance(by: 5 * 60 + 1)
         #expect(await integrity.renew(rejected: nil) == "token-1")
         #expect(attest.state.withLock { $0.generated } == ["key-1"])
-        #expect(keys.read() == IntegrityKey(keyId: "key-1", attested: true))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-1", attested: true))
     }
 
-    @Test func aKeyThatNoLongerWorksAfterAReinstallIsDroppedAndANewOneAttested() async {
+    @Test func aKeyThatNoLongerWorksAfterAReinstallIsDroppedAndANewOneAttested() async throws {
         // The Keychain outlived the app; the Secure Enclave key didn't
         keys.write(IntegrityKey(keyId: "key-old", attested: true))
         attest.state.withLock { $0.assertFailures = [.invalidKey] }
@@ -105,38 +105,55 @@ struct AppIntegrityTests {
         #expect(await integrity.renew(rejected: nil) == "token-1")
 
         #expect(attest.state.withLock { $0.generated } == ["key-1"])
-        #expect(keys.read() == IntegrityKey(keyId: "key-1", attested: true))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-1", attested: true))
     }
 
-    @Test func aKeyTheServerRefusesIsDroppedAndANewOneAttested() async {
+    @Test func aKeyTheServerRefusesIsDroppedAndANewOneAttested() async throws {
         keys.write(IntegrityKey(keyId: "key-old", attested: true))
         server.state.withLock { $0.refreshFailures = [.refused] }
         let integrity = integrity()
 
         #expect(await integrity.renew(rejected: nil) == "token-1")
-        #expect(keys.read() == IntegrityKey(keyId: "key-1", attested: true))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-1", attested: true))
     }
 
-    @Test func aKeyAppleAttestedButOurServerNeverTookIsReplacedInTheSameFlight() async {
+    @Test func aKeyAppleAttestedButOurServerNeverTookIsReplacedInTheSameFlight() async throws {
         // Apple attested key-1, then our server was away: attesting key-1 again fails
         server.state.withLock { $0.verifyFailures = [.unavailable] }
         let integrity = integrity()
         #expect(await integrity.renew(rejected: nil) == nil)
-        #expect(keys.read() == IntegrityKey(keyId: "key-1", attested: false))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-1", attested: false))
         attest.state.withLock { $0.attestFailures = [.invalidKey] }
         clock.advance(by: 5 * 60 + 1)
 
         #expect(await integrity.renew(rejected: nil) == "token-1")
         #expect(attest.state.withLock { $0.generated } == ["key-1", "key-2"])
-        #expect(keys.read() == IntegrityKey(keyId: "key-2", attested: true))
+        #expect(try keys.read() == IntegrityKey(keyId: "key-2", attested: true))
     }
 
-    @Test func anAttestErrorOtherThanServerUnavailableDropsTheKey() async {
+    /// The Keychain can't answer (before the device's first unlock): no
+    /// verdict on the key it holds, so nothing takes its place.
+    @Test func aKeychainThatCannotAnswerKeepsItsKeyAndMakesNoNewOne() async throws {
+        keys.write(IntegrityKey(keyId: "key-9", attested: true))
+        keys.isLocked = true
+        let integrity = integrity()
+
+        #expect(await integrity.renew(rejected: nil) == nil)
+        #expect(attest.state.withLock { $0.generated.isEmpty })
+
+        keys.isLocked = false
+        #expect(try keys.read() == IntegrityKey(keyId: "key-9", attested: true))
+        clock.advance(by: 5 * 60 + 1)
+        #expect(await integrity.renew(rejected: nil) == "token-1")
+        #expect(attest.state.withLock { $0.assertCalls.map(\.keyId) } == ["key-9"])
+    }
+
+    @Test func anAttestErrorOtherThanServerUnavailableDropsTheKey() async throws {
         attest.state.withLock { $0.attestFailures = [.invalidKey] }
         let integrity = integrity()
 
         #expect(await integrity.renew(rejected: nil) == nil)
-        #expect(keys.read() == nil)
+        #expect(try keys.read() == nil)
     }
 
     @Test func anUnsupportedDeviceSendsNoTokenAndAsksNoOne() async {

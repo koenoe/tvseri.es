@@ -5,13 +5,21 @@ import Synchronization
 /// the Keychain.
 final class InMemoryIntegrityKeyStore: IntegrityKeyStore {
     private let key: Mutex<IntegrityKey?>
+    private let locked = Mutex(false)
 
     init(_ key: IntegrityKey? = nil) {
         self.key = Mutex(key)
     }
 
-    func read() -> IntegrityKey? {
-        key.withLock { $0 }
+    /// Behaves like a Keychain before the device's first unlock.
+    var isLocked: Bool {
+        get { locked.withLock { $0 } }
+        set { locked.withLock { $0 = newValue } }
+    }
+
+    func read() throws(TokenStoreError) -> IntegrityKey? {
+        guard !isLocked else { throw .unavailable }
+        return key.withLock { $0 }
     }
 
     func write(_ key: IntegrityKey) {

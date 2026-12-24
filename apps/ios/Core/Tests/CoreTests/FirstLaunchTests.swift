@@ -51,10 +51,10 @@ struct FirstLaunchTests {
         let defaults = defaults()
 
         FirstLaunch.clearStaleSession(tokens: InMemoryTokenStore(), integrityKeys: keys, defaults: defaults)
-        #expect(keys.read() == nil)
+        #expect(try keys.read() == nil)
 
         keys.write(IntegrityKey(keyId: "this-install", attested: true))
         FirstLaunch.clearStaleSession(tokens: InMemoryTokenStore(), integrityKeys: keys, defaults: defaults)
-        #expect(keys.read() == IntegrityKey(keyId: "this-install", attested: true))
+        #expect(try keys.read() == IntegrityKey(keyId: "this-install", attested: true))
     }
 }

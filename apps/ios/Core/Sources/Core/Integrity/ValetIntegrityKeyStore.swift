@@ -18,10 +18,18 @@ public final class ValetIntegrityKeyStore: IntegrityKeyStore {
         valet = .sharedGroupValet(withExplicitlySet: group, accessibility: .afterFirstUnlockThisDeviceOnly)
     }
 
-    /// A Keychain that can't answer (before the first unlock) reads as no
-    /// key: the app sends no token this time and keeps the item.
-    public func read() -> IntegrityKey? {
-        guard let data = try? valet.object(forKey: Self.key) else { return nil }
+    public func read() throws(TokenStoreError) -> IntegrityKey? {
+        let data: Data
+        do {
+            data = try valet.object(forKey: Self.key)
+        } catch .itemNotFound {
+            return nil
+        } catch {
+            // Locked before the first unlock, or any other Keychain failure:
+            // no verdict, so the app sends no token this time and keeps the
+            // item.
+            throw .unavailable
+        }
         return try? JSONDecoder().decode(IntegrityKey.self, from: data)
     }
 

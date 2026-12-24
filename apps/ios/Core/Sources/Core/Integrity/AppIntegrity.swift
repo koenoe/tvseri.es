@@ -116,33 +116,26 @@ public actor AppIntegrity: AppTokenProviding {
 
     private func obtain() async -> String? {
         guard attest.isSupported else { return nil }
-        if let key = keys.read(), key.attested {
+        var key: IntegrityKey?
+        do {
+            key = try keys.read()
+        } catch {
+            // The Keychain can't answer now: no reason for a new key.
+            return nil
+        }
+        while true {
             do {
-                return try await assert(with: key.keyId)
+                if let key, key.attested { return try await assert(with: key.keyId) }
+                return try await attestKey(key)
             } catch .dropKey {
                 keys.clear()
+                // One new key, at once: a pending key Apple may already have
+                // attested (our server never answered) can't be attested again.
+                guard key != nil else { return nil }
+                key = nil
             } catch {
                 return nil
             }
-        }
-        let pending = keys.read()
-        do {
-            return try await attestKey(pending)
-        } catch .dropKey {
-            keys.clear()
-        } catch {
-            return nil
-        }
-        // A pending key Apple may already have attested (our server never
-        // answered) can't be attested again: one new key, at once.
-        guard pending != nil else { return nil }
-        do {
-            return try await attestKey(nil)
-        } catch .dropKey {
-            keys.clear()
-            return nil
-        } catch {
-            return nil
         }
     }
 

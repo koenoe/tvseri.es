@@ -146,6 +146,22 @@ struct SessionEndTests {
 
         await h.services.endSession()
 
-        #expect(h.integrityKeys.read() == key)
+        #expect(try h.integrityKeys.read() == key)
     }
+}
+
+/// Runs `onClear` as the session's pair goes: the moment between the
+/// session's end and the wipe of what it left.
+private final class EndingTokenStore: TokenStore {
+    private let onClear: @Sendable () -> Void
+
+    init(onClear: @escaping @Sendable () -> Void) {
+        self.onClear = onClear
+    }
+
+    func read() -> Tokens? { nil }
+    func write(_: Tokens) {}
+    func clear() { onClear() }
+    func revocations() -> [String] { [] }
+    func writeRevocations(_: [String]) {}
 }

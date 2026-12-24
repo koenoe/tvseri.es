@@ -112,80 +112,59 @@ extension Glyph {
 /// whenever `textStyle` was passed. When `textStyle` is given, the fitted box
 /// scales proportionally with Dynamic Type alongside its text.
 struct GlyphIcon: View {
-    private let symbol: String?
-    private let glyph: Glyph?
-    private let size: CGFloat
+    private enum Mark {
+        case symbol(String, box: CGSize)
+        case drawing(Glyph, side: CGFloat)
+    }
+
+    private let mark: Mark
     /// Scale the fitted box with this text style for Dynamic Type; `nil` for
     /// fixed chrome sizes (circles, Remote keys).
     private let textStyle: Font.TextStyle?
-    /// Explicit fitted box, when a caller overrides `glyph.drawn(at: size)`.
-    private let box: CGSize?
     /// Optional explicit symbol weight; stepped up with Bold Text.
     private let baseWeight: Font.Weight
 
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(glyph: Glyph, size: CGFloat? = nil, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
-        self.symbol = glyph.symbol
-        self.glyph = glyph
-        self.size = size ?? glyph.pointSize
+    /// `box` replaces what the web's glyph draws at `size`
+    /// (`Glyph.drawn(at:)`), for a place that fits it itself.
+    init(glyph: Glyph, size: CGFloat? = nil, fitting box: CGSize? = nil, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
+        let size = size ?? glyph.pointSize
+        mark = if let symbol = glyph.symbol {
+            .symbol(symbol, box: box ?? glyph.drawn(at: size))
+        } else {
+            .drawing(glyph, side: box.map { max($0.width, $0.height) } ?? size)
+        }
         self.textStyle = textStyle
-        self.box = nil
-        self.baseWeight = weight
+        baseWeight = weight
     }
 
     init(systemName: String, size: CGFloat, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
-        self.symbol = systemName
-        self.glyph = nil
-        self.size = size
-        self.textStyle = textStyle
-        self.box = nil
-        self.baseWeight = weight
-    }
-
-    /// The symbol fitted into `box`: the drawn size of the web's glyph at
-    /// its place's size (`Glyph.drawn(at:)`).
-    init(glyph: Glyph, fitting box: CGSize, weight: Font.Weight = .regular) {
-        self.symbol = glyph.symbol
-        self.glyph = glyph
-        self.size = max(box.width, box.height)
-        self.textStyle = nil
-        self.box = box
-        self.baseWeight = weight
+        self.init(systemName: systemName, fitting: CGSize(width: size * 20 / 24, height: size * 20 / 24), textStyle: textStyle, weight: weight)
     }
 
     init(systemName: String, fitting box: CGSize, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
-        self.symbol = systemName
-        self.glyph = nil
-        self.size = max(box.width, box.height)
+        mark = .symbol(systemName, box: box)
         self.textStyle = textStyle
-        self.box = box
-        self.baseWeight = weight
+        baseWeight = weight
     }
 
     var body: some View {
         let bold = legibility == .bold
-        let weight = bold ? baseWeight.legible : baseWeight
-        if let symbol {
-            let fitted = fittedBox
-            Image(systemName: symbol)
+        switch mark {
+        case let .symbol(name, box):
+            Image(systemName: name)
                 .resizable()
-                .fontWeight(weight)
+                .fontWeight(bold ? baseWeight.legible : baseWeight)
                 .scaledToFit()
-                .frame(width: fitted.width, height: fitted.height)
-        } else if let glyph {
-            let target = scaled(size)
+                .frame(width: scaled(box.width), height: scaled(box.height))
+        case let .drawing(glyph, side):
             Image(glyph.image(bold: bold))
                 .resizable()
                 .scaledToFit()
-                .frame(width: target, height: target)
+                .frame(width: scaled(side), height: scaled(side))
         }
-    }
-
-    private var fittedBox: CGSize {
-        let base = box ?? glyph?.drawn(at: size) ?? CGSize(width: size * 20 / 24, height: size * 20 / 24)
-        return CGSize(width: scaled(base.width), height: scaled(base.height))
     }
 
     private func scaled(_ value: CGFloat) -> CGFloat {

@@ -19,7 +19,7 @@ import SwiftUI
 /// `lineHeight` passed here, which give the first line's box. Pills,
 /// capsules and buttons that hug their label keep their own layout.
 struct IconLine<Words: View>: View {
-    private let mark: Mark?
+    private var mark: Mark?
     private let size: CGFloat
     private let font: KitFont
     private let lineHeight: CGFloat?
@@ -58,56 +58,7 @@ struct IconLine<Words: View>: View {
         frame: String = "",
         @ViewBuilder words: () -> Words
     ) {
-        self.init(
-            mark: glyph.map(Mark.glyph),
-            size: size,
-            font: font,
-            lineHeight: lineHeight,
-            gap: gap,
-            iconWeight: iconWeight,
-            iconStyle: iconStyle,
-            frame: frame,
-            words: words()
-        )
-    }
-
-    /// An SF Symbol the glyph set has no drawing for.
-    init(
-        systemName: String,
-        size: CGFloat = 13,
-        font: KitFont = .meta,
-        lineHeight: CGFloat? = nil,
-        gap: CGFloat = Spacing.iconGap,
-        iconWeight: Font.Weight = .regular,
-        iconStyle: AnyShapeStyle? = nil,
-        frame: String = "",
-        @ViewBuilder words: () -> Words
-    ) {
-        self.init(
-            mark: .symbol(systemName),
-            size: size,
-            font: font,
-            lineHeight: lineHeight,
-            gap: gap,
-            iconWeight: iconWeight,
-            iconStyle: iconStyle,
-            frame: frame,
-            words: words()
-        )
-    }
-
-    private init(
-        mark: Mark?,
-        size: CGFloat,
-        font: KitFont,
-        lineHeight: CGFloat?,
-        gap: CGFloat,
-        iconWeight: Font.Weight,
-        iconStyle: AnyShapeStyle?,
-        frame: String,
-        words: Words
-    ) {
-        self.mark = mark
+        mark = glyph.map(Mark.glyph)
         self.size = size
         self.font = font
         self.lineHeight = lineHeight
@@ -115,7 +66,19 @@ struct IconLine<Words: View>: View {
         self.iconWeight = iconWeight
         self.iconStyle = iconStyle
         self.frame = frame
-        self.words = words
+        self.words = words()
+    }
+
+    /// An SF Symbol the glyph set has no drawing for.
+    init(
+        systemName: String,
+        font: KitFont = .meta,
+        iconWeight: Font.Weight = .regular,
+        iconStyle: AnyShapeStyle? = nil,
+        @ViewBuilder words: () -> Words
+    ) {
+        self.init(nil, font: font, iconWeight: iconWeight, iconStyle: iconStyle, words: words)
+        mark = .symbol(systemName)
     }
 
     var body: some View {

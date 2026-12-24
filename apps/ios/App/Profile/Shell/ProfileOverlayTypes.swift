@@ -5,26 +5,27 @@ import Foundation
 enum ProfileOverlay: @MainActor DuoOverlay {
     case series(SeriesOverlay)
     case calendarDay(ProfileCalendarDayTarget)
-    /// A Library list's Filter: Find, Status, Sort and Reset in one sheet.
-    case libraryFilter
-    /// History's Filter in the Library: Came from, Jump to and Reset.
-    case historyFilter
-    /// Calendar's Filter: its months and No date yet.
-    case calendarMonths
-    /// Your year's Filter: the series' sort and the years.
-    case statsYears
-    /// A member's Circle's Filter: Following or Followers.
-    case circleFilter
+    case filter(Filter)
+
+    /// A page's Filter sheet.
+    enum Filter: String {
+        /// A Library list's: Find, Status and Sort.
+        case library
+        /// History's: Came from and Jump to.
+        case history
+        /// Calendar's: its months and No date yet.
+        case calendarMonths
+        /// Your year's: the series' sort and the years.
+        case statsYears
+        /// A member's Circle's: Following or Followers.
+        case circle
+    }
 
     var id: String {
         switch self {
         case let .series(overlay): "series-\(overlay.id.uuidString)"
         case let .calendarDay(target): "calendar-\(target.date)"
-        case .libraryFilter: "library-filter"
-        case .historyFilter: "history-filter"
-        case .calendarMonths: "calendar-months"
-        case .statsYears: "stats-years"
-        case .circleFilter: "circle-filter"
+        case let .filter(filter): "filter-\(filter.rawValue)"
         }
     }
 
@@ -32,7 +33,7 @@ enum ProfileOverlay: @MainActor DuoOverlay {
         switch self {
         case let .series(overlay): overlay.wideForm
         case .calendarDay: .popover
-        case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter: .sheet
+        case .filter: .sheet
         }
     }
 
@@ -40,15 +41,7 @@ enum ProfileOverlay: @MainActor DuoOverlay {
         switch self {
         case let .series(overlay): overlay.cardStyle
         case .calendarDay: ClosedCardStyle(sizing: .fit)
-        case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter: ClosedCardStyle(sizing: .expandable)
-        }
-    }
-
-    /// A picker's card title.
-    var pickerTitle: String {
-        switch self {
-        case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter: "Filter"
-        case .series, .calendarDay: ""
+        case .filter: ClosedCardStyle(sizing: .expandable)
         }
     }
 }

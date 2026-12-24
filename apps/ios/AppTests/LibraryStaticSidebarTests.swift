@@ -558,7 +558,7 @@ extension WindowSuites {
                 // On screen, not merely recorded: the last pose's window, torn
                 // down as it's hidden, can record its sheet's frame late.
                 #expect(!SnapshotFrames.isShown("calendar-months", in: window.bounds), "\(pose.name): the months out before anything opened them")
-                presenter.open(.calendarMonths)
+                presenter.open(.filter(.calendarMonths))
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("calendar-months", in: window.bounds) }, limit: 200), "\(pose.name): the months sheet didn't show")
             }
         }

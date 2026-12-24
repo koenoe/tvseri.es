@@ -121,7 +121,7 @@ struct LibraryListPage: View {
         let bold = legibility == .bold
 
         LibraryFilterToolbarItem(isEnabled: library != nil) {
-            presenter.open(.libraryFilter)
+            presenter.open(.filter(.library))
         }
 
         // High: the page's actions are what its bar is for, kept in it

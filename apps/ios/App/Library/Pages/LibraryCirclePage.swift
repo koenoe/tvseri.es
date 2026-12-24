@@ -25,7 +25,7 @@ struct LibraryCirclePage: View {
         .tabToolbar {
             // A member's two lists; yours are both on the page.
             LibraryFilterToolbarItem(isEnabled: session.circle?.copy.followers != nil, isHidden: isOwner) {
-                presenter.open(.circleFilter)
+                presenter.open(.filter(.circle))
             }
         }
     }

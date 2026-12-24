@@ -40,7 +40,7 @@ struct LibraryHistoryPage: View {
         // page's options in the same place on every page).
         .tabToolbar {
             LibraryFilterToolbarItem(isEnabled: session.history != nil) {
-                presenter.open(.historyFilter)
+                presenter.open(.filter(.history))
             }
         }
         // The diary is the writes: one made here (a row's long-press, the

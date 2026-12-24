@@ -72,7 +72,7 @@ struct LibraryCalendarPage: View {
         .visibilityPriority(.high)
 
         LibraryFilterToolbarItem(isEnabled: hasMonths) {
-            presenter.open(.calendarMonths)
+            presenter.open(.filter(.calendarMonths))
         }
     }
 

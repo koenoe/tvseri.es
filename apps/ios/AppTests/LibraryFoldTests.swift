@@ -151,7 +151,7 @@ extension WindowSuites {
                     LayoutProbe.counts = [:]
                     let watch = MainThreadWatch(label)
                     switch step {
-                    case "months sheet": presenter.open(.calendarMonths)
+                    case "months sheet": presenter.open(.filter(.calendarMonths))
                     case "sheet closed": presenter.presentation.close()
                     case "menu toggled", "menu toggled back": navigation.toggleMenu()
                     case "series pushed": navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))

@@ -67,7 +67,6 @@ extension WindowSuites {
         // MARK: - Fixtures
 
         private static func view(_ card: Card, asSheet: Bool) async throws -> AnyView {
-            let decoder = JSONDecoder()
             let model = DemoServices.model(.signedIn)
             let view: AnyView
             switch card {
@@ -88,8 +87,10 @@ extension WindowSuites {
                 _ = try #require(session.history)
                 view = AnyView(LibraryHistoryFilterSheet(session: session, asSheet: asSheet, onClose: {}))
             case .years:
-                let stats = try decoder.decode(ProfileStats.self, from: Data(DemoProfileData.statsCurrent.utf8))
-                view = AnyView(ProfileStatsYearsSheet(years: stats.years, selectedYear: stats.year, currentYear: stats.year, asSheet: asSheet, onPickYear: { _ in }, onClose: {}))
+                let session = ProfileSession(username: "alex", region: "GB")
+                await session.load(.stats, model: model, force: true)
+                _ = try #require(session.anyStats)
+                view = AnyView(ProfileStatsYearsSheet(session: session, asSheet: asSheet, onClose: {}))
             }
             return AnyView(view.environment(model))
         }

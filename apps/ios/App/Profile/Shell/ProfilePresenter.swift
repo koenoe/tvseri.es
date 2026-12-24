@@ -56,37 +56,3 @@ final class ProfilePresenter {
         return series
     }
 }
-
-extension View {
-    /// Hosts `presenter`'s overlays and toast over this view and hands it to
-    /// the pages inside.
-    func profilePresenter(_ presenter: ProfilePresenter) -> some View {
-        modifier(ProfilePresenterHost(presenter: presenter))
-    }
-}
-
-private struct ProfilePresenterHost: ViewModifier {
-    let presenter: ProfilePresenter
-
-    @Environment(AppModel.self) private var model
-
-    func body(content: Content) -> some View {
-        content
-            .environment(presenter)
-            .modifier(
-                ProfileOverlayHost(
-                    presentation: presenter.presentation,
-                    session: presenter.session,
-                    toast: presenter.toast,
-                    onOpenHistory: { page, series in
-                        presenter.openHistory(page: page, series: series)
-                    }
-                )
-            )
-            // A long-press menu's Open Remote, from the pages and the
-            // overlays alike (a calendar day's tickets).
-            .environment(\.openSeriesRemote) { tile in
-                presenter.openRemote(tile, model: model)
-            }
-    }
-}

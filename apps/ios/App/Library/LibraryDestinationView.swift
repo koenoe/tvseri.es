@@ -6,7 +6,7 @@ import SwiftUI
 /// the Library's `ProfileSession` passed in here and three things from the
 /// environment:
 /// - `ProfilePresenter`: the toast and every overlay (`openRemote`,
-///   `openHistory`, `open(.historyFilter)`, `openCalendarDay` …), one host
+///   `openHistory`, `open(.filter(.history))`, `openCalendarDay` …), one host
 ///   per Library, yours and each member's;
 /// - `libraryIsOwner`: whose Library it is;
 /// - `LibraryNavigation`: `select(_:)` and `open(_:lens:in:)` to go to another

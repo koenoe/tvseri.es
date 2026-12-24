@@ -187,7 +187,7 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(500))
                     if page == .calendarMonths {
                         #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 300))
-                        presenter.open(.calendarMonths)
+                        presenter.open(.filter(.calendarMonths))
                         try await Task.sleep(for: .milliseconds(800))
                     }
 

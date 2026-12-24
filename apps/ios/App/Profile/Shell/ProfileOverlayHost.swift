@@ -1,39 +1,43 @@
 import Core
 import SwiftUI
 
+extension View {
+    /// Hosts `presenter`'s overlays and toast over this view and hands it to
+    /// the pages inside.
+    func profilePresenter(_ presenter: ProfilePresenter) -> some View {
+        modifier(ProfileOverlayHost(presenter: presenter))
+    }
+}
+
 /// A profile screen's overlays (a series' Remote and watch history, a
-/// calendar day, the pickers) through the shared `DuoOverlayHost`.
-struct ProfileOverlayHost: ViewModifier {
-    let presentation: OverlayPresenter<ProfileOverlay>
-    let session: ProfileSession
-    let toast: ToastCenter
-    let onOpenHistory: (SeriesPage, Series) -> Void
+/// calendar day, the Filter sheets) through the shared `DuoOverlayHost`.
+private struct ProfileOverlayHost: ViewModifier {
+    let presenter: ProfilePresenter
 
     @Environment(AppModel.self) private var model
 
+    private var session: ProfileSession { presenter.session }
+    private var presentation: OverlayPresenter<ProfileOverlay> { presenter.presentation }
+
     func body(content: Content) -> some View {
+        let toast = presenter.toast
         let forms = seriesForms
         content
+            .environment(presenter)
             .environment(\.toastCenter, toast)
             .duoOverlays(presentation, toast: toast) { overlay in
                 switch overlay {
                 case let .series(series): forms.sheet(series)
                 case let .calendarDay(target): calendarDaySheet(target)
-                case .libraryFilter:
-                    LibraryListFilterSheet(session: session, asSheet: true, reset: session.filterReset(for: overlay, model: model)) { presentation.close() }
-                case .historyFilter:
-                    LibraryHistoryFilterSheet(session: session, asSheet: true, reset: session.filterReset(for: overlay, model: model)) { presentation.close() }
-                case .calendarMonths: LibraryCalendarMonthsSheet(session: session, asSheet: true) { presentation.close() }
-                case .statsYears: statsYearsSheetView(asSheet: true)
-                case .circleFilter: LibraryCircleFilterSheet(session: session, asSheet: true) { presentation.close() }
+                case let .filter(filter): filterSheet(filter, asSheet: true)
                 }
             } cardHeader: { overlay in
                 switch overlay {
                 case let .series(series): forms.cardHeader(series)
                 case let .calendarDay(target): calendarDayCardHeader(target)
-                case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter:
-                    OverlayHeader(title: overlay.pickerTitle, onClose: { presentation.close() }) {
-                        if let reset = session.filterReset(for: overlay, model: model) {
+                case let .filter(filter):
+                    OverlayHeader(title: "Filter", onClose: { presentation.close() }) {
+                        if let reset = session.filterReset(for: filter, model: model) {
                             LibraryFilterResetButton(reset: reset)
                         }
                     }
@@ -42,18 +46,13 @@ struct ProfileOverlayHost: ViewModifier {
                 switch overlay {
                 case let .series(series): forms.cardBody(series, maxContentHeight: maxContentHeight)
                 case let .calendarDay(target): calendarDayCardBody(target, maxContentHeight: maxContentHeight)
-                case .libraryFilter: LibraryListFilterSheet(session: session, asSheet: false) { presentation.close() }
-                case .historyFilter: LibraryHistoryFilterSheet(session: session, asSheet: false) { presentation.close() }
-                case .calendarMonths: LibraryCalendarMonthsSheet(session: session, asSheet: false) { presentation.close() }
-                case .statsYears: statsYearsSheetView(asSheet: false)
-                case .circleFilter: LibraryCircleFilterSheet(session: session, asSheet: false) { presentation.close() }
+                case let .filter(filter): filterSheet(filter, asSheet: false)
                 }
             } cardFill: { overlay, expanded in
                 switch overlay {
                 case let .series(series): forms.cardFill(series, expanded: expanded)
                 case .calendarDay: CardLiquidGlassFill()
-                case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter:
-                    ExpandingCardFill(expanded: expanded, ground: Color(.ground))
+                case .filter: ExpandingCardFill(expanded: expanded, ground: Color(.ground))
                 }
             } panels: { overlay in
                 let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
@@ -72,12 +71,17 @@ struct ProfileOverlayHost: ViewModifier {
             .onChange(of: calendarDayOpen) { _, open in
                 if !open { session.selectedCalendarDay = nil }
             }
+            // A long-press menu's Open Remote, from the pages and the
+            // overlays alike (a calendar day's tickets).
+            .environment(\.openSeriesRemote) { tile in
+                presenter.openRemote(tile, model: model)
+            }
     }
 
     private var seriesForms: SeriesOverlayForms {
         SeriesOverlayForms(
-            toast: toast,
-            onOpenHistory: { onOpenHistory($0.page, $0.series) },
+            toast: presenter.toast,
+            onOpenHistory: { presenter.openHistory(page: $0.page, series: $0.series) },
             onClose: { presentation.close() }
         )
     }
@@ -94,21 +98,16 @@ struct ProfileOverlayHost: ViewModifier {
     }
 
     @ViewBuilder
-    private func statsYearsSheetView(asSheet: Bool) -> some View {
-        if let stats = session.anyStats {
-            ProfileStatsYearsSheet(
-                years: stats.years,
-                selectedYear: session.selectedStatsYear,
-                currentYear: session.currentYear,
-                asSheet: asSheet,
-                byHours: session.statsShowsByHours,
-                onSort: { session.statsShowsByHours = $0 },
-                onPickYear: { year in
-                    presentation.close()
-                    session.pickStatsYear(year, model: model)
-                },
-                onClose: { presentation.close() }
-            )
+    private func filterSheet(_ filter: ProfileOverlay.Filter, asSheet: Bool) -> some View {
+        // The closed card has Reset in its own header.
+        let reset = asSheet ? session.filterReset(for: filter, model: model) : nil
+        let close = { presentation.close() }
+        switch filter {
+        case .library: LibraryListFilterSheet(session: session, asSheet: asSheet, reset: reset, onClose: close)
+        case .history: LibraryHistoryFilterSheet(session: session, asSheet: asSheet, reset: reset, onClose: close)
+        case .calendarMonths: LibraryCalendarMonthsSheet(session: session, asSheet: asSheet, onClose: close)
+        case .statsYears: ProfileStatsYearsSheet(session: session, asSheet: asSheet, onClose: close)
+        case .circle: LibraryCircleFilterSheet(session: session, asSheet: asSheet, onClose: close)
         }
     }
 

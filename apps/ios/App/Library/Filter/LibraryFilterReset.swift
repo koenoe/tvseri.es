@@ -12,11 +12,11 @@ struct LibraryFilterReset {
 }
 
 extension ProfileSession {
-    /// The Reset of the overlay's Filter sheet; nil where the sheet picks
-    /// one thing and has nothing to reset (Months, Your year's).
-    func filterReset(for overlay: ProfileOverlay, model: AppModel) -> LibraryFilterReset? {
-        switch overlay {
-        case .libraryFilter:
+    /// A Filter sheet's Reset; nil where the sheet picks one thing and has
+    /// nothing to reset (Months, Your year's).
+    func filterReset(for filter: ProfileOverlay.Filter, model: AppModel) -> LibraryFilterReset? {
+        switch filter {
+        case .library:
             guard let library else { return nil }
             let status = libraryFilter ?? library.filter
             return LibraryFilterReset(
@@ -24,11 +24,11 @@ extension ProfileSession {
             ) {
                 Task { await self.resetLibraryFilters(model: model) }
             }
-        case .historyFilter:
+        case .history:
             return LibraryFilterReset(isEnabled: historyFrom != nil || historyMonth != nil) {
                 Task { await self.loadHistory(model: model, clearSource: true, clearMonth: true) }
             }
-        case .series, .calendarDay, .calendarMonths, .statsYears, .circleFilter:
+        case .calendarMonths, .statsYears, .circle:
             return nil
         }
     }

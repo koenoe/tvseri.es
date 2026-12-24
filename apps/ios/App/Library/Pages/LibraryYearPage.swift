@@ -71,7 +71,7 @@ struct LibraryYearPage: View {
             isHidden: !isOwner || url == nil
         )
         LibraryFilterToolbarItem(isEnabled: !(session.anyStats?.years.isEmpty ?? true)) {
-            presenter.open(.statsYears)
+            presenter.open(.filter(.statsYears))
         }
     }
 }

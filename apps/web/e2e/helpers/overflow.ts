@@ -444,12 +444,13 @@ export async function openCappedLists(page: Page): Promise<void> {
   for (let index = 0; index < count; index += 1) {
     await buttons.first().click();
   }
-  // The lanes fold open: measured mid-fold, a row still reads as cut
-  await page.evaluate(() =>
-    Promise.all(
+  // The lanes fold open: measured mid-fold, a row still reads as cut.
+  // One that's cancelled (its element left) rejects, and is over as well
+  await page.evaluate(async () => {
+    await Promise.allSettled(
       document.getAnimations().map((animation) => animation.finished),
-    ),
-  );
+    );
+  });
   await layoutSettled(page);
 }
 

@@ -134,6 +134,9 @@ public final class ProfileSession {
     @ObservationIgnored var seenStatsGeneration: [Int: Int] = [:]
     /// When each page's answer landed (`isStale`: another UTC day).
     @ObservationIgnored var readAt: [ProfileSection: Date] = [:]
+    /// Per page, the reads that left and the last one shown, in order: an
+    /// answer that left before the one shown never replaces it.
+    @ObservationIgnored private var reads: [ProfileSection: (left: Int, shown: Int)] = [:]
     @ObservationIgnored var libraryRequestID = 0
     @ObservationIgnored var historyRequestID = 0
     @ObservationIgnored var statsRequestID = 0
@@ -253,6 +256,19 @@ public final class ProfileSession {
         readAt[section] = model.services.now()
     }
 
+    /// A page's read leaves: its number, for `shows(_:read:)`.
+    func leaves(_ section: ProfileSection) -> Int {
+        reads[section, default: (0, 0)].left += 1
+        return reads[section, default: (0, 0)].left
+    }
+
+    /// Whether a read's answer is the page's newest, now that it landed.
+    func shows(_ section: ProfileSection, read: Int) -> Bool {
+        guard read > reads[section, default: (0, 0)].shown else { return false }
+        reads[section, default: (0, 0)].shown = read
+        return true
+    }
+
     @ObservationIgnored weak var boundModel: AppModel?
 
     private var modelFollowOverride: ProfileFollowResult? {
@@ -294,7 +310,8 @@ public final class ProfileSession {
         let generation = model.profileStore.mutationGeneration
         loadingOverview = true
         clearFailure(.overview) { overviewError = nil }
-        let read = Task { await readOverview(model: model, joining: joining, generation: generation) }
+        let number = leaves(.overview)
+        let read = Task { await readOverview(model: model, joining: joining, generation: generation, read: number) }
         overviewRead = (read, 0)
         await wait(for: read)
         if overviewRead?.task == read {

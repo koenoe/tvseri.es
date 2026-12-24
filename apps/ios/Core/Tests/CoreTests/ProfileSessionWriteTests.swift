@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Synchronization
 import Testing
@@ -83,6 +83,83 @@ struct ProfileSessionWriteTests {
         #expect(session.isStale(.overview, model: model))
         await session.loadOverview(model: model)
         #expect(reads.count(Self.overviewPath) == 2)
+    }
+
+    enum Page: CaseIterable, Sendable {
+        case overview, calendar, circle
+
+        var section: ProfileSection {
+            switch self {
+            case .overview: .overview
+            case .calendar: .calendar
+            case .circle: .circle
+            }
+        }
+
+        var fixture: String {
+            switch self {
+            case .overview: "app/profile-overview/visitor.json"
+            case .calendar: "app/profile-calendar/visitor.json"
+            case .circle: "app/profile-circle/visitor.json"
+            }
+        }
+
+        /// The fixture as the server answers it before the write (`count` 1)
+        /// or after it (2).
+        func answer(_ count: Int) throws -> Data {
+            try Fixture.data(fixture) { object in
+                switch self {
+                case .overview:
+                    var identity = object["identity"] as? [String: Any] ?? [:]
+                    identity["episodesCount"] = count
+                    object["identity"] = identity
+                case .calendar: object["today"] = "2026-11-0\(count)"
+                case .circle: object["followingCount"] = count
+                }
+            }
+        }
+
+        @MainActor
+        func shown(_ session: ProfileSession) -> Int? {
+            switch self {
+            case .overview: session.overview?.identity.episodesCount
+            case .calendar: session.calendar.flatMap { Int($0.today.suffix(1)) }
+            case .circle: session.circle?.followingCount
+            }
+        }
+    }
+
+    /// A read that left before a write and lands after the one read again
+    /// for it: the page keeps the newer answer, and stays current.
+    @Test(arguments: Page.allCases)
+    func anAnswerThatLeftBeforeAWriteNeverReplacesTheOneReadAfterIt(_ page: Page) async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let session = ProfileSession(username: "juno", region: "GB")
+        let gate = ManualGate()
+        let (before, after) = (try page.answer(1), try page.answer(2))
+        let arrived = Mutex(0)
+        let answered = Mutex(0)
+        await h.server.onAPIRequest {
+            // The first request waits; the one after the write goes through.
+            if arrived.withLock({ $0 += 1; return $0 }) == 1 { await gate.wait() }
+        }
+        await h.server.answerAPI { _ in
+            (200, [:], answered.withLock { $0 += 1; return $0 } == 1 ? after : before)
+        }
+
+        let first = Task { await session.load(page.section, model: model, force: false) }
+        await gate.waitUntilEntered()
+        model.profileStore.notifyLibraryChanged()
+        await session.load(page.section, model: model, force: true)
+        #expect(page.shown(session) == 2)
+
+        await gate.release()
+        await first.value
+
+        #expect(page.shown(session) == 2)
+        #expect(!session.isStale(page.section, model: model))
     }
 
     // MARK: Follow

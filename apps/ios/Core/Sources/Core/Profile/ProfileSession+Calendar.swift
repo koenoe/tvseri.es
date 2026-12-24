@@ -13,11 +13,13 @@ extension ProfileSession {
             return
         }
         let generation = model.profileStore.mutationGeneration
+        let read = leaves(.calendar)
         loadingCalendar = true
         clearFailure(.calendar) { calendarError = nil }
         defer { loadingCalendar = false }
         do throws(LoadError) {
             let fresh = try await model.load(.profileCalendar(username: username, region: region), joining: joining)
+            guard shows(.calendar, read: read) else { return }
             applyCalendar(fresh)
             noteSeen(.calendar, generation: generation, model: model)
         } catch {

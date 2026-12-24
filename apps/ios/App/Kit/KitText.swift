@@ -36,8 +36,7 @@ extension KitFont {
     /// (or the place's own) at this width, scaled by Dynamic Type.
     func lineBox(wide: Bool, lineHeight: CGFloat? = nil, typeSize: DynamicTypeSize) -> CGFloat {
         let spec = spec(wide: wide)
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        return UIFontMetrics(forTextStyle: spec.textStyle.uiKit).scaledValue(for: lineHeight ?? spec.lineHeight, compatibleWith: traits)
+        return spec.textStyle.scaled(lineHeight ?? spec.lineHeight, at: typeSize)
     }
 
     /// One line's box as a `Text` in `kitFont` lays it out on a screen of
@@ -91,14 +90,7 @@ extension KitFont {
         typeSize: DynamicTypeSize,
         legibility: LegibilityWeight?
     ) -> UIFont {
-        let scaledSize: CGFloat = if let textStyle {
-            UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(
-                for: size,
-                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-            )
-        } else {
-            size
-        }
+        let scaledSize = textStyle?.scaled(size, at: typeSize) ?? size
 
         guard face == .inter else {
             return UIFont(name: face.name, size: scaledSize)
@@ -196,8 +188,6 @@ private struct KitText: ViewModifier {
 
         private static func make(_ key: Key) -> Style {
             let spec = key.token.spec(wide: key.wide)
-            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(key.typeSize))
-            let metrics = UIFontMetrics(forTextStyle: spec.textStyle.uiKit)
             let size = key.size ?? spec.size
             let resolvedFont = KitFont.uiFont(
                 face: spec.face,
@@ -216,7 +206,7 @@ private struct KitText: ViewModifier {
             let targetLineHeight = key.token.lineBox(wide: key.wide, lineHeight: key.lineHeight, typeSize: key.typeSize)
             return Style(
                 font: Font(resolvedFont),
-                tracking: (key.tracking ?? spec.tracking) * metrics.scaledValue(for: size, compatibleWith: traits),
+                tracking: (key.tracking ?? spec.tracking) * spec.textStyle.scaled(size, at: key.typeSize),
                 leading: targetLineHeight - resolvedFont.lineHeight,
                 faceLineHeight: resolvedFont.lineHeight
             )
@@ -225,6 +215,12 @@ private struct KitText: ViewModifier {
 }
 
 extension Font.TextStyle {
+    /// `value` scaled with Dynamic Type as this text style.
+    func scaled(_ value: CGFloat, at typeSize: DynamicTypeSize) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        return UIFontMetrics(forTextStyle: uiKit).scaledValue(for: value, compatibleWith: traits)
+    }
+
     var uiKit: UIFont.TextStyle {
         switch self {
         case .largeTitle: .largeTitle

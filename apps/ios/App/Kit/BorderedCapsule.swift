@@ -8,8 +8,6 @@ import SwiftUI
 /// with `PrimaryCapsule` (lg 48, md/sm 44, xs 32). Disabled at 30%. Sizes
 /// under 44 keep a 44 pt hit target without growing their visual height.
 struct BorderedCapsule: ButtonStyle {
-    typealias Size = CapsuleSize
-
     var size: CapsuleSize = .sm
     /// The label leads with an icon: its side sits 2 tighter.
     var leadingIcon = true

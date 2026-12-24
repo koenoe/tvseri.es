@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The icons as SF Symbols (owner, 6 Dec; DESIGN.md, Icons): each of the
 /// web's icons names the symbol that says the same thing, so every place
@@ -176,7 +175,7 @@ struct GlyphIcon: View {
                 .scaledToFit()
                 .frame(width: fitted.width, height: fitted.height)
         } else if let glyph {
-            let target = scaledSize
+            let target = scaled(size)
             Image(glyph.image(bold: bold))
                 .resizable()
                 .scaledToFit()
@@ -184,23 +183,12 @@ struct GlyphIcon: View {
         }
     }
 
-    /// `value` scaled with `textStyle` at this text size, as the icon
-    /// scales; `nil` keeps it fixed.
-    static func scaled(_ value: CGFloat, textStyle: Font.TextStyle?, typeSize: DynamicTypeSize) -> CGFloat {
-        guard let textStyle else { return value }
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        return UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(for: value, compatibleWith: traits)
-    }
-
-    private var scaledSize: CGFloat {
-        Self.scaled(size, textStyle: textStyle, typeSize: typeSize)
-    }
-
     private var fittedBox: CGSize {
         let base = box ?? glyph?.drawn(at: size) ?? CGSize(width: size * 20 / 24, height: size * 20 / 24)
-        return CGSize(
-            width: Self.scaled(base.width, textStyle: textStyle, typeSize: typeSize),
-            height: Self.scaled(base.height, textStyle: textStyle, typeSize: typeSize)
-        )
+        return CGSize(width: scaled(base.width), height: scaled(base.height))
+    }
+
+    private func scaled(_ value: CGFloat) -> CGFloat {
+        textStyle?.scaled(value, at: typeSize) ?? value
     }
 }

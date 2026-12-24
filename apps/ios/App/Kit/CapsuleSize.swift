@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Shared capsule size scale for `PrimaryCapsule` and `BorderedCapsule`
 /// (web `controls.css` + iOS 27 control proportions):
@@ -38,8 +37,7 @@ enum CapsuleSize: Equatable, Sendable {
     /// `height` scaled with Dynamic Type as the label's text style, so every
     /// capsule of one size (and Apple's button beside them) matches.
     func scaledHeight(at typeSize: DynamicTypeSize) -> CGFloat {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        return UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(for: height, compatibleWith: traits)
+        textStyle.scaled(height, at: typeSize)
     }
 
     /// `pill-lg` 20, `pill-md` / `pill-sm` 16, `pill-xs` 14.

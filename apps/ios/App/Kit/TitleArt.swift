@@ -113,9 +113,7 @@ private struct WrittenTitle: View {
             let spec = shrinkSpec
             // The tallest the title may be: its lines at the token's line
             // height, scaled as kitFont scales it.
-            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-            let bound = UIFontMetrics(forTextStyle: spec.textStyle.uiKit)
-                .scaledValue(for: spec.lineHeight, compatibleWith: traits) * CGFloat(lines) + 1
+            let bound = spec.textStyle.scaled(spec.lineHeight, at: typeSize) * CGFloat(lines) + 1
             ViewThatFits(in: .vertical) {
                 ForEach(Self.steps.dropLast(), id: \.self) { step in
                     text(spec: spec, step: step)

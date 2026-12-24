@@ -120,7 +120,7 @@ struct IconLine<Words: View>: View {
 
     var body: some View {
         let textStyle = font.spec(wide: wide).textStyle
-        let slot = GlyphIcon.scaled(size * Self.slotShare, textStyle: textStyle, typeSize: typeSize)
+        let slot = textStyle.scaled(size * Self.slotShare, at: typeSize)
         let line = font.lineBox(wide: wide, lineHeight: lineHeight, typeSize: typeSize)
         // The icon beside the words rather than in a stack with them, so the
         // line keeps the words' baselines for a row that aligns by them; one

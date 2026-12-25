@@ -1,5 +1,5 @@
 export { API_METRICS_SAMPLE_RATE } from './apiMetrics';
-export { IOS_APP_ID } from './appleApp';
+export { IOS_APP_ID, IOS_BUNDLE_ID } from './appleApp';
 export { AUTH_EDGE_KEY_HEADER } from './authEdge';
 export {
   ACCOUNT_DELETING_DESCRIPTION,
@@ -63,7 +63,11 @@ export {
   LOGO_PATH,
   LOGO_VIEWBOX,
 } from './logo';
-export { MADE_FOR_MIN_NETWORKS, NETWORKS } from './networks';
+export {
+  MADE_FOR_MIN_NETWORKS,
+  NETWORKS,
+  STREAMING_NETWORK_IDS,
+} from './networks';
 export { CATCHING_UP_MIN } from './overview';
 export { PAGE_COLOR_VERSION } from './pageColor';
 export {

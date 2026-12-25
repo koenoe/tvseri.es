@@ -20,6 +20,9 @@ const resources = {
       }),
     ).toString('base64'),
   },
+  // Unset, as on a stage without the push key: nothing is sent
+  ApplePushKeyId: { value: 'unset' },
+  ApplePushPrivateKeyBase64: { value: 'unset' },
   Auth: { url: 'https://auth.test' },
   AuthSignIns: { name: 'AuthSignIns' },
   Cache: { name: 'Cache' },
@@ -35,6 +38,7 @@ const resources = {
   MetricsQueue: { url: 'https://sqs.test/metrics' },
   MetricsRaw: { name: 'MetricsRaw' },
   MetricsWebVitalsAggregated: { name: 'MetricsWebVitalsAggregated' },
+  Notifications: { name: 'Notifications' },
   OmdbApiKey: { value: 'test-omdb' },
   PreferredImages: { name: 'PreferredImages' },
   ScrobbleQueue: { url: 'https://sqs.test/scrobble' },

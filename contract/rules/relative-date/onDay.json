@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "at": 1798189200000,
+      "expected": "today",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1798308000000,
+      "expected": "tomorrow",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1798135200000,
+      "expected": "yesterday",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1798740000000,
+      "expected": "on Thursday",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1798826400000,
+      "expected": "on January 1",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1797703200000,
+      "expected": "on Saturday",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1797616800000,
+      "expected": "on December 18",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1767031200000,
+      "expected": "on December 29, 2025",
+      "now": 1798232400000,
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1798272000000,
+      "expected": "today",
+      "now": 1798232400000,
+      "zone": "Pacific/Auckland"
+    },
+    {
+      "at": 1793037600000,
+      "expected": "on Monday",
+      "now": 1792881000000,
+      "zone": "Europe/London"
+    }
+  ],
+  "description": "A day on either side of now in running text (AppMoment.style on-day, after its prefix: \"Reacher tomorrow\"): \"today\", \"tomorrow\", \"yesterday\", \"on Monday\" within six days either way, else \"on October 27\", and \"on December 29, 2025\" for a day of an earlier year (never for one to come). The day is the viewer's (zone, IANA). at and now are epoch ms.",
+  "rule": "onDay"
+}

@@ -39,8 +39,11 @@ import {
   resolveOpenOf,
 } from '@/lib/db/connections/unresolved';
 import { getWatchingTitles } from '@/lib/db/list';
+import { addEvent } from '@/lib/db/notifications';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
+import type { NotifyEvent } from '@/lib/notify/events';
+import { orLeaveOut } from '@/utils/orLeaveOut';
 import { decideSweep, planOf, rememberShows } from './candidates';
 import { asBrowser, readFailure } from './http';
 import { humanPauseMs } from './pace';
@@ -710,6 +713,44 @@ const recheckPage = async (
   return { ...sync, ...counts, strikes: 0 };
 };
 
+/** Longer than from one night's sync to the next: it had stopped */
+const GAP_MS = 26 * 60 * 60 * 1000;
+
+/**
+ * A first sync that is in, or one that runs again after it had stopped: what
+ * it has to say, if anything, is decided when it goes out
+ * (lib/notify/eventMessages.ts). The history is in either way.
+ */
+const tellSyncDone = async (
+  userId: string,
+  { lastSyncedAt, service }: Connection,
+  { chainId, nightly, seriesIds, written }: StoredSync,
+) => {
+  const now = Date.now();
+  const event: NotifyEvent | null =
+    lastSyncedAt === null
+      ? {
+          episodes: written,
+          kind: 'first-sync',
+          seriesIds: seriesIds ?? [],
+          service,
+        }
+      : now - lastSyncedAt > GAP_MS
+        ? {
+            episodes: written,
+            kind: 'sync-back',
+            nightly: Boolean(nightly),
+            service,
+            since: lastSyncedAt,
+          }
+        : null;
+  if (event) {
+    await orLeaveOut('Notify: sync done', () =>
+      addEvent(userId, `${service}#${chainId}`, event, now),
+    );
+  }
+};
+
 const finish = async (
   run: Run,
   connection: Connection,
@@ -729,6 +770,7 @@ const finish = async (
     return 'stale';
   }
   logRunEnd(run, finished, null, 'end');
+  await tellSyncDone(run.userId, connection, finished);
   return 'done';
 };
 

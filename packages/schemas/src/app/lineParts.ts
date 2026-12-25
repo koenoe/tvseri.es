@@ -13,12 +13,13 @@ export const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
  * A moment the app words on its own clock: `prefix`, then the instant by
  * `formatMoment` in `style` (`contract/rules/relative-date`): `at` "today
  * at 21:14", `day` "Oct 2", `day-first` "Today, 21:14", `time-first`
- * "21:14 today"
+ * "21:14 today", `on-day` a day on either side of now, "tomorrow", "on
+ * Monday", "on October 27"
  */
 export const AppMomentSchema = v.strictObject({
   at: v.number(),
   prefix: v.string(),
-  style: v.picklist(['at', 'day', 'day-first', 'time-first']),
+  style: v.picklist(['at', 'day', 'day-first', 'on-day', 'time-first']),
 });
 
 /** A share of the brand mixed into the ground, 0 to 1 */

@@ -169,6 +169,34 @@ describe('contract/rules/relative-date', () => {
     );
   });
 
+  it('formatMoment on-day: a day on either side of now, as Notifications’ rows say it', async () => {
+    const now = at('2026-12-25T21:00:00Z');
+    const table: ReadonlyArray<readonly [number, number, string]> = [
+      [at('2026-12-25T09:00:00Z'), now, 'Europe/London'],
+      [at('2026-12-26T18:00:00Z'), now, 'Europe/London'],
+      [at('2026-12-24T18:00:00Z'), now, 'Europe/London'],
+      [at('2026-12-31T18:00:00Z'), now, 'Europe/London'],
+      [at('2027-01-01T18:00:00Z'), now, 'Europe/London'],
+      [at('2026-12-19T18:00:00Z'), now, 'Europe/London'],
+      [at('2026-12-18T18:00:00Z'), now, 'Europe/London'],
+      [at('2025-12-29T18:00:00Z'), now, 'Europe/London'],
+      // Tomorrow already there
+      [at('2026-12-26T08:00:00Z'), now, 'Pacific/Auckland'],
+      // The clocks go back that night
+      [at('2026-10-26T18:00:00Z'), at('2026-10-24T22:30:00Z'), 'Europe/London'],
+    ];
+    await expectRule(
+      'onDay',
+      'A day on either side of now in running text (AppMoment.style on-day, after its prefix: "Reacher tomorrow"): "today", "tomorrow", "yesterday", "on Monday" within six days either way, else "on October 27", and "on December 29, 2025" for a day of an earlier year (never for one to come). The day is the viewer\'s (zone, IANA). at and now are epoch ms.',
+      table.map(([when, now, zone]) => ({
+        at: when,
+        expected: formatMoment(when, now, 'on-day', zone),
+        now,
+        zone,
+      })),
+    );
+  });
+
   it('syncedWhen: when a synced watch came in, as an In progress row says it', async () => {
     const table: ReadonlyArray<readonly [number, number]> = [
       [at('2026-11-12T08:00:00Z'), NOW],

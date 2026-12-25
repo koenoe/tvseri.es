@@ -4,9 +4,11 @@ import {
   serviceOfSource,
   type WatchSource,
 } from '@tvseri.es/schemas';
-import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
-
-import { APP_NAMES } from '@/components/brand/appNames';
+import {
+  APP_NAMES,
+  CONNECTION_PROVIDERS,
+  generateTmdbImageUrl,
+} from '@tvseri.es/utils';
 import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 
 /**

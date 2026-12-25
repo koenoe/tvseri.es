@@ -6,6 +6,8 @@ import type { DynamoDBStreamEvent } from 'aws-lambda';
 import { Resource } from 'sst';
 
 import { writeIf } from '@/lib/db/conditional';
+import { addEvent } from '@/lib/db/notifications';
+import { orLeaveOut } from '@/utils/orLeaveOut';
 
 type FollowItem = {
   followerId: string;
@@ -37,6 +39,17 @@ const updateUserCount = async (
   await writeIf(command);
 };
 
+/** Never fails the batch: its counters would be added again */
+const tellNewFollower = ({ followerId, followingId }: FollowItem) =>
+  orLeaveOut('Notify: follower', () =>
+    addEvent(
+      followingId,
+      followerId,
+      { followerId, kind: 'follower' },
+      Date.now(),
+    ),
+  );
+
 /**
  * A failing batch throws; the event source mapping bisects it and retries, then
  * sends it to the DLQ. Deltas applied before the failure are applied again on
@@ -46,6 +59,7 @@ export const handler = async (event: DynamoDBStreamEvent) => {
   // One counter update per user per batch, however many follows changed
   const followerCountChanges = new Map<string, number>();
   const followingCountChanges = new Map<string, number>();
+  const newFollows: FollowItem[] = [];
 
   for (const record of event.Records) {
     // A MODIFY doesn't change who follows whom
@@ -64,6 +78,9 @@ export const handler = async (event: DynamoDBStreamEvent) => {
     ) as FollowItem;
 
     const delta = record.eventName === 'INSERT' ? 1 : -1;
+    if (delta === 1) {
+      newFollows.push(followItem);
+    }
 
     followerCountChanges.set(
       followItem.followingId,
@@ -89,6 +106,7 @@ export const handler = async (event: DynamoDBStreamEvent) => {
     .map(([userId, delta]) => updateUserCount(userId, 'followingCount', delta));
 
   await Promise.all([...followerUpdates, ...followingUpdates]);
+  await Promise.all(newFollows.map(tellNewFollower));
 
   console.log(
     `[COUNTS] Updated ${followerUpdates.length} followerCounts, ${followingUpdates.length} followingCounts`,

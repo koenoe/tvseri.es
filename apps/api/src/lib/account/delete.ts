@@ -22,6 +22,7 @@ import { connectionsPk } from '@/lib/db/connections/keys';
 import { revokeLinkCode } from '@/lib/db/connections/linkCode';
 import { followersPk, followingPk } from '@/lib/db/follow/keys';
 import { userPk } from '@/lib/db/list/keys';
+import { notificationKeysOf } from '@/lib/db/notifications';
 import { deletePasskeys } from '@/lib/db/passkeys';
 import { queryPages } from '@/lib/db/query';
 import { isLiveUser, releaseHandleClaim } from '@/lib/db/user';
@@ -70,15 +71,15 @@ const deleteClaims = async (userId: string) => {
 
 /**
  * Delete account, as steps on a queue (lambdas/deleteAccount.ts):
- * - `data`: the streaming connections (stored sign-ins and the live link
- *   code) first, then follows (both ways; the follow stream fixes the other
+ * - `data`: their phones (nothing is told to a deleted account), the
+ *   streaming connections (stored sign-ins and the live link code), then follows (both ways; the follow stream fixes the other
  *   users' counts) and the watched history (the watched stream then clears
  *   lists);
  * - `lists` (15 min later, once the stream settled): lists and prefs,
  *   sign-ins, the cache keys, Sign in with Apple (its tokens revoked at
  *   Apple, its Apple ID released), the passkeys and their claims, the
  *   handle and email claims, then the Users item;
- * - `sweep` (15 min later): connections, follows, watched, sign-ins (Apple's
+ * - `sweep` (15 min later): phones, connections, follows, watched, sign-ins (Apple's
  *   and passkeys too) and lists once more, for rows written while it ran.
  * Every step deletes final state only, so any of them can run again.
  */
@@ -209,6 +210,19 @@ const deleteConnections = async (userId: string, hasTime: () => boolean) => {
   );
 };
 
+/**
+ * Their phones first of all: from here on nothing can be told to one. A few
+ * keys, so one go
+ */
+const deleteNotifications = async (userId: string) => {
+  await batchWrite(
+    Resource.Notifications.name,
+    (await notificationKeysOf(userId)).map((Key) => ({
+      DeleteRequest: { Key },
+    })),
+  );
+};
+
 const deleteFollows = async (userId: string, hasTime: () => boolean) => {
   // gsi1: the user's followers; gsi2: who the user follows
   for (const [index, key] of [
@@ -264,6 +278,10 @@ export const runDeleteAccountStep = async (
     (await isLiveUser(userId))
   ) {
     return 'refused';
+  }
+
+  if (step !== 'lists') {
+    await deleteNotifications(userId);
   }
 
   if (step === 'data') {

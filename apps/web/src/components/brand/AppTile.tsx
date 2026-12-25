@@ -1,6 +1,5 @@
+import type { AppBrand } from '@tvseri.es/utils';
 import cn from '@/lib/cn';
-
-import type { AppBrand } from './appNames';
 import { APP_TILES } from './appTiles';
 
 /** The tile's box (the placeholder draws the same); the rim edges a dark logo tile on the dark card */

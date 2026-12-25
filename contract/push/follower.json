@@ -1,0 +1,19 @@
+{
+  "aps": {
+    "alert": {
+      "body": "You both watch Severance and The Bear.",
+      "title": "mara follows you"
+    },
+    "sound": "default",
+    "category": "message",
+    "thread-id": "followers",
+    "mutable-content": 0
+  },
+  "message": {
+    "kind": "followers",
+    "open": {
+      "screen": "member",
+      "username": "mara"
+    }
+  }
+}

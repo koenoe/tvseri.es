@@ -2,7 +2,7 @@
 
 import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
 
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES } from '@tvseri.es/utils';
 import UpdateExtension from '@/components/extension/UpdateExtension';
 import { checkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';

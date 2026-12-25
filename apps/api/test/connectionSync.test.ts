@@ -30,6 +30,7 @@ import {
   saveConnection,
 } from '@/lib/db/connections';
 import { MAX_OPEN } from '@/lib/db/connections/unresolved';
+import { registerDevice } from '@/lib/db/notifications';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { MIN_OPEN_MS } from '@/lib/upstream/breaker';
 import { db, sqsMessages } from './db';
@@ -934,6 +935,56 @@ describe('a sync run', () => {
         seasonNumber: 1,
         watchedAt: NOW - 10 * DAY,
       }),
+    ]);
+  });
+
+  it('has something to tell when a first sync is in, and when one runs again after a stop', async () => {
+    const told = () =>
+      db
+        .dump('Notifications')
+        .filter((item) => String(item.sk).startsWith('EVENT#'))
+        .map((item) => item.event);
+    await registerDevice(
+      USER_ID,
+      { environment: 'production', timeZone: 'UTC', token: 'a'.repeat(64) },
+      NOW,
+    );
+    await seedConnection();
+    pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+    await syncNow();
+    await runQueued();
+    const first = {
+      episodes: 1,
+      kind: 'first-sync',
+      seriesIds: [expect.any(Number)],
+      service: 'netflix',
+    };
+    expect(told()).toEqual([first]);
+
+    // The next day's says nothing
+    sqsMessages.length = 0;
+    pages = [[]];
+    vi.setSystemTime(NOW + DAY);
+    await syncNow();
+    await runQueued();
+    expect(told()).toEqual([first]);
+
+    sqsMessages.length = 0;
+    pages = [
+      [episode(102, 'Show One', 'Season 1', 'Episode 2', NOW + 2 * DAY)],
+    ];
+    vi.setSystemTime(NOW + 6 * DAY);
+    await syncNow();
+    await runQueued();
+    expect(told()).toEqual([
+      first,
+      {
+        episodes: 1,
+        kind: 'sync-back',
+        nightly: false,
+        service: 'netflix',
+        since: NOW + DAY,
+      },
     ]);
   });
 

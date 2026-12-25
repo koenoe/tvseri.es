@@ -474,6 +474,33 @@ export const NETWORKS: ReadonlyArray<NetworkEntry> = [
 ];
 
 /**
+ * TMDB network ids of streaming services: a new episode is there from
+ * midnight Pacific on its air day, where a TV channel shows it that evening.
+ * Regional twins (`Max`) included; a service missing here is told about a
+ * day later than it could be, never too early.
+ */
+export const STREAMING_NETWORK_IDS: ReadonlySet<number> = new Set([
+  /** Netflix */
+  213,
+  /** Hulu */
+  453,
+  /** Prime Video */
+  1024,
+  /** Crunchyroll */
+  1112,
+  /** Apple TV */
+  2552,
+  /** Disney+ */
+  2739,
+  /** Max */
+  3186,
+  /** Peacock */
+  3353,
+  /** Paramount+ */
+  4330,
+]);
+
+/**
  * A country landing's "Made for" switch needs this many qualifying networks:
  * the API sends none below it, and the web draws "Best from" instead
  */

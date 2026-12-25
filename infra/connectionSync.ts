@@ -48,6 +48,7 @@ const connectionSync = connectionSyncQueue.subscribe(
       dominantColor,
       dynamo.cache,
       dynamo.lists,
+      dynamo.notifications, // "Netflix is in" (lib/notify)
       dynamo.preferredImages,
       dynamo.watched,
       connectionSyncQueue,

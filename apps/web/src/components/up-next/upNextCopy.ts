@@ -3,9 +3,13 @@ import {
   serviceOfSource,
   type UpNextItem,
 } from '@tvseri.es/schemas';
-import { DAY_MS, formatRuntime, hasAiredAt, todayUtc } from '@tvseri.es/utils';
-
-import { APP_NAMES } from '@/components/brand/appNames';
+import {
+  APP_NAMES,
+  DAY_MS,
+  formatRuntime,
+  hasAiredAt,
+  todayUtc,
+} from '@tvseri.es/utils';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { formatMonthYear } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';

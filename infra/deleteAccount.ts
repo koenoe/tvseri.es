@@ -60,6 +60,7 @@ const deleteAccount = deleteAccountQueue.subscribe(
       dynamo.cache,
       dynamo.follow,
       dynamo.lists,
+      dynamo.notifications,
       dynamo.users,
       dynamo.watched,
     ],

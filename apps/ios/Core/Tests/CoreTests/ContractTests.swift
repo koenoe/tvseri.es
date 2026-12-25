@@ -28,6 +28,7 @@ struct ContractTests {
         case "home": Home.self
         case "home-me": HomeMe.self
         case "me": Me.self
+        case "notifications": NotificationsPage.self
         case "passkey-creation": PasskeyCreation.self
         case "passkeys": Passkeys.self
         case "person": PersonPage.self
@@ -71,7 +72,7 @@ struct ContractTests {
     /// Answers the app never reads, and those only their own suites can:
     /// the attest routes (`IntegrityServerTests`) and Plex's URL (`PlexCardTests`).
     private static let elsewhere: Set = [
-        "attest-challenge", "attest-token", "brought-in", "connections-sync", "me-delete", "plex-url", "welcome-stamped",
+        "attest-challenge", "attest-token", "brought-in", "connections-sync", "me-delete", "notifications-saved", "plex-url", "welcome-stamped",
     ]
 
     /// A folder with no row here fails: a new endpoint gets its type.

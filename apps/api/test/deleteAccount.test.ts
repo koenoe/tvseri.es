@@ -14,9 +14,9 @@ import { fakeKms } from '@tvseri.es/utils/fakeKms';
 import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
 import type { SQSEvent } from 'aws-lambda';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { handler as deleteAccount } from '@/lambdas/deleteAccount';
 import { createAppleRevoke } from '@/lib/account/apple';
+import { registerDevice } from '@/lib/db/notifications';
 import { db, sqsMessages } from './db';
 import { fakeFetch } from './fakeHttp';
 import { lambdaContext } from './lambdaContext';
@@ -169,6 +169,14 @@ describe('delete account', () => {
 
   it("deletes everything of the user, in steps, and nothing of anyone else's", async () => {
     seedEverything();
+    const phone = (token: string) => ({
+      environment: 'production' as const,
+      timeZone: 'UTC',
+      token: token.repeat(64),
+    });
+    await registerDevice(USER_ID, phone('a'), 1);
+    await registerDevice(OTHER_USER_ID, phone('b'), 1);
+    const theirs = keysOf('Notifications').length / 2;
     const response = await request('/me', {
       as: USER_ID,
       body: { confirm: 'wren' },
@@ -203,8 +211,10 @@ describe('delete account', () => {
     // Its own code: the web signs this session out, never one it couldn't verify
     expect(await me.json()).toMatchObject({ message: 'AccountGone' });
 
-    // `data`: follows and watched history
+    // `data`: phones, follows and watched history
     await runQueue();
+    expect(keysOf('Notifications')).toHaveLength(theirs);
+    expect(keysOf('Notifications')).toContain(`USER#${OTHER_USER_ID}|MEMBER`);
     expect(keysOf('Watched')).toEqual([
       `USER#${OTHER_USER_ID}|SERIES#1#S001#E001`,
     ]);

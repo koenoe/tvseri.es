@@ -59,6 +59,8 @@ const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
   'connections-disconnect',
   'connections-link',
   'connections-sync',
+  'notifications',
+  'notifications-saved',
 ]);
 
 const current = casesIn('app');

@@ -28,6 +28,11 @@ export const TABLES: Readonly<Record<string, TableSchema>> = {
   MetricsApiAggregated: { hashKey: 'pk', rangeKey: 'sk' },
   MetricsRaw: { hashKey: 'pk', rangeKey: 'sk' },
   MetricsWebVitalsAggregated: { hashKey: 'pk', rangeKey: 'sk' },
+  Notifications: {
+    globalIndexes: { due: { hashKey: 'onPk', rangeKey: 'nextAt' } },
+    hashKey: 'pk',
+    rangeKey: 'sk',
+  },
   PreferredImages: { hashKey: 'pk' },
   Users: {
     globalIndexes: {

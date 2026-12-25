@@ -17,6 +17,7 @@
     "@tvseri.es/import": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "@tvseri.es/utils": "workspace:*",
+    "apns2": "14.0.0",
     "cbor2": "2.4.2",
     "hono": "^4.13.24",
     "node-app-attest": "2.2.0",

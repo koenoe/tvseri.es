@@ -1,6 +1,5 @@
+import { APP_NAMES, type AppBrand } from '@tvseri.es/utils';
 import type { ComponentType } from 'react';
-
-import { APP_NAMES, type AppBrand } from './appNames';
 import AppleTvLogo from './logos/AppleTvLogo';
 import BbcIplayerLogo from './logos/BbcIplayerLogo';
 import DisneyPlusLogo from './logos/DisneyPlusLogo';

@@ -35,11 +35,13 @@ import { getSetupStatus } from '@/lib/setup';
 import { requireAuth, type SignedInVariables } from '@/middleware/auth';
 import { ViewerRegionQuerySchema } from '@/utils/params';
 import connections from './connections';
+import devices from './devices';
 import exportRoutes from './export';
 import home from './home';
 import imports from './imports';
 import ledger from './ledger';
 import member from './member';
+import notifications from './notifications';
 import passkeys from './passkeys';
 import person from './person';
 import series from './series';
@@ -246,10 +248,12 @@ app.put(
 app.route('/ledger', ledger);
 app.route('/person', person);
 app.route('/connections', connections);
+app.route('/devices', devices);
 app.route('/export', exportRoutes);
 app.route('/home', home);
 app.route('/imports', imports);
 app.route('/member', member);
+app.route('/notifications', notifications);
 app.route('/passkeys', passkeys);
 app.route('/series', series);
 

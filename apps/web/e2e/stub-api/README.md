@@ -95,6 +95,8 @@ People: alex (60 shows, 2 stopped: The Chosen this year, Midsomer Murders in 202
 
 Writes: `POST /user/:id/list/:list`, `DELETE /user/:id/list/:list/:itemId` and `PATCH /me/series/:id/prefs` `{ paused }` update the test's Library (Undo's `createdAt` keeps the order; a stop stamps `stoppedAt`, Keep or `null` ends it), then pass on to the fixture that answered before. Outage profiles: `out-<mode>-<read>` (`fixtures/user-profile/outage.ts`); a read of the viewer's own (`/me/...`) fails through `POST /__stub/outage` `{ includes, mode }`.
 
+Notifications (`fixtures/settings-notifications.ts`): `GET /me/notifications`, `PUT /me/notifications/:kind`, `PUT /me/devices`, `POST /me/devices/remove`. alex has something ahead on every row, everyone else nothing; choices and phones live as long as the process.
+
 Passkeys (`fixtures/settings-passkeys.ts`, store in `fixtures/settings/passkeys.ts`): `GET`/`POST /me/passkeys`, `POST /me/passkeys/options`, `PATCH`/`DELETE /me/passkeys/:id`, by the API's rules (ten at most, a challenge used once, a credential on one account only). alex has two (Mac, never used; iPhone, used Nov 11); everyone else none; nina, made on the stub's today, gets `offer`. The relying party is `localhost` and the challenge is the same per viewer every time (the app's contract files stay put); an add needs only a `webauthn.create` `clientDataJSON` for the open challenge, no signature check (the API does that).
 
 Not this show (`fixtures/settings.ts`): `GET`/`POST`/`DELETE /me/connections/:service/not-this-show`, kept per test; `POST` remembers the show's own title (the API's fallback) and answers 404 for an unknown show. alex's The Bear S02E06 is a Netflix sync mark (`fixtures/show/store.ts`), so its unmark toast offers Not this show.

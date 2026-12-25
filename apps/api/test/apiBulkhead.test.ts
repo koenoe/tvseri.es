@@ -71,6 +71,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me/ledger/:id': 'catalogue',
   'GET /me/library-ids': 'write',
   'GET /me/member': 'catalogue',
+  // Reads what's next from the catalogue
+  'GET /me/notifications': 'catalogue',
   'GET /me/overview': 'catalogue',
   'GET /me/passkeys': 'write',
   'GET /me/person/:id/watched': 'catalogue',
@@ -181,6 +183,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'POST /app-attest/assertions': 'write',
   'POST /app-attest/attestations': 'write',
   'POST /me/connections/link-code': 'write',
+  'POST /me/devices/remove': 'write',
   'POST /me/imports': 'write',
   'POST /me/imports/:importId/batch': 'write',
   'POST /me/imports/check': 'write',
@@ -199,6 +202,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'POST /webhook/type/:type{plex}': 'write',
   'PUT /admin/preferred-images/series/:id{[0-9]+}': 'catalogue',
   'PUT /me': 'write',
+  'PUT /me/devices': 'write',
+  'PUT /me/notifications/:kind': 'write',
   'PUT /me/watch-providers': 'write',
   'PUT /me/welcome': 'write',
 };

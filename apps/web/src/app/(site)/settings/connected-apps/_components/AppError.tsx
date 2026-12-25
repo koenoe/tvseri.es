@@ -1,10 +1,9 @@
 'use client';
 
+import { APP_NAMES } from '@tvseri.es/utils';
 import { catchError, type ErrorInfo } from 'next/error';
 import { type ReactNode, useCallback, useTransition } from 'react';
-
 import AppTile from '@/components/brand/AppTile';
-import { APP_NAMES } from '@/components/brand/appNames';
 import { GhostBox } from '@/components/connections/pass/PassGhosts';
 import PassPlace from '@/components/connections/pass/PassPlace';
 import { ROW_BOX } from '@/components/connections/pass/RowGhost';

@@ -1,0 +1,21 @@
+{
+  "aps": {
+    "alert": {
+      "body": "46 episodes in 9 weeks.",
+      "title": "You finished The Bear"
+    },
+    "sound": "default",
+    "category": "finished",
+    "thread-id": "series",
+    "mutable-content": 1
+  },
+  "message": {
+    "favourite": 136315,
+    "kind": "finished",
+    "open": {
+      "screen": "series",
+      "seriesId": 136315
+    },
+    "picture": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/p.jpg"
+  }
+}

@@ -35,6 +35,14 @@ declare module "sst" {
       "type": "sst.sst.Secret"
       "value": string
     }
+    "ApplePushKeyId": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "ApplePushPrivateKeyBase64": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
     "Auth": {
       "type": "sst.aws.Auth"
       "url": string
@@ -137,6 +145,10 @@ declare module "sst" {
       "type": "sst.aws.Dynamo"
     }
     "MetricsWebVitalsAggregated": {
+      "name": string
+      "type": "sst.aws.Dynamo"
+    }
+    "Notifications": {
       "name": string
       "type": "sst.aws.Dynamo"
     }

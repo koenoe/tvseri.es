@@ -109,6 +109,7 @@ const apiFunctionArgs = {
     dynamo.lists,
     dynamo.metricsApi,
     dynamo.metricsWebVitals,
+    dynamo.notifications, // phones and what they are told (routes/me/notifications.ts)
     dynamo.preferredImages,
     dynamo.users,
     dynamo.watched,

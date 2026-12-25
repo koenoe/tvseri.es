@@ -1,6 +1,6 @@
+import { APP_NAMES } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
 import AppTile from '@/components/brand/AppTile';
-import { APP_NAMES } from '@/components/brand/appNames';
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import type { AppBrand } from '@/lib/connections/services';
 import { LiveZoneGhost } from './LiveZone';

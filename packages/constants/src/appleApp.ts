@@ -2,7 +2,7 @@
 const APPLE_TEAM_ID = 'DKH28E327P';
 
 /** The iOS app's bundle id (`TVS_BUNDLE_ID` in apps/ios/Config) */
-const IOS_BUNDLE_ID = 'es.tvseri.app';
+export const IOS_BUNDLE_ID = 'es.tvseri.app';
 
 /**
  * The iOS app's App ID, `<team>.<bundle>`: what the AASA names and what

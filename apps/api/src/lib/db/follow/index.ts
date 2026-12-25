@@ -150,6 +150,28 @@ const getFollowPage = async (
   };
 };
 
+/** Who followed them last, and when (epoch ms); null without followers */
+export const getLastFollow = async (
+  userId: string,
+): Promise<Readonly<{ at: number; followerId: string }> | null> => {
+  const { Items } = await client.send(
+    new QueryCommand({
+      ExpressionAttributeValues: marshall({ ':pk': followersPk(userId) }),
+      IndexName: 'gsi1',
+      KeyConditionExpression: 'gsi1pk = :pk',
+      Limit: 1,
+      ScanIndexForward: false,
+      TableName: Resource.Follow.name,
+    }),
+  );
+  const [item] = Items ?? [];
+  if (!item) {
+    return null;
+  }
+  const { createdAt, followerId } = unmarshall(item);
+  return { at: Number(createdAt), followerId };
+};
+
 export const getFollowers = (input: FollowListInput) =>
   getFollowPage(input, {
     index: 'gsi1',

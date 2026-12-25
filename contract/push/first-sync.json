@@ -1,0 +1,17 @@
+{
+  "aps": {
+    "alert": {
+      "body": "148 episodes, from Stranger Things to Wednesday.",
+      "title": "Netflix is in"
+    },
+    "sound": "default",
+    "thread-id": "syncs",
+    "mutable-content": 0
+  },
+  "message": {
+    "open": {
+      "screen": "connection",
+      "service": "netflix"
+    }
+  }
+}

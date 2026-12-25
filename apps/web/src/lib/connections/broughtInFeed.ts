@@ -7,7 +7,7 @@ import {
   type WatchSource,
 } from '@tvseri.es/schemas';
 
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES } from '@tvseri.es/utils';
 import { appService } from '@/lib/connections/services/app';
 import { PLEX_APP_COLOURS } from '@/lib/connections/services/plexColours';
 import { loadHistoryPage } from '@/lib/profile/pages';

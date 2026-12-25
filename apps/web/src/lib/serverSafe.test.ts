@@ -130,6 +130,7 @@ const MODULES = {
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
   'lib/marking/wait': () => import('@/lib/marking/wait'),
   'lib/marking/when': () => import('@/lib/marking/when'),
+  'lib/notifications/rows': () => import('@/lib/notifications/rows'),
   'lib/passkeys/passkeyCopy': () => import('@/lib/passkeys/passkeyCopy'),
   'lib/profile/almostDoneCopy': () => import('@/lib/profile/almostDoneCopy'),
   'lib/profile/borrowable': () => import('@/lib/profile/borrowable'),

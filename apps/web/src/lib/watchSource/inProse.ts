@@ -1,6 +1,6 @@
 import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES } from '@tvseri.es/utils';
 import { andList, orList } from '@/lib/format/list';
 
 /** The services a sync reads, in Connected apps' order: "Netflix, … and BBC iPlayer" */

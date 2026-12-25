@@ -2,11 +2,7 @@ import type { ConnectionService } from '@tvseri.es/schemas';
 
 export type AppBrand = 'plex' | ConnectionService;
 
-/**
- * Apart from the logos (`appTiles.ts`): the marking commands' toasts name a
- * service on every page, and the logos' SVG paths would ride along into each
- * page's JS.
- */
+/** What a connected app is called, on every page and in every message */
 export const APP_NAMES: Readonly<Record<AppBrand, string>> = {
   appletv: 'Apple TV+',
   bbc: 'BBC iPlayer',

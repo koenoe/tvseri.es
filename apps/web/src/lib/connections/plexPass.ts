@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { AppPlexCard, WebhookStatus } from '@tvseri.es/schemas';
 
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES } from '@tvseri.es/utils';
 import { plexLook } from '@/lib/connections/appState';
 import { loadPassReads, type PassReads } from '@/lib/connections/passReads';
 import { plexCardPlan } from '@/lib/connections/plexCard';

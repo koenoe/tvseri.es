@@ -31,26 +31,40 @@ public enum RelativeDate {
     /// the web words in the viewer's own zone (`zone` on `formatWhen`, as
     /// Settings' passkey dates) passes theirs.
     public static func when(_ date: Date, now: Date, capital: Bool = true, timeZone: TimeZone = .gmt) -> String {
-        var calendar = utc
-        calendar.timeZone = timeZone
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        let today = calendar.dateComponents([.year, .month, .day], from: now)
-        // The two days as UTC midnights, so their difference is whole days
-        // whatever the zone's daylight saving.
-        let day = utc.date(from: parts) ?? date
-        let days = Self.day(utc.date(from: today) ?? now) - Self.day(day)
+        let day = zonedDay(date, timeZone: timeZone)
+        let today = zonedDay(now, timeZone: timeZone)
+        let days = Self.day(today) - Self.day(day)
         let words: String
         switch days {
         case 0: words = "Today"
         case 1: words = "Yesterday"
         case 2...6: words = weekdays[utc.component(.weekday, from: day) - 1]
         default:
-            let monthDay = "\(shortMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
-            let sameYear = parts.year == today.year
-            words = sameYear ? monthDay : "\(monthDay), \(parts.year ?? 0)"
+            let isThisYear = utc.component(.year, from: day) == utc.component(.year, from: today)
+            words = isThisYear ? monthDay(day) : "\(monthDay(day)), \(utc.component(.year, from: day))"
         }
         guard !capital, days == 0 || days == 1 else { return words }
         return words.lowercased()
+    }
+
+    /// `onDay`: a day on either side of now in running text, "today",
+    /// "tomorrow", "yesterday", "on Monday" within six days either way, else
+    /// "on October 27", its year only for a day of an earlier one. In the
+    /// viewer's own zone.
+    private static func onDay(_ date: Date, now: Date, timeZone: TimeZone) -> String {
+        let day = zonedDay(date, timeZone: timeZone)
+        let today = zonedDay(now, timeZone: timeZone)
+        switch Self.day(day) - Self.day(today) {
+        case 0: return "today"
+        case 1: return "tomorrow"
+        case -1: return "yesterday"
+        case -6...6: return "on \(longWeekdays[utc.component(.weekday, from: day) - 1])"
+        default:
+            let parts = utc.dateComponents([.year, .month, .day], from: day)
+            let words = "on \(longMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
+            let isEarlierYear = day < today && parts.year != utc.component(.year, from: today)
+            return isEarlierYear ? "\(words), \(parts.year ?? 0)" : words
+        }
     }
 
     /// `formatMonthDay`: "Mar 4", a UTC day: the server words the same snooze
@@ -78,7 +92,7 @@ public enum RelativeDate {
     /// 24-hour clock in the viewer's own zone. `at` "today at 21:14", "Nov 8
     /// at 21:05" (a status line); `day` the day alone, "today", "Oct 2";
     /// `dayFirst` "Today, 21:14" (lists); `timeFirst` "21:14 today" (a
-    /// nav line).
+    /// nav line); `onDay` a day to come or past, "tomorrow", "on Monday".
     public static func moment(_ date: Date, now: Date, style: Moment.Style = .at, timeZone: TimeZone = .current) -> String {
         let clock = clock(date, timeZone: timeZone)
         let label = when(date, now: now, capital: style == .dayFirst, timeZone: timeZone)
@@ -87,6 +101,7 @@ public enum RelativeDate {
         case .at: return "\(label) at \(clock)"
         case .timeFirst: return "\(clock) \(label)"
         case .dayFirst: return "\(label), \(clock)"
+        case .onDay: return onDay(date, now: now, timeZone: timeZone)
         }
     }
 
@@ -181,6 +196,14 @@ public enum RelativeDate {
             return parsed
         }
         return try? Date.ISO8601FormatStyle(includingFractionalSeconds: false, timeZone: .gmt).parse(text)
+    }
+
+    /// The day `date` falls on in `timeZone`, as that day's UTC midnight: two
+    /// of them are whole days apart whatever the zone's daylight saving.
+    private static func zonedDay(_ date: Date, timeZone: TimeZone) -> Date {
+        var calendar = utc
+        calendar.timeZone = timeZone
+        return utc.date(from: calendar.dateComponents([.year, .month, .day], from: date)) ?? date
     }
 
     /// Whole UTC days since the epoch.

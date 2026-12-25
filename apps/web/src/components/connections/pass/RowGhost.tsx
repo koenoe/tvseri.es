@@ -1,5 +1,5 @@
+import { APP_NAMES } from '@tvseri.es/utils';
 import AppTile from '@/components/brand/AppTile';
-import { APP_NAMES } from '@/components/brand/appNames';
 import { TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';

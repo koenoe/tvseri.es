@@ -1,7 +1,5 @@
 import type { ConnectionService, ConnectionSummary } from '@tvseri.es/schemas';
-import { formatGrouped, plural } from '@tvseri.es/utils';
-
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES, formatGrouped, plural } from '@tvseri.es/utils';
 import { isSyncing } from '@/lib/connections/syncState';
 
 import { orderConnections } from './connectionOrder';

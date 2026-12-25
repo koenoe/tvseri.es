@@ -18,6 +18,10 @@ export async function stubApiFetch(): Promise<typeof fetch> {
       path: url.pathname,
       query: url.searchParams,
     });
+    // No body may ride with a 204: `Response.json` throws on one
+    if (result?.status === 204) {
+      return new Response(null, { headers: result.headers, status: 204 });
+    }
     return result
       ? Response.json(result.body ?? null, {
           headers: result.headers,

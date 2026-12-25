@@ -9,6 +9,8 @@ public struct Moment: Decodable, Sendable, Equatable {
         case at
         case day
         case dayFirst = "day-first"
+        /// "tomorrow", "on Monday" (`contract/rules/relative-date/onDay.json`)
+        case onDay = "on-day"
         case timeFirst = "time-first"
     }
 

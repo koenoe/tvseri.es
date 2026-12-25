@@ -1,0 +1,18 @@
+{
+  "aps": {
+    "alert": {
+      "body": "",
+      "title": "mara and juno follow you"
+    },
+    "sound": "default",
+    "category": "message",
+    "thread-id": "followers",
+    "mutable-content": 0
+  },
+  "message": {
+    "kind": "followers",
+    "open": {
+      "screen": "circle"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "aps": {
+    "alert": {
+      "body": "What you watch there isn’t counted until you sign in again.",
+      "title": "Netflix signed you out"
+    },
+    "sound": "default",
+    "category": "message",
+    "badge": 1,
+    "thread-id": "syncs",
+    "mutable-content": 0
+  },
+  "message": {
+    "kind": "syncs",
+    "open": {
+      "screen": "connection",
+      "service": "netflix"
+    }
+  }
+}

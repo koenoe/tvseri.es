@@ -1,0 +1,20 @@
+{
+  "aps": {
+    "alert": {
+      "body": "S05E06 is out. The next one is on December 31.",
+      "title": "The Boys"
+    },
+    "sound": "default",
+    "category": "message",
+    "thread-id": "series",
+    "mutable-content": 1
+  },
+  "message": {
+    "kind": "episodes",
+    "open": {
+      "day": "2026-12-25",
+      "screen": "calendar"
+    },
+    "picture": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/p.jpg"
+  }
+}

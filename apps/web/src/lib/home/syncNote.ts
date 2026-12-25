@@ -1,6 +1,6 @@
 import { type ConnectionSummary, isManualSync } from '@tvseri.es/schemas';
 
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES } from '@tvseri.es/utils';
 import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 import { syncStopped } from '@/lib/connections/syncState';
 import { andList } from '@/lib/format/list';

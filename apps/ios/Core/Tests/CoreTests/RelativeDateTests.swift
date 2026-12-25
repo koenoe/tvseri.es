@@ -42,6 +42,13 @@ struct RelativeDateTests {
         let zone: String
     }
 
+    private struct OnDayCase: Decodable {
+        let at: Double
+        let expected: String
+        let now: Double
+        let zone: String
+    }
+
     private struct CountdownCase: Decodable {
         let airDate: String
         let expected: String
@@ -114,6 +121,13 @@ struct RelativeDateTests {
         for c in try Contract.cases("relative-date/formatMoment", as: MomentCase.self) {
             let zone = try #require(TimeZone(identifier: c.zone))
             #expect(RelativeDate.moment(date(c.at), now: date(c.now), style: c.style, timeZone: zone) == c.expected, "\(c.style) at \(c.at), now \(c.now), \(c.zone)")
+        }
+    }
+
+    @Test func onDayMatchesTheWeb() throws {
+        for c in try Contract.cases("relative-date/onDay", as: OnDayCase.self) {
+            let zone = try #require(TimeZone(identifier: c.zone))
+            #expect(RelativeDate.moment(date(c.at), now: date(c.now), style: .onDay, timeZone: zone) == c.expected, "at \(c.at), now \(c.now), \(c.zone)")
         }
     }
 

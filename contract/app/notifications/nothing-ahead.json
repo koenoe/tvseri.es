@@ -1,0 +1,57 @@
+{
+  "lede": "Choose what you want to hear about.",
+  "rows": [
+    {
+      "line": "Nothing connected yet",
+      "lineAt": null,
+      "mark": null,
+      "id": "syncs",
+      "on": true,
+      "title": "Stopped syncs"
+    },
+    {
+      "line": "Nothing coming up",
+      "lineAt": null,
+      "mark": null,
+      "id": "seasons",
+      "on": true,
+      "title": "New seasons"
+    },
+    {
+      "line": "Nothing coming up",
+      "lineAt": null,
+      "mark": null,
+      "id": "episodes",
+      "on": true,
+      "title": "New episodes"
+    },
+    {
+      "line": "None in progress",
+      "lineAt": null,
+      "mark": null,
+      "id": "finished",
+      "on": true,
+      "title": "Finished series"
+    },
+    {
+      "line": "None yet",
+      "lineAt": null,
+      "mark": null,
+      "id": "followers",
+      "on": true,
+      "title": "New followers"
+    }
+  ],
+  "words": {
+    "denied": {
+      "action": "Open Settings",
+      "line": "Turn them on there first.",
+      "title": "Off in iOS"
+    },
+    "unasked": {
+      "action": "Turn on",
+      "line": "iOS asks you once.",
+      "title": "Not on yet"
+    }
+  }
+}

@@ -17,7 +17,7 @@ const sourceFiles = (dir: string): ReadonlyArray<string> =>
       : [];
   });
 
-/** Every AWS SDK client the API builds, with its constructor's arguments */
+/** Every client the API builds, with its constructor's arguments: AWS's, and Apple's for push */
 const clients = sourceFiles(SRC).flatMap((file) =>
   [...readFileSync(file, 'utf8').matchAll(/new (\w+Client)\(([^)]*\))?/g)].map(
     (match) => ({
@@ -37,12 +37,14 @@ const API_REQUEST_TIMEOUT_MS = Number(
     ?.replaceAll('_', ''),
 );
 
-describe('AWS SDK calls are bounded', () => {
+describe('calls to AWS and Apple are bounded', () => {
   it('every client the API builds times out its requests', () => {
     expect(clients.length).toBeGreaterThan(3);
     for (const client of clients) {
       expect(client.args, `${client.name} in ${client.file}`).toMatch(
-        /requestHandler: awsHttpOptions\(/,
+        client.name === 'ApnsClient'
+          ? /requestTimeout: TIMEOUT_MS/
+          : /requestHandler: awsHttpOptions\(/,
       );
     }
   });

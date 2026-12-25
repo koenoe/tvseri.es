@@ -37,6 +37,7 @@
       "!docs",
       "!apps/ios",
       "!contract/app",
+      "!contract/push",
       "!contract/rules"
     ],
     "maxSize": 1572864

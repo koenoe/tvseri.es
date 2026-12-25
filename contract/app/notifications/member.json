@@ -1,0 +1,85 @@
+{
+  "lede": "Choose what you want to hear about.",
+  "rows": [
+    {
+      "line": "All 3 are running",
+      "lineAt": null,
+      "mark": {
+        "image": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+        "name": "Netflix",
+        "type": "logo"
+      },
+      "id": "syncs",
+      "on": true,
+      "title": "Stopped syncs"
+    },
+    {
+      "line": "All of Tulsa King is out",
+      "lineAt": {
+        "at": 1795802400000,
+        "prefix": "All of Tulsa King is out ",
+        "style": "on-day"
+      },
+      "mark": {
+        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_tulsa_king.jpg",
+        "type": "poster"
+      },
+      "id": "seasons",
+      "on": true,
+      "title": "New seasons"
+    },
+    {
+      "line": "The Pitt",
+      "lineAt": {
+        "at": 1794592800000,
+        "prefix": "The Pitt ",
+        "style": "on-day"
+      },
+      "mark": {
+        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
+        "type": "poster"
+      },
+      "id": "episodes",
+      "on": true,
+      "title": "New episodes"
+    },
+    {
+      "line": "Severance, one to go",
+      "lineAt": null,
+      "mark": {
+        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_severance.jpg",
+        "type": "poster"
+      },
+      "id": "finished",
+      "on": true,
+      "title": "Finished series"
+    },
+    {
+      "line": "@juno",
+      "lineAt": {
+        "at": 1794255240000,
+        "prefix": "@juno ",
+        "style": "on-day"
+      },
+      "mark": {
+        "level": "super",
+        "type": "level"
+      },
+      "id": "followers",
+      "on": true,
+      "title": "New followers"
+    }
+  ],
+  "words": {
+    "denied": {
+      "action": "Open Settings",
+      "line": "Turn them on there first.",
+      "title": "Off in iOS"
+    },
+    "unasked": {
+      "action": "Turn on",
+      "line": "iOS asks you once.",
+      "title": "Not on yet"
+    }
+  }
+}

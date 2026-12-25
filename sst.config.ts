@@ -138,6 +138,7 @@ export default $config({
     await import('./infra/imports');
     await import('./infra/connections');
     await import('./infra/connectionSync');
+    await import('./infra/notify');
     await import('./infra/auth');
 
     await import('./infra/deleteAccount');

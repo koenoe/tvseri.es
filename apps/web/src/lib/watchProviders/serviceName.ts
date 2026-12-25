@@ -1,6 +1,4 @@
-import { pickedServiceOf } from '@tvseri.es/utils';
-
-import { APP_NAMES } from '@/components/brand/appNames';
+import { APP_NAMES, pickedServiceOf } from '@tvseri.es/utils';
 
 /**
  * A service's name where the member picks or manages it: a connectable one

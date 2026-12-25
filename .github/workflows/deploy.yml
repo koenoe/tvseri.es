@@ -123,6 +123,8 @@ jobs:
           SUPPORT_FORWARD_TO: ${{ secrets.SUPPORT_FORWARD_TO }}
           APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           APPLE_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_PRIVATE_KEY_BASE64 }}
+          APPLE_PUSH_KEY_ID: ${{ secrets.APPLE_PUSH_KEY_ID }}
+          APPLE_PUSH_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_PUSH_PRIVATE_KEY_BASE64 }}
         run: |
           pnpm sst secret set MdblistApiKey "$MDBLIST_API_KEY" --stage production
           pnpm sst secret set OmdbApiKey "$OMDB_API_KEY" --stage production
@@ -150,6 +152,12 @@ jobs:
           fi
           if [ -n "$APPLE_PRIVATE_KEY_BASE64" ]; then
             pnpm sst secret set ApplePrivateKeyBase64 "$APPLE_PRIVATE_KEY_BASE64" --stage production
+          fi
+          if [ -n "$APPLE_PUSH_KEY_ID" ]; then
+            pnpm sst secret set ApplePushKeyId "$APPLE_PUSH_KEY_ID" --stage production
+          fi
+          if [ -n "$APPLE_PUSH_PRIVATE_KEY_BASE64" ]; then
+            pnpm sst secret set ApplePushPrivateKeyBase64 "$APPLE_PUSH_PRIVATE_KEY_BASE64" --stage production
           fi
 
       - name: Deploy Production

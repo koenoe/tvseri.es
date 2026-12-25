@@ -22,6 +22,16 @@ export const applePrivateKeyBase64 = new sst.Secret(
   APPLE_UNSET,
 );
 
+// The push key (the app's notifications, apps/api/src/lib/notify/sender.ts):
+// production's comes from the repo's secrets too. While it is a placeholder
+// the clock does nothing.
+export const applePushKeyId = new sst.Secret('ApplePushKeyId', APPLE_UNSET);
+/** The .p8 file in base64, one line (decoded by `appleKeyFrom`) */
+export const applePushPrivateKeyBase64 = new sst.Secret(
+  'ApplePushPrivateKeyBase64',
+  APPLE_UNSET,
+);
+
 // Shared only between Vercel and the API's edge, so it never rotates on a
 // timer: a rotation 401s every call until the new web build is live. Bump
 // `version` to replace it by hand.

@@ -1,6 +1,7 @@
 /// <reference path="../../.sst/platform/config.d.ts" />
 
 import { alarmOnDeadLetters } from '../alerts';
+import { notifications } from './notifications';
 import { users } from './users';
 
 export const follow = new sst.aws.Dynamo('Follow', {
@@ -60,7 +61,7 @@ follow.subscribe(
   'FollowSubscriber',
   {
     handler: 'apps/api/src/lambdas/follow.handler',
-    link: [followSubscriberDlq, users],
+    link: [followSubscriberDlq, notifications, users],
     memory: '256 MB',
     timeout: '10 seconds',
   },

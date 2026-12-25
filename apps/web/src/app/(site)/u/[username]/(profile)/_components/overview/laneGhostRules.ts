@@ -1,4 +1,9 @@
-import { GAP, type Lanes, laneEnds } from '@/lib/profile/lanePlacement';
+import {
+  GAP,
+  type Lanes,
+  laneEnds,
+  stackOf,
+} from '@/lib/profile/lanePlacement';
 import {
   type DrawnBlock,
   EMPTY_LINE,
@@ -51,11 +56,11 @@ const BOX = mark('lanes');
 const at = (name: string) => `${BOX} [data-placeholder=${name}]`;
 
 /**
- * CSS that fits the lanes' placeholders to these blocks: each in its lane from
- * 1280px, the empty ones as their line, the full ones with as many rows, their
- * Show all only where they had it. What a profile drew this time is its
- * placeholder's next time (`persistLanesHint`), so nothing moves unless
- * something changed. The marks are `laneGhosts.ts`'s.
+ * CSS that fits the lanes' placeholders to these blocks: each in its place in
+ * the stack, and in its lane from 1280px, the empty ones as their line, the
+ * full ones with as many rows, their Show all only where they had it. What a
+ * profile drew this time is its placeholder's next time (`persistLanesHint`),
+ * so nothing moves unless something changed. The marks are `laneGhosts.ts`'s.
  *
  * CSS can't move a block to the other lane's box, so the two boxes give way
  * (`contents`) and the blocks fill a column that wraps where the first lane
@@ -66,18 +71,19 @@ export function laneGhostRules<Name extends LaneName>(
   lanes: Lanes<Name>,
 ): string {
   const [first, second] = lanes;
+  const placeAt = (names: ReadonlyArray<Name>, from: number) =>
+    names.map((name, index) => `${at(name)}{order:${from + index}}`);
   const tall = Math.max(...laneEnds(lanes, blocks)) - GAP;
   const wide = [
     `${BOX}{display:flex;flex-flow:column wrap;align-content:start;gap:${GAP}px ${GAP / 2}px;height:${tall + SLACK}px;margin-bottom:-${SLACK}px}`,
     `${BOX}>*{display:contents}`,
     `${BOX}:before{content:"";order:${first.length};flex:0 0 100%}`,
     `${BOX}>*>*{flex:none;width:calc(50% - ${GAP / 2}px)}`,
-    ...first.map((name, index) => `${at(name)}{order:${index}}`),
-    ...second.map(
-      (name, index) => `${at(name)}{order:${first.length + 1 + index}}`,
-    ),
+    ...placeAt(first, 0),
+    ...placeAt(second, first.length + 1),
   ].join('');
-  return `${fitGhosts(blocks, at)}@media ${TWO_LANES}{${wide}}`;
+  const stack = placeAt(stackOf(blocks), 0).join('');
+  return `${fitGhosts(blocks, at)}${stack}@media ${TWO_LANES}{${wide}}`;
 }
 
 /**

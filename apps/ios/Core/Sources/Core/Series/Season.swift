@@ -118,11 +118,16 @@ public struct Season: Decodable, Sendable, Equatable {
     public var watched: Watched?
 
     /// How many open tiles show before "Show all N episodes"; all of them
-    /// once unfolded, or without a fold.
-    public func visibleOpen(wide: Bool, unfolded: Bool) -> Int {
-        guard let fold, !unfolded else { return open.count }
-        let limit = wide ? fold.wide ?? open.count : fold.narrow
-        return min(limit, open.count)
+    /// without a fold. The server counts for a phone's one column and a
+    /// desktop's three: `columns` to a row, Focus and the tiles fill at least
+    /// two whole rows, and fold only to hide more than one (owner, 25 Dec).
+    public func foldedOpen(wide: Bool, columns: Int) -> Int {
+        guard let limit = wide ? fold?.wide : fold?.narrow else { return open.count }
+        guard columns > 1 else { return min(limit, open.count) }
+        let lead = focus == nil ? 0 : 1
+        let rows = max(2, (lead + limit + columns - 1) / columns)
+        let shown = rows * columns - lead
+        return open.count - shown > columns ? shown : open.count
     }
 
     /// Every episode tile in the season (focus, open, and watched singles/stacks).

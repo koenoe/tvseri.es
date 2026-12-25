@@ -1,7 +1,8 @@
 import CoreGraphics
 
-/// Which lane each block of a profile's overview stands in where two lanes
-/// lie side by side: the web's `lanePlacement.ts`, held to it by
+/// Where each block of a profile's overview stands, in one stack and in two
+/// lanes side by side: what has something in it first, the empty ones under
+/// it. The web's `lanePlacement.ts`, held to it by
 /// `contract/rules/profile-lanes`. Blocks go by their place on the page.
 public struct ProfileLanes: Equatable, Sendable {
     /// A block's height in each lane: the fold's panes aren't equally wide.
@@ -22,7 +23,8 @@ public struct ProfileLanes: Equatable, Sendable {
         /// The full blocks keep their order, cut into two lanes; the empty
         /// ones go under them.
         case owner
-        /// Three blocks: one has a lane to itself.
+        /// Three blocks: one has a lane to itself, the stack's first opens
+        /// the first lane.
         case visitor
 
         /// The placeholder's lanes.
@@ -41,6 +43,13 @@ public struct ProfileLanes: Equatable, Sendable {
     public let first: [Int]
     public let second: [Int]
 
+    /// The blocks in one stack: an empty one never stands above one with
+    /// something in it.
+    public static func stack(isEmpty: [Bool]) -> [Int] {
+        let blocks = isEmpty.indices
+        return blocks.filter { !isEmpty[$0] } + blocks.filter { isEmpty[$0] }
+    }
+
     private init(first: [Int], second: [Int]) {
         self.first = first
         self.second = second
@@ -51,7 +60,7 @@ public struct ProfileLanes: Equatable, Sendable {
     public init(_ blocks: [Block], by rule: Rule) {
         let options = switch rule {
         case .owner: Self.owner(blocks)
-        case .visitor: Self.visitor(blocks.count)
+        case .visitor: Self.visitor(blocks)
         }
         self = options.min { $0.hole(blocks) < $1.hole(blocks) } ?? rule.busy
     }
@@ -75,11 +84,13 @@ public struct ProfileLanes: Equatable, Sendable {
         }
     }
 
-    private static func visitor(_ count: Int) -> [ProfileLanes] {
-        (0..<count).map { alone in
-            let paired = (0..<count).filter { $0 != alone }
-            // The page's first block opens the first lane.
-            return alone == 0 ? ProfileLanes(first: [0], second: paired) : ProfileLanes(first: paired, second: [alone])
+    private static func visitor(_ blocks: [Block]) -> [ProfileLanes] {
+        let stack = stack(isEmpty: blocks.map(\.isEmpty))
+        return stack.map { alone in
+            let paired = stack.filter { $0 != alone }
+            return alone == stack.first
+                ? ProfileLanes(first: [alone], second: paired)
+                : ProfileLanes(first: paired, second: [alone])
         }
     }
 }

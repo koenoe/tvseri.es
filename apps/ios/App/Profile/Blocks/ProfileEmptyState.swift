@@ -42,9 +42,10 @@ struct ProfileEmptyState<Action: View>: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, 14)
+        // The web's height has its padding in it.
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
         .background(.white.opacity(0.03), in: shape)
     }
 

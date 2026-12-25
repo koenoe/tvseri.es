@@ -9,7 +9,8 @@ extension WindowSuites {
     @MainActor
     struct ProfileLanesTests {
         /// Open wide the two lanes end near each other, whatever there is to
-        /// show; closed and held tall the blocks stack in the page's order.
+        /// show; closed and held tall they stack, the empty ones last (the
+        /// owner's Duo held tall, 25 Dec: two empty blocks over full ones).
         @Test(arguments: LanesCase.all)
         func theLanesEndNearEachOther(_ page: LanesCase) async throws {
             for pose in SnapshotWindow.all {
@@ -20,8 +21,20 @@ extension WindowSuites {
                 if pose.name == "wide" {
                     #expect(lanes.hole <= page.most, "\(page.name): \(lanes.hole) pt, \(lanes)")
                 } else {
-                    #expect(lanes.first == page.blocks && lanes.second.isEmpty, "\(page.name) \(pose.name): \(lanes)")
+                    #expect(lanes.first == page.stack && lanes.second.isEmpty, "\(page.name) \(pose.name): \(lanes)")
                 }
+            }
+        }
+
+        /// An empty block is the web's 88 pt, its padding in it; 96 where
+        /// its line wraps, as there.
+        @Test func anEmptyBlockIsAsHighAsTheWebs() async throws {
+            for pose in SnapshotWindow.all {
+                let shown = try await show(LanesCase.little, in: pose)
+                defer { shown.window.isHidden = true }
+                let heights = try ["almostDone", "seasonLedger", "paused"].map { try #require(Lanes(.little).frames[$0]).height }
+                // The title's row, 20 under it, then the card.
+                #expect(heights.allSatisfy { abs($0 - 166) <= 1 || abs($0 - 174) <= 1 }, "\(pose.name): \(heights)")
             }
         }
 
@@ -38,9 +51,21 @@ extension WindowSuites {
             }
         }
 
-        /// Whatever a block does after the lanes are chosen (empties, fills,
-        /// unfolds), no block changes lane or order; folded and opened again
-        /// with nothing changed, they stand where they stood.
+        /// And in the stack it reads them as they stand, not as the code
+        /// lists them.
+        @Test func voiceOverReadsTheStackFromTheTop() async throws {
+            AccessibilityTree.enable()
+            let shown = try await show(LanesCase.little, in: SnapshotWindow.tall)
+            defer { shown.window.isHidden = true }
+            let read = AccessibilityTree.swipeOrder(in: shown.window)
+            let titles = ["Out now", "Coming up", "Season ledger", "Paused"]
+            #expect(read.filter(titles.contains) == titles, "\(read)")
+        }
+
+        /// Whatever a block does after the places are chosen (empties, fills,
+        /// unfolds), no block changes place; folded and opened again with
+        /// nothing changed, they stand where they stood. The next answer the
+        /// member didn't cause puts the empty ones last again.
         @Test func noBlockSendsAnotherToTheOtherLane() async throws {
             var random = SeededGenerator(seed: 20_261_223)
             for _ in 0..<12 {
@@ -61,7 +86,14 @@ extension WindowSuites {
 
                 window.frame.size = SnapshotWindow.tall.size
                 await SnapshotWindow.frames(4)
-                #expect(ProbeLanes.lanes() == [Array(0..<6)], "held tall they stack in order")
+                let stacked = ProbeLanes.lanes()
+                #expect(stacked == [blocks.stack], "held tall the empty ones are last")
+                blocks.all[Int.random(in: 0..<6, using: &random)].isEmpty.toggle()
+                await SnapshotWindow.frames(4)
+                #expect(ProbeLanes.lanes() == stacked)
+                blocks.openings += 1
+                await SnapshotWindow.frames(4)
+                #expect(ProbeLanes.lanes() == [blocks.stack])
                 window.frame.size = SnapshotWindow.wide.size
                 await SnapshotWindow.frames(4)
                 let reopened = ProbeLanes.lanes()
@@ -116,12 +148,15 @@ private final class ProbeBlocks {
         var height: CGFloat
 
         static func any(using random: inout SeededGenerator) -> Block {
-            Bool.random(using: &random) ? Block(isEmpty: true, height: 194) : Block(isEmpty: false, height: .random(in: 210...620, using: &random))
+            Bool.random(using: &random) ? Block(isEmpty: true, height: 166) : Block(isEmpty: false, height: .random(in: 210...620, using: &random))
         }
     }
 
     var all: [Block]
     var isGhost = true
+    var openings = 0
+
+    var stack: [Int] { all.indices.filter { !all[$0].isEmpty } + all.indices.filter { all[$0].isEmpty } }
 
     init(_ all: [Block]) { self.all = all }
 }
@@ -131,7 +166,7 @@ private struct ProbeLanes: View {
 
     var body: some View {
         ScrollView {
-            ProfileLaneColumns(rule: .owner) {
+            ProfileLaneColumns(rule: .owner, openings: blocks.openings) {
                 ForEach(0..<6, id: \.self) { index in
                     Color.white
                         .frame(height: blocks.all[index].height)
@@ -206,21 +241,29 @@ struct LanesCase: CustomTestStringConvertible, Sendable {
             : ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp"]
     }
 
+    /// The blocks as they stack: the ones this case empties last.
+    var stack: [String] {
+        let isEmpty = { (block: String) in fixture == "day-zero" || rows[block] == 0 }
+        return blocks.filter { !isEmpty($0) } + blocks.filter(isEmpty)
+    }
+
     /// The owner's own profile, 23 Dec: three empty blocks beside everything
     /// with something in it (517 pt).
-    static let little = LanesCase(name: "little", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0], most: 214)
+    static let little = LanesCase(name: "little", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0], most: 186)
 
     /// The same page with more to catch up on than the lane shows.
-    static let littleWithMore = LanesCase(name: "little-with-more", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0, "catchingUp": 3], most: 214)
+    static let littleWithMore = LanesCase(name: "little-with-more", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0, "catchingUp": 3], most: 186)
 
     static let all = [
         LanesCase(name: "everything", username: "alex", fixture: "owner", rows: [:], most: 234),
         little,
-        LanesCase(name: "one", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0, "outNow": 0, "comingUp": 0], most: 214),
-        LanesCase(name: "nothing", username: "alex", fixture: "day-zero", rows: [:], most: 1),
+        LanesCase(name: "one", username: "alex", fixture: "owner", rows: ["almostDone": 0, "seasonLedger": 0, "paused": 0, "outNow": 0, "comingUp": 0], most: 186),
+        // Three lines that wrap on the narrower lane alone, 8 pt each.
+        LanesCase(name: "nothing", username: "alex", fixture: "day-zero", rows: [:], most: 25),
         LanesCase(name: "visitor", username: "mara", fixture: "visitor", rows: [:], most: 110),
         LanesCase(name: "visitor-little", username: "mara", fixture: "visitor", rows: ["bothWatch": 1], most: 214),
-        LanesCase(name: "visitor-nothing", username: "mara", fixture: "visitor", rows: ["bothWatch": 0, "alsoWatching": 0, "tasteSplit": 0], most: 215),
+        LanesCase(name: "visitor-one-empty", username: "mara", fixture: "visitor", rows: ["bothWatch": 0], most: 400),
+        LanesCase(name: "visitor-nothing", username: "mara", fixture: "visitor", rows: ["bothWatch": 0, "alsoWatching": 0, "tasteSplit": 0], most: 187),
     ]
 
     @MainActor

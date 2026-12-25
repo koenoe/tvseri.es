@@ -2,14 +2,17 @@ import Core
 import SwiftUI
 
 /// An overview's lanes (the owner's six, a visitor's three), direct children
-/// in the page's order: stacked in that order, and side by side at the fold
-/// where the page has the room (`FoldPanesLayout`'s split). Side by side,
-/// `ProfileLanes` places them so the two lanes end near each other; three
-/// and three left half a page blank beside three empty blocks (owner, 23 Dec).
+/// in the page's order: one stack, and side by side at the fold where the page
+/// has the room (`FoldPanesLayout`'s split), where `ProfileLanes` places them
+/// so the two lanes end near each other. In both the empty blocks go under the
+/// others: three and three left half a page blank beside three empty ones
+/// (owner, 23 Dec), and stacked they stood over what there was to see (25 Dec).
 struct ProfileLaneColumns<Blocks: View>: View {
     let rule: ProfileLanes.Rule
     /// The placeholder has the blocks this profile had last (`ProfileLanesHint`).
     var isKnown = false
+    /// The page's openings (`ProfileSession.overviewOpenings`).
+    var openings = 0
     @ViewBuilder let blocks: Blocks
 
     @Environment(\.leadingPane) private var leadingPane
@@ -21,7 +24,8 @@ struct ProfileLaneColumns<Blocks: View>: View {
             split: dynamicTypeSize.isAccessibilitySize ? nil : leadingPane,
             rule: rule,
             isGhost: redaction.isGhost,
-            isKnown: isKnown
+            isKnown: isKnown,
+            visit: openings
         ) {
             blocks
         }
@@ -46,8 +50,9 @@ private nonisolated struct IsEmptyLane: LayoutValueKey {
 }
 
 /// Measures the blocks and places them in one pass, so the first frame is the
-/// right one. The lanes are chosen once: a block that empties, fills or
-/// unfolds later never sends another to the other lane.
+/// right one. The places are held through a visit: a block that empties, fills
+/// or unfolds under a finger moves no other. The next visit chooses again if
+/// other blocks are empty by then.
 struct ProfileLanesLayout: Layout {
     /// The fold's leading pane, `nil` to stack.
     var split: CGFloat?
@@ -57,9 +62,18 @@ struct ProfileLanesLayout: Layout {
     /// A placeholder shaped by the last answer is placed as one is; without
     /// that it stands as a busy profile.
     let isKnown: Bool
+    let visit: Int
 
     struct Cache {
-        fileprivate(set) var held: ProfileLanes?
+        fileprivate var lanes: Held<ProfileLanes>?
+        fileprivate var stack: Held<[Int]>?
+    }
+
+    fileprivate struct Held<Place> {
+        let place: Place
+        /// Which blocks were empty when it was chosen.
+        let isEmpty: [Bool]
+        var visit: Int
     }
 
     func makeCache(subviews _: Subviews) -> Cache { Cache() }
@@ -69,7 +83,7 @@ struct ProfileLanesLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        guard let columns = columns(in: width, subviews, &cache) else {
+        guard let columns = sideBySide(in: width, subviews, &cache) else {
             let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             return CGSize(width: width ?? sizes.map(\.width).max() ?? 0, height: Self.height(sizes.map(\.height)))
         }
@@ -80,8 +94,8 @@ struct ProfileLanesLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
-        let columns = columns(in: bounds.width, subviews, &cache)
-            ?? [Column(blocks: Array(subviews.indices), x: 0, width: bounds.width)]
+        let columns = sideBySide(in: bounds.width, subviews, &cache)
+            ?? [Column(blocks: stack(subviews, &cache), x: 0, width: bounds.width)]
         for column in columns {
             var y = bounds.minY
             for block in column.blocks {
@@ -105,9 +119,9 @@ struct ProfileLanesLayout: Layout {
     }
 
     /// The two columns in `width`, or `nil` where the blocks stack.
-    private func columns(in width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) -> [Column]? {
+    private func sideBySide(in width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) -> [Column]? {
         // Folded: opened again, the lanes are chosen by what is there then.
-        if split == nil { cache.held = nil }
+        if split == nil { cache.lanes = nil }
         let panes = FoldPanesLayout(split: split, stackSpacing: ProfileLanes.gap, minimumPaneWidth: ProfileLane.minimumWidth)
         guard let first = panes.resolvedSplit(in: width) else { return nil }
         let second = width.map { panes.trailingWidth(in: $0, split: first) } ?? ProfileLane.minimumWidth
@@ -120,17 +134,35 @@ struct ProfileLanesLayout: Layout {
 
     private func lanes(_ first: CGFloat, _ second: CGFloat, _ subviews: Subviews, _ cache: inout Cache, holds: Bool) -> ProfileLanes {
         if isGhost, !isKnown { return rule.busy }
-        if !isGhost, let held = cache.held { return held }
-        let blocks = subviews.map { block in
-            ProfileLanes.Block(
-                isEmpty: block[IsEmptyLane.self],
-                first: block.sizeThatFits(ProposedViewSize(width: first, height: nil)).height,
-                second: block.sizeThatFits(ProposedViewSize(width: second, height: nil)).height
-            )
-        }
-        let lanes = ProfileLanes(blocks, by: rule)
         // A probe without a width isn't the page's.
-        if holds, !isGhost { cache.held = lanes }
-        return lanes
+        if holds { cache.stack = nil }
+        return place(&cache.lanes, subviews, holds: holds) { isEmpty in
+            let blocks = zip(subviews, isEmpty).map { block, isEmpty in
+                ProfileLanes.Block(
+                    isEmpty: isEmpty,
+                    first: block.sizeThatFits(ProposedViewSize(width: first, height: nil)).height,
+                    second: block.sizeThatFits(ProposedViewSize(width: second, height: nil)).height
+                )
+            }
+            return ProfileLanes(blocks, by: rule)
+        }
+    }
+
+    private func stack(_ subviews: Subviews, _ cache: inout Cache) -> [Int] {
+        place(&cache.stack, subviews, holds: true) { ProfileLanes.stack(isEmpty: $0) }
+    }
+
+    /// The place this visit holds, or the one its blocks ask for now.
+    private func place<Place>(_ held: inout Held<Place>?, _ subviews: Subviews, holds: Bool, choose: ([Bool]) -> Place) -> Place {
+        let isEmpty = subviews.map { $0[IsEmptyLane.self] }
+        guard !isGhost else { return choose(isEmpty) }
+        if var kept = held, kept.visit == visit || kept.isEmpty == isEmpty {
+            kept.visit = visit
+            held = kept
+            return kept.place
+        }
+        let chosen = choose(isEmpty)
+        if holds { held = Held(place: chosen, isEmpty: isEmpty, visit: visit) }
+        return chosen
     }
 }

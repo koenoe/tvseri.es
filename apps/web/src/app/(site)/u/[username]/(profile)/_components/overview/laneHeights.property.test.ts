@@ -5,7 +5,6 @@ import {
   laneGap,
   placeVisitorLanes,
   VISITOR_BUSY,
-  VISITOR_LANES,
   visitorLanesOf,
 } from '@/lib/profile/lanePlacement';
 import { visitorLaneBlocks } from './laneHeights';
@@ -24,11 +23,11 @@ describe('a visitor’s two lanes', () => {
     fc.assert(
       fc.property(rowsArb, (rows) => {
         const blocks = visitorLaneBlocks(rows);
-        const gap = laneGap(visitorLanesOf(placeVisitorLanes(blocks)), blocks);
-        for (const alone of VISITOR_LANES) {
-          expect(gap).toBeLessThanOrEqual(
-            laneGap(visitorLanesOf(alone), blocks),
-          );
+        const placement = placeVisitorLanes(blocks);
+        const gap = laneGap(visitorLanesOf(placement), blocks);
+        for (const alone of placement.order) {
+          const other = visitorLanesOf({ ...placement, alone });
+          expect(gap).toBeLessThanOrEqual(laneGap(other, blocks));
         }
       }),
       RUNS,
@@ -38,8 +37,8 @@ describe('a visitor’s two lanes', () => {
   it('put Also watching beside the other two when little is shared, and keep the placeholder’s when it is busy', () => {
     const username = 'alex';
     const quiet = visitorLaneBlocks({ also: 2, both: 1, split: 1, username });
-    expect(placeVisitorLanes(quiet)).toBe('also-watching');
+    expect(placeVisitorLanes(quiet).alone).toBe('also-watching');
     const busy = visitorLaneBlocks({ also: 4, both: 9, split: 2, username });
-    expect(placeVisitorLanes(busy)).toBe(VISITOR_BUSY);
+    expect(placeVisitorLanes(busy)).toEqual(VISITOR_BUSY);
   });
 });

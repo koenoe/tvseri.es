@@ -30,6 +30,8 @@ struct LibraryOverviewPage: View {
         }
         // Named by the handle, as the web's `/u/{name}` (VoiceOver, Back).
         .libraryNavigationTitle("@\(session.username)")
+        // Here, not on the lanes: a lazy stack brings those back on a scroll.
+        .onAppear { session.overviewAppeared() }
         .refreshable { await session.loadOverview(model: model, force: true) }
     }
 }

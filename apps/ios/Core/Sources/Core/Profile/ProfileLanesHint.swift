@@ -13,6 +13,8 @@ public struct ProfileLanesHint: MemberHint {
 
     /// Rows per block, none for an empty one, and what decides a row's height.
     public struct Owner: Codable, Equatable, Sendable {
+        /// A new profile's empty blocks have words of their own, which may wrap.
+        var isDayZero: Bool
         var almostDone: Int
         /// The empty block's own line, which may wrap.
         var closestText: String?
@@ -46,7 +48,7 @@ public struct ProfileLanesHint: MemberHint {
         let lanes: Lanes
     }
 
-    public static let version = 1
+    public static let version = 2
     public static let defaultsKey = "tvseries.profileLanesHint"
     /// The latest profiles looked at, as the web keeps.
     static let kept = 20
@@ -84,6 +86,7 @@ extension ProfileLanesHint.Lanes {
                   let outNow = owner.outNow, let paused = owner.paused, let ledger = owner.seasonLedger
             else { return nil }
             self = .owner(.init(
+                isDayZero: overview.identity.isDayZero,
                 almostDone: min(almostDone.items.count, Self.most),
                 closestText: almostDone.closestText,
                 catchingUp: catchingUp.items.prefix(Self.most).map { $0.runway != nil },
@@ -118,7 +121,9 @@ extension ProfileOverview {
     public static func placeholder(owner: Bool, last: ProfileLanesHint.Lanes?) -> ProfileOverview {
         var overview = placeholder(owner: owner)
         switch last {
-        case let .owner(lanes): overview.owner?.shape(as: lanes)
+        case let .owner(lanes):
+            overview.identity.isDayZero = lanes.isDayZero
+            overview.owner?.shape(as: lanes)
         case let .visitor(lanes): overview.visitor?.shape(as: lanes)
         case nil: break
         }

@@ -244,11 +244,11 @@
       ],
       "expected": [
         [
-          "you-both-watch",
-          "where-your-tastes-split"
+          "also-watching"
         ],
         [
-          "also-watching"
+          "you-both-watch",
+          "where-your-tastes-split"
         ]
       ]
     },
@@ -272,11 +272,11 @@
       ],
       "expected": [
         [
-          "you-both-watch",
-          "where-your-tastes-split"
+          "also-watching"
         ],
         [
-          "also-watching"
+          "you-both-watch",
+          "where-your-tastes-split"
         ]
       ]
     },
@@ -300,11 +300,11 @@
       ],
       "expected": [
         [
-          "you-both-watch",
-          "also-watching"
+          "where-your-tastes-split"
         ],
         [
-          "where-your-tastes-split"
+          "you-both-watch",
+          "also-watching"
         ]
       ]
     },
@@ -328,11 +328,11 @@
       ],
       "expected": [
         [
-          "you-both-watch",
-          "also-watching"
+          "where-your-tastes-split"
         ],
         [
-          "where-your-tastes-split"
+          "you-both-watch",
+          "also-watching"
         ]
       ]
     },
@@ -393,6 +393,6 @@
       ]
     }
   ],
-  "description": "Where a visitor's three blocks stand side by side: one has a lane to itself, whichever makes the two end nearest each other (the earliest of equals). The page's order is kept and its first block opens the first lane.",
+  "description": "Where a visitor's three blocks stand side by side: one has a lane to itself, whichever makes the two end nearest each other (the earliest of equals). They keep the stack's order (the empty ones last) and its first block opens the first lane.",
   "rule": "visitor"
 }

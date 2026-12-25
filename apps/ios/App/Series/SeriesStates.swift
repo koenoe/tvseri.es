@@ -14,23 +14,21 @@ struct WallSkeleton: View {
     @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
-        let wide = pose == .wide
         let wallGap = EpisodeWall.gap(pose)
 
         VStack(alignment: .leading, spacing: wallGap) {
             RowGrid(
                 columns: pose == .closed ? 1 : 2,
-                split: wide ? leadingPane : nil,
+                split: pose == .wide ? leadingPane : nil,
                 columnGap: wallGap,
                 rowGap: wallGap
             ) {
-                // Open wide Focus stands tall beside two tiles (`focusStandsTall`).
-                FocusGhost(tall: wide, look: look)
-                    .gridSpan(wide ? .tall : .row)
+                FocusGhost(look: look)
                     .recordsSnapshotFrame("wall-focus")
                 TileGhost(look: look)
                     .recordsSnapshotFrame("wall-tile")
                 if pose != .closed {
+                    TileGhost(look: look)
                     TileGhost(look: look)
                 }
             }
@@ -44,23 +42,18 @@ struct WallSkeleton: View {
     }
 }
 
-/// `FocusTile`'s box: the still, then NEXT UP, the title, the overview (two
-/// lines, three standing tall), the date and length, and what's left.
+/// `FocusTile`'s box: the still, then NEXT UP, the title, two lines of
+/// overview, the date and length, and what's left.
 struct FocusGhost: View {
-    let tall: Bool
     let look: GhostLook
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if tall {
-                Color.clear.frame(maxHeight: .infinity)
-            } else {
-                Color.clear.aspectRatio(16 / 9, contentMode: .fit)
-            }
+            Color.clear.aspectRatio(16 / 9, contentMode: .fit)
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 GhostLine(.overline, width: .points(96), look: look)
                 GhostLine(.title2, width: .points(210), look: look)
-                GhostText(token: .bodySm, lines: tall ? 3 : 2, look: look)
+                GhostText(token: .bodySm, lines: 2, look: look)
                 GhostLine(.meta, width: .points(150), look: look)
                 GhostLine(.meta, width: .points(120), look: look)
             }

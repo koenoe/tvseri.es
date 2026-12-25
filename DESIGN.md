@@ -33,6 +33,7 @@ The values live in code. This file says how to use them.
 - One component with variants (see "Code style" in `CLAUDE.md`). When a newer design replaces an older one, update the component; don't add a variant for the old drawing.
 - A line of text gets a small icon beside it. Outline by default; the filled drawing marks an "on" state (favourite, watchlist).
 - Placeholders mirror what they stand in for: the same blocks, tiles and lines, never one big grey panel.
+- On a profile overview an empty block never stands above one with something in it, in one column or in two (`lanePlacement.ts`; the app's `ProfileLanes`).
 - A profile overview's placeholder has the layout that profile had on this device last time: the same blocks in the same lanes, the empty ones as their line, the full ones with as many rows. A first visit gets a busy profile's.
 - On a series page from md the title, the actions and the cast fill the first screen, whatever the synopsis' length: the text sits low, clear of the art's faces, and what is left over is air above the title. On a laptop's window (from lg, under 1050 high) the cast's faces only peek over the foot; a higher window shows them whole (`FIRST_SCREEN`).
 - A control that depends on the viewer (watched, watchlist, favourite) shows a placeholder in the first paint and its real state when the server streams it in. Never a button without its state.

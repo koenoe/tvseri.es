@@ -140,7 +140,7 @@ struct ProfileOverviewView: View {
         ProfileVisitorWatchingNowSection(watchingNow: visitor.watchingNow)
             .recordsSnapshotFrame("overview-watching-now")
 
-        ProfileLaneColumns(rule: .visitor, isKnown: isKnown) {
+        ProfileLaneColumns(rule: .visitor, isKnown: isKnown, openings: session.overviewOpenings) {
             OverviewPart(title: "You both watch", value: visitor.bothWatch, session: session) {
                 ProfileBothWatchLane(
                     bothWatch: $0,

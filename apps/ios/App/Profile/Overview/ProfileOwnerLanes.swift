@@ -2,8 +2,9 @@ import Core
 import SwiftUI
 
 /// The owner's lanes, in the web's order (`OwnerOverview.tsx`): Almost done,
-/// Season ledger, Paused, Out now, Catching up and Coming up (two lanes where
-/// the page has the room, `ProfileLaneColumns`), then From your circle.
+/// Season ledger, Paused, Out now, Catching up and Coming up (the empty ones
+/// last, two lanes where the page has the room: `ProfileLaneColumns`), then
+/// From your circle.
 struct ProfileOwnerLanes: View {
     let session: ProfileSession
     let owner: ProfileOverview.Owner
@@ -17,7 +18,7 @@ struct ProfileOwnerLanes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: sectionGap) {
-            ProfileLaneColumns(rule: .owner, isKnown: isKnown) {
+            ProfileLaneColumns(rule: .owner, isKnown: isKnown, openings: session.overviewOpenings) {
                 OverviewPart(title: "Almost done", value: owner.almostDone, session: session) {
                     ProfileAlmostDoneLane(
                         almostDone: $0,

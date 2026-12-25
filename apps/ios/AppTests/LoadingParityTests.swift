@@ -54,12 +54,12 @@ extension WindowSuites {
 
         /// The series page's blocks, and the wall's Focus and first tile. The
         /// wall holds as many tiles as the season has open episodes, which
-        /// only its answer says: the season block's height, and the y of the
+        /// only its answer says (open wide an odd number that shows whole puts
+        /// Focus across the row, so this season has ten): the season block's height, and the y of the
         /// blocks under it, come with the answer; the lower band's height
         /// comes with the series' keywords and facts.
         @Test(arguments: SnapshotWindow.all)
         func theSeriesBlocksLandWhereTheirGhostsWere(_ pose: SnapshotWindow.Pose) async throws {
-            await SnapshotArtwork.tulsaKing()
             let loaded = try await FrameParity.frames(of: Self.series(.signedOut), in: pose)
             let loading = try await FrameParity.frames(of: Self.series(.loading), in: pose)
             let misses = FrameParity.misses(
@@ -117,14 +117,10 @@ extension WindowSuites {
             let tile = try JSONDecoder().decode(EpisodeTile.self, from: Data(Self.tileJSON.utf8))
             let focus = try JSONDecoder().decode(Season.Focus.self, from: Data(#"{"description":"","left":"9 left in Season 1 · 6h","episode":\#(Self.tileJSON)}"#.utf8))
             let model = DemoServices.model(.signedOut)
-            var pairs: [(String, AnyView, AnyView)] = [
+            let pairs: [(String, AnyView, AnyView)] = [
                 ("tile", AnyView(EpisodeTileView(episode: tile)), AnyView(TileGhost(look: .loading))),
+                ("focus", AnyView(FocusTile(focus: focus)), AnyView(FocusGhost(look: .loading))),
             ]
-            // Open wide Focus stands tall beside two tiles, as tall as their
-            // row: it has no height of its own to compare.
-            if pose != .wide {
-                pairs.append(("focus", AnyView(FocusTile(focus: focus)), AnyView(FocusGhost(tall: false, look: .loading))))
-            }
             for (name, real, ghost) in pairs {
                 let realHeight = Self.height(of: real, width: width, pose: pose, model: model)
                 let ghostHeight = Self.height(of: ghost, width: width, pose: pose, model: model)
@@ -296,7 +292,7 @@ extension WindowSuites {
 
         private static func series(_ mode: DemoServices.Mode) -> some View {
             NavigationStack {
-                SeriesScreen(id: 153_312)
+                SeriesScreen(id: 136_315)
                     .toolbarVisibility(.hidden, for: .navigationBar)
             }
             .environment(DemoServices.model(mode))

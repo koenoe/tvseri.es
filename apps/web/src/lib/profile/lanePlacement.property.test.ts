@@ -9,25 +9,35 @@ import {
   type OwnerLane,
   ownerLanesOf,
   placeOwnerLanes,
+  placeVisitorLanes,
+  stackOf,
+  VISITOR_LANES,
+  type VisitorLane,
+  visitorLanesOf,
 } from './lanePlacement';
 
 /** Every mix of full and empty blocks, at any height each can have */
-const blocksArb: fc.Arbitrary<ReadonlyArray<LaneBlock<OwnerLane>>> = fc.tuple(
-  ...OWNER_LANES.map((name) =>
-    fc.oneof(
-      fc.record({
-        empty: fc.constant(true),
-        height: fc.constantFrom(102, 126),
-        name: fc.constant(name),
-      }),
-      fc.record({
-        empty: fc.constant(false),
-        height: fc.integer({ max: 700, min: 166 }),
-        name: fc.constant(name),
-      }),
+const mixOf = <Name extends string>(
+  names: ReadonlyArray<Name>,
+): fc.Arbitrary<ReadonlyArray<LaneBlock<Name>>> =>
+  fc.tuple(
+    ...names.map((name) =>
+      fc.oneof(
+        fc.record({
+          empty: fc.constant(true),
+          height: fc.constantFrom(102, 126),
+          name: fc.constant(name),
+        }),
+        fc.record({
+          empty: fc.constant(false),
+          height: fc.integer({ max: 700, min: 166 }),
+          name: fc.constant(name),
+        }),
+      ),
     ),
-  ),
-);
+  );
+
+const blocksArb = mixOf<OwnerLane>(OWNER_LANES);
 
 /** Blocks of these heights in page order; a 0 is an empty one, one line tall */
 const ownerBlocks = (heights: ReadonlyArray<number>) =>
@@ -40,6 +50,50 @@ const placed = (blocks: ReadonlyArray<LaneBlock<OwnerLane>>) =>
   ownerLanesOf(placeOwnerLanes(blocks), blocks);
 
 const RUNS = { numRuns: 500, seed: 20261223 };
+
+/** Every one once, those with something in them first, both in the page's order */
+function expectEmptyLast<Name extends string>(
+  names: ReadonlyArray<Name>,
+  blocks: ReadonlyArray<LaneBlock<Name>>,
+) {
+  const page = blocks.map(({ name }) => name);
+  const isFull = (name: Name) =>
+    blocks.some((block) => block.name === name && !block.empty);
+  const full = page.filter((name) => names.includes(name) && isFull(name));
+  const empty = page.filter((name) => names.includes(name) && !isFull(name));
+  expect(names).toEqual([...full, ...empty]);
+}
+
+// 25 Dec: in one column the empty blocks stood between Up next and everything
+// with something in it
+describe('an empty block never stands above one with something in it', () => {
+  it('in one stack', () => {
+    fc.assert(
+      fc.property(blocksArb, (blocks) => {
+        const stack = stackOf(blocks);
+        expect(stack).toHaveLength(OWNER_LANES.length);
+        expectEmptyLast(stack, blocks);
+      }),
+      RUNS,
+    );
+  });
+
+  it('in a visitor’s two lanes, whose first opens with the stack’s first', () => {
+    fc.assert(
+      fc.property(mixOf<VisitorLane>(VISITOR_LANES), (blocks) => {
+        const placement = placeVisitorLanes(blocks);
+        const lanes = visitorLanesOf(placement);
+        expect(placement.order).toEqual(stackOf(blocks));
+        expect(lanes[0][0]).toBe(placement.order[0]);
+        expect(lanes.flat()).toHaveLength(VISITOR_LANES.length);
+        for (const lane of lanes) {
+          expectEmptyLast(lane, blocks);
+        }
+      }),
+      RUNS,
+    );
+  });
+});
 
 describe('the owner’s two lanes', () => {
   it('show every block once, the full ones in order and the empty ones under them', () => {

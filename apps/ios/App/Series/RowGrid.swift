@@ -5,9 +5,7 @@ import SwiftUI
 /// views instead of swapping trees: `columns` per row, every cell in a row
 /// taking the row's tallest height. Open wide (`split`, the leading pane's
 /// width) half the columns sit on each display, the fold band between
-/// them. A child can span the row (`.gridSpan(.row)`) or stand two rows
-/// tall in the first column (`.gridSpan(.tall)`: Focus 2 × 2 beside two
-/// tiles).
+/// them. A child can span the row (`.gridSpan(.row)`, its last modifier).
 struct RowGrid: Layout {
     var columns: Int
     /// The leading pane's width open wide; nil: columns share the width.
@@ -16,7 +14,7 @@ struct RowGrid: Layout {
     var rowGap: CGFloat
 
     enum Span: Equatable {
-        case cell, row, tall
+        case cell, row
     }
 
     struct SpanKey: LayoutValueKey {
@@ -101,20 +99,6 @@ struct RowGrid: Layout {
                 placements.append(Placement(index: index, frame: CGRect(x: 0, y: y, width: width, height: size)))
                 y += size
                 index += 1
-            } else if span == .tall, frames.count > 1, index + 2 < subviews.count {
-                // Two rows tall in the first column, the next two cells
-                // stacked beside it, all three ending on one line.
-                flush()
-                y += gap()
-                let side = frames[1]
-                let upper = height(index + 1, width: side.width)
-                let lower = height(index + 2, width: side.width)
-                let total = upper + rowGap + lower
-                placements.append(Placement(index: index, frame: CGRect(x: frames[0].x, y: y, width: frames[0].width, height: total)))
-                placements.append(Placement(index: index + 1, frame: CGRect(x: side.x, y: y, width: side.width, height: upper)))
-                placements.append(Placement(index: index + 2, frame: CGRect(x: side.x, y: y + upper + rowGap, width: side.width, height: lower)))
-                y += total
-                index += 3
             } else {
                 row.append(index)
                 if row.count == frames.count { flush() }

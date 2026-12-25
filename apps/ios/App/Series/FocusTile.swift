@@ -4,17 +4,15 @@ import SwiftUI
 
 /// Next up (the web's `FocusTile`; Guide · Components, Focus tile): the
 /// still, then 16 in, 8 apart: NEXT UP and its code in cyan after a 6 pt
-/// dot, the title in `title3`, the overview in `bodySm` white/80 (two
-/// lines, three when it stands tall), the date and length, and what's left
-/// in the season in `meta` white/80. Standing tall beside two tiles (open
-/// wide) its still takes the room the text leaves (the web's 2 × 2 `tall`
-/// layout, `object-cover`).
+/// dot, the title in `title3`, two lines of overview in `bodySm` white/80,
+/// the date and length, and what's left in the season in `meta` white/80.
+/// Across a row open wide the still takes one display, the text the other.
 struct FocusTile: View {
     let focus: Season.Focus
     /// The series' backdrop, for an episode without a still.
     var standIn = ""
-    /// Open wide, beside two tiles: the still fills the tile's free height.
-    var tall = false
+    /// It has the row to itself.
+    var takesRow = false
 
     @Environment(\.pose) private var pose
 
@@ -41,7 +39,7 @@ struct FocusTile: View {
     }
 
     private var isHorizontal: Bool {
-        pose == .wide && !tall
+        pose == .wide && takesRow
     }
 
     private var details: some View {
@@ -62,7 +60,9 @@ struct FocusTile: View {
                 Text(focus.episode.description)
                     .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(tall ? 3 : 2)
+                    .lineLimit(2)
+                    // Placed at its measured height, the stack cut it to one line.
+                    .fixedSize(horizontal: false, vertical: true)
             }
             EpisodeMeta(date: focus.episode.airDateText, runtime: focus.episode.runtime)
             if !focus.left.isEmpty {
@@ -76,27 +76,12 @@ struct FocusTile: View {
         .padding(isHorizontal ? Spacing.cardPadLarge : Spacing.cardPad)
     }
 
-    @ViewBuilder private var still: some View {
-        let source = focus.episode.still.isEmpty ? standIn : focus.episode.still
-        if tall {
-            Color.black
-                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                .overlay {
-                    if source.isEmpty {
-                        ArtPlaceholder(title: "", radius: 12)
-                    } else {
-                        Picture(source, .hero, slot: .card)
-                    }
-                }
-                .overlay { StillFade() }
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
-        } else {
-            let stillShape = isHorizontal
-                ? UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12)
-                : UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
-            Picture(focus.episode.still, .still, standIn: standIn, slot: .card)
-                .overlay { StillFade() }
-                .clipShape(stillShape)
-        }
+    private var still: some View {
+        let stillShape = isHorizontal
+            ? UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12)
+            : UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
+        return Picture(focus.episode.still, .still, standIn: standIn, slot: .card)
+            .overlay { StillFade() }
+            .clipShape(stillShape)
     }
 }

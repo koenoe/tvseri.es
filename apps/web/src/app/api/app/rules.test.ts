@@ -34,6 +34,7 @@ import {
   ownerLanesOf,
   placeOwnerLanes,
   placeVisitorLanes,
+  stackOf,
   VISITOR_LANES,
   visitorLanesOf,
 } from '@/lib/profile/lanePlacement';
@@ -836,6 +837,21 @@ describe('contract/rules/profile-lanes', () => {
     );
   });
 
+  it('stack: the empty ones under the others', async () => {
+    const mixes = Array.from({ length: 2 ** OWNER_LANES.length }, (_, mix) =>
+      OWNER_LANES.map((_, index) => ((mix >> index) & 1) * 300),
+    );
+    await expectRule(
+      'stack',
+      "The order the owner's six blocks stand in where they stack: what has something in it first, the empty ones under it, both in the page's order.",
+      mixes.map((heights) => {
+        const blocks = blocksOf(OWNER_LANES, heights, 166);
+        return { blocks, expected: stackOf(blocks) };
+      }),
+      'profile-lanes',
+    );
+  });
+
   it('visitor: which of the three has a lane to itself', async () => {
     const table: ReadonlyArray<ReadonlyArray<number>> = [
       [0, 0, 0],
@@ -848,7 +864,7 @@ describe('contract/rules/profile-lanes', () => {
     ];
     await expectRule(
       'visitor',
-      "Where a visitor's three blocks stand side by side: one has a lane to itself, whichever makes the two end nearest each other (the earliest of equals). The page's order is kept and its first block opens the first lane.",
+      "Where a visitor's three blocks stand side by side: one has a lane to itself, whichever makes the two end nearest each other (the earliest of equals). They keep the stack's order (the empty ones last) and its first block opens the first lane.",
       table.flatMap((heights) =>
         [102, 194].map((emptyHeight) => {
           const blocks = blocksOf(VISITOR_LANES, heights, emptyHeight);

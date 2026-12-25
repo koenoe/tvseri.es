@@ -62,6 +62,30 @@ struct SeriesContractTests {
         #expect(season.line.count == 10)
     }
 
+    /// The owner's Duo held tall, 25 Dec: Next up and two tiles two to a
+    /// row, the fourth place empty over "Show all 7 episodes".
+    @Test func aFoldedWallTwoToARowFillsItsRows() throws {
+        var season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
+        let tile = try #require(season.open.first)
+        let focus = try #require(season.focus)
+        for lead in [focus, nil] {
+            season.focus = lead
+            for count in 0...24 {
+                season.open = Array(repeating: tile, count: count)
+                for wide in [false, true] {
+                    season.fold = Season.Fold(label: "Show all", narrow: 1, wide: wide ? 6 : nil)
+                    let shown = season.foldedOpen(wide: wide, columns: 2)
+                    let tiles = shown + (lead == nil ? 0 : 1)
+                    #expect(shown == count || (tiles.isMultiple(of: 2) && tiles >= 4 && count - shown > 2), "\(tiles) of \(count)")
+                    #expect(season.foldedOpen(wide: false, columns: 1) == min(1, count))
+                }
+            }
+        }
+        season.focus = focus
+        season.open = Array(repeating: tile, count: 6)
+        #expect(season.foldedOpen(wide: false, columns: 2) == 3)
+    }
+
     @Test func theServersUnknownMarkIsWatchedWithoutADateNotAnUnknownValue() throws {
         let season = try JSONDecoder().decode(Season.self, from: Contract.data("app-future/season/new-kinds.json"))
 

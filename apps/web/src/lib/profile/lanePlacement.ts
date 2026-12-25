@@ -1,7 +1,9 @@
 /*
- * Which lane of a profile's overview each block stands in, on the web from
- * 1280px and in the app open wide. The app ports it (Core's `ProfileLanes`,
- * held to it by `contract/rules/profile-lanes`), with heights it measures.
+ * Where each block of a profile's overview stands: what has something in it
+ * first, in the page's order, the empty ones under it. In one stack, and in two
+ * lanes on the web from 1280px and in the app open wide. The app ports it
+ * (Core's `ProfileLanes`, held to it by `contract/rules/profile-lanes`), with
+ * heights it measures.
  */
 
 /** Between two blocks of a lane, on the page and in these sums */
@@ -18,6 +20,15 @@ export type Lanes<Name extends string> = readonly [
   ReadonlyArray<Name>,
   ReadonlyArray<Name>,
 ];
+
+/** The blocks in one stack: an empty one never stands above one with something in it */
+export function stackOf<Name extends string>(
+  blocks: ReadonlyArray<LaneBlock<Name>>,
+): ReadonlyArray<Name> {
+  const full = blocks.filter((block) => !block.empty);
+  const empty = blocks.filter((block) => block.empty);
+  return [...full, ...empty].map((block) => block.name);
+}
 
 /** How far apart two lanes end */
 export function laneGap<Name extends string>(
@@ -51,7 +62,7 @@ function evenest<Option, Name extends string>(
   );
 }
 
-/** The owner's blocks in reading order: the stack's order below 1280px */
+/** The owner's blocks in the page's order */
 export const OWNER_LANES = [
   'almost-done',
   'season-ledger',
@@ -109,7 +120,7 @@ export function placeOwnerLanes(
   );
 }
 
-/** A visitor's blocks in reading order */
+/** A visitor's blocks in the page's order */
 export const VISITOR_LANES = [
   'you-both-watch',
   'also-watching',
@@ -117,19 +128,36 @@ export const VISITOR_LANES = [
 ] as const;
 export type VisitorLane = (typeof VISITOR_LANES)[number];
 
+export type VisitorPlacement = Readonly<{
+  /** The one with a lane to itself */
+  alone: VisitorLane;
+  /** The three as the stack has them */
+  order: ReadonlyArray<VisitorLane>;
+}>;
+
 /** The placeholder's, and a profile's whose reads failed */
-export const VISITOR_BUSY: VisitorLane = 'you-both-watch';
+export const VISITOR_BUSY: VisitorPlacement = {
+  alone: 'you-both-watch',
+  order: VISITOR_LANES,
+};
 
 /**
  * Three blocks over two lanes: one has a lane to itself, the other two keep
- * their order, and the first block always opens the first lane
+ * the stack's order, and its first block always opens the first lane
  */
-export function visitorLanesOf(alone: VisitorLane): Lanes<VisitorLane> {
-  const paired = VISITOR_LANES.filter((name) => name !== alone);
-  return alone === VISITOR_LANES[0] ? [[alone], paired] : [paired, [alone]];
+export function visitorLanesOf({
+  alone,
+  order,
+}: VisitorPlacement): Lanes<VisitorLane> {
+  const paired = order.filter((name) => name !== alone);
+  return alone === order[0] ? [[alone], paired] : [paired, [alone]];
 }
 
-/** Which of a visitor's three has a lane to itself */
-export const placeVisitorLanes = (
+/** Where a visitor's three stand, in the stack and side by side */
+export function placeVisitorLanes(
   blocks: ReadonlyArray<LaneBlock<VisitorLane>>,
-): VisitorLane => evenest(VISITOR_LANES, visitorLanesOf, blocks);
+): VisitorPlacement {
+  const order = stackOf(blocks);
+  const [first, ...others] = order.map((alone) => ({ alone, order }));
+  return evenest([first ?? VISITOR_BUSY, ...others], visitorLanesOf, blocks);
+}

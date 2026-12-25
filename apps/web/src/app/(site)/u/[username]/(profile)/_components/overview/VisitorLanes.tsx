@@ -60,13 +60,13 @@ export default async function VisitorLanes({
     ),
   };
   if (!placed) {
-    return <VisitorLaneColumns alone={VISITOR_BUSY} blocks={blocks} />;
+    return <VisitorLaneColumns blocks={blocks} placement={VISITOR_BUSY} />;
   }
-  const alone = placeVisitorLanes(placed);
-  const rules = laneGhostRules(placed, visitorLanesOf(alone));
+  const placement = placeVisitorLanes(placed);
+  const rules = laneGhostRules(placed, visitorLanesOf(placement));
   return (
     <>
-      <VisitorLaneColumns alone={alone} blocks={blocks} />
+      <VisitorLaneColumns blocks={blocks} placement={placement} />
       <LanesHint profile={profile.user.username} rules={rules} />
     </>
   );

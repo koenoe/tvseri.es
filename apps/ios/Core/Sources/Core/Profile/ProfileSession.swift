@@ -29,6 +29,10 @@ public final class ProfileSession {
     /// Each year's Stats as loaded, so switching years never shows another
     /// year's numbers: `stats` is the selected year's or nil while it loads.
     public internal(set) var statsByYear: [Int: ProfileStats] = [:]
+    /// The overview coming on screen, and every answer except one after a
+    /// write made on it: its blocks may take new places then, never under a
+    /// finger (`ProfileLaneColumns`).
+    public private(set) var overviewOpenings = 0
     /// Bumped on every new calendar answer, so views can rebuild what they
     /// derive from it on an Int instead of comparing whole calendars.
     public internal(set) var calendarRevision = 0
@@ -275,7 +279,8 @@ public final class ProfileSession {
     // MARK: - Overview
 
     /// `joining: false` after a write: a read already in flight may predate it.
-    public func loadOverview(model: AppModel, force: Bool = false, joining: Bool = true) async {
+    /// `inPlace`: the write was made on the page, so its blocks stay put.
+    public func loadOverview(model: AppModel, force: Bool = false, joining: Bool = true, inPlace: Bool = false) async {
         guard !isUnnamed, !memberGone else { return }
         boundModel = model
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
@@ -292,7 +297,7 @@ public final class ProfileSession {
         let generation = model.profileStore.mutationGeneration
         clearFailure(.overview) { overviewError = nil }
         let number = leaves(.overview)
-        let read = Task { await readOverview(model: model, joining: joining, generation: generation, read: number) }
+        let read = Task { await readOverview(model: model, joining: joining, inPlace: inPlace, generation: generation, read: number) }
         overviewRead = (read, 0)
         await wait(for: read)
         if overviewRead?.task == read {
@@ -322,11 +327,14 @@ public final class ProfileSession {
         read.cancel()
     }
 
-    private func readOverview(model: AppModel, joining: Bool, generation: Int, read: Int) async {
+    public func overviewAppeared() { overviewOpenings += 1 }
+
+    private func readOverview(model: AppModel, joining: Bool, inPlace: Bool, generation: Int, read: Int) async {
         do throws(LoadError) {
             let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
             guard shows(.overview, read: read) else { return }
             overview = fresh
+            if !inPlace { overviewOpenings += 1 }
             overviewError = nil
             model.recordLanes(fresh, username: username)
             if fresh.identity.isOwner {
@@ -371,7 +379,7 @@ public final class ProfileSession {
     public func load(_ section: ProfileSection, model: AppModel, force: Bool) async {
         let joining = !force
         switch section {
-        case .overview: await loadOverview(model: model, force: force, joining: joining)
+        case .overview: await loadOverview(model: model, force: force, joining: joining, inPlace: force)
         case .calendar: await loadCalendar(model: model, force: force, joining: joining)
         case .library:
             if force || library == nil || isStale(.library, model: model) {

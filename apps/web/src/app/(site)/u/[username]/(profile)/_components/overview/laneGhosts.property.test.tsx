@@ -4,10 +4,10 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
-  OWNER_LANES,
   ownerLanesOf,
   placeOwnerLanes,
   placeVisitorLanes,
+  stackOf,
   visitorLanesOf,
 } from '@/lib/profile/lanePlacement';
 import { laneGhostRules } from './laneGhostRules';
@@ -170,19 +170,21 @@ describe('the lanes’ placeholder, fitted to what a profile had last (overview-
     expect(read).toBe(`Nothing else ${username} has going.`);
   });
 
-  // below 1280px the first lane is the stack, in the page's order
-  it('keeps the page’s order in the stack, with the same rows', () => {
+  it('stands in the stack as the blocks do, with the same rows', () => {
     const { container } = render(<OwnerLanesSkeleton />);
     fc.assert(
       fc.property(overviewArb, (overview) => {
         const blocks = ownerLaneBlocks(overview);
         const lanes = ownerLanesOf(placeOwnerLanes(blocks), blocks);
         adopt(laneGhostRules(blocks, lanes), false);
-        const stack = [...container.querySelectorAll('[data-placeholder]')];
-        expect(stack.map(nameOf)).toEqual([...OWNER_LANES]);
-        expect(stack.map((ghost) => drawnIn(ghost).rows)).toEqual(
-          blocks.map(({ rows }) => rows),
-        );
+        const stack = [
+          ...container.querySelectorAll('[data-placeholder]'),
+        ].sort((one, other) => orderOf(one) - orderOf(other));
+        expect(stack.map(nameOf)).toEqual(stackOf(blocks));
+        for (const ghost of stack) {
+          const block = blocks.find(({ name }) => name === nameOf(ghost));
+          expect(drawnIn(ghost).rows).toEqual(block?.rows);
+        }
       }),
       { ...RUNS, numRuns: 30 },
     );

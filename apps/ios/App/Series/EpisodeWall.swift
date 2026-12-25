@@ -6,9 +6,10 @@ import SwiftUI
 /// upcoming tiles (folded behind "Show all N episodes" past the first few),
 /// then the watched group. The web's grid in row flow, never backfilled
 /// (`RowGrid`): closed one column, each tile its own height; held tall two
-/// to a row; open wide Focus on the left display standing beside two tiles,
-/// then a tile a display. Tiles in a row share its height; rows are the
-/// pose's gutter apart.
+/// to a row; open wide a tile a display. Focus is a tile like the others,
+/// and takes the whole row in a season that shows whole with an odd number,
+/// so none stands beside a hole. Tiles in a row share its height; rows are
+/// the pose's gutter apart.
 struct EpisodeWall: View {
     let season: Season
     /// A still's stand-in when an episode has none: the series' backdrop
@@ -33,23 +34,26 @@ struct EpisodeWall: View {
     }
 
     var body: some View {
-        let openLimit = visibleOpenCount(unfolded: unfolded)
-        let open = Array(season.open.prefix(openLimit))
-        let focusStandsTall = pose == .wide && open.count >= 2
+        let columns = pose == .closed ? 1 : 2
+        let folded = season.foldedOpen(wide: pose == .wide, columns: columns)
+        let open = unfolded ? season.open : Array(season.open.prefix(folded))
+        // Never by what "Show all" leaves: Focus would change on the press.
+        let focusTakesRow = folded == season.open.count && season.open.count.isMultiple(of: 2)
         let wallGap = Self.gap(pose)
         RowGrid(
-            columns: pose == .closed ? 1 : 2,
+            columns: columns,
             split: pose == .wide ? leadingPane : nil,
             columnGap: wallGap,
             rowGap: wallGap
         ) {
             if let focus = season.focus {
                 WallTile(episode: focus.episode, pill: .primary, episodes: episodes, locked: locked, onEpisode: onEpisode, onMarkEpisode: onMarkEpisode) {
-                    FocusTile(focus: focus, standIn: standIn, tall: focusStandsTall)
+                    FocusTile(focus: focus, standIn: standIn, takesRow: focusTakesRow)
                 }
-                .gridSpan(focusStandsTall ? .tall : .row)
                 .recordsSnapshotFrame("wall-focus")
                 .readingRow(focus.episode.ref)
+                // Last: the grid didn't see it under `readingRow` (25 Dec).
+                .gridSpan(focusTakesRow ? .row : .cell)
             }
             ForEach(open) { episode in
                 if episode.mark == .unaired {
@@ -65,7 +69,7 @@ struct EpisodeWall: View {
                     .readingRow(episode.ref)
                 }
             }
-            if let fold = season.fold, visibleOpenCount(unfolded: false) < season.open.count {
+            if let fold = season.fold, folded < season.open.count {
                 // Centred in a 56 pt row of the wall.
                 FoldPill(label: fold.label, expanded: $unfolded)
                     .frame(minHeight: 56)
@@ -86,17 +90,6 @@ struct EpisodeWall: View {
                     .gridSpan(.row)
             }
         }
-    }
-
-    /// On Held Tall (`pose == .tall`, 2 columns), round a single folded open
-    /// tile up to 2 so the row under Focus fills both columns cleanly instead
-    /// of leaving an empty half-row beside one small tile.
-    private func visibleOpenCount(unfolded: Bool) -> Int {
-        let base = season.visibleOpen(wide: pose == .wide, unfolded: unfolded)
-        if !unfolded, pose == .tall, season.fold != nil {
-            return min(max(base, 2), season.open.count)
-        }
-        return base
     }
 }
 

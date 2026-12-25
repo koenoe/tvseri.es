@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import HowItWorksDrawing from './HowItWorksDrawing';
+import { DOWN_LAYOUT } from './howItWorksData';
 
 describe('HowItWorksDrawing', () => {
   it('draws twice on one page, each arrowhead its own drawing’s marker', () => {
@@ -58,5 +59,31 @@ describe('HowItWorksDrawing', () => {
     expect(
       container.querySelectorAll('[fill="var(--pill-fill)"]').length,
     ).toBeGreaterThan(0);
+  });
+
+  it('stands its boxes as far from a zone’s foot as from its sides, top to bottom', () => {
+    const boxes = [
+      ...DOWN_LAYOUT.nodes.map(({ lines, width, x, y }) => ({
+        height: 42 + lines.length * 16,
+        width,
+        x,
+        y,
+      })),
+      { ...DOWN_LAYOUT.service, height: 114 },
+    ];
+    let placed = 0;
+    for (const zone of DOWN_LAYOUT.zones) {
+      const foot = zone.y + zone.height;
+      const own = boxes.filter((box) => box.y > zone.y && box.y < foot);
+      placed += own.length;
+      expect(foot - Math.max(...own.map((box) => box.y + box.height))).toBe(14);
+      for (const box of own) {
+        expect(box.x - zone.x).toBeGreaterThanOrEqual(14);
+        expect(
+          zone.x + zone.width - (box.x + box.width),
+        ).toBeGreaterThanOrEqual(14);
+      }
+    }
+    expect(placed).toBe(boxes.length);
   });
 });

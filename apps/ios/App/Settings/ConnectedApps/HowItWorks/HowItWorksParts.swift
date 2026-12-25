@@ -34,7 +34,8 @@ struct HowItWorksParts: View {
                     .animation(timing(part.1.step).fade, value: built)
             }
         }
-        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+        .offset(x: -geometry.bounds.minX, y: -geometry.bounds.minY)
+        .frame(width: geometry.bounds.width, height: geometry.bounds.height, alignment: .topLeading)
         .task { built = true }
     }
 
@@ -98,8 +99,9 @@ private struct DrawnText: View {
             .tracking(tracking)
             .foregroundStyle(colour)
             .fixedSize()
-            .alignmentGuide(.top) { $0[.firstTextBaseline] }
-            .alignmentGuide(.leading) { centred ? $0.width / 2 : 0 }
+            // A point, not alignment guides: those moved the pill around a
+            // centred text too, half its width off its arrow.
+            .frame(width: 0, height: 0, alignment: Alignment(horizontal: centred ? .center : .leading, vertical: .firstTextBaseline))
             .offset(x: x, y: baseline)
     }
 }

@@ -13,9 +13,9 @@ struct HowItWorksSheet: View {
         NavigationStack {
             ScrollView {
                 HowItWorksView(words: words, cards: cards, isTitled: false)
+                    // The foot is the sheet's own safe area, as deep as the sides.
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, Spacing.s8)
-                    .padding(.bottom, Spacing.s32)
             }
             .sheetChrome(Text(verbatim: words.title)) { dismiss() }
         }
@@ -35,6 +35,8 @@ struct HowItWorksView: View {
     /// The services' logos the drawing names, by service
     let logos: [String: String]
 
+    @State private var width: CGFloat = 0
+
     init(words: HowItWorks, cards: [ConnectionCard], isTitled: Bool = true) {
         self.words = words
         self.isTitled = isTitled
@@ -44,7 +46,8 @@ struct HowItWorksView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             if isTitled { SettingsPageHeader(title: words.title) }
-            VStack(alignment: .leading, spacing: Spacing.s12) {
+            // One column: the words are as wide as the drawing's zones.
+            VStack(alignment: .leading, spacing: Spacing.s24) {
                 HowItWorksDrawing(words: words, logos: logos)
                 Text(verbatim: words.caption)
                     .kitFont(.bodySm)
@@ -63,12 +66,14 @@ struct HowItWorksView: View {
                         }
                         .kitFont(.meta, weight: .medium)
                         .foregroundStyle(.white.opacity(0.8))
-                        .padding(.vertical, Spacing.s12)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle().inset(by: -Spacing.s12))
                     }
                     .buttonStyle(.plain)
                 }
             }
+            .frame(maxWidth: HowItWorksGeometry.isAcross(width: width) ? .infinity : HowItWorksGeometry.downMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
     }
 }

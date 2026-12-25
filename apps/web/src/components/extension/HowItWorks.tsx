@@ -30,7 +30,7 @@ const drawing = createLoader(() =>
 );
 
 const ACROSS_SPACE = cn(ACROSS, 'aspect-[1020/420]');
-const DOWN_SPACE = cn(DOWN, 'aspect-[358/926]');
+const DOWN_SPACE = cn(DOWN, 'aspect-[358/922]');
 
 /** Holds each layout's shape until the drawing's chunk is in */
 function DrawingSpace() {
@@ -43,7 +43,7 @@ function DrawingSpace() {
 }
 
 const CAPTION =
-  'flex flex-wrap items-center justify-between gap-4 max-lg:flex-col max-lg:items-start max-lg:gap-2';
+  'flex flex-wrap items-center justify-between gap-4 max-lg:flex-col max-lg:items-start max-lg:gap-6';
 
 /** A 20px line, 44 to the pointer */
 const REPO_LINK = cn(
@@ -92,7 +92,7 @@ export function HowItWorksDialog() {
       restoreFocus={firstOpener}
       title={HOW_IT_WORKS.title}
     >
-      <figure className="flex min-w-0 flex-col gap-3.5 max-sm:gap-3">
+      <figure className="flex min-w-0 flex-col gap-3.5 max-lg:gap-6">
         {HowItWorksDrawing ? (
           <HowItWorksDrawing late={late} />
         ) : (

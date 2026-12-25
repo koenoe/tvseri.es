@@ -216,6 +216,11 @@ extension WindowSuites {
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(none.utf8))
             let window = try await show(pose: pose, answer: none)
             #expect(await AccessibilityTree.element(in: window) { $0 == page.howItWorks.label } != nil, "\(pose.name): no drawing while nothing is connected")
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+            scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height), animated: false)
+            try await Task.sleep(for: .seconds(1.2))
+            _ = await SnapshotWindow.settle()
+            SnapshotPNG.save(window, as: "settings-how-it-works-page-\(pose.name)")
             window.isHidden = true
 
             let linked = try await show(pose: pose, answer: TestPictures.answer("connections/linked"))

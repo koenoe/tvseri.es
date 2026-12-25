@@ -26,7 +26,6 @@ struct HowItWorksGeometry {
         let centre: CGFloat
     }
 
-    let size: CGSize
     let zones: [CGRect]
     let arrows: [Arrow]
     let nodes: [Box]
@@ -34,16 +33,19 @@ struct HowItWorksGeometry {
     /// The watch history on the service
     let service: Box
 
+    /// The zones' own edges, without the web's room for their strokes: what
+    /// stands around the drawing lines up with what shows.
+    var bounds: CGRect { zones.reduce(CGRect.null) { $0.union($1) } }
+
     /// Across only where its 11-unit lines stay 10 pt or more (the web's
-    /// rule); top to bottom otherwise, at most 440 wide (1.23×).
+    /// rule); top to bottom otherwise, at most 440 wide (1.26×).
     static func isAcross(width: CGFloat) -> Bool {
-        width >= across.size.width * 10 / 11
+        width >= across.bounds.width * 10 / 11
     }
 
     static let downMaxWidth: CGFloat = 440
 
     static let across = HowItWorksGeometry(
-        size: CGSize(width: 1020, height: 420),
         zones: [
             CGRect(x: 8, y: 8, width: 152, height: 404),
             CGRect(x: 180, y: 8, width: 630, height: 404),
@@ -81,38 +83,37 @@ struct HowItWorksGeometry {
     )
 
     static let down = HowItWorksGeometry(
-        size: CGSize(width: 358, height: 926),
         zones: [
-            CGRect(x: 4, y: 4, width: 350, height: 114),
-            CGRect(x: 4, y: 150, width: 350, height: 556),
-            CGRect(x: 4, y: 738, width: 350, height: 184),
+            CGRect(x: 4, y: 4, width: 350, height: 104),
+            CGRect(x: 4, y: 156, width: 350, height: 548),
+            CGRect(x: 4, y: 752, width: 350, height: 166),
         ],
         arrows: [
-            Arrow(points: [CGPoint(x: 179, y: 96), CGPoint(x: 179, y: 188)], step: 1, cyan: false),
-            Arrow(points: [CGPoint(x: 140, y: 266), CGPoint(x: 100, y: 302)], step: 3, cyan: false),
-            Arrow(points: [CGPoint(x: 220, y: 266), CGPoint(x: 262, y: 302)], step: 2, cyan: false),
-            Arrow(points: [CGPoint(x: 60, y: 404), CGPoint(x: 60, y: 508), CGPoint(x: 94, y: 508)], step: 4, cyan: false),
-            Arrow(points: [CGPoint(x: 264, y: 508), CGPoint(x: 300, y: 508), CGPoint(x: 300, y: 396)], step: 4, cyan: true),
-            Arrow(points: [CGPoint(x: 120, y: 550), CGPoint(x: 120, y: 616)], step: 6, cyan: false),
-            Arrow(points: [CGPoint(x: 240, y: 550), CGPoint(x: 240, y: 774)], step: 5, cyan: true),
+            Arrow(points: [CGPoint(x: 179, y: 96), CGPoint(x: 179, y: 202)], step: 1, cyan: false),
+            Arrow(points: [CGPoint(x: 140, y: 280), CGPoint(x: 100, y: 316)], step: 3, cyan: false),
+            Arrow(points: [CGPoint(x: 220, y: 280), CGPoint(x: 262, y: 316)], step: 2, cyan: false),
+            Arrow(points: [CGPoint(x: 60, y: 410), CGPoint(x: 60, y: 522), CGPoint(x: 94, y: 522)], step: 4, cyan: false),
+            Arrow(points: [CGPoint(x: 264, y: 522), CGPoint(x: 300, y: 522), CGPoint(x: 300, y: 410)], step: 4, cyan: true),
+            Arrow(points: [CGPoint(x: 120, y: 564), CGPoint(x: 120, y: 630)], step: 6, cyan: false),
+            Arrow(points: [CGPoint(x: 240, y: 564), CGPoint(x: 240, y: 788)], step: 5, cyan: true),
         ],
         nodes: [
             Box(x: 96, y: 36, width: 166),
-            Box(x: 96, y: 190, width: 166),
-            Box(x: 183, y: 304, width: 165),
-            Box(x: 10, y: 304, width: 165),
-            Box(x: 96, y: 474, width: 166),
-            Box(x: 10, y: 618, width: 165),
+            Box(x: 96, y: 204, width: 166),
+            Box(x: 183, y: 318, width: 157),
+            Box(x: 18, y: 318, width: 157),
+            Box(x: 96, y: 488, width: 166),
+            Box(x: 18, y: 632, width: 157),
         ],
         pills: [
-            Pill(x: 135.3, y: 116, width: 87.4, centre: 179),
-            Pill(x: 91.0, y: 270, width: 58.0, centre: 120),
-            Pill(x: 206.0, y: 270, width: 84.0, centre: 248),
-            Pill(x: 17, y: 432, width: 86, centre: 60),
-            Pill(x: 262.1, y: 444, width: 75.8, centre: 300),
-            Pill(x: 76.3, y: 570, width: 87.4, centre: 120),
-            Pill(x: 196.3, y: 712, width: 87.4, centre: 240),
+            Pill(x: 135.3, y: 114, width: 87.4, centre: 179),
+            Pill(x: 91.0, y: 284, width: 58.0, centre: 120),
+            Pill(x: 206.0, y: 284, width: 84.0, centre: 248),
+            Pill(x: 17, y: 446, width: 86, centre: 60),
+            Pill(x: 271.5, y: 458, width: 57, centre: 300),
+            Pill(x: 72, y: 584, width: 96, centre: 120),
+            Pill(x: 199, y: 718, width: 82, centre: 240),
         ],
-        service: Box(x: 183, y: 776, width: 165)
+        service: Box(x: 183, y: 790, width: 157)
     )
 }

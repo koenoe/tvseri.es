@@ -2,9 +2,22 @@
   "lede": "Choose what you want to hear about.",
   "rows": [
     {
-      "line": "Nothing connected yet",
+      "line": "Nothing connected yet",
       "lineAt": null,
-      "mark": null,
+      "picture": {
+        "logos": [
+          {
+            "image": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+            "name": "Netflix"
+          },
+          {
+            "image": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
+            "name": "Prime Video"
+          }
+        ],
+        "state": "none",
+        "type": "services"
+      },
       "id": "syncs",
       "on": true,
       "title": "Stopped syncs"
@@ -12,7 +25,11 @@
     {
       "line": "Nothing coming up",
       "lineAt": null,
-      "mark": null,
+      "picture": {
+        "ahead": false,
+        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
+        "type": "season"
+      },
       "id": "seasons",
       "on": true,
       "title": "New seasons"
@@ -20,7 +37,11 @@
     {
       "line": "Nothing coming up",
       "lineAt": null,
-      "mark": null,
+      "picture": {
+        "code": null,
+        "image": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_task.jpg",
+        "type": "episode"
+      },
       "id": "episodes",
       "on": true,
       "title": "New episodes"
@@ -28,7 +49,20 @@
     {
       "line": "None in progress",
       "lineAt": null,
-      "mark": null,
+      "picture": {
+        "behind": [
+          {
+            "image": "https://stub.test/img/poster/Breaking%20Bad.svg",
+            "seen": false
+          },
+          {
+            "image": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+            "seen": false
+          }
+        ],
+        "next": null,
+        "type": "finished"
+      },
       "id": "finished",
       "on": true,
       "title": "Finished series"
@@ -36,7 +70,11 @@
     {
       "line": "None yet",
       "lineAt": null,
-      "mark": null,
+      "picture": {
+        "level": null,
+        "type": "member",
+        "username": null
+      },
       "id": "followers",
       "on": true,
       "title": "New followers"

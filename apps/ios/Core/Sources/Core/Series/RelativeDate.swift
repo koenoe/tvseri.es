@@ -54,7 +54,7 @@ public enum RelativeDate {
     private static func onDay(_ date: Date, now: Date, timeZone: TimeZone) -> String {
         let day = zonedDay(date, timeZone: timeZone)
         let today = zonedDay(now, timeZone: timeZone)
-        switch Self.day(day) - Self.day(today) {
+        switch daysTo(date, now: now, timeZone: timeZone) {
         case 0: return "today"
         case 1: return "tomorrow"
         case -1: return "yesterday"
@@ -165,6 +165,12 @@ public enum RelativeDate {
         guard let date = parseDay(airDate) else { return airDate }
         let parts = utc.dateComponents([.month, .day, .weekday], from: date)
         return "\(longWeekdays[(parts.weekday ?? 1) - 1]), \(longMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
+    }
+
+    /// Whole days from now to a moment's own, in the viewer's zone (0 today,
+    /// negative past): what `onDay` words
+    public static func daysTo(_ date: Date, now: Date, timeZone: TimeZone = .current) -> Int {
+        day(zonedDay(date, timeZone: timeZone)) - day(zonedDay(now, timeZone: timeZone))
     }
 
     /// Whole UTC days from now to a `YYYY-MM-DD` day (0 today, negative

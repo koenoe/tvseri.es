@@ -91,15 +91,35 @@ const nextSeries = {
 
 /** `GET /me/notifications`: each row's choice, and what the member would get next */
 export const NotificationSettingsSchema = readonlyObject({
+  /** What the rows' pictures show beside what's next: series of their own */
+  art: readonlyObject({
+    /** The posters of the last two they finished, the latest first */
+    finished: readonlyArray(v.string()),
+    /** Up to two they follow that no row is about, for a row with nothing ahead */
+    followed: readonlyArray(
+      readonlyObject({ backdropImage: v.string(), posterImage: v.string() }),
+    ),
+  }),
   next: readonlyObject({
     episodes: v.nullable(
       readonlyObject({
         ...nextSeries,
         /** The evening they'd be told (epoch ms) */
         at: v.number(),
+        episode: v.number(),
+        /** Its still, or the series' own picture until it has one */
+        image: v.string(),
+        season: v.number(),
       }),
     ),
-    finished: v.nullable(readonlyObject({ ...nextSeries, left: v.number() })),
+    finished: v.nullable(
+      readonlyObject({
+        ...nextSeries,
+        left: v.number(),
+        /** The episodes `left` is counted from */
+        total: v.number(),
+      }),
+    ),
     followers: v.nullable(
       readonlyObject({
         /** When they followed (epoch ms) */

@@ -61,21 +61,57 @@ describe('GET /api/app/me/notifications', () => {
       ['Stopped syncs', 'All 3 are running', undefined, true],
       ['New seasons', 'All of Tulsa King', 'on-day', true],
       ['New episodes', 'The Pitt', 'on-day', true],
-      ['Finished series', 'Severance, one to go', undefined, true],
+      ['Finished series', 'Severance, one\u00a0to\u00a0go', undefined, true],
       ['New followers', '@juno', 'on-day', true],
     ]);
     await expectContract('notifications', 'member', body);
   });
 
-  it('has a line on every row with nothing ahead', async () => {
-    const body = await page(VIEWERS.nina.id);
-    expect(body.rows.map(({ line, mark }) => [line, mark])).toEqual([
-      ['Nothing connected yet', null],
-      ['Nothing coming up', null],
-      ['Nothing coming up', null],
-      ['None in progress', null],
-      ['None yet', null],
+  it('shows what stopped, and series of their own where nothing is dated', async () => {
+    const body = await page(VIEWERS.mira.id);
+    expect(body.rows.map(({ line }) => line)).toEqual([
+      '2 have stopped',
+      'Nothing coming up',
+      'Nothing coming up',
+      'The Bear, 9\u00a0to\u00a0go',
+      '@marathonwatcher-2026',
     ]);
+    expect(
+      body.rows.map(({ picture }) =>
+        'image' in picture ? picture.image.split('/').at(-1) : null,
+      ),
+    ).toEqual([null, 'st_p_slow.jpg', 'st_b_slow.jpg', null, null]);
+    await expectContract('notifications', 'stopped', body);
+  });
+
+  it('has a line and a popular picture on every row of a new member', async () => {
+    const body = await page(VIEWERS.nina.id);
+    expect(body.rows.map(({ line }) => line)).toEqual([
+      'Nothing connected\u00a0yet',
+      'Nothing coming up',
+      'Nothing coming up',
+      'None in progress',
+      'None yet',
+    ]);
+    const [syncs, seasons, episodes, finished] = body.rows.map(
+      ({ picture }) => picture,
+    );
+    expect(syncs).toMatchObject({
+      logos: [{ name: 'Netflix' }, { name: 'Prime Video' }],
+      state: 'none',
+    });
+    expect(seasons).toMatchObject({
+      ahead: false,
+      image: expect.stringContaining('/w300_and_h450_bestv2/'),
+    });
+    expect(episodes).toMatchObject({
+      code: null,
+      image: expect.stringContaining('/w1920_and_h1080_multi_faces/'),
+    });
+    expect(finished).toMatchObject({
+      behind: [{ seen: false }, { seen: false }],
+      next: null,
+    });
     await expectContract('notifications', 'nothing-ahead', body);
   });
 

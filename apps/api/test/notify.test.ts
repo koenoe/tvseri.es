@@ -19,6 +19,7 @@ import type { Message } from '@/lib/notify/plan';
 import type { Sender } from '@/lib/notify/sender';
 
 import { db } from './db';
+import { onTmdb } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { personId, seedFollow, seedRollups } from './follows';
 import { listItem, seedWatched, tmdbEpisode } from './library';
@@ -208,6 +209,148 @@ describe('a season that starts', () => {
       season: 2,
       title: 'Stick',
       what: 'starts',
+    });
+  });
+});
+
+describe('the page', () => {
+  const pageOf = async () => {
+    const response = await request('/me/notifications', { as: USER_ID });
+    return v.parse(NotificationSettingsSchema, await response.json());
+  };
+
+  /** Three of five seen, the fourth on December 17 */
+  const seedAiring = (extra: Record<string, unknown> = {}) => {
+    fakeShow({
+      extra: {
+        backdrop_path: '/b2.jpg',
+        last_episode_to_air: tmdbEpisode(1, 3, '2026-12-10'),
+        networks: [{ id: 213, name: 'Netflix' }],
+        next_episode_to_air: tmdbEpisode(1, 4, '2026-12-17'),
+      },
+      id: 2,
+      seasons: [{ airDate: '2026-11-26', episodes: 5 }],
+      status: 'Returning Series',
+      ...extra,
+    });
+    seedWatched(USER_ID, 2, [
+      [1, 1],
+      [1, 2],
+      [1, 3],
+    ]);
+  };
+
+  /** All out, with `left` of its twelve to go */
+  const seedNearlyDone = (id: number, left: number, status = 'Ended') => {
+    fakeShow({
+      extra: { backdrop_path: `/b${id}.jpg` },
+      id,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 6 },
+        { airDate: '2025-01-01', episodes: 6 },
+      ],
+      status,
+    });
+    seedWatched(
+      USER_ID,
+      id,
+      Array.from({ length: 12 - left }, (_, index) =>
+        index < 6 ? ([1, index + 1] as const) : ([2, index - 5] as const),
+      ),
+    );
+  };
+
+  it('has the next episode by its code and still, and how far the nearest finish is', async () => {
+    seedAiring();
+    seedNearlyDone(3, 1);
+    db.seed('Lists', [
+      listItem(USER_ID, 'IN_PROGRESS', 2, 2),
+      listItem(USER_ID, 'IN_PROGRESS', 3, 1),
+    ]);
+    await seedRollups(USER_ID);
+    const { next } = await pageOf();
+    expect(next.episodes).toMatchObject({
+      episode: 4,
+      image: 'https://image.tmdb.org/t/p/w454_and_h254_bestv2/still-1-4.jpg',
+      season: 1,
+      seriesId: 2,
+    });
+    expect(next.finished).toMatchObject({ left: 1, seriesId: 3, total: 12 });
+  });
+
+  it('shows the series where the episode has no still yet', async () => {
+    seedAiring();
+    onTmdb('/tv/2/season/1', {
+      episodes: [
+        {
+          air_date: '2026-12-17',
+          episode_number: 4,
+          id: 4,
+          name: 'Episode 4',
+          season_number: 1,
+          still_path: null,
+        },
+      ],
+      id: 201,
+      season_number: 1,
+    });
+    db.seed('Lists', [listItem(USER_ID, 'IN_PROGRESS', 2)]);
+    await seedRollups(USER_ID);
+    expect((await pageOf()).next.episodes?.image).toMatch(/\/b2\.jpg$/);
+  });
+
+  it('shows its poster where the series has no wide picture either', async () => {
+    seedAiring({
+      extra: {
+        last_episode_to_air: tmdbEpisode(1, 3, '2026-12-10'),
+        networks: [{ id: 213, name: 'Netflix' }],
+        next_episode_to_air: tmdbEpisode(1, 4, '2026-12-17'),
+      },
+    });
+    onTmdb('/tv/2/season/1', { episodes: [tmdbEpisode(1, 4, '2026-12-17')] });
+    db.seed('Lists', [listItem(USER_ID, 'IN_PROGRESS', 2)]);
+    await seedRollups(USER_ID);
+    expect((await pageOf()).next.episodes?.image).toMatch(/\/poster-2\.jpg$/);
+  });
+
+  it('has the last two they finished, and the series they follow that no row is about', async () => {
+    seedNearlyDone(3, 1);
+    seedNearlyDone(4, 2);
+    seedNearlyDone(5, 3, 'Returning Series');
+    db.seed('Lists', [
+      listItem(USER_ID, 'IN_PROGRESS', 3, 3),
+      listItem(USER_ID, 'IN_PROGRESS', 4, 2),
+      listItem(USER_ID, 'IN_PROGRESS', 5, 1),
+      listItem(USER_ID, 'WATCHED', 6, 10),
+      listItem(USER_ID, 'WATCHED', 7, 30),
+      listItem(USER_ID, 'WATCHED', 8, 20),
+    ]);
+    await seedRollups(USER_ID);
+    const { art } = await pageOf();
+    expect(art.finished.map((image) => image.split('/').at(-1))).toEqual([
+      'p7.jpg',
+      'p8.jpg',
+    ]);
+    expect(
+      art.followed.map(({ backdropImage, posterImage }) => [
+        backdropImage.split('/').at(-1),
+        posterImage.split('/').at(-1),
+      ]),
+    ).toEqual([
+      ['b5.jpg', 'poster-5.jpg'],
+      ['b4.jpg', 'poster-4.jpg'],
+    ]);
+  });
+
+  it('has nothing of theirs to show a new member', async () => {
+    const { art, next } = await pageOf();
+    expect(art).toEqual({ finished: [], followed: [] });
+    expect(next).toEqual({
+      episodes: null,
+      finished: null,
+      followers: null,
+      seasons: null,
+      syncs: { running: [], stopped: [] },
     });
   });
 });

@@ -1,0 +1,99 @@
+{
+  "lede": "Choose what you want to hear about.",
+  "rows": [
+    {
+      "line": "2 have stopped",
+      "lineAt": null,
+      "picture": {
+        "logos": [
+          {
+            "image": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+            "name": "Netflix"
+          },
+          {
+            "image": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
+            "name": "Prime Video"
+          }
+        ],
+        "state": "stopped",
+        "type": "services"
+      },
+      "id": "syncs",
+      "on": true,
+      "title": "Stopped syncs"
+    },
+    {
+      "line": "Nothing coming up",
+      "lineAt": null,
+      "picture": {
+        "ahead": false,
+        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_slow.jpg",
+        "type": "season"
+      },
+      "id": "seasons",
+      "on": true,
+      "title": "New seasons"
+    },
+    {
+      "line": "Nothing coming up",
+      "lineAt": null,
+      "picture": {
+        "code": null,
+        "image": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_b_slow.jpg",
+        "type": "episode"
+      },
+      "id": "episodes",
+      "on": true,
+      "title": "New episodes"
+    },
+    {
+      "line": "The Bear, 9 to go",
+      "lineAt": null,
+      "picture": {
+        "behind": [
+          {
+            "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_chernobyl.jpg",
+            "seen": true
+          }
+        ],
+        "next": {
+          "done": 29,
+          "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
+          "total": 38
+        },
+        "type": "finished"
+      },
+      "id": "finished",
+      "on": true,
+      "title": "Finished series"
+    },
+    {
+      "line": "@marathonwatcher-2026",
+      "lineAt": {
+        "at": 1793650440000,
+        "prefix": "@marathonwatcher-2026 ",
+        "style": "on-day"
+      },
+      "picture": {
+        "level": null,
+        "type": "member",
+        "username": "marathonwatcher-2026"
+      },
+      "id": "followers",
+      "on": true,
+      "title": "New followers"
+    }
+  ],
+  "words": {
+    "denied": {
+      "action": "Open Settings",
+      "line": "Turn them on there first.",
+      "title": "Off in iOS"
+    },
+    "unasked": {
+      "action": "Turn on",
+      "line": "iOS asks you once.",
+      "title": "Not on yet"
+    }
+  }
+}

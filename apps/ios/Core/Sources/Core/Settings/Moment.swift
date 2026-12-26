@@ -22,7 +22,12 @@ public struct Moment: Decodable, Sendable, Equatable {
     /// `prefix` and the instant in its style
     /// (`contract/rules/relative-date/formatMoment.json`)
     public func line(now: Date, timeZone: TimeZone = .current) -> String {
-        prefix + RelativeDate.moment(date, now: now, style: style, timeZone: timeZone)
+        prefix + words(now: now, timeZone: timeZone)
+    }
+
+    /// The instant alone, "on Monday"
+    public func words(now: Date, timeZone: TimeZone = .current) -> String {
+        RelativeDate.moment(date, now: now, style: style, timeZone: timeZone)
     }
 
     public var date: Date { Date(timeIntervalSince1970: at / 1000) }

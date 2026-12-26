@@ -12,7 +12,7 @@ import { orLeaveOut } from '@/utils/orLeaveOut';
 import { readFollower } from './followerNews';
 import { readNotifyShows } from './readShows';
 import { syncStateOf } from './syncState';
-import { upcomingOf } from './upcoming';
+import { followedArt, upcomingOf } from './upcoming';
 
 /** Days ahead the page looks for each row's next one */
 const AHEAD_DAYS = 45;
@@ -30,6 +30,20 @@ const lastFollowerOf = async (
 };
 
 const NOTHING_AHEAD = { episodes: null, finished: null, seasons: null };
+
+/** The ticked posters behind Finished series' next one */
+const FINISHED_POSTERS = 2;
+
+type Read = Awaited<ReturnType<typeof readNotifyShows>>;
+
+const finishedPosters = (
+  { finished }: Read,
+  next: NotificationSettings['next']['finished'],
+) =>
+  finished
+    .filter(({ id, posterImage }) => posterImage && id !== next?.seriesId)
+    .slice(0, FINISHED_POSTERS)
+    .map(({ posterImage }) => posterImage);
 
 /**
  * The app's Notifications page: what is stopped, and for each row what the
@@ -54,9 +68,14 @@ export const getNotificationSettings = async (
     syncs
       .filter(({ stopped }) => (stopped !== null) === isStopped)
       .map(({ service }) => service);
+  const ahead = read ? upcomingOf(read.shows, now, member.zone) : NOTHING_AHEAD;
   return {
+    art: {
+      finished: read ? finishedPosters(read, ahead.finished) : [],
+      followed: read ? followedArt(read.shows, ahead, now) : [],
+    },
     next: {
-      ...(read ? upcomingOf(read.shows, now, member.zone) : NOTHING_AHEAD),
+      ...ahead,
       followers: followers ?? null,
       syncs: { running: named(false), stopped: named(true) },
     },

@@ -45,14 +45,8 @@ struct SetupFanCentre: View {
             HStack {
                 Text(verbatim: code)
                     .font(.system(size: 9.5, weight: .bold))
-                    .foregroundStyle(Color.cyan)
-                    .padding(.horizontal, 6)
                     .padding(.vertical, 3)
-                    .background(Color(.groundDeep).opacity(0.82), in: RoundedRectangle(cornerRadius: 6))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(Color.cyan.opacity(0.35), lineWidth: 1)
-                    }
+                    .episodeCodeChip()
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)

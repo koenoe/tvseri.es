@@ -4,10 +4,19 @@
     {
       "line": "All 3 are running",
       "lineAt": null,
-      "mark": {
-        "image": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-        "name": "Netflix",
-        "type": "logo"
+      "picture": {
+        "logos": [
+          {
+            "image": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+            "name": "Netflix"
+          },
+          {
+            "image": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
+            "name": "Prime Video"
+          }
+        ],
+        "state": "running",
+        "type": "services"
       },
       "id": "syncs",
       "on": true,
@@ -20,9 +29,10 @@
         "prefix": "All of Tulsa King ",
         "style": "on-day"
       },
-      "mark": {
+      "picture": {
+        "ahead": true,
         "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_tulsa_king.jpg",
-        "type": "poster"
+        "type": "season"
       },
       "id": "seasons",
       "on": true,
@@ -35,20 +45,35 @@
         "prefix": "The Pitt ",
         "style": "on-day"
       },
-      "mark": {
-        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
-        "type": "poster"
+      "picture": {
+        "code": "S02E08",
+        "image": "https://image.tmdb.org/t/p/w454_and_h254_bestv2/st_s_pitt_s02e08.jpg",
+        "type": "episode"
       },
       "id": "episodes",
       "on": true,
       "title": "New episodes"
     },
     {
-      "line": "Severance, one to go",
+      "line": "Severance, one to go",
       "lineAt": null,
-      "mark": {
-        "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_severance.jpg",
-        "type": "poster"
+      "picture": {
+        "behind": [
+          {
+            "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_chernobyl.jpg",
+            "seen": true
+          },
+          {
+            "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dark.jpg",
+            "seen": true
+          }
+        ],
+        "next": {
+          "done": 9,
+          "image": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_severance.jpg",
+          "total": 10
+        },
+        "type": "finished"
       },
       "id": "finished",
       "on": true,
@@ -61,9 +86,10 @@
         "prefix": "@juno ",
         "style": "on-day"
       },
-      "mark": {
+      "picture": {
         "level": "super",
-        "type": "level"
+        "type": "member",
+        "username": "juno"
       },
       "id": "followers",
       "on": true,

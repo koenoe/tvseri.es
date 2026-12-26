@@ -1,4 +1,4 @@
-import type { SeriesFacts } from '@tvseri.es/schemas';
+import type { ListItem, SeriesFacts } from '@tvseri.es/schemas';
 import {
   addDaysUtc,
   createLimiter,
@@ -112,7 +112,12 @@ export const readNotifyShows = async (
   /** Days from now that count as about now */
   ahead = 1,
 ): Promise<
-  Readonly<{ favourites: ReadonlySet<number>; shows: NotifyShow[] }>
+  Readonly<{
+    favourites: ReadonlySet<number>;
+    /** Every series they finished, the latest first */
+    finished: ReadonlyArray<ListItem>;
+    shows: NotifyShow[];
+  }>
 > => {
   const [tracked, saved, waiting, prefs, watchedList, favourites] =
     await Promise.all([
@@ -165,5 +170,9 @@ export const readNotifyShows = async (
         : [];
     }),
   );
-  return { favourites: new Set(favourites.map((item) => item.id)), shows };
+  return {
+    favourites: new Set(favourites.map((item) => item.id)),
+    finished: watchedList,
+    shows,
+  };
 };

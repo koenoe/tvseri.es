@@ -19,6 +19,8 @@ export type SeasonEpisode = Readonly<{
   airDate: string;
   episodeNumber: number;
   episodeType?: Episode['episodeType'];
+  /** Absent without one, and in seasons stored before it was kept */
+  stillPath?: string;
   title: string;
 }>;
 
@@ -29,6 +31,7 @@ const slim = (season: Season | undefined) =>
           airDate: episode.airDate.slice(0, 10),
           episodeNumber: episode.episodeNumber,
           ...(episode.episodeType && { episodeType: episode.episodeType }),
+          ...(episode.stillPath && { stillPath: episode.stillPath }),
           title: episode.title,
         }),
       )

@@ -54,6 +54,12 @@ public final class AppModel {
     /// The last close or Undo on its way: the next waits for it
     @ObservationIgnored var setupStamp: Task<Bool, Never>?
     public internal(set) var signInError: SignInError?
+    /// Whether iOS lets the app send messages here; nil until it has said
+    public internal(set) var pushPermission: PushPermission?
+    /// Where a message's tap goes, until the shell has gone there
+    public internal(set) var tappedPlace: PushMessage.Place?
+    /// This phone as the server was last told of it
+    @ObservationIgnored var phone: (known: PushPhone, at: Date)?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
     public let seriesStore = SeriesStore()
@@ -136,7 +142,9 @@ public final class AppModel {
         settleUnreadSession()
         // Signed out too: public reads carry the app token as well.
         services.prepareIntegrity()
+        async let push: Void = readPushPermission()
         let answered = await loadMe(joining: joining)
+        await push
         await services.sendRevocations()
         return answered
     }
@@ -245,7 +253,9 @@ public final class AppModel {
     /// launch (`AppServices.sendRevocations()`).
     public func signOut() async {
         let refreshToken = await services.session.refreshToken()
+        let leavePhone = await leavePhone()
         await endSession()
+        await leavePhone?()
         await revoke(refreshToken)
     }
 
@@ -365,6 +375,9 @@ public final class AppModel {
 
     private func signedOut() {
         me = nil
+        tappedPlace = nil
+        phone = nil
+        if let push = services.push { Task { await push.unregister() } }
         memberFailure = nil
         welcomePending = false
         setupClosed = false

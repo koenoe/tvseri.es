@@ -23,13 +23,14 @@ public struct NotificationsPage: Decodable, Sendable, Equatable {
         let line: String
         /// In place of `line` where it ends with a day ("Reacher tomorrow")
         let lineAt: Moment?
-        /// Nil with nothing ahead: the row's own icon stands there
+        /// Nil with nothing ahead, or a mark only a later build draws: the
+        /// row's own icon stands there
         public let mark: Mark?
-        public var on: Bool
+        public let on: Bool
         public let title: String
 
-        public func line(now: Date) -> String {
-            lineAt?.line(now: now) ?? line
+        public func line(now: Date, timeZone: TimeZone = .current) -> String {
+            lineAt?.line(now: now, timeZone: timeZone) ?? line
         }
     }
 
@@ -48,8 +49,14 @@ public struct NotificationsPage: Decodable, Sendable, Equatable {
     }
 
     public let lede: String
-    public var rows: [Row]
+    public let rows: [Row]
     public let words: Words
+
+    private init(lede: String, rows: [Row], words: Words) {
+        self.lede = lede
+        self.rows = rows
+        self.words = words
+    }
 
     private enum CodingKeys: String, CodingKey {
         case lede, rows, words
@@ -63,7 +70,47 @@ public struct NotificationsPage: Decodable, Sendable, Equatable {
         words = try container.decode(Words.self, forKey: .words)
     }
 
+    /// How many kinds the member hears about
+    public var onCount: Int { rows.count(where: \.on) }
+
+    /// What the page is drawn with until its answer is in: the words as the
+    /// server has them, rows in words that give them their size
+    public static let placeholder = NotificationsPage(
+        lede: "Choose what you want to hear about.",
+        rows: NotificationKind.allCases.map { Row(id: $0, line: "All of them are running", title: "Stopped syncs") },
+        words: Words(
+            denied: Card(action: "Open Settings", line: "Turn them on there first.", title: "Off in iOS"),
+            unasked: Card(action: "Turn on", line: "iOS asks you once.", title: "Not on yet")
+        )
+    )
+
     public static let screen = Screen<NotificationsPage>(key: "settings-notifications", path: "/api/app/me/notifications")
+}
+
+extension NotificationsPage.Row {
+    private enum CodingKeys: String, CodingKey {
+        case id, line, lineAt, mark, on, title
+    }
+
+    fileprivate init(id: NotificationKind, line: String, title: String) {
+        self.id = id
+        self.line = line
+        self.title = title
+        lineAt = nil
+        mark = nil
+        on = true
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(NotificationKind.self, forKey: .id)
+        line = try container.decode(String.self, forKey: .line)
+        // A day it can't word would leave "All of Tulsa King is out" on its own
+        lineAt = try container.decodeIfPresent(Moment.self, forKey: .lineAt)
+        mark = container.section(Mark.self, forKey: .mark)
+        on = try container.decode(Bool.self, forKey: .on)
+        title = try container.decode(String.self, forKey: .title)
+    }
 }
 
 extension NotificationsPage.Row.Mark: Decodable {

@@ -99,6 +99,8 @@ public final class ProfileSession {
     /// A day's tap and Today: each asks the closed page to bring the picked
     /// day's list, under the month and below the screen, into view.
     public internal(set) var calendarDayReveals = 0
+    /// Asked for before the page or its calendar was there.
+    public internal(set) var calendarRevealWaits = false
 
     // History query state: what was asked (the web's URL), and what the
     // diary shown answered, which may differ while a pick reads or after it

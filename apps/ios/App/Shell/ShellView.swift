@@ -161,6 +161,12 @@ struct ShellView: View {
             guard due, welcomePresentation == nil else { return }
             openWelcome(at: nil)
         }
+        // A message's tap, the one that launched the app too.
+        .onChange(of: model.tappedPlace, initial: true) { _, place in
+            guard let place else { return }
+            model.openedTappedPlace()
+            open(place)
+        }
         // From over the tabs: one that isn't on show changes too (signing out
         // takes Settings off all of them).
         .onChange(of: places.home.path.count) { stackChanged(places.home, depth: $1) }
@@ -278,6 +284,28 @@ struct ShellView: View {
             library.showHistory(from: source)
             search.close()
             tab = .library
+        }
+    }
+
+    /// Where a message's tap goes: over the tab on show, or in the Library.
+    /// What lies over the tabs goes first, or it would open unseen.
+    private func open(_ place: PushMessage.Place) {
+        if welcomePresentation != nil { closeWelcome() }
+        WindowPresentations.close()
+        overlays.close()
+        search.close()
+        switch place {
+        case let .calendar(day):
+            openLibrary(.calendar)
+            model.ownerProfile.revealCalendarDay(day)
+        case .circle:
+            openLibrary(.circle)
+        case let .connection(service):
+            openSettings(at: .connectedApps, connectedApp: service)
+        case let .member(username):
+            places[tab].openMember(username, signedIn: true)
+        case let .series(id):
+            places[tab].path.append(SeriesRoute(id: id, source: "push", zoom: false))
         }
     }
 

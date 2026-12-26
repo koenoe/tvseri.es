@@ -45,8 +45,9 @@ struct BuildTests {
             // A connected streaming service's session, encrypted
             "OtherDataTypes": "linked AppFunctionality",
             "CoarseLocation": "linked AppFunctionality",
-            // App Attest's per-install key, kept without the account
-            "DeviceID": "unlinked AppFunctionality",
+            // The phone's address for its messages, kept with the account (App
+            // Attest's per-install key isn't)
+            "DeviceID": "linked AppFunctionality",
             // the request logs: path with searches, timing, app version
             "SearchHistory": "unlinked Analytics",
             "ProductInteraction": "unlinked Analytics",
@@ -87,6 +88,6 @@ struct BuildTests {
         let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
         #expect(configuration.apiHost == "www.tvseri.es")
         #expect(configuration.keychainGroup.hasSuffix(".es.tvseri.app"))
-        #expect(AppServices.live(background: UIKitBackground()) != nil)
+        #expect(AppServices.live(background: UIKitBackground(), push: ApplePush()) != nil)
     }
 }

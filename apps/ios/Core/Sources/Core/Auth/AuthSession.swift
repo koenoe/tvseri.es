@@ -68,6 +68,12 @@ public actor AuthSession {
         (try? load())?.refreshToken
     }
 
+    /// The access token of the pair in use as it is, for what a sign-out
+    /// still says once the session has ended.
+    func accessTokenInHand() -> String? {
+        (try? load())?.accessToken
+    }
+
     /// A usable access token, refreshed first when under 60 s are left.
     public func accessToken() async throws(AuthError) -> String {
         if let inflight {

@@ -21,7 +21,7 @@ final class AppLaunch {
             return AppModel(services: demo)
         }
         #endif
-        guard let services = AppServices.live(background: UIKitBackground()) else {
+        guard let services = AppServices.live(background: UIKitBackground(), push: ApplePush()) else {
             return nil
         }
         services.clearStaleSessionOnFirstLaunch()

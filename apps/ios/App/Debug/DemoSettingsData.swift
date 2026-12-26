@@ -101,6 +101,10 @@ nonisolated enum DemoSettingsData {
         return Data(#"{"canSave":\#(canSave),"message":"\#(message)","tone":"\#(tone)"}"#.utf8)
     }
 
+    /// Settings' Notifications, and what each write there answers.
+    static let notifications = DemoContract.answer("notifications/member")
+    static let notificationSaved = DemoContract.answer("notifications-saved/saved")
+
     static let counts = #"{"episodes":412,"firstMarkYear":2024,"hours":310,"series":23}"#
 
     private static func service(_ id: Int, _ name: String, _ logo: String, _ connection: String?) -> StreamingService {

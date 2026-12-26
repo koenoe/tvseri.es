@@ -87,7 +87,8 @@ struct PassHead: View {
     }
 }
 
-/// The head's one button, 36 high: Connect again in white, Review quiet
+/// The head's one button, 36 high: Connect again in white, Review quiet, or
+/// the welcome's Tell me
 struct PassSlotButton: View {
     let slot: PassFace.Slot
     let action: () -> Void
@@ -102,6 +103,8 @@ struct PassSlotButton: View {
             button(label, fill: .white)
         case let .review(label):
             button(label, fill: .tonal)
+        case let .ask(ask):
+            PushAskButton(ask: ask, onAsk: action)
         }
     }
 

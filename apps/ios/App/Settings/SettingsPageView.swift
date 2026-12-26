@@ -51,6 +51,8 @@ struct SettingsPageView: View, Equatable {
                 // The pass moves itself (`PassFlightDriver`)
                 onOpenPass: onOpenPass
             )
+        case .section(.notifications):
+            NotificationsSettingsView(data: data)
         case let .pass(service):
             OpenedPassPage(id: service, data: data, onClose: onClosePass)
         case .section(.yourData):

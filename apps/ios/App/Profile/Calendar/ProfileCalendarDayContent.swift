@@ -14,6 +14,9 @@ struct ProfileCalendarDayContent: View {
     /// month already picks days and whose bar pages months; on in the day's
     /// popover, card and sheet.
     var showsSteps = true
+    /// The Calendar page's own: hearing about the day, in its heading's row.
+    var ask = PushAsk.gone
+    var onAsk: () -> Void = {}
     var onNavigate: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,19 +53,17 @@ struct ProfileCalendarDayContent: View {
                 ZStack(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: Spacing.s12) {
                         if showHeader {
-                            VStack(alignment: .leading, spacing: Spacing.s2) {
-                                Text(RelativeDate.longDay(day.date))
-                                    .kitFont(.title3, weight: .semibold)
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .accessibilityAddTraits(.isHeader)
-                                    .accessibilityIdentifier("calendar-day-heading")
-
-                                Text(day.summary)
-                                    .kitFont(.meta)
-                                    .foregroundStyle(.white.opacity(0.6))
-                                    .monospacedDigit()
-                                    .lineLimit(1)
+                            HStack(spacing: Spacing.s12) {
+                                VStack(alignment: .leading, spacing: Spacing.s2) {
+                                    heading(day.date)
+                                    Text(day.summary)
+                                        .kitFont(.meta)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .monospacedDigit()
+                                        .lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                PushAskButton(ask: ask, told: .wellTellYou, onAsk: onAsk)
                             }
                             .padding(.horizontal, Spacing.s4)
                             .padding(.top, Spacing.s2)
@@ -105,6 +106,31 @@ struct ProfileCalendarDayContent: View {
         } else {
             EmptyView()
         }
+    }
+
+    /// The day in full; beside the ask on a narrow phone, short where the full
+    /// one doesn't fit.
+    @ViewBuilder
+    private func heading(_ day: String) -> some View {
+        let full = RelativeDate.longDay(day)
+        if ask == .gone {
+            headingText(full)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                headingText(full)
+                headingText(WatchDateCalendar.formatAirWeekdayDate(day) ?? full)
+                    .accessibilityLabel(Text(verbatim: full))
+            }
+        }
+    }
+
+    private func headingText(_ day: String) -> some View {
+        Text(verbatim: day)
+            .kitFont(.title3, weight: .semibold)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("calendar-day-heading")
     }
 
     private func ticketsList(

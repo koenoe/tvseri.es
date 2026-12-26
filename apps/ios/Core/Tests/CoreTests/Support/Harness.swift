@@ -20,7 +20,7 @@ struct Harness {
     var client: APIClient { services.client }
 
     /// `tokens`: a store of the test's own in place of `store`.
-    init(tokens: (any TokenStore)? = nil) {
+    init(tokens: (any TokenStore)? = nil, push: (any PushSystem)? = nil) {
         let clock = clock
         let configuration = AppConfiguration([
             "TVSAPIHost": FakeServer.apiHost,
@@ -36,6 +36,7 @@ struct Harness {
             transport: server,
             background: background,
             integrityKeys: integrityKeys,
+            push: push,
             now: { clock.now }
         )
     }

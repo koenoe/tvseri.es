@@ -12,15 +12,18 @@ extension WindowSuites {
     @MainActor
     struct SettingsSnapshotTests {
         private enum State: String, CaseIterable {
-            case list, profile, passkeys, services, yourData = "your-data", signedOut = "signed-out", loading
+            case list, profile, passkeys, services, notifications, yourData = "your-data", signedOut = "signed-out", loading
             /// The member has loaded; the page's own answer hasn't.
-            case passkeysLoading = "passkeys-loading", servicesLoading = "services-loading", yourDataLoading = "your-data-loading"
+            case passkeysLoading = "passkeys-loading", servicesLoading = "services-loading", yourDataLoading = "your-data-loading", notificationsLoading = "notifications-loading"
+            /// iOS hasn't asked yet, or was told no
+            case notificationsUnasked = "notifications-unasked", notificationsDenied = "notifications-denied"
 
             var section: SettingsSection? {
                 switch self {
                 case .profile: .profile
                 case .passkeys, .passkeysLoading: .passkeys
                 case .services, .servicesLoading: .services
+                case .notifications, .notificationsLoading, .notificationsUnasked, .notificationsDenied: .notifications
                 case .yourData, .yourDataLoading: .yourData
                 case .list, .signedOut, .loading: nil
                 }
@@ -44,10 +47,11 @@ extension WindowSuites {
         private nonisolated static let skeletons: [(loaded: State, loading: State, key: String)] = [
             // Before the member lands, the list.
             (.list, .loading, "settings-rows"),
-            // A page before its own answer: the passkeys, the region card
-            // and Your data's numbers.
+            // A page before its own answer: the passkeys, the region card,
+            // Notifications' rows and Your data's numbers.
             (.passkeys, .passkeysLoading, "settings-passkeys"),
             (.services, .servicesLoading, "settings-region"),
+            (.notifications, .notificationsLoading, "settings-notifications"),
             (.yourData, .yourDataLoading, "settings-stats"),
         ]
 
@@ -72,7 +76,10 @@ extension WindowSuites {
             case .passkeysLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/passkeys"])
             case .servicesLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/watch-providers"])
             case .yourDataLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/counts"])
-            case .list, .profile, .passkeys, .services, .yourData: DemoServices.model(.signedIn)
+            case .notificationsLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/notifications"])
+            case .notificationsUnasked: DemoServices.model(.signedIn, push: DemoPush(.unasked))
+            case .notificationsDenied: DemoServices.model(.signedIn, push: DemoPush(.denied))
+            case .list, .profile, .passkeys, .services, .notifications, .yourData: DemoServices.model(.signedIn)
             }
             if state != .signedOut, state != .loading {
                 await model.refresh()

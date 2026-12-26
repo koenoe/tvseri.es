@@ -5,7 +5,11 @@ extension AppModel {
     /// after a write (`joining: false`) never joins one that may have left
     /// before the write landed.
     public func loadConnectedApps(joining: Bool = true) async throws(LoadError) -> ConnectedApps {
-        try await load(ConnectedApps.connectedApps, joining: joining)
+        let apps = try await load(ConnectedApps.connectedApps, joining: joining)
+        // The last one fixed: the 1 on the icon goes with it, not with the
+        // server's next message
+        if !apps.cards.contains(where: \.needsMember) { await services.push?.clearBadge() }
+        return apps
     }
 
     /// Hands the session read at Done to `service`
@@ -77,7 +81,7 @@ extension AppModel {
     }
 
     /// A write whose answer nobody reads.
-    private func write(_ send: () async throws -> APIResponse) async throws(LoadError) {
+    func write(_ send: () async throws -> APIResponse) async throws(LoadError) {
         do {
             _ = try await send()
         } catch {

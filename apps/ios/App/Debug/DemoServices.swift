@@ -29,7 +29,7 @@ enum DemoServices {
         for (index, argument) in arguments.enumerated() where argument == "-TVSDemoAnswer" && arguments.indices.contains(index + 2) {
             answers[arguments[index + 1]] = try? String(contentsOfFile: arguments[index + 2], encoding: .utf8)
         }
-        return services(mode, answers: answers, failures: DemoOutage.failures(arguments))
+        return services(mode, answers: answers, failures: DemoOutage.failures(arguments), push: DemoPush.fromLaunchArguments(arguments))
     }
 
     /// - Parameter latency: how long every answer takes (AppTests: an
@@ -43,6 +43,8 @@ enum DemoServices {
     /// - Parameter failures: statuses for these requests, keyed
     ///   `"METHOD /path"` (`"PUT /api/app/me": 409`).
     /// - Parameter outages: the profile's failure states (`DemoOutages`).
+    /// - Parameter push: what iOS says of messages: on, unless a test says
+    ///   otherwise.
     @MainActor
     static func model(
         _ mode: Mode,
@@ -53,9 +55,10 @@ enum DemoServices {
         book: DemoBook? = nil,
         failures: [String: Int] = [:],
         outages: DemoOutages = DemoOutages(),
+        push: any PushSystem = DemoPush(),
         kept: URL = URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")
     ) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, book: book, failures: failures, outages: outages, kept: kept))
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, book: book, failures: failures, outages: outages, push: push, kept: kept))
     }
 
     /// - Parameters:
@@ -71,6 +74,7 @@ enum DemoServices {
         book: DemoBook? = nil,
         failures: [String: Int] = [:],
         outages: DemoOutages = DemoOutages(),
+        push: any PushSystem = DemoPush(),
         kept: URL = URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")
     ) -> AppServices {
         let tokens = InMemoryTokenStore(
@@ -98,7 +102,8 @@ enum DemoServices {
                 book: book,
                 failures: failures,
                 outages: outages
-            )
+            ),
+            push: push
         )
     }
 }
@@ -254,6 +259,12 @@ private struct DemoTransport: HTTPTransport {
             return ok(DemoConnectionsData.plexURL)
         case ("POST", "/api/app/me/plex"), ("PATCH", "/api/app/me/plex"), ("DELETE", "/api/app/me/plex"):
             return ok(DemoConnectionsData.plexWritten)
+        case ("GET", "/api/app/me/notifications"):
+            return ok(DemoSettingsData.notifications)
+        case let ("PUT", path) where path.hasPrefix("/api/app/me/notifications/"):
+            return ok(DemoSettingsData.notificationSaved)
+        case ("PUT", "/api/app/me/devices"), ("POST", "/api/app/me/devices/remove"):
+            return ok(DemoSettingsData.notificationSaved)
         case ("GET", "/api/app/me/counts"):
             return ok(DemoSettingsData.counts)
         case ("GET", "/api/app/welcome"):

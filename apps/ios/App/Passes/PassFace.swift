@@ -10,6 +10,9 @@ struct PassFace: Identifiable, Equatable {
         case connect(String)
         /// Entries to settle on its page: "Review"
         case review(String)
+        /// "Tell me" beside a first sync in the welcome, where the row that
+        /// asks (`PushAskRow`) would be under the screen's edge
+        case ask(PushAsk)
     }
 
     struct Status: Equatable {

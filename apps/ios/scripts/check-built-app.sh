@@ -24,6 +24,16 @@ info="$app/Info.plist"
 [ "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$info")" = false ] \
   || fail "ITSAppUsesNonExemptEncryption isn't NO"
 
+# Without it a message arrives with no picture, and nothing says why
+picture="$app/PlugIns/MessagePicture.appex/Info.plist"
+[ -f "$picture" ] || fail "$app has no MessagePicture.appex"
+[ "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$picture")" = com.apple.usernotifications.service ] \
+  || fail "MessagePicture.appex isn't a notification service extension"
+for key in CFBundleVersion CFBundleShortVersionString; do
+  [ "$(plutil -extract $key raw "$picture")" = "$(plutil -extract $key raw "$info")" ] \
+    || fail "MessagePicture.appex and the app differ in $key"
+done
+
 if [ "$release" = --release ]; then
   [ ! -e "$app/contract" ] || fail "a Release build carries the demo's answers"
 fi

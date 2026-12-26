@@ -58,6 +58,12 @@ struct LibraryCalendarBody: View {
             .onChange(of: session.calendarDayReveals) { _, _ in
                 revealDay(proxy, calendar: calendar)
             }
+            // A message's day, asked for before the page was here
+            .onChange(of: loading, initial: true) { _, loading in
+                guard !loading, session.calendarRevealWaits else { return }
+                // Once the calendar is laid out
+                Task { revealDay(proxy, calendar: calendar) }
+            }
         }
         // The compact month always shows a day under it; the month form
         // opens one only as its popover.
@@ -83,6 +89,8 @@ struct LibraryCalendarBody: View {
     /// in any pose, and VoiceOver hears the day. The month form opens a day
     /// as its popover instead.
     private func revealDay(_ proxy: ScrollViewProxy, calendar: ProfileCalendar) {
+        guard session.calendar != nil else { return }
+        session.revealedCalendarDay()
         guard form == .compact, let selected = session.selectedCalendarDay else { return }
         if !dayVisibility.isWhole { jump(to: Self.dayID, proxy) }
         AccessibilityNotification.Announcement(LibraryCalendarDay.announcement(for: selected, in: calendar)).post()

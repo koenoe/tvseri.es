@@ -9,12 +9,14 @@ public enum SettingsSection: String, Sendable, Hashable, CaseIterable {
     case services
     /// After the services the member pays for: the ones that sync.
     case connectedApps
+    /// After what syncs: what the app may tell of it, and of the series
+    case notifications
     case yourData
     case acknowledgements
 }
 
 /// What Settings lists for the viewer. Everything of the account (Profile,
-/// Passkeys, Streaming services, Connected apps, Your data, On tvseri.es,
+/// Passkeys, Streaming services, Connected apps, Notifications, Your data, On tvseri.es,
 /// Sign out) needs a member;
 /// signed out it is Sign in and About.
 public struct SettingsRows: Equatable, Sendable {
@@ -24,7 +26,7 @@ public struct SettingsRows: Equatable, Sendable {
     public let showsSignIn: Bool
 
     public init(signedIn: Bool, config: AppConfig) {
-        sections = signedIn ? [.profile, .passkeys, .services, .connectedApps, .yourData, .acknowledgements] : [.acknowledgements]
+        sections = signedIn ? [.profile, .passkeys, .services, .connectedApps, .notifications, .yourData, .acknowledgements] : [.acknowledgements]
         webLinks = signedIn ? Self.webLinks(config) : []
         showsSignOut = signedIn
         showsSignIn = !signedIn

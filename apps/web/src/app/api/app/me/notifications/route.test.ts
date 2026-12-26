@@ -59,7 +59,7 @@ describe('GET /api/app/me/notifications', () => {
       ]),
     ).toEqual([
       ['Stopped syncs', 'All 3 are running', undefined, true],
-      ['New seasons', 'All of Tulsa King is out', 'on-day', true],
+      ['New seasons', 'All of Tulsa King', 'on-day', true],
       ['New episodes', 'The Pitt', 'on-day', true],
       ['Finished series', 'Severance, one to go', undefined, true],
       ['New followers', '@juno', 'on-day', true],

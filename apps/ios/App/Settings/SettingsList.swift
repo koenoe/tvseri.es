@@ -157,10 +157,29 @@ struct SettingsList: View, Equatable {
             guard let page = data.connectedApps else { return (nil, !data.connectedAppsFailed) }
             // Plex's moment carries the summary in its prefix
             return (page.summaryAt?.line(now: .now) ?? page.summary, false)
+        case .notifications:
+            return notificationsLine
         case .yourData:
             return model.me == nil ? (nil, true) : (String(localized: .yourDataLine), false)
         case .acknowledgements:
             return (nil, false)
+        }
+    }
+
+    /// Whether messages can come, then how many kinds of them do
+    private var notificationsLine: (text: String?, pending: Bool) {
+        switch model.pushPermission {
+        case nil: return (nil, true)
+        case .unasked: return (String(localized: .notificationsUnasked), false)
+        case .denied: return (String(localized: .notificationsDenied), false)
+        case .on:
+            guard let page = data.notifications else { return (nil, data.notificationsFailure == nil) }
+            let on = page.rows.count { data.hears($0) }
+            return switch on {
+            case page.rows.count: (String(localized: .notificationsOn), false)
+            case 0: (String(localized: .notificationsOff), false)
+            default: (String(localized: .notificationsSome(on, page.rows.count)), false)
+            }
         }
     }
 
@@ -197,6 +216,7 @@ extension SettingsSection {
         case .passkeys: String(localized: .passkeys)
         case .services: String(localized: .streamingServices)
         case .connectedApps: String(localized: .connectedApps)
+        case .notifications: String(localized: .notifications)
         case .yourData: String(localized: .yourData)
         case .acknowledgements: String(localized: .acknowledgements)
         }
@@ -209,6 +229,7 @@ extension SettingsSection {
         case .passkeys: .lock16
         case .services: .tv18
         case .connectedApps: .plug18
+        case .notifications: .bell18
         case .yourData: .database18
         case .acknowledgements: .info18
         }

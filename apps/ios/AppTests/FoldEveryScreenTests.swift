@@ -11,7 +11,7 @@ extension WindowSuites {
     @MainActor
     struct FoldEveryScreenTests {
         enum Screen: String, CaseIterable, CustomTestStringConvertible {
-            case home, discover, landing, series, person, connectedApps
+            case home, discover, landing, series, person, connectedApps, notifications
 
             var testDescription: String { rawValue }
 
@@ -22,13 +22,14 @@ extension WindowSuites {
                 case .landing: NavigationStack { LandingScreen(kind: .decade, slug: "2010s") }
                 case .series: NavigationStack { SeriesScreen(id: 136_315) }
                 case .person: NavigationStack { PersonScreen(route: PersonRoute(id: 17_419, name: "Sylvester Stallone")) }
-                case .connectedApps: SettingsHost(navigation: Self.passes)
+                case .connectedApps: SettingsHost(navigation: Self.settings(.connectedApps))
+                case .notifications: SettingsHost(navigation: Self.settings(.notifications))
                 }
             }
 
-            @MainActor private static var passes: SettingsNavigation {
+            @MainActor private static func settings(_ section: SettingsSection) -> SettingsNavigation {
                 var navigation = SettingsNavigation()
-                navigation.open(.connectedApps)
+                navigation.open(section)
                 return navigation
             }
         }

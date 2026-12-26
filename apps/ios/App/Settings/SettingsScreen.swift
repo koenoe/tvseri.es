@@ -101,6 +101,11 @@ struct SettingsColumns: View {
             guard !warmup else { return }
             await data.load(model)
         }
+        // Notifications' line counts its rows only once iOS allows messages
+        .task(id: model.pushPermission) {
+            guard !warmup, model.pushPermission == .on else { return }
+            await data.loadNotifications(model)
+        }
     }
 
     // MARK: Parts

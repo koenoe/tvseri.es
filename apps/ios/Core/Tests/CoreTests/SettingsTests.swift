@@ -28,7 +28,7 @@ struct SettingsTests {
     @Test func signedInShowsTheAccountsSectionsTheWebRowsAndSignOut() {
         let rows = SettingsRows(signedIn: true, config: .bundled)
 
-        #expect(rows.sections == [.profile, .passkeys, .services, .connectedApps, .yourData, .acknowledgements])
+        #expect(rows.sections == [.profile, .passkeys, .services, .connectedApps, .notifications, .yourData, .acknowledgements])
         #expect(rows.webLinks.map(\.kind) == [.importHistory, .exportHistory])
         #expect(rows.showsSignOut)
         #expect(!rows.showsSignIn)

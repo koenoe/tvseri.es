@@ -2460,6 +2460,198 @@
           }
         }
       }
+    },
+    "askFirstSync": {
+      "comment": "The ask under a first sync that is still running.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When your history is in"
+          }
+        }
+      }
+    },
+    "askFirstSyncLine": {
+      "comment": "What Tell me does there.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hear about it right away."
+          }
+        }
+      }
+    },
+    "askFirstSyncTold": {
+      "comment": "The same line once iOS said yes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll hear about it right away."
+          }
+        }
+      }
+    },
+    "askSignOut": {
+      "comment": "The ask on a service's own page. %@ is the service.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If %@ signs you out"
+          }
+        }
+      }
+    },
+    "askSignOutLine": {
+      "comment": "What Tell me does there.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hear about it the same day."
+          }
+        }
+      }
+    },
+    "askSignOutTold": {
+      "comment": "The same line once iOS said yes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll hear about it the same day."
+          }
+        }
+      }
+    },
+    "notifications": {
+      "comment": "Settings' Notifications: its row and its page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "notificationsDenied": {
+      "comment": "Settings' row: iOS was told no.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off in iOS"
+          }
+        }
+      }
+    },
+    "notificationsOff": {
+      "comment": "Settings' row with every kind stopped, and a stopped row to VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "notificationsOn": {
+      "comment": "Settings' row with every kind on, and a row that is on to VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "notificationsSome": {
+      "comment": "Settings' row: how many kinds are on, of how many.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld on"
+          }
+        }
+      }
+    },
+    "notificationsUnasked": {
+      "comment": "Settings' row: iOS hasn't asked yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on yet"
+          }
+        }
+      }
+    },
+    "notificationsUnavailable": {
+      "comment": "Notifications' page when it can't load.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications didn’t load."
+          }
+        }
+      }
+    },
+    "stopMessages": {
+      "comment": "Holding a message: stops its kind.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop messages like this"
+          }
+        }
+      }
+    },
+    "tellMe": {
+      "comment": "The button that brings up iOS's question about notifications.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me"
+          }
+        }
+      }
+    },
+    "wellTellYou": {
+      "comment": "In Tell me's place once iOS said yes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We’ll tell you"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

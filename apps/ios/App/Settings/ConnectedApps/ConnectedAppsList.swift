@@ -24,10 +24,14 @@ struct ConnectedAppsList: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.passFlight) private var flight
     @Environment(\.redactionReasons) private var redaction
+    @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @State private var hasGhostRows = false
     @State private var linking = ConnectionLinking()
     /// The welcome's cards past `shown`, unfolded
     @State private var expanded = false
+    /// Tell me pressed here (the welcome)
+    @State private var askPressed = false
 
     /// `asked`: the card another place asked for (Home's sync note)
     init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, reload: @escaping () async -> Void, onOpenPass: @escaping (String) -> Void = { _ in }) {
@@ -116,6 +120,12 @@ struct ConnectedAppsList: View {
 
     private func belowTheStack(now: Date) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s32) {
+            if asksInARow, let asking {
+                PushAskRow(about: .firstSync, ask: asking.ask, onAsk: askForMessages)
+                    .passBlock("first-sync-ask", 0, rows: true)
+                    .environment(\.passBlock, PassLook(asking.card.colours).opened.block)
+                    .padding(.top, Spacing.s16 - Spacing.s32)
+            }
             // Known before the answer: never a ghost
             if let howItWorks = content.howItWorks, !passCards.isEmpty || plexIsPass {
                 HowItWorksRow(words: howItWorks, cards: content.cards)
@@ -199,7 +209,10 @@ struct ConnectedAppsList: View {
     private func faces(now: Date) -> [PassFace] {
         passIDs.compactMap { id in
             if id == PassFace.plex { return content.plex.map { PassFace(plex: $0, now: now) } }
-            return content.cards.first { $0.id == id }.map { data.face($0, now: now, linked: linking.linked) }
+            guard let card = content.cards.first(where: { $0.id == id }) else { return nil }
+            var face = data.face(card, now: now, linked: linking.linked)
+            if !asksInARow, let asking, asking.card.id == id { face.slot = .ask(asking.ask) }
+            return face
         }
     }
 
@@ -229,9 +242,28 @@ struct ConnectedAppsList: View {
     /// under it
     private func pressSlot(_ id: String) {
         guard let card = content.cards.first(where: { $0.id == id }) else { return }
+        if !asksInARow, asking?.card.id == id { return askForMessages() }
         if card.reconnect != nil { return linking.connect(card) }
         flight?.openReview(id)
         onOpenPass(id)
+    }
+
+    /// The welcome's ask, about the first sync under way
+    private var asking: (card: ConnectionCard, ask: PushAsk)? {
+        let ask = PushAsk(model.pushPermission, asked: askPressed)
+        guard content.context == .welcome, ask != .gone,
+              let card = passCards.first(where: { PushAskRow.About($0) == .firstSync })
+        else { return nil }
+        return (card, ask)
+    }
+
+    /// A row under the stack; on the pass itself where that would be under
+    /// the screen's edge (the Duo closed and open wide)
+    private var asksInARow: Bool { pose.tabBarAtFoot(windowSafeTop: windowSafeTop) }
+
+    private func askForMessages() {
+        askPressed = true
+        Task { await model.askForNotifications() }
     }
 
     /// A row's press: its sign-in, or (Settings) its page while its syncs

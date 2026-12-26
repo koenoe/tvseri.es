@@ -65,16 +65,24 @@ extension ProfileSession {
     /// sheet can pick a day in the month before or after).
     public func selectCalendarDay(_ iso: String) {
         let month = String(iso.prefix(7))
-        if calendar?.months.contains(where: { $0.key == month }) ?? false {
+        // Before the calendar is in, the day decides (a message's tap)
+        if calendar?.months.contains(where: { $0.key == month }) ?? true {
             selectedCalendarMonth = month
         }
         selectedCalendarDay = iso
     }
 
-    /// A day tapped in the month: picked, and its list asked into view.
+    /// A day tapped in the month, or a message's: picked, and its list asked
+    /// into view.
     public func revealCalendarDay(_ iso: String) {
         selectCalendarDay(iso)
+        calendarRevealWaits = true
         calendarDayReveals &+= 1
+    }
+
+    /// The page has brought the day into view: one that comes later doesn't.
+    public func revealedCalendarDay() {
+        calendarRevealWaits = false
     }
 
     /// Today, or the window's first month when today falls before it; its
@@ -82,6 +90,7 @@ extension ProfileSession {
     public func showCalendarToday() {
         guard let calendar, let month = Self.todayMonth(in: calendar) else { return }
         showCalendarMonth(month)
+        calendarRevealWaits = true
         calendarDayReveals &+= 1
     }
 

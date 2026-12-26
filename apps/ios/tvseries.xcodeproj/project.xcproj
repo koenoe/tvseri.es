@@ -24,6 +24,7 @@
     { "kind": "folder", "path": "App", "target-membership": [ "tvseries" ] },
     { "kind": "folder", "path": "AppTests", "target-membership": [ "AppTests" ] },
     { "kind": "folder", "path": "UITests", "target-membership": [ "UITests" ] },
+    { "kind": "folder", "path": "MessagePicture", "target-membership": [ "AppTests", "MessagePicture" ] },
     {
       "kind": "group",
       "path": "Config",
@@ -33,6 +34,7 @@
         { "path": "Release.xcconfig" },
         { "path": "Profile.xcconfig" },
         { "path": "Info.plist" },
+        { "path": "MessagePicture.plist" },
         { "path": "tvseries.entitlements" },
       ],
     },
@@ -46,6 +48,7 @@
         { "path": "<PRODUCTS>/tvseries.app", "id": "A10000000000000000000601", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/AppTests.xctest", "id": "A10000000000000000000602", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/UITests.xctest", "id": "A10000000000000000000603", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/MessagePicture.appex", "id": "A10000000000000000000604", "type": "wrapper.app-extension", "index": false, "target-membership": [ "tvseries/copy/Embed Foundation Extensions" ] },
       ],
     },
   ],
@@ -55,10 +58,18 @@
       "id": "A10000000000000000000101",
       "product": "Products/tvseries.app",
       "product-type": "application",
+      "dependencies": [
+        "MessagePicture",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "package-product-members": [
         {
@@ -130,6 +141,25 @@
         "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
         "SWIFT_EMIT_LOC_STRINGS": "NO",
         "TEST_TARGET_NAME": "tvseries",
+      },
+    }, {
+      "name": "MessagePicture",
+      "id": "A10000000000000000000104",
+      "product": "Products/MessagePicture.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Config/MessagePicture.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "tvseri.es",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(TVS_BUNDLE_ID).message-picture",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
+        "SWIFT_EMIT_LOC_STRINGS": "NO",
       },
     },
   ],

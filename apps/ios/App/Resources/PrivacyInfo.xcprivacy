@@ -8,9 +8,10 @@
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<!-- What the server keeps, as answered in App Store Connect's privacy
-	     questions (tvseri.es/privacy): the account, its marks and region are
-	     linked to the member; App Attest's per-install key and the request
-	     logs (path with searches, timing, app version) are not. -->
+	     questions (tvseri.es/privacy): the account, its marks and region,
+	     and the address Apple gives a phone for its messages, are linked to
+	     the member; App Attest's per-install key and the request logs (path
+	     with searches, timing, app version) are not. -->
 	<array>
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
@@ -88,7 +89,7 @@
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeDeviceID</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>

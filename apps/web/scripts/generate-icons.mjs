@@ -314,6 +314,7 @@ const IOS_GLYPHS = [
   ['download-line', 18],
   ['info', 18],
   ['plug', 18],
+  ['bell', 18, { symbol: 'bell' }],
   ['share', 18],
   ['shield', 18],
   ['user-round', 18],

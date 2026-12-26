@@ -113,6 +113,12 @@ export default function PrivacyPage() {
             session at once.
           </li>
           <li>
+            If you turn on notifications, we keep the address Apple gives your
+            iPhone for them and its time zone with your account, and Apple
+            delivers each message. Sign out, or turn them off in iOS, and we
+            stop using it.
+          </li>
+          <li>
             Crash and speed reports stay on your iPhone. The app has no
             analytics of its own.
           </li>

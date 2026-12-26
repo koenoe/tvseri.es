@@ -8,6 +8,10 @@ struct LibraryCalendarDay: View {
     let session: ProfileSession
     let calendar: ProfileCalendar
 
+    @Environment(AppModel.self) private var model
+    /// The day Tell me was pressed on: it alone says it will
+    @State private var asked: String?
+
     var body: some View {
         if let selected = session.selectedCalendarDay {
             if calendar.days.contains(where: { $0.date == selected }) {
@@ -20,6 +24,11 @@ struct LibraryCalendarDay: View {
                     calendar: calendar,
                     selectedDate: date,
                     showsSteps: false,
+                    ask: ask(on: selected),
+                    onAsk: {
+                        asked = selected
+                        Task { await model.askForNotifications() }
+                    },
                     onNavigate: {}
                 )
                 .recordsSnapshotFrame("calendar-day")
@@ -27,6 +36,12 @@ struct LibraryCalendarDay: View {
                 nothingAirs(selected)
             }
         }
+    }
+
+    /// On your own calendar, for a day still to come.
+    private func ask(on day: String) -> PushAsk {
+        guard calendar.isOwner, day > calendar.today else { return .gone }
+        return PushAsk(model.pushPermission, asked: asked == day)
     }
 
     /// What VoiceOver hears when the closed page brings the day into view:

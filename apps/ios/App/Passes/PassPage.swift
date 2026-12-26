@@ -1,7 +1,8 @@
 import Core
 import SwiftUI
 
-/// What's under an opened service pass: To review while there is something,
+/// What's under an opened service pass: the ask to hear about its syncs until
+/// iOS has asked, To review while there is something,
 /// the episodes before the pass's own, what the last sync brought and how
 /// far back, then the account with the titles a sync won't match and
 /// Disconnect. A block with nothing to show isn't there.
@@ -20,9 +21,12 @@ struct PassPage: View {
     /// The review list's fixes and skips
     let review: ConnectionReviewWriter
 
+    @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.passFlight) private var flight
     @State private var wrongOpen = false
+    /// Tell me pressed on this pass
+    @State private var asked = false
 
     var body: some View {
         let isGhost = detail == nil
@@ -32,36 +36,48 @@ struct PassPage: View {
         let reviews = shown?.review != nil
         let marks = shown?.activity != nil || shown?.latest != nil
         let listsMarks = shown?.activity.map { !PassEarlier.marks($0, shown: card.lastWatched, day: flight?.day(card.id)).isEmpty } ?? false
+        let ask = PushAsk(model.pushPermission, asked: asked)
+        let about = ask == .gone ? nil : PushAskRow.About(card)
+        let first = about == nil ? 0 : 1
         VStack(alignment: .leading, spacing: Spacing.s12) {
             if failed, let part = Self.part(expected) {
                 PassPageFailed(id: card.id, part: part, onRetry: onRetry)
             }
+            if let about {
+                PushAskRow(about: about, ask: ask) {
+                    asked = true
+                    Task { await model.askForNotifications() }
+                }
+                .passBlock(card.id, 0, rows: true)
+                .transition(.opacity)
+            }
             if let list = shown?.review {
                 ConnectionReviewSection(review: list, writer: review, isLoading: isGhost)
-                    .passBlock(card.id, 0, rows: true)
+                    .passBlock(card.id, first, rows: true)
                     .transition(.opacity)
             }
             if let activity = shown?.activity {
                 if listsMarks {
                     PassEarlier(id: card.id, activity: activity, shown: card.lastWatched, now: now)
                         .passGhost(isGhost)
-                        .passBlock(card.id, reviews ? 1 : 0)
+                        .passBlock(card.id, first + (reviews ? 1 : 0))
                         .transition(Swap.transition(reduceMotion: reduceMotion))
                 }
             } else if let latest = shown?.latest {
                 ConnectionLatestRow(latest: latest, now: now)
-                    .passBlock(card.id, 0)
+                    .passBlock(card.id, first)
                     .transition(Swap.transition(reduceMotion: reduceMotion))
             }
-            sync(at: (reviews ? 1 : 0) + (marks ? 1 : 0))
+            sync(at: first + (reviews ? 1 : 0) + (marks ? 1 : 0))
             account(shown?.notThisShow, isGhost: isGhost)
-                .passBlock(card.id, (reviews ? 1 : 0) + (marks ? 1 : 0) + 1, rows: true)
+                .passBlock(card.id, first + (reviews ? 1 : 0) + (marks ? 1 : 0) + 1, rows: true)
         }
         .animation(reduceMotion ? nil : PassMotion.block, value: card.scope == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: shown?.activity == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: listsMarks)
         .animation(reduceMotion ? nil : PassMotion.block, value: shown?.latest == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: detail?.notThisShow?.items.count)
+        .animation(reduceMotion ? nil : PassMotion.block, value: about == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: reviews)
         .animation(reduceMotion ? nil : PassMotion.block, value: isGhost)
     }

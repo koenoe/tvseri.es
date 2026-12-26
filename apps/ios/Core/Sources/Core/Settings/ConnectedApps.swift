@@ -277,6 +277,10 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     /// The week on a live pass
     public let week: PassWeek?
 
+    /// Only the member can start its syncs again: what the red 1 on the
+    /// app's icon is for
+    var needsMember: Bool { state != .none && connect != nil }
+
     /// A first sync's arrivals so far: "Brought in · {n}" (`count` nil on a
     /// run from before series were counted), the newest posters, and
     /// `empty` before the first lands

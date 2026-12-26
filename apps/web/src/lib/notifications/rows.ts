@@ -105,7 +105,7 @@ const SAYS: Readonly<Record<NotificationKind, (next: Next) => Says>> = {
       ? {
           ...onDay(
             seasons.what === 'complete'
-              ? `All of ${seasons.title} is out`
+              ? `All of ${seasons.title}`
               : seasons.title,
             seasons.at,
           ),

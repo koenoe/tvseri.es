@@ -10,6 +10,8 @@ public final class AppServices: Sendable {
     /// App Attest's app token; nil where there is none to earn (demo builds,
     /// tests).
     public let integrity: AppIntegrity?
+    /// iOS's notifications; nil where there are none (tests).
+    let push: (any PushSystem)?
     public let screens: ScreenLoader
     public let authServer: AuthServer
     /// The host the sign-in's https callback returns to (the web's).
@@ -37,6 +39,7 @@ public final class AppServices: Sendable {
         background: any BackgroundActivity = ForegroundOnly(),
         attest: (any AppAttesting)? = nil,
         integrityKeys: (any IntegrityKeyStore)? = nil,
+        push: (any PushSystem)? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         // The session's end hook is wired after `self` exists.
@@ -60,6 +63,7 @@ public final class AppServices: Sendable {
             integrity = nil
         }
         self.integrityKeys = integrityKeys
+        self.push = push
         client = APIClient(host: configuration.apiHost, info: configuration.client, session: session, transport: transport, integrity: integrity, now: now)
         screens = ScreenLoader(client: client, store: snapshots, now: now)
         callbackHost = configuration.apiHost
@@ -153,7 +157,8 @@ extension AppServices {
     /// or Keychain group).
     public static func live(
         info: [String: Any]? = Bundle.main.infoDictionary,
-        background: any BackgroundActivity
+        background: any BackgroundActivity,
+        push: any PushSystem
     ) -> AppServices? {
         guard let configuration = AppConfiguration(info),
               let tokens = ValetTokenStore(accessGroup: configuration.keychainGroup),
@@ -167,7 +172,8 @@ extension AppServices {
             transport: URLSessionTransport(),
             background: background,
             attest: DeviceAppAttest(),
-            integrityKeys: integrityKeys
+            integrityKeys: integrityKeys,
+            push: push
         )
     }
 }

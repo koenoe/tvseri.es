@@ -24,6 +24,12 @@ final class SettingsData {
     /// The member's passkeys; a write's answer replaces them.
     var passkeys: Passkeys?
     private(set) var passkeysFailure: PageFailure?
+    /// Notifications' rows (its row's line too, once iOS allows them)
+    private(set) var notifications: NotificationsPage?
+    private(set) var notificationsFailure: PageFailure?
+    /// Rows pressed, until the server's answer has them
+    private var wantedKinds: [NotificationKind: Bool] = [:]
+    @ObservationIgnored private var kindSaves: [NotificationKind: Task<Void, Never>] = [:]
     private(set) var counts: SettingsCounts?
     private(set) var countsFailure: PageFailure?
     /// Connected apps: the page, and its row's line (the web's menu streams
@@ -70,6 +76,7 @@ final class SettingsData {
         if servicesSync == nil { servicesSync = model.cached(.servicesSync()) }
         if counts == nil { counts = model.cached(.settingsCounts) }
         if passkeys == nil { passkeys = model.cached(.passkeys) }
+        if notifications == nil { notifications = model.cached(NotificationsPage.screen) }
         if connectedApps == nil { connectedApps = model.cached(ConnectedApps.connectedApps) }
     }
 
@@ -81,6 +88,7 @@ final class SettingsData {
         _ = await model.restore(.servicesSync())
         _ = await model.restore(.settingsCounts)
         _ = await model.restore(.passkeys)
+        _ = await model.restore(NotificationsPage.screen)
         guard let apps = await model.restore(ConnectedApps.connectedApps) else { return }
         let linked = apps.cards.filter { $0.state != .none }
         for card in linked { _ = await model.restore(ConnectionDetail.screen(card.id)) }
@@ -173,6 +181,39 @@ final class SettingsData {
     func loadPasskeys(_ model: AppModel) async {
         guard model.phase == .signedIn else { return }
         passkeysFailure = await model.loadPage(.passkeys, showing: passkeys, failed: passkeysFailure) { passkeys = $0 }
+    }
+
+    func loadNotifications(_ model: AppModel, joining: Bool = true) async {
+        guard model.phase == .signedIn else { return }
+        notificationsFailure = await model.loadPage(NotificationsPage.screen, showing: notifications, failed: notificationsFailure, joining: joining) {
+            notifications = $0
+        }
+    }
+
+    /// Whether the member hears about a row, a press on its way included
+    func hears(_ row: NotificationsPage.Row) -> Bool {
+        wantedKinds[row.id] ?? row.on
+    }
+
+    /// A row pressed: drawn at once and saved in the order pressed, so the
+    /// server ends on the last; refused, the row is back as it was
+    func setNotifications(_ kind: NotificationKind, on: Bool, _ model: AppModel, failed: @escaping (LoadError) -> Void) {
+        wantedKinds[kind] = on
+        let before = kindSaves[kind]
+        kindSaves[kind] = Task {
+            await before?.value
+            // Pressed again meanwhile: that one is sent
+            guard wantedKinds[kind] == on else { return }
+            do throws(LoadError) {
+                try await model.setNotifications(kind, on: on)
+                await loadNotifications(model, joining: false)
+                if wantedKinds[kind] == on, notifications?.rows.first(where: { $0.id == kind })?.on == on { wantedKinds[kind] = nil }
+            } catch {
+                guard wantedKinds[kind] == on else { return }
+                wantedKinds[kind] = nil
+                failed(error)
+            }
+        }
     }
 
     func loadCounts(_ model: AppModel) async {

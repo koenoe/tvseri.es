@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct TvseriesApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+
     var body: some Scene {
         // The scene's closure builds the host and nothing else, outside the
         // main actor: iOS 27's SwiftUI can call it on its async render

@@ -14,10 +14,10 @@
       "title": "Stopped syncs"
     },
     {
-      "line": "All of Tulsa King is out",
+      "line": "All of Tulsa King",
       "lineAt": {
         "at": 1795802400000,
-        "prefix": "All of Tulsa King is out ",
+        "prefix": "All of Tulsa King ",
         "style": "on-day"
       },
       "mark": {

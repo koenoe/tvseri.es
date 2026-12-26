@@ -99,6 +99,14 @@ public final class APIClient: Sendable {
         return try await send(APIRequest(method: "DELETE", path: path, body: data))
     }
 
+    /// A `POST` by the member signed in now, to send once their session has
+    /// ended: its token is taken here, refreshes nothing, and nobody hears
+    /// the answer. Nil with no token to send it by.
+    func lastWord(_ path: String, json body: some Encodable) async -> (@Sendable () async -> Void)? {
+        guard let data = try? Self.encode(body), let token = await session.accessTokenInHand() else { return nil }
+        return { _ = try? await self.sendAttested(APIRequest(method: "POST", path: path, body: data), token: token) }
+    }
+
     // MARK: Private
 
     private static func encode(_ body: some Encodable) throws(APIError) -> Data {

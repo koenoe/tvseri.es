@@ -276,12 +276,15 @@ final class ShellWindow {
         held: WindowSuites.ShellPlaceTests.Held,
         library: LibraryNavigation = LibraryNavigation(selection: .watching),
         launch: LaunchOptions = LaunchOptions(),
-        answers: [String: String] = [:]
+        answers: [String: String] = [:],
+        tapped message: PushMessage? = nil
     ) async throws {
         AccessibilityTree.enable()
         SnapshotFrames.clearMounted()
         model = DemoServices.model(mode, answers: answers)
         await model.refresh()
+        // As iOS hands over the message that launched the app
+        if let message { model.tapped(message) }
         search = try SearchState.fresh()
         window = try SnapshotWindow.show(
             ShellView(library: library, search: search, overlays: overlays)

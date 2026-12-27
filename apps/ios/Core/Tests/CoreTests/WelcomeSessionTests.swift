@@ -58,6 +58,36 @@ struct WelcomeSessionTests {
         #expect(session.watchedList == .topRated)
     }
 
+    /// Called off before its answer (the cover's first task, when a sheet
+    /// was still leaving), a read hasn't failed: the next one reads on, and
+    /// "couldn't be loaded" never shows between them (owner, 27 Dec).
+    @Test func aLoadCalledOffIsNotAFailedOne() async throws {
+        let welcome = try Contract.data("app/welcome/new-member.json")
+        let watching = try Self.page("watching", 1)
+        let (h, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/welcome": (200, [:], welcome)
+            case "/api/app/welcome/suggestions": (200, [:], watching)
+            default: (404, [:], Data())
+            }
+        }
+        let gate = ManualGate()
+        await h.server.onAPIPath { if $0 == "/api/app/welcome" { await gate.wait() } }
+        let session = WelcomeSession()
+
+        let first = Task { await session.load(model: model) }
+        await gate.waitUntilEntered()
+        first.cancel()
+        await gate.release()
+        await first.value
+        #expect(!session.failed)
+        #expect(!session.grid(.watching).failed)
+
+        await session.load(model: model)
+        #expect(session.welcome != nil && !session.failed)
+        #expect(session.grid(.watching).tiles.count == 12)
+    }
+
     @Test func showMoreAppendsTheNextPageWithoutRepeatingATile() async throws {
         let first = try Self.page("top-rated", 1)
         let second = try Self.page("top-rated", 2)

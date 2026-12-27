@@ -110,6 +110,9 @@ struct WelcomeCoverStage: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        // The top bar starts at the window's top, so it holds its whole row
+        // held tall too, inside the status bar (`WelcomeTopChrome`)
+        .ignoresSafeArea(.container, edges: .top)
         .allowsHitTesting(!waits)
         .accessibilityHidden(waits)
     }
@@ -151,6 +154,8 @@ struct WelcomeCoverStage: View {
                 onBack: {},
                 onLater: onClose
             )
+            .ignoresSafeArea(.container, edges: .top)
+            .frame(maxWidth: .infinity, alignment: .top)
             .transition(.opacity)
         }
     }

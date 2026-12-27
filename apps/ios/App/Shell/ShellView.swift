@@ -332,8 +332,12 @@ struct ShellView: View {
     /// The Welcome cover, from its opening or at one of Finish setting up's steps.
     private func openWelcome(at part: SetupPart?) {
         search.close()
-        overlays.close()
-        welcomePresentation = WelcomeRun(at: part, model: model)
+        // Over Sign in's sheet still sliding away, the cover's first load was
+        // called off with it (owner, 27 Dec)
+        overlays.close {
+            guard model.phase == .signedIn else { return }
+            welcomePresentation = WelcomeRun(at: part, model: model)
+        }
     }
 
     private func closeWelcome() {

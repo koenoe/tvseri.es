@@ -10,9 +10,16 @@ final class PresentedBrowser {
     static let callback = URL(string: "localprobe://completed")!
     let page = UIViewController()
     private var answer: BrowserSheet.Completion?
+    /// What the page answers: a sign-in request's own redirect with a code,
+    /// `callback` for any other page.
+    private var redirect = PresentedBrowser.callback
 
-    func open() async throws -> URL? {
-        try await BrowserSheet.open(URL(string: "https://example.com")!, callback: .customScheme("localprobe")) { session, completion in
+    func open(_ url: URL = URL(string: "https://example.com")!) async throws -> URL? {
+        let asked = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map { ($0.name, $0.value ?? "") } ?? []) { $1 }
+        if let back = asked["redirect_uri"], let state = asked["state"], let signedIn = URL(string: "\(back)?code=demo&state=\(state)") {
+            redirect = signedIn
+        }
+        return try await BrowserSheet.open(url, callback: .customScheme("localprobe")) { session, completion in
             answer = completion
             guard let anchor = session.presentationContextProvider?.presentationAnchor(for: session) else { return false }
             let parent = SnapshotWindow.presented(in: anchor) ?? anchor.rootViewController
@@ -34,6 +41,6 @@ final class PresentedBrowser {
     }
 
     func succeed() {
-        answer?(Self.callback, nil)
+        answer?(redirect, nil)
     }
 }

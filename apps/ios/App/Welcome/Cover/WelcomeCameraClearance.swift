@@ -14,6 +14,10 @@ nonisolated struct WelcomeCameraClearance: Equatable, Sendable {
     /// The outer camera's reach from the trailing edge, closed upright, for
     /// a device that reports no occlusion region.
     static let unreportedClosedTrailing: CGFloat = 84
+    /// Held tall, where the system's own bar items stop beside the clock and
+    /// the signal ring, which no region reports (measured on the owner's Duo:
+    /// the capsule starts 130 from the edge).
+    static let tallClockTrailing: CGFloat = 143
 
     init(leading: CGFloat = 0, trailing: CGFloat = 0) {
         self.leading = leading

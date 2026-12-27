@@ -124,6 +124,33 @@ struct OverlayPresenterTests {
         #expect(presenter.queued == nil && !presenter.isDismissing)
     }
 
+    /// What opens elsewhere (another host's sheet, the welcome's cover) waits
+    /// for the one leaving, once, also when its host goes first; with nothing
+    /// up it goes at once.
+    @Test(arguments: [(Pose.tall, false), (.closed, false), (.wide, true)], [false, true])
+    func whatOpensElsewhereWaitsForTheOneLeaving(form: (pose: Pose, wide: Bool), hostGoes: Bool) {
+        let animations = Animations()
+        let presenter = presenter(form.pose, wide: form.wide, animations)
+        var opened = 0
+        presenter.close { opened += 1 }
+        #expect(opened == 1, "nothing was up")
+
+        presenter.open(.remote)
+        let isSheet = presenter.sheetTarget == .remote
+        if isSheet { presenter.sheetDidAppear() }
+        // Sign in closes itself as the session starts, the welcome after it
+        presenter.close()
+        presenter.close { opened += 1 }
+        presenter.close()
+        #expect(opened == 1, "opened over the Remote still leaving")
+
+        if hostGoes { presenter.settle() }
+        animations.finish()
+        if isSheet { presenter.sheetDidDismiss() }
+        #expect(opened == 2)
+        #expect(presenter.activeTarget == nil && !presenter.isDismissing)
+    }
+
     @Test func aSheetSwipedAwayHoldsTheNextUntilItHasGone() {
         let animations = Animations()
         let tall = presenter(.tall, animations)

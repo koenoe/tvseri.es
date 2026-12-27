@@ -8,10 +8,9 @@ import SwiftUI
 @MainActor
 final class SignInHandoff {
     /// The actions from outside the host, kept current by its body.
-    var outer = SignInActions(ask: {}, openOtherWays: {})
-    /// Whether the host has an overlay up or leaving.
-    var isBusy: () -> Bool = { false }
-    var close: () -> Void = {}
+    private var outer = SignInActions(ask: {}, openOtherWays: {})
+    /// Closes the host's overlay, then runs the action once it has gone.
+    private var closeThen: (@escaping @MainActor () -> Void) -> Void = { $0() }
 
     private(set) lazy var actions = SignInActions(
         owner: ObjectIdentifier(self),
@@ -19,29 +18,17 @@ final class SignInHandoff {
         openOtherWays: { [unowned self] in hand { $0.openOtherWays() } }
     )
 
+    /// Kept alive until the action has run: its host can go first.
     private func hand(_ action: @escaping @MainActor (SignInActions) -> Void) {
-        guard isBusy() else {
-            action(outer)
-            return
-        }
-        close()
-        Task { @MainActor in
-            // The dismissal's end isn't observable (`OverlayPresenter`), so
-            // look for it every 50 ms, for 2 s at most.
-            for _ in 0..<40 where isBusy() {
-                try? await Task.sleep(for: .milliseconds(50))
-            }
-            action(outer)
-        }
+        closeThen { action(self.outer) }
     }
 
     /// The host's body keeps the outside actions and its presenter current.
     func track<Target: DuoOverlay>(_ outer: SignInActions, presenter: OverlayPresenter<Target>) {
         self.outer = outer
-        isBusy = { [weak presenter] in
-            guard let presenter else { return false }
-            return presenter.activeTarget != nil || presenter.isDismissing
+        closeThen = { [weak presenter] action in
+            guard let presenter else { return action() }
+            presenter.close(then: action)
         }
-        close = { [weak presenter] in presenter?.close() }
     }
 }

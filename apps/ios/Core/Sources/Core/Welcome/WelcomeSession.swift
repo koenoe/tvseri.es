@@ -176,6 +176,7 @@ public final class WelcomeSession {
 
     /// The words and the watching step's first page, side by side.
     /// The grid waits for the region only when nothing kept names it.
+    /// Called off (its view went before the answer), it hasn't failed.
     public func load(model: AppModel) async {
         failed = false
         if welcome == nil, let kept = await model.restore(.welcome) {
@@ -188,7 +189,7 @@ public final class WelcomeSession {
         async let first: Void = loadPage(.watching, model: model)
         guard let answer = await words else {
             _ = await first
-            if welcome == nil { failed = true }
+            if welcome == nil, !Task.isCancelled { failed = true }
             return
         }
         applyWelcome(answer)
@@ -228,7 +229,7 @@ public final class WelcomeSession {
         grids[list] = grid
         do throws(LoadError) {
             guard let catalogue = await loadCatalogue(model: model) else {
-                throw LoadError.api(.notFound)
+                throw LoadError.api(Task.isCancelled ? .transport(.cancelled) : .notFound)
             }
             let answer = try await model.load(.welcomeSuggestions(list, page: page, catalogue: catalogue))
             guard epoch == servicesGeneration else { return }

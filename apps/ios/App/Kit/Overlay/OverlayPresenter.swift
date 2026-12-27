@@ -108,6 +108,8 @@ final class OverlayPresenter<Target: DuoOverlay> {
     /// ending a later one.
     @ObservationIgnored private var leaving: (surface: DuoPresentationSurface, token: Int)?
     @ObservationIgnored private var token = 0
+    /// What opens elsewhere once the one leaving has gone (`close(then:)`).
+    @ObservationIgnored private var afterLeaving: (@MainActor () -> Void)?
     /// Whether UIKit put the sheet on screen: one it never presented gets
     /// no `onDismiss`.
     @ObservationIgnored private var sheetOnScreen = false
@@ -170,6 +172,19 @@ final class OverlayPresenter<Target: DuoOverlay> {
         dismiss(shown, animation: motion(shown.target, on: shown.surface, opening: false))
     }
 
+    /// Closes what's up and runs `action` once it has really gone, at once
+    /// when nothing is up: another host's sheet or a full-screen cover can't
+    /// open over a sheet still sliding away. It goes before a request queued
+    /// in the meantime.
+    func close(then action: @escaping @MainActor () -> Void) {
+        close()
+        guard leaving != nil else {
+            action()
+            return
+        }
+        afterLeaving = action
+    }
+
     /// Re-forms the open overlay for a new pose: a card and a panel swap in
     /// one move; a sheet and an in-page form hand over once the one leaving
     /// has gone. `carry` maps the overlay to its live state (the episode
@@ -219,10 +234,12 @@ final class OverlayPresenter<Target: DuoOverlay> {
     }
 
     /// The host left the screen: a dismissal in flight and the request
-    /// behind it are dropped, what's up stays.
+    /// behind it are dropped, what's up stays. What opens elsewhere has
+    /// nothing left to wait for.
     func settle() {
         leaving = nil
         queued = nil
+        runAfterLeaving()
     }
 
     // MARK: - Steps
@@ -289,10 +306,20 @@ final class OverlayPresenter<Target: DuoOverlay> {
     private func finishLeaving(_ mine: Int) {
         guard leaving?.token == mine else { return }
         leaving = nil
+        if runAfterLeaving() { return }
         guard let next = queued else { return }
         queued = nil
         guard let surface = next.surface(pose: pose, wide: wide, barAtFoot: barAtFoot) else { return }
         present(next, on: surface)
+    }
+
+    @discardableResult
+    private func runAfterLeaving() -> Bool {
+        guard let action = afterLeaving else { return false }
+        afterLeaving = nil
+        queued = nil
+        action()
+        return true
     }
 
     // MARK: - Motion

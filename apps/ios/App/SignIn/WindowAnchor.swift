@@ -11,6 +11,7 @@ final class WindowAnchor: UIWindow, ASWebAuthenticationPresentationContextProvid
     private static var anchors: Set<WindowAnchor> = []
     private var onLoss: (() -> Void)?
     private var cancel: (() -> Void)?
+    private var isBrowser = false
     private var presented = false
 
     static func present<Value: Sendable>(
@@ -50,7 +51,8 @@ final class WindowAnchor: UIWindow, ASWebAuthenticationPresentationContextProvid
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        show { session.cancel() }
+        isBrowser = true
+        return show { session.cancel() }
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
@@ -69,6 +71,10 @@ final class WindowAnchor: UIWindow, ASWebAuthenticationPresentationContextProvid
 
     private var isShowing: Bool {
         windowScene != nil && rootViewController?.presentedViewController != nil
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        isShowing ? super.hitTest(point, with: event) : nil
     }
 
     override func didAddSubview(_ subview: UIView) {
@@ -98,8 +104,9 @@ final class WindowAnchor: UIWindow, ASWebAuthenticationPresentationContextProvid
             detach()
             return
         }
-        // Give a late delegate reply precedence over a silent dismissal.
-        // This grace period never runs while the member is reading their mail.
+        // A passkey provider can keep working outside this window.
+        guard isBrowser || windowScene == nil else { return }
+        // Give a late reply precedence only after the page or scene is gone.
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
             guard let self, !isShowing, let onLoss else { return }

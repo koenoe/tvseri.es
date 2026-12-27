@@ -1,4 +1,5 @@
 import AuthenticationServices
+import SwiftUI
 import Testing
 import UIKit
 @testable import tvseries
@@ -11,26 +12,26 @@ extension WindowSuites {
     @MainActor
     @Suite(.serialized, .timeLimit(.minutes(1)))
     struct AuthorizationSheetTests {
-        @Test func losingThePlatformSheetWithoutADelegateAnswerAllowsAnotherRequest() async throws {
-            let page = UIViewController()
-            let first = Shown()
+        @Test func anEmptyAnchorLetsTouchesReachTheApp() async throws {
+            let source = try SnapshotWindow.show(Color.black, in: SnapshotWindow.closed)
+            defer { source.isHidden = true }
+            let button = UIButton(frame: CGRect(x: 50, y: 100, width: 100, height: 60))
+            source.addSubview(button)
+            let sheet = Shown()
             let pending = Task {
                 try await AuthorizationSheet.perform([Self.request()]) { controller in
-                    first.controller = controller
-                    let anchor = controller.presentationContextProvider?.presentationAnchor(for: controller)
-                    anchor?.rootViewController?.present(page, animated: false)
+                    sheet.controller = controller
+                    sheet.anchor = controller.presentationContextProvider?.presentationAnchor(for: controller)
                 }
             }
-            defer {
-                if let controller = first.controller {
-                    controller.delegate?.authorizationController?(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
-                }
-            }
-            try #require(await SnapshotWindow.frames(until: { page.viewIfLoaded?.window != nil }))
-            page.dismiss(animated: false)
-            try #require(await SnapshotWindow.frames(until: { first.controller?.delegate == nil }))
+            defer { sheet.cancel() }
+            try #require(await SnapshotWindow.frames(until: { sheet.anchor?.isKeyWindow == true }))
+            let anchor = try #require(sheet.anchor)
+            let point = CGPoint(x: button.frame.midX, y: button.frame.midY)
+            let hit = anchor.hitTest(anchor.convert(point, from: source), with: nil) ?? source.hitTest(point, with: nil)
+            #expect(hit === button)
+            sheet.cancel()
             #expect(try await pending.value == nil)
-            try await openAndClose()
         }
 
         @Test func aSecondCallWhileOneIsUpIsRefusedAndTheFirstStillAnswers() async throws {
@@ -44,8 +45,7 @@ extension WindowSuites {
             #expect(refused == nil, "a second call while one is up got an answer")
             #expect(!second, "a second sheet went up over the first")
 
-            let controller = try #require(first.controller)
-            controller.delegate?.authorizationController?(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+            first.cancel()
             #expect(try await pending.value == nil, "the first sheet's close didn't answer its call")
         }
 
@@ -60,8 +60,7 @@ extension WindowSuites {
             let pending = Task { try await AuthorizationSheet.perform([Self.request()]) { sheet.controller = $0 } }
             let up = await Self.until { sheet.controller != nil }
             try #require(up, "the sheet never went up")
-            let shown = try #require(sheet.controller)
-            shown.delegate?.authorizationController?(controller: shown, didCompleteWithError: ASAuthorizationError(.canceled))
+            sheet.cancel()
             #expect(try await pending.value == nil)
         }
 
@@ -69,6 +68,12 @@ extension WindowSuites {
         @MainActor
         private final class Shown {
             var controller: ASAuthorizationController?
+            var anchor: UIWindow?
+
+            func cancel() {
+                guard let controller else { return }
+                controller.delegate?.authorizationController?(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+            }
         }
 
         private static func request() -> ASAuthorizationRequest {

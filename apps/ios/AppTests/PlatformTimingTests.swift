@@ -7,6 +7,20 @@ extension WindowSuites {
     @MainActor
     @Suite(.timeLimit(.minutes(1)))
     struct PlatformTimingTests {
+        @Test func aPresentedPageReceivesTouches() async throws {
+            let browser = PresentedBrowser()
+            let result = Task { try await browser.open() }
+            defer { browser.cancel() }
+            try await browser.waitForPage()
+            let page = try #require(browser.page.viewIfLoaded)
+            let window = try #require(page.window)
+            let point = page.convert(CGPoint(x: page.bounds.midX, y: page.bounds.midY), to: window)
+            #expect(window.hitTest(point, with: nil)?.isDescendant(of: page) == true)
+            browser.page.dismiss(animated: false)
+            browser.cancel()
+            #expect(try await result.value == nil)
+        }
+
         @Test func theAnswerCanFollowTheDismissal() async throws {
             let browser = PresentedBrowser()
             let result = Task { try await browser.open() }

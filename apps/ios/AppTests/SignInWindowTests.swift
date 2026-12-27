@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 import Testing
@@ -34,24 +33,13 @@ extension WindowSuites {
             try #require(email != nil)
             await SnapshotWindow.settle()
 
-            // Stand in only for AuthenticationServices. Present a real UIKit
-            // child on the anchor it was given, then remove it without answering.
-            var answer: BrowserSheet.Completion?
-            let page = UIViewController()
+            let browser = PresentedBrowser()
+            let page = browser.page
             let task = Task {
-                await model.signIn(via: "code") { _ in
-                    let url = URL(string: "https://example.com")!
-                    return try await BrowserSheet.open(url, callback: .customScheme("test")) { session, completion in
-                        answer = completion
-                        guard let anchor = session.presentationContextProvider?.presentationAnchor(for: session) else { return false }
-                        let parent = SnapshotWindow.presented(in: anchor) ?? anchor.rootViewController
-                        parent?.present(page, animated: false)
-                        return true
-                    }
-                }
+                await model.signIn(via: "code") { _ in try await browser.open() }
             }
-            defer { answer?(nil, nil) }
-            try #require(await SnapshotWindow.frames(until: { page.viewIfLoaded?.window != nil }))
+            defer { browser.cancel() }
+            try await browser.waitForPage()
             let anchor = try #require(page.viewIfLoaded?.window)
             await SnapshotWindow.settle()
 

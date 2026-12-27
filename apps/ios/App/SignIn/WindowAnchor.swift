@@ -6,29 +6,37 @@ import UIKit
 /// Give the system its own presenter in the same scene for the whole request.
 @MainActor
 final class WindowAnchor: UIWindow, ASWebAuthenticationPresentationContextProviding, ASAuthorizationControllerPresentationContextProviding {
-    private static var current: WindowAnchor?
+    // Only one outstanding request. Its window can still be sliding away
+    // when the next request starts (re-authentication, then a new passkey).
+    private static var anchors: Set<WindowAnchor> = []
     private var onLoss: (() -> Void)?
     private var cancel: (() -> Void)?
     private var presented = false
 
-    /// One request owns the anchor. Its callback and a silent dismissal
-    /// compete for the same answer, so neither can finish a later request.
     static func present<Value: Sendable>(
+        activationState: (UIWindowScene) -> UIScene.ActivationState = { $0.activationState },
         _ start: (WindowAnchor, @escaping @MainActor (Result<Value?, any Error>) -> Void) -> Void
     ) async throws -> Value? {
-        guard current == nil,
-              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
-                .first(where: { $0.activationState == .foregroundActive }) else { return nil }
-        let source = scene.keyWindow
+        guard !anchors.contains(where: { $0.onLoss != nil }) else { return nil }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { activationState($0) == .foregroundActive })
+            ?? scenes.first(where: { activationState($0) == .foregroundInactive })
+            ?? scenes.first else { return nil }
+        let windows = scene.windows.filter { !$0.isHidden && $0.windowLevel == .normal && !($0 is WindowAnchor) }
+        let source = windows.first(where: \.isKeyWindow) ?? windows.last
         let anchor = WindowAnchor(windowScene: scene)
         anchor.overrideUserInterfaceStyle = source?.traitCollection.userInterfaceStyle ?? .unspecified
-        NotificationCenter.default.addObserver(anchor, selector: #selector(disconnected), name: UIScene.didDisconnectNotification, object: scene)
-        current = anchor
+        NotificationCenter.default.addObserver(anchor, selector: #selector(sceneDisconnected), name: UIScene.didDisconnectNotification, object: scene)
+        anchors.insert(anchor)
         defer {
-            NotificationCenter.default.removeObserver(anchor, name: UIScene.didDisconnectNotification, object: scene)
             anchor.cancel = nil
-            anchor.close(restoring: source)
-            current = nil
+            if anchor.isKeyWindow, let source, !source.isHidden { source.makeKey() }
+            // The platform can answer before it even starts dismissing.
+            if anchor.isShowing {
+                anchor.presented = true
+            } else {
+                anchor.detach()
+            }
         }
         return try await withCheckedThrowingContinuation { continuation in
             let finish: @MainActor (Result<Value?, any Error>) -> Void = { [weak anchor] result in
@@ -59,36 +67,51 @@ final class WindowAnchor: UIWindow, ASWebAuthenticationPresentationContextProvid
         return self
     }
 
+    private var isShowing: Bool {
+        windowScene != nil && rootViewController?.presentedViewController != nil
+    }
+
     override func didAddSubview(_ subview: UIView) {
         super.didAddSubview(subview)
-        if rootViewController?.presentedViewController != nil { presented = true }
+        if isShowing { presented = true }
     }
 
     override func willRemoveSubview(_ subview: UIView) {
         super.willRemoveSubview(subview)
         // UIKit clears the presenting relationship after removing the view.
         // A resize can move views without ending the presentation.
-        guard presented, let anchor = Self.current, anchor === self else { return }
-        Task { @MainActor in
-            if anchor.rootViewController?.presentedViewController == nil { anchor.disconnected() }
+        guard presented else { return }
+        Task { @MainActor [weak self] in
+            guard let self, presented, !isShowing else { return }
+            presentationEnded()
         }
     }
 
-    @objc private func disconnected() {
-        guard let onLoss else { return }
-        onLoss()
-        cancel?()
+    @objc private func sceneDisconnected() {
+        windowScene = nil
+        presentationEnded()
     }
 
-    private func close(restoring source: UIWindow?) {
-        // A normal callback can arrive during the system's dismissal.
-        if let coordinator = rootViewController?.presentedViewController?.transitionCoordinator,
-           coordinator.animate(alongsideTransition: nil, completion: { _ in self.detach(restoring: source) }) { return }
-        detach(restoring: source)
+    private func presentationEnded() {
+        presented = false
+        guard onLoss != nil else {
+            detach()
+            return
+        }
+        // Give a late delegate reply precedence over a silent dismissal.
+        // This grace period never runs while the member is reading their mail.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !isShowing, let onLoss else { return }
+            onLoss()
+            cancel?()
+        }
     }
 
-    private func detach(restoring source: UIWindow?) {
-        if isKeyWindow, let source, !source.isHidden { source.makeKey() }
+    private func detach() {
+        guard Self.anchors.remove(self) != nil else { return }
+        NotificationCenter.default.removeObserver(self, name: UIScene.didDisconnectNotification, object: windowScene)
+        presented = false
         isHidden = true
         windowScene = nil
     }

@@ -17,8 +17,6 @@ struct OtherWaysList: View {
         VStack(alignment: .leading, spacing: MenuRow.spacing) {
             ForEach(ways) { way in
                 Button {
-                    // The overlay stays under the browser sheet until it
-                    // ends: a sheet still leaving would refuse it.
                     Task {
                         await model.signIn(way)
                         onDone()

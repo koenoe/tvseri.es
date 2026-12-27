@@ -7,6 +7,18 @@ import Testing
 /// across tabs, modals, and floating chrome.
 @MainActor
 struct DesignSystemGuardrailTests {
+    @Test func platformSignInUsesTheSharedPresenter() throws {
+        try forEachSource { name, source in
+            if name != "SignIn/BrowserSheet.swift" {
+                #expect(!source.contains(/ASWebAuthenticationSession\s*\(/), "\(name) should use BrowserSheet")
+            }
+            if name != "SignIn/AuthorizationSheet.swift" {
+                #expect(!source.contains(/ASAuthorizationController\s*\(/), "\(name) should use AuthorizationSheet")
+            }
+            #expect(!source.contains(/\\\.webAuthenticationSession\b/), "\(name) ties sign-in to a view")
+        }
+    }
+
     @Test func everyTabUsesA22ptOutlineGlyph() {
         for tab in AppTab.allCases {
             let asset = tab.glyph.assetName(bold: false)
@@ -78,18 +90,9 @@ struct DesignSystemGuardrailTests {
             // chevron of a row that pushes a page
             "Passes/ConnectionRows.swift": 1,
         ]
-        let app = URL(filePath: #filePath)
-            .deletingLastPathComponent() // AppTests
-            .deletingLastPathComponent() // ios
-            .appending(path: "App")
-        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
         var found: [String: Int] = [:]
-        for case let url as URL in files where url.pathExtension == "swift" {
-            let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
-            // Both resolved: the enumerator may hand back /private/tmp for a checkout under /tmp
-            let name = url.resolvingSymlinksInPath().path()
-                .replacingOccurrences(of: app.resolvingSymlinksInPath().path(), with: "")
-                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        try forEachSource { name, source in
+            let lines = source.components(separatedBy: "\n")
             for (index, line) in lines.enumerated() where line.contains("HStack(") {
                 // A `GlyphIcon` in the stack's first lines, then words.
                 for at in (index + 1)..<min(lines.count, index + 5) {
@@ -105,6 +108,21 @@ struct DesignSystemGuardrailTests {
         for name in Set(found.keys).union(allowed.keys).sorted() {
             // Equal, not at most: an exception whose row has gone would let a new one in.
             #expect(found[name] ?? 0 == allowed[name] ?? 0, "\(name): icon + words rows outside IconLine, and those allowed here")
+        }
+    }
+
+    private func forEachSource(_ check: (String, String) -> Void) throws {
+        let app = URL(filePath: #filePath)
+            .deletingLastPathComponent() // AppTests
+            .deletingLastPathComponent() // ios
+            .appending(path: "App")
+        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+        for case let url as URL in files where url.pathExtension == "swift" {
+            // Both resolved: the enumerator may hand back /private/tmp for a checkout under /tmp
+            let name = url.resolvingSymlinksInPath().path()
+                .replacingOccurrences(of: app.resolvingSymlinksInPath().path(), with: "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            check(name, try String(contentsOf: url, encoding: .utf8))
         }
     }
 }

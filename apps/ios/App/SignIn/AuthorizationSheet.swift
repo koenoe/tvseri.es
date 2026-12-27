@@ -1,61 +1,31 @@
 import AuthenticationServices
-import UIKit
 
-/// One run of the system's authorization sheet (`ASAuthorizationController`)
-/// as an async call: Sign in with Apple, a saved passkey, or a new passkey,
-/// alone or together in one sheet. Answers what the member picked, `nil`
-/// when they closed it, or throws the platform's error. One sheet at a time:
-/// a call while one is up answers `nil` at once and the sheet up stays.
+/// One system sheet for Apple, saved passkeys or passkey registration.
 @MainActor
-final class AuthorizationSheet: NSObject {
-    /// The sheet up: the controller holds its delegate weakly, so this keeps
-    /// it alive until the platform answers. A second sheet put here released
-    /// the first, whose call then never answered: sign-in hung (15 Dec).
-    private static var inFlight: AuthorizationSheet?
+final class AuthorizationSheet: NSObject, ASAuthorizationControllerDelegate {
+    private var finish: ((Result<ASAuthorization?, any Error>) -> Void)?
 
-    private var continuation: CheckedContinuation<ASAuthorization?, any Error>?
-    private var controller: ASAuthorizationController?
-
-    /// `run` puts the sheet up (tests stand in for the platform).
     static func perform(
         _ requests: [ASAuthorizationRequest],
         run: (ASAuthorizationController) -> Void = { $0.performRequests() }
     ) async throws -> ASAuthorization? {
-        // Refused, as a closed sheet: the member is already answering one.
-        guard inFlight == nil else { return nil }
         let sheet = AuthorizationSheet()
-        let controller = ASAuthorizationController(authorizationRequests: requests)
-        controller.delegate = sheet
-        controller.presentationContextProvider = sheet
-        sheet.controller = controller
-        inFlight = sheet
-        return try await withCheckedThrowingContinuation { continuation in
-            sheet.continuation = continuation
+        defer { sheet.finish = nil }
+        return try await WindowAnchor.present { anchor, finish in
+            sheet.finish = finish
+            let controller = ASAuthorizationController(authorizationRequests: requests)
+            controller.delegate = sheet
+            controller.presentationContextProvider = anchor
             run(controller)
         }
     }
 
-    private func finish(_ result: Result<ASAuthorization?, any Error>) {
-        continuation?.resume(with: result)
-        continuation = nil
-        controller = nil
-        if Self.inFlight === self { Self.inFlight = nil }
-    }
-}
-
-extension AuthorizationSheet: ASAuthorizationControllerDelegate {
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-        MainActor.assumeIsolated { finish(.success(authorization)) }
+        MainActor.assumeIsolated { finish?(.success(authorization)) }
     }
 
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {
         let closed = (error as? ASAuthorizationError)?.code == .canceled
-        MainActor.assumeIsolated { finish(closed ? .success(nil) : .failure(error)) }
-    }
-}
-
-extension AuthorizationSheet: ASAuthorizationControllerPresentationContextProviding {
-    nonisolated func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        MainActor.assumeIsolated { WindowAnchor.keyWindow() }
+        MainActor.assumeIsolated { finish?(closed ? .success(nil) : .failure(error)) }
     }
 }

@@ -80,6 +80,15 @@ const SHOWS_CLASS = cn(
   'text-white/60',
 );
 
+/**
+ * From md the rows share one grid, so the status column is as wide as its
+ * longest pill whatever the username, and the bars still line up. Where that
+ * leaves the bar too little, the pill's words get the ellipsis. The first
+ * column holds the row's own 8px beside the 28px logo.
+ */
+const ROWS_CLASS =
+  'flex flex-col max-md:gap-4 md:grid md:grid-cols-[36px_minmax(0,230px)_minmax(120px,1fr)_minmax(0,max-content)] md:gap-x-3.5';
+
 const MORE_SUFFIX = /^(.*?)( and [\d,]+ more)$/;
 
 /**
@@ -107,7 +116,7 @@ function NamesLine({
 
 function ChipView({ chip, dim }: Readonly<{ chip: Chip; dim: boolean }>) {
   const classes = cn(
-    'inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-full px-2 font-medium text-caption',
+    'inline-flex h-[22px] min-w-0 items-center gap-[5px] whitespace-nowrap rounded-full px-2 font-medium text-caption',
     chip.filled
       ? 'bg-white/8 text-white/80'
       : 'text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)]',
@@ -115,8 +124,8 @@ function ChipView({ chip, dim }: Readonly<{ chip: Chip; dim: boolean }>) {
   );
   return (
     <span className={classes}>
-      <Icon className="hidden md:block" glyph={chip.glyph} size={11} />
-      <span className="hidden md:inline">{chip.label}</span>
+      <Icon className="hidden shrink-0 md:block" glyph={chip.glyph} size={11} />
+      <span className="hidden truncate md:block">{chip.label}</span>
       <span className="md:hidden">{chip.short}</span>
     </span>
   );
@@ -145,7 +154,7 @@ function ServiceRow({
   strong: boolean;
 }>) {
   const rowClass =
-    'group/svr grid grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-3 border-white/6 border-t py-2.5 md:min-h-14 md:grid-cols-[28px_minmax(0,230px)_minmax(0,1fr)_170px] md:gap-3.5 md:rounded-10 md:border-t-0 md:px-2 md:py-0 md:transition-colors md:duration-150 md:hover:bg-white/5';
+    'group/svr grid grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-3 border-white/6 border-t py-2.5 md:col-span-full md:min-h-14 md:grid-cols-subgrid md:gap-3.5 md:rounded-10 md:border-t-0 md:px-2 md:py-0 md:transition-colors md:duration-150 md:hover:bg-white/5';
   const textTone = 'text-white/60';
   const fill = cn(
     'absolute inset-y-0 left-0 rounded-2 transition-colors duration-150 group-hover/svr:bg-white!',
@@ -179,7 +188,7 @@ function ServiceRow({
         </span>
         <span className={SHOWS_CLASS}>{shows}</span>
       </span>
-      <span className="flex justify-end">
+      <span className="flex min-w-0 justify-end">
         <ChipView chip={chip} dim={dim} />
       </span>
     </div>
@@ -253,7 +262,7 @@ export default async function Services({ user, year }: SectionProps) {
       id="services-title"
       title="Services"
     >
-      <div className="flex flex-col max-md:gap-4">
+      <div className={ROWS_CLASS}>
         {used.map((service) => (
           <UsedRow
             key={service.key}

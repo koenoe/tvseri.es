@@ -38,6 +38,35 @@ extension WindowSuites {
             #expect(opened == [.connectedApp(service: strip.service)], "\(pose.name): the strip opened \(opened)")
         }
 
+        /// Home left on screen follows the run to its end by itself (owner,
+        /// 28 Dec: the sync done, Home still at "0 episodes so far"): its
+        /// first read again comes 5 s after the start, as the web's
+        @Test func homeFollowsTheRunToItsEnd() async throws {
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("home-me/member-first-sync").utf8)) as? [String: Any])
+            var strip = try #require(answer["syncStrip"] as? [String: Any])
+            func body(_ line: String) throws -> String {
+                strip["line"] = [["at": NSNull(), "kind": "strong", "text": line]]
+                answer["syncStrip"] = strip
+                return TestPictures.here(String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self))
+            }
+            strip["running"] = Date.now.timeIntervalSince1970 * 1000
+            let book = DemoBook()
+            book["/api/app/home/me"] = try body("0 episodes so far")
+            let model = DemoServices.model(.signedIn, book: book)
+            await model.refresh()
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(HomeRoot().environment(model), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            let says = { (words: String) in AccessibilityTree.first(in: window) { $0.contains(words) } != nil }
+            #expect(await SnapshotWindow.frames(until: { says("0 episodes so far") }, limit: 300), "no strip")
+
+            strip["kind"] = "first-done"
+            strip["running"] = NSNull()
+            book["/api/app/home/me"] = try body("148 episodes from 12 series")
+            #expect(await SnapshotWindow.frames(until: { says("148 episodes from 12 series") }, limit: 900), "Home never read the run's end")
+            #expect(!says("0 episodes so far"))
+        }
+
         /// The title wraps to a second line, never cut (18 Dec: "Netflix is
         /// bringing in your hist…" on a phone), the strip still 116 high;
         /// larger type makes it taller

@@ -154,7 +154,8 @@ public final class HomeViewer {
         let gen = sessionGeneration
         // Within `freshness` of the last answer Home keeps it: never apply a
         // kept copy again, whose read predates placements the store draws.
-        if !force, let answered, answered.region == normalizedRegion, answered.generation == gen,
+        // A first sync under way moves on the server: its answer never stands.
+        if !force, !firstSyncRuns, let answered, answered.region == normalizedRegion, answered.generation == gen,
            answered.at.duration(to: now()) < freshness {
             return
         }
@@ -183,8 +184,11 @@ public final class HomeViewer {
                       self.loadSequence == seq else {
                     return
                 }
+                let ran = self.firstSyncRuns
                 self.apply(fresh, since: since)
                 self.answered = (self.now(), normalizedRegion, gen)
+                // What the run marked watched is in the Library's pages too.
+                if ran, !self.firstSyncRuns { model.profileStore.notifyLibraryChanged() }
             } catch {
                 guard let self,
                       model.phase == .signedIn,
@@ -201,6 +205,8 @@ public final class HomeViewer {
         activeLoad = ActiveLoad(id: id, region: normalizedRegion, generation: gen, task: created)
         await awaitShared(created)
     }
+
+    private var firstSyncRuns: Bool { answer?.syncStrip?.kind == .running }
 
     /// Waits on a shared load. A caller called off returns at once, and the
     /// load goes on for the rest: a page left mid-launch never holds up the

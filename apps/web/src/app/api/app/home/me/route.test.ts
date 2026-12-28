@@ -403,7 +403,8 @@ describe('GET /api/app/home/me', () => {
     };
 
     it('shows a first sync under way in the pass’s colours, with the series so far, beside Continue watching', async () => {
-      const reads = linked(run({}), [
+      const requestedAt = Date.now() - 60_000;
+      const reads = linked(run({ requestedAt }), [
         {
           episodeNumber: 2,
           episodeTitle: 'Hands',
@@ -425,6 +426,8 @@ describe('GET /api/app/home/me', () => {
           { at: null, kind: 'text', text: ' so far' },
         ],
         posters: [{ seriesId: 136315 }],
+        // the app polls Home on it until the run ends
+        running: requestedAt,
         service: 'netflix',
         title: [
           { at: null, kind: 'strong', text: 'Netflix' },
@@ -453,6 +456,7 @@ describe('GET /api/app/home/me', () => {
           { kind: 'text', text: ' from 3 series' },
         ],
         posters: [],
+        running: null,
       });
     });
 

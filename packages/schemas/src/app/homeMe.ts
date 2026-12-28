@@ -62,6 +62,8 @@ const AppSyncStripSchema = v.strictObject({
   logo: v.string(),
   /** The series it brought in, newest first */
   posters: v.array(AppPassPosterSchema),
+  /** When the run was asked for, while it waits or runs: the app reads Home again until it ends */
+  running: v.nullable(v.number()),
   service: ConnectionServiceSchema,
   /** Line 1: the bold service and the words after it */
   title: v.array(AppSyncNotePartSchema),

@@ -152,8 +152,10 @@ extension AppModel {
     }
 
     /// A run seen to end on Connected apps: what it marked watched moves
-    /// Home's Continue watching and sync note, so Home reads them again.
+    /// Home's Continue watching and sync note, so Home reads them again, and
+    /// the Library's pages when they next show.
     public func connectionRunEnded() {
+        profileStore.notifyLibraryChanged()
         homeViewer.scheduleReloadAfterWrite(model: self)
     }
 

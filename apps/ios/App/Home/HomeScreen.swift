@@ -49,6 +49,10 @@ struct HomeScreen: View {
                 panels: { forms.panels($0) }
             )
             .task { await load() }
+            // A first sync's strip follows its run to the end, as the web's
+            .connectionSyncPoll(running: model.homeViewer.answer?.syncStrip?.running) {
+                await model.homeViewer.load(model: model, force: true)
+            }
             .onChange(of: scenePhase) { _, newPhase in
                 switch newPhase {
                 case .background:

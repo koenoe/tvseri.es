@@ -14,12 +14,44 @@ enum WelcomeStepMotion {
         reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0)
     }
 
-    /// The web's `PageSlide`: the arriving step slides in from the side it
-    /// comes from, fading in. `sign`: 1 forward, -1 back.
+    /// The opening's own, for a view that comes and goes with it: slides in
+    /// from the side it comes from, fading in. `sign`: 1 forward, -1 back.
     static func transition(_ sign: CGFloat, reduceMotion: Bool) -> AnyTransition {
         .asymmetric(
             insertion: reduceMotion ? .opacity : AnyTransition(PageSlideTransition(offset: sign * distance)),
             removal: .identity
         )
+    }
+}
+
+extension View {
+    /// A step arriving (the web's `PageSlide`): from the side it comes from,
+    /// fading in. `sign`: 1 forward, -1 back, nil in place from its first
+    /// frame. The step it replaces: `replacedAtOnce(id:)`.
+    func welcomeStepArrives(_ sign: CGFloat?) -> some View {
+        modifier(WelcomeStepArrival(sign: sign))
+    }
+}
+
+private struct WelcomeStepArrival: ViewModifier {
+    let sign: CGFloat?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived: Bool
+
+    init(sign: CGFloat?) {
+        self.sign = sign
+        _arrived = State(initialValue: sign == nil)
+    }
+
+    func body(content: Content) -> some View {
+        let aside = arrived || reduceMotion ? 0 : (sign ?? 0) * WelcomeStepMotion.distance
+
+        content
+            .offset(x: aside)
+            .opacity(arrived ? 1 : 0)
+            .onAppear {
+                withAnimation(WelcomeStepMotion.animation(reduceMotion: reduceMotion)) { arrived = true }
+            }
     }
 }

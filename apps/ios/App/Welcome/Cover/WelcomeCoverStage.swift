@@ -77,7 +77,6 @@ struct WelcomeCoverStage: View {
         return ZStack {
             stepContent
         }
-        .animation(hasNavigated ? stepAnimation : nil, value: session.flow.index)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
         .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
@@ -130,8 +129,8 @@ struct WelcomeCoverStage: View {
         case .loaded:
             if let welcome = session.welcome, let drawnFlow {
                 WelcomeStepContent(part: drawnFlow.part, welcome: welcome, run: run, onAdvance: advanceOrClose, onFocusArt: onArt)
-                    .id(drawnFlow.index)
-                    .transition(hasNavigated ? stepTransition : .identity)
+                    .welcomeStepArrives(hasNavigated ? run.stepSign : nil)
+                    .replacedAtOnce(id: drawnFlow.index)
             }
         case .failed:
             WelcomeLoadFailed()

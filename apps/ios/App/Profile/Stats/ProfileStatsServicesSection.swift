@@ -24,6 +24,11 @@ struct ProfileStatsServicesSection: View {
         }
     }
 
+    /// The widest too: they differ in their first words, never in the name.
+    private var longestStatus: String {
+        services.used.map(\.statusLong).max { $0.count < $1.count } ?? ""
+    }
+
     @ViewBuilder
     private func usedRow(_ service: ProfileStats.UsedService) -> some View {
         if kitWide {
@@ -51,6 +56,7 @@ struct ProfileStatsServicesSection: View {
                         }
                     }
                 }
+                .frame(minWidth: 120)
                 .frame(height: 4)
 
                 Text(service.count.grouped)
@@ -58,9 +64,19 @@ struct ProfileStatsServicesSection: View {
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))
                     .frame(width: 48, alignment: .trailing)
+                    .recordsSnapshotFrame("services-count-\(service.id)")
 
-                statusChip(text: service.statusLong, outlined: service.statusKind == .notListed)
-                    .frame(width: 156, alignment: .trailing)
+                // Every row as wide as the longest status (a member's name
+                // is in it), so the bars line up; cut short only once
+                // they're at their least.
+                statusChip(text: longestStatus, outlined: false)
+                    .frame(minWidth: 156)
+                    .hidden()
+                    .overlay(alignment: .trailing) {
+                        statusChip(text: service.statusLong, outlined: service.statusKind == .notListed)
+                            .recordsSnapshotFrame("services-status-\(service.id)")
+                    }
+                    .layoutPriority(1)
             }
             .padding(.horizontal, Spacing.s8)
             .frame(minHeight: 56)
@@ -77,6 +93,7 @@ struct ProfileStatsServicesSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 statusChip(text: service.statusShort, outlined: service.statusKind == .notListed)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.vertical, 10)
             .overlay(alignment: .top) {
@@ -107,6 +124,7 @@ struct ProfileStatsServicesSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             statusChip(text: kitWide ? service.statusLong : service.statusShort, outlined: true)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, kitWide ? Spacing.s8 : 0)
         .padding(.vertical, 10)
@@ -133,7 +151,6 @@ struct ProfileStatsServicesSection: View {
             .kitFont(.caption, weight: .medium)
             .foregroundStyle(.white.opacity(outlined ? 0.6 : 0.8))
             .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, Spacing.s8)
             .frame(height: 22)
             .background(outlined ? .clear : .white.opacity(0.08), in: .capsule)

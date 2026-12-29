@@ -12,7 +12,6 @@ struct HomeScreen: View {
     /// Fractional Spotlight slide state isolated from `HomeScreen.body`
     /// so 120 Hz Spotlight drags never re-evaluate the Home scroll view.
     @State private var ground = SpotlightGround()
-    @State private var wasBackgrounded = false
     @State private var safeAreaInsets = EdgeInsets()
     /// The screen's height, for the Spotlight's stage open wide: measured
     /// here, unless a host already knows it (a snapshot that lays the page
@@ -29,7 +28,6 @@ struct HomeScreen: View {
     /// The app's day: a premiere that aired since the answer leaves the page.
     @Environment(\.today) var today
     @Environment(\.askShell) var askShell
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         let forms = overlayForms
@@ -53,17 +51,7 @@ struct HomeScreen: View {
             .connectionSyncPoll(running: model.homeViewer.answer?.syncStrip?.running) {
                 await model.homeViewer.load(model: model, force: true)
             }
-            .onChange(of: scenePhase) { _, newPhase in
-                switch newPhase {
-                case .background:
-                    wasBackgrounded = true
-                case .active where wasBackgrounded:
-                    wasBackgrounded = false
-                    Task { await load() }
-                default:
-                    break
-                }
-            }
+            .onReturnFromBackground { await load() }
             .onChange(of: model.phase) { _, _ in
                 Task { await model.homeViewer.load(model: model) }
             }

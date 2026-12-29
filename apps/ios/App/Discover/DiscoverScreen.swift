@@ -7,27 +7,15 @@ import SwiftUI
 /// page runs across both displays (sections may cross the fold).
 struct DiscoverScreen: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.scenePhase) private var scenePhase
     @State private var discover: Discover?
     @State private var failure: PageFailure?
-    @State private var wasBackgrounded = false
 
     var body: some View {
         content
             .offlinePage(failure == .offline && answer == nil, needing: .tabDiscover) { await load() }
             .background(Color(.ground))
             .task { await load() }
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .background:
-                    wasBackgrounded = true
-                case .active where wasBackgrounded:
-                    wasBackgrounded = false
-                    Task { await load() }
-                default:
-                    break
-                }
-            }
+            .onReturnFromBackground { await load() }
     }
 
     private var answer: Discover? { discover ?? model.cached(.discover()) }

@@ -26,6 +26,7 @@ struct ConnectedAppsView: View {
             guard !data.connectedAppsFresh else { return }
             await data.loadConnectedApps(model)
         }
+        .onReturnFromBackground { await data.loadConnectedApps(model) }
     }
 
     @ViewBuilder

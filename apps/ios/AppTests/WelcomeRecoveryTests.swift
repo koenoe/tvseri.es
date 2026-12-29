@@ -14,10 +14,66 @@ extension WindowSuites {
         private struct Host: View {
             let scene: Scene
             let run: WelcomeRun
+            var settings = false
 
             var body: some View {
-                WelcomeCover(run: run, onClose: {}).environment(\.scenePhase, scene.phase)
+                Group {
+                    if settings {
+                        ConnectedAppsView(data: run.settings, onOpenPass: { _ in })
+                    } else {
+                        WelcomeCover(run: run, onClose: {})
+                    }
+                }
+                .environment(\.scenePhase, scene.phase)
             }
+        }
+
+        @Test(arguments: [false, true])
+        func returningFromTheBackgroundRetriesAFailedPage(settings: Bool) async throws {
+            let path = settings ? "/api/app/me/connections" : "/api/app/welcome/history"
+            let book = DemoBook()
+            book[path] = "{}"
+            let model = DemoServices.model(.signedIn, book: book)
+            await model.refresh()
+            let scene = Scene()
+            let run = WelcomeRun(at: .history, model: model)
+            let host = Host(scene: scene, run: run, settings: settings).environment(model)
+            let window = try SnapshotWindow.show(host, in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            let data = run.settings
+            try #require(await SnapshotWindow.frames(until: {
+                settings ? data.connectedAppsFailed : data.welcomeHistoryFailure != nil
+            }))
+            await SnapshotWindow.settle()
+            book[path] = nil
+            for phase in [ScenePhase.inactive, .active, .inactive, .background, .inactive] {
+                scene.phase = phase
+                await SnapshotWindow.frames(4)
+                #expect(settings ? data.connectedAppsFailed : data.welcomeHistoryFailure != nil)
+            }
+            scene.phase = .active
+            #expect(await SnapshotWindow.frames(until: {
+                settings ? data.connectedApps != nil : data.welcomeHistory != nil
+            }))
+            #expect(!data.servicesSyncStale)
+        }
+
+        @Test func aSlowReturnCannotReplaceANewerPoll() async throws {
+            let path = "/api/app/welcome/history"
+            let gate = DemoGate([path])
+            let log = RequestLog()
+            let slow = AppModel(services: DemoServices.services(.signedIn, log: log, gates: [gate]))
+            let poll = DemoServices.model(.signedIn, answers: [path: DemoContract.answer("welcome-history/brought-in")])
+            await slow.refresh()
+            await poll.refresh()
+            let data = SettingsData()
+            let returning = Task { await data.loadWelcomeHistory(slow) }
+            try #require(await SnapshotWindow.frames(until: { log.all.contains(path) }))
+            await data.loadWelcomeHistory(poll, joining: false)
+            #expect(data.welcomeHistory?.foot.primary == true)
+            await gate.open()
+            await returning.value
+            #expect(data.welcomeHistory?.foot.primary == true)
         }
 
         @Test func returningFromConnectingReadsThePassesAgain() async throws {

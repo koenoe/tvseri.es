@@ -26,6 +26,7 @@ struct WelcomeHistoryStep: View {
         }
         .welcomeFootClear()
         .task { await data.loadWelcomeHistory(model) }
+        .onReturnFromBackground { await data.loadWelcomeHistory(model) }
     }
 
     @ViewBuilder

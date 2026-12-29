@@ -64,9 +64,8 @@ final class SettingsData {
     /// Writes on their way to an opened card's lists, and those done: a read
     /// one of them overtook may not undo it
     @ObservationIgnored private var writes: [String: (under: Int, done: Int)] = [:]
-    /// Connected apps' reads, by when they left: an older answer never
-    /// replaces a newer one's
-    @ObservationIgnored private var appsReads = (left: 0, shown: 0)
+    @ObservationIgnored private var appsReads = ReadOrder()
+    @ObservationIgnored private var historyReads = ReadOrder()
     /// Set by Settings as it opens: a read's logos come into memory first.
     @ObservationIgnored var logos: ServiceLogoWarm?
 
@@ -226,28 +225,27 @@ extension SettingsData {
     /// false`, never a read that left before the write landed).
     func loadConnectedApps(_ model: AppModel, joining: Bool = true) async {
         guard model.phase == .signedIn else { return }
+        let read = appsReads.start()
         if connectedApps == nil, let kept = await model.restore(ConnectedApps.connectedApps) {
             await logos?(logos: kept.cards.map(\.logo))
+            guard appsReads.accept(read) else { return }
             connectedApps = kept
         }
         // A write's read (`joining: false`): the services' rows follow it
         if !joining { servicesSyncStale = true }
-        appsReads.left += 1
-        let read = appsReads.left
         do {
             let page = try await model.loadConnectedApps(joining: joining)
-            guard read > appsReads.shown else { return }
-            appsReads.shown = read
             // An unchanged answer (a poll's 304) draws nothing
             if page != connectedApps {
                 await logos?(logos: page.cards.map(\.logo))
-                connectedApps = page
             }
+            guard appsReads.accept(read) else { return }
+            if page != connectedApps { connectedApps = page }
             if !reviewLeft.isEmpty { reviewLeft = [:] }
             connectedAppsFailed = false
             connectedAppsFresh = true
         } catch {
-            if !Task.isCancelled { connectedAppsFailed = connectedApps == nil }
+            if !Task.isCancelled, appsReads.accept(read) { connectedAppsFailed = connectedApps == nil }
         }
     }
 
@@ -319,9 +317,11 @@ extension SettingsData {
     /// The welcome's connect step: read as it shows and after each write
     func loadWelcomeHistory(_ model: AppModel, joining: Bool = true) async {
         guard model.phase == .signedIn else { return }
-        welcomeHistoryFailure = await model.loadPage(WelcomeHistory.screen, showing: welcomeHistory, failed: welcomeHistoryFailure, joining: joining) {
-            welcomeHistory = $0
+        let read = historyReads.start()
+        let failure = await model.loadPage(WelcomeHistory.screen, showing: welcomeHistory, failed: welcomeHistoryFailure, joining: joining) {
+            if historyReads.accept(read) { welcomeHistory = $0 }
         }
+        if historyReads.accept(read) { welcomeHistoryFailure = failure }
     }
 
     /// Forget took a row away: the kept detail without it, at once
@@ -352,3 +352,22 @@ extension SettingsData {
 
 /// Core's `ServicesEditor` reads and writes the page it holds.
 extension SettingsData: ServicesPageHolding {}
+
+/// A return from the background, a poll and a write can all read the same
+/// page. An older read must never replace a newer one already shown.
+private struct ReadOrder {
+    private var sent = 0
+    private var shown = 0
+
+    mutating func start() -> Int {
+        sent += 1
+        return sent
+    }
+
+    /// A read can show its cached and fresh answers in turn.
+    mutating func accept(_ read: Int) -> Bool {
+        guard read >= shown else { return false }
+        shown = read
+        return true
+    }
+}

@@ -245,7 +245,7 @@ extension SettingsData {
             connectedAppsFailed = false
             connectedAppsFresh = true
         } catch {
-            if !Task.isCancelled, appsReads.accept(read) { connectedAppsFailed = connectedApps == nil }
+            if !Task.isCancelled, appsReads.isCurrent(read) { connectedAppsFailed = connectedApps == nil }
         }
     }
 
@@ -319,9 +319,11 @@ extension SettingsData {
         guard model.phase == .signedIn else { return }
         let read = historyReads.start()
         let failure = await model.loadPage(WelcomeHistory.screen, showing: welcomeHistory, failed: welcomeHistoryFailure, joining: joining) {
-            if historyReads.accept(read) { welcomeHistory = $0 }
+            guard historyReads.accept(read) else { return }
+            welcomeHistory = $0
+            welcomeHistoryFailure = nil
         }
-        if historyReads.accept(read) { welcomeHistoryFailure = failure }
+        if !Task.isCancelled, historyReads.isCurrent(read) { welcomeHistoryFailure = failure }
     }
 
     /// Forget took a row away: the kept detail without it, at once
@@ -354,7 +356,8 @@ extension SettingsData {
 extension SettingsData: ServicesPageHolding {}
 
 /// A return from the background, a poll and a write can all read the same
-/// page. An older read must never replace a newer one already shown.
+/// page. An older read must never replace a newer one already shown. One that
+/// failed showed nothing, so it only asks (`isCurrent`).
 private struct ReadOrder {
     private var sent = 0
     private var shown = 0
@@ -364,9 +367,11 @@ private struct ReadOrder {
         return sent
     }
 
+    func isCurrent(_ read: Int) -> Bool { read >= shown }
+
     /// A read can show its cached and fresh answers in turn.
     mutating func accept(_ read: Int) -> Bool {
-        guard read >= shown else { return false }
+        guard isCurrent(read) else { return false }
         shown = read
         return true
     }

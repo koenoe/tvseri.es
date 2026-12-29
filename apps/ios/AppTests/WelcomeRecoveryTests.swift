@@ -76,6 +76,30 @@ extension WindowSuites {
             #expect(data.welcomeHistory?.foot.primary == true)
         }
 
+        /// A read that fails has shown nothing, so the one before it still counts.
+        @Test(arguments: [false, true])
+        func aNewerFailureLeavesAnEarlierAnswerItsPlace(settings: Bool) async throws {
+            let path = settings ? "/api/app/me/connections" : "/api/app/welcome/history"
+            let gate = DemoGate([path])
+            let log = RequestLog()
+            let slow = AppModel(services: DemoServices.services(.signedIn, log: log, gates: [gate]))
+            let failing = DemoServices.model(.signedIn, answers: [path: "{}"])
+            await slow.refresh()
+            await failing.refresh()
+            let data = SettingsData()
+            func read(_ model: AppModel) async {
+                if settings { await data.loadConnectedApps(model) } else { await data.loadWelcomeHistory(model) }
+            }
+            let first = Task { await read(slow) }
+            try #require(await SnapshotWindow.frames(until: { log.all.contains(path) }))
+            await read(failing)
+            #expect(settings ? data.connectedAppsFailed : data.welcomeHistoryFailure != nil)
+            await gate.open()
+            await first.value
+            #expect(settings ? data.connectedApps != nil : data.welcomeHistory != nil)
+            #expect(settings ? !data.connectedAppsFailed : data.welcomeHistoryFailure == nil)
+        }
+
         @Test func returningFromConnectingReadsThePassesAgain() async throws {
             let book = DemoBook()
             let model = DemoServices.model(.signedIn, book: book)

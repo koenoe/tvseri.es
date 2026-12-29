@@ -25,7 +25,9 @@ struct WelcomeSeasonStopPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                WelcomeChipGrid(count: seasons.count, columns: horizontalSizeClass == .regular ? 4 : 3) {
+                ChipGrid(count: seasons.count, columns: horizontalSizeClass == .regular ? 4 : 3) {
+                    WelcomeChipGhost(size: .season)
+                } content: {
                     ForEach(seasons, id: \.self) { season in
                         Button {
                             onPick(season)

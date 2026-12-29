@@ -103,6 +103,18 @@ extension WindowSuites {
 
         @Test(arguments: Presentation.allCases)
         func theSheetStaysStillOrGrowsSmoothly(_ kind: Presentation) async throws {
+            let item: SeriesSheet? = switch kind {
+            case .season: .season
+            case .remote: .remote
+            case .upTo: .upTo()
+            default: nil
+            }
+            if let item {
+                AccessibilityTree.enable()
+                for form in [SnapshotWindow.sheetPose, SnapshotWindow.closed] {
+                    try await Self.motion(item, in: form)
+                }
+            }
             let pose = SnapshotWindow.sheetPose
             let tile = WelcomeTile.tulsaKing()
             let path = "/api/app/series/\(tile.seriesId)/history"
@@ -198,7 +210,7 @@ extension WindowSuites {
                 #expect((offsets.max() ?? 0) - (offsets.min() ?? 0) <= 1, "\(kind) \(label) moved relative to the bar")
                 #expect(empty == 0, "\(kind) \(label) had \(empty) empty frames")
                 #expect(abs((heights.last ?? 0) - view.bounds.height) <= 1)
-                if kind == .welcome { #expect(abs(growth) < 1) }
+                if kind == .welcome || kind == .upTo { #expect(abs(growth) < 1, "\(kind) \(label) grew by \(growth)") }
                 #expect(growth < 1 || moving, "\(kind) \(label) stepped \(growth)")
                 let changes = zip(targets, targets.dropFirst()).filter { abs($1 - $0) > 1 }
                 #expect(changes.count <= 1, "\(kind) \(label) changed target twice")
@@ -243,9 +255,133 @@ extension WindowSuites {
             default:
                 break
             }
-            if kind == .season || kind == .remote || kind == .upTo {
+            if kind == .season || kind == .remote {
                 #expect(view.bounds.height > opening + 1, "\(kind) never exercised growth")
             }
+        }
+
+        /// Read the same three landmarks in the system sheet and the
+        /// closed card. A constant gap above the tab row alone misses a
+        /// button shoved through the foot before the sheet catches up.
+        private struct Closed: View {
+            let item: SeriesSheet
+            let page: SeriesPage
+            let series: Series
+            let toast: ToastCenter
+            @Namespace private var episodes
+
+            var body: some View {
+                let overlays = SeriesPageOverlays(page: page, series: series, toast: toast, episodes: episodes, onEpisodeStep: { _ in }, onOpenHistory: { _ in }, onClose: {})
+                ClosedBottomCard(item: item, style: { $0.cardStyle }, onClose: {}) { sheet in
+                    overlays.cardHeader(sheet).recordsSnapshotFrame("fitted-title")
+                } content: { sheet, height in
+                    overlays.cardBody(sheet, maxContentHeight: height)
+                } background: { sheet, expanded in
+                    overlays.cardFill(sheet, expanded: expanded)
+                }
+            }
+        }
+
+        /// A public Wait offer, Continue in the store, or the seasons in
+        /// history must all fit from the opening, including on a closed card.
+        private static func motion(_ item: SeriesSheet, in pose: SnapshotWindow.Pose) async throws {
+            let tile = WelcomeTile.tulsaKing()
+            let path = "/api/app/series/\(tile.seriesId)"
+            let data = try WelcomeCardSwapWindowTests.longSeason()
+            let airing = try JSONDecoder().decode(SeriesMe.self, from: Data(TestPictures.answer("series-me/airing").utf8))
+            let wait = try #require(airing.remote.wait)
+            let answer = DemoContract.edited(WelcomeCardSwapWindowTests.cardSeries(lines: 1, longest: 2)) {
+                if item == .remote { $0["wait"] = ["offer": wait.meta, "season": wait.seasonNumber] }
+            }
+            let model = DemoServices.model(.signedIn, answers: [path: answer, "\(path)/history": data])
+            await model.refresh()
+            let series: Series = try await model.load(.series(tile.seriesId, region: model.welcomeRegion))
+            let page = SeriesPage(id: tile.seriesId, region: model.welcomeRegion, model: model)
+            let toast = ToastCenter()
+            let closed = pose.name == "closed"
+            let sheet: AnyView
+            switch item {
+            case .season:
+                let me = try JSONDecoder().decode(SeriesMe.self, from: Data(TestPictures.answer("series-me/partway").utf8))
+                try #require(me.nextUp != nil)
+                model.seriesStore.receive(tile.seriesId, me: me)
+                sheet = AnyView(SeasonSheet(page: page, series: series) {})
+            case .remote:
+                try #require(page.series?.wait != nil && page.me == nil)
+                sheet = AnyView(RemoteSheet(series: series, page: page, toast: toast) {})
+            case .upTo:
+                let history = try JSONDecoder().decode(SeriesHistory.self, from: Data(data.utf8))
+                model.seriesStore.receive(tile.seriesId, history: history)
+                sheet = AnyView(UpToSheet(page: page, series: series, toast: toast) {})
+            default: return
+            }
+            let names: Set<String> = ["overlay-surface", "fitted-title", "fitted-first", "fitted-last"]
+            let root = closed
+                ? AnyView(Closed(item: item, page: page, series: series, toast: toast))
+                : AnyView(Color.black.sheet(isPresented: .constant(true)) { sheet })
+            let window = try SnapshotWindow.show(root.environment(model).environment(\.snapshotLandmarks, names), in: pose, systemInsets: closed ? nil : pose.systemInsets)
+            defer {
+                window.rootViewController?.dismiss(animated: false)
+                window.isHidden = true
+            }
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "tall" ? .regular : .compact
+            func probe(_ name: String) -> UIView? {
+                window.descendants(UIView.self).first { $0.accessibilityIdentifier == name }
+            }
+            try #require(await SnapshotWindow.frames(until: { probe("fitted-last") != nil }))
+            let outer = try #require(closed ? probe("overlay-surface") : SnapshotWindow.presentedView(in: window))
+            let opening = outer.bounds.height
+            var heightDrift: CGFloat = 0
+            for _ in 0..<36 {
+                await SnapshotWindow.frames(1)
+                heightDrift = max(heightDrift, abs(outer.bounds.height - opening))
+            }
+            let label = "\(item) \(pose.name)"
+            #expect(heightDrift < 1, "\(label) changed by \(heightDrift) during entrance")
+
+            func landmarks() throws -> (edge: CGFloat, head: CGFloat, foot: CGFloat) {
+                // The member reply replaces the Remote's ghosts, including their probes.
+                let title = closed ? probe("fitted-title") : NavigationBars.shown(in: window).last
+                let top = try #require(item == .season ? title : probe("fitted-first"))
+                let last = try #require(probe("fitted-last"))
+                let screen = try #require(window.layer.presentation())
+                func frame(_ view: UIView) throws -> CGRect {
+                    let layer = try #require(view.layer.presentation())
+                    return layer.convert(layer.bounds, to: screen)
+                }
+                return try (frame(outer).minY, frame(top).minY, frame(last).maxY)
+            }
+            if closed, case .upTo = item {
+                // The outer form scrolls too. Put the button and tabs in view together.
+                let form = try #require(window.descendants(UIScrollView.self).first)
+                let dy = try landmarks().foot - form.convert(form.bounds, to: window).maxY
+                if dy > 0 {
+                    form.contentOffset.y += dy + 4
+                    await SnapshotWindow.frames(3)
+                }
+            }
+            let before = try landmarks()
+            #expect(before.head >= before.edge && before.foot <= window.bounds.maxY)
+            if item == .remote {
+                model.seriesStore.receive(tile.seriesId, me: airing)
+            } else if case .upTo = item {
+                let tab = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("Season 2") })
+                try #require(tab.accessibilityActivate())
+            }
+            var edgeDrift: CGFloat = 0
+            var headerDrift: CGFloat = 0
+            var footDrift: CGFloat = 0
+            for _ in 0..<32 {
+                await SnapshotWindow.frames(1)
+                let now = try landmarks()
+                edgeDrift = max(edgeDrift, abs(now.edge - before.edge))
+                headerDrift = max(headerDrift, abs((now.head - now.edge) - (before.head - before.edge)))
+                footDrift = max(footDrift, abs(now.foot - before.foot))
+            }
+            Measures.record("\(label) \(before) travel \(edgeDrift), \(headerDrift), \(footDrift)", file: "growth")
+            #expect(edgeDrift < 1, "\(label) edge drift \(edgeDrift)")
+            #expect(headerDrift < 1, "\(label) header drift \(headerDrift)")
+            #expect(footDrift < 1, "\(label) foot drift \(footDrift)")
         }
 
         private static func root(_ sheet: String) throws -> AnyView {

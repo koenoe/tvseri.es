@@ -106,11 +106,17 @@ struct UpToPanelBody: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 60), spacing: Spacing.s8)] }
+    private func grid<Chips: View>(_ count: Int?, initialEpisode: Int? = nil, @ViewBuilder chips: () -> Chips) -> some View {
+        ChipGrid(count: count, visibleRows: 3, rowSpacing: Spacing.s12 + Spacing.s2, inset: Spacing.s4, initialEpisode: initialEpisode) {
+            MarkChip(label: MarkChip.episodeLabel(1), state: .open)
+        } content: {
+            chips()
+        }
+    }
 
     private var loadingBody: some View {
         let seasons = series.seasons.filter { $0.number > 0 }
-        // The selected season's own size, so its grid doesn't grow on load.
+        // Ghost the opening season inside the room reserved for the longest.
         let shown = shownSeason(of: seasons.map(\.number))
         let chips = Series.SeasonOption.ghostChips(seasons.first { $0.number == shown })
 
@@ -138,13 +144,12 @@ struct UpToPanelBody: View {
                 .disabled(true)
             }
 
-            LazyVGrid(columns: columns, spacing: Spacing.s12 + Spacing.s2) {
+            grid(series.longestSeason) {
                 ForEach(0..<chips, id: \.self) { _ in
                     Ghost(shape: RoundedRectangle(cornerRadius: 9))
                         .frame(height: 32)
                 }
             }
-            .padding(.vertical, Spacing.s4)
             .ghostPulse()
             .accessibilityHidden(true)
 
@@ -194,10 +199,13 @@ struct UpToPanelBody: View {
                         pickedSeason = number
                     }
                 )
+                .recordsSnapshotFrame("fitted-first")
             }
 
             if let activeSeason {
-                LazyVGrid(columns: columns, spacing: Spacing.s12 + Spacing.s2) {
+                let opening = initialTarget ?? page.me?.nextUp
+                let scrollTo = pickedSeason == nil && opening?.seasonNumber == shown ? opening?.episodeNumber : nil
+                grid(seasons.map(\.episodes.count).max(), initialEpisode: scrollTo) {
                     ForEach(activeSeason.episodes) { episode in
                         let ref = Episode.Ref(seasonNumber: activeSeason.seasonNumber, episodeNumber: episode.episodeNumber)
                         let overlay: MarkChip.Overlay? = if selectedTarget == ref {
@@ -228,10 +236,11 @@ struct UpToPanelBody: View {
                         .disabled(!episode.isAired)
                         .accessibilityLabel("Up to \(episode.code) \(episode.title)")
                         .accessibilityAddTraits(selectedTarget == ref ? .isSelected : [])
+                        .id(episode.episodeNumber)
                     }
                 }
-                .padding(.vertical, Spacing.s4)
-                .heldHeight()
+                .id(shown)
+                .recordsSnapshotFrame("up-to-grid")
             }
 
             Text(plan.hintLine(in: history))

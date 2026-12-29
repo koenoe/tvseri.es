@@ -84,6 +84,15 @@ struct TileGhost: View {
     }
 }
 
+extension Series {
+    /// Unknown counts reserve the scrolling grid's cap until history lands.
+    var longestSeason: Int? {
+        let regular = seasons.filter { $0.number > 0 }
+        let counts = regular.compactMap(\.episodeCount)
+        return counts.count == regular.count ? counts.max() : nil
+    }
+}
+
 extension Series.SeasonOption {
     /// A loading chip grid's size: the season's own episode count, a
     /// typical season's when its subtitle names none.

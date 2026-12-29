@@ -30,18 +30,20 @@ extension View {
 }
 
 /// An empty UIKit view laid out with the SwiftUI view it backs.
-private struct WindowFrameProbe: UIViewRepresentable {
-    let reader: WindowFrameReader
+struct WindowFrameProbe: UIViewRepresentable {
+    var reader: WindowFrameReader?
+    var identifier: String?
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
-        reader.view = view
+        reader?.view = view
         return view
     }
 
     func updateUIView(_ view: UIView, context: Context) {
-        reader.view = view
+        reader?.view = view
+        view.accessibilityIdentifier = identifier
     }
 }

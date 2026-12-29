@@ -26,6 +26,7 @@ extension View {
 #if DEBUG
 private struct SnapshotFrameRecorder: ViewModifier {
     let name: String
+    @Environment(\.snapshotLandmarks) private var landmarks
     @Environment(\.snapshotFramePrefix) private var prefix
     /// This recorder's own place in `SnapshotFrames.mounted`: a window an
     /// earlier test hid can disappear late, after the next test cleared the
@@ -40,6 +41,9 @@ private struct SnapshotFrameRecorder: ViewModifier {
             // An empty name records nothing (a row's other tiles).
             guard !name.isEmpty else { return }
             SnapshotFrames.frames[$0.key] = $0.frame
+        }
+        .background {
+            if landmarks.contains(name) { WindowFrameProbe(identifier: name) }
         }
         .onAppear { SnapshotFrames.appeared(prefix + name, token) }
         .onDisappear { SnapshotFrames.disappeared(prefix + name, token) }
@@ -58,6 +62,8 @@ private struct SnapshotFrameRecorder: ViewModifier {
 
 extension EnvironmentValues {
     @Entry var snapshotFramePrefix = ""
+    /// Only motion tests need the actual presentation layers.
+    @Entry var snapshotLandmarks: Set<String> = []
 }
 
 /// The frames `recordsSnapshotFrame` saw last, and how many of each are

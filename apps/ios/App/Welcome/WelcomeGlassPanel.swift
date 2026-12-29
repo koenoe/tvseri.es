@@ -7,16 +7,6 @@ enum WelcomeGlass {
     static let radius: CGFloat = 16
     static let padding = Spacing.s20
     static let chipRadius: CGFloat = 10
-    static let chipSpacing = Spacing.s8
-    /// A grid past this many rows scrolls.
-    static let visibleRows = 4
-    /// The scrolling grid's height: four 40 pt rows and a part of the next.
-    static let scrollHeight: CGFloat = 196
-    static func gridHeight(rows: Int, size: WelcomeChip.Size) -> CGFloat {
-        guard rows <= visibleRows else { return scrollHeight }
-        return CGFloat(rows) * size.height + CGFloat(rows - 1) * chipSpacing
-    }
-
     /// Every chip's target, whatever it draws (HIG, hit targets).
     static let hitHeight: CGFloat = 44
 }
@@ -113,29 +103,5 @@ struct WelcomeChipGhost: View {
     var body: some View {
         Ghost(shape: RoundedRectangle(cornerRadius: WelcomeGlass.chipRadius))
             .frame(height: size.height)
-    }
-}
-
-/// The panel's grid of `count` chips in `columns`: as tall as its rows up
-/// to `WelcomeGlass.visibleRows`, scrolling past them.
-struct WelcomeChipGrid<Content: View>: View {
-    let count: Int
-    let columns: Int
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        let items = Array(repeating: GridItem(.flexible(), spacing: WelcomeGlass.chipSpacing), count: columns)
-        let rows = max(1, (count + columns - 1) / columns)
-        let grid = LazyVGrid(columns: items, spacing: WelcomeGlass.chipSpacing) { content }
-        if rows <= WelcomeGlass.visibleRows {
-            grid
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            ScrollView {
-                grid
-            }
-            .scrollIndicators(.hidden)
-            .frame(height: WelcomeGlass.scrollHeight)
-        }
     }
 }

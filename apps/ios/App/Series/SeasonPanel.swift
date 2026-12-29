@@ -74,6 +74,7 @@ struct SeasonPanelBody: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
+            .recordsSnapshotFrame("fitted-last")
         }
         .padding(.horizontal, horizontalPadding)
         .padding(.top, Spacing.s12)

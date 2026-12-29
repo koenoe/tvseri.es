@@ -23,7 +23,7 @@ struct WelcomeUpToPanel: View {
                 note = offered.contains { $0.episodes.contains { !$0.isAired } }
             } else {
                 let options = series?.seasons.filter { $0.number > 0 } ?? []
-                episodes = options.allSatisfy { $0.episodeCount != nil } ? options.compactMap(\.episodeCount).max() : nil
+                episodes = series?.longestSeason
                 note = options.isEmpty || options.contains { $0.tone == .pink }
             }
         }
@@ -40,13 +40,6 @@ struct WelcomeUpToPanel: View {
     private var columns: Int {
         pose == .closed ? 4 : 5
     }
-
-    private var rows: Int {
-        guard let count = room.episodes else { return WelcomeGlass.visibleRows + 1 }
-        return max(1, (count + columns - 1) / columns)
-    }
-
-    private var gridHeight: CGFloat { WelcomeGlass.gridHeight(rows: rows, size: .episode) }
 
     var body: some View {
         WelcomeGlassPanel {
@@ -68,9 +61,11 @@ struct WelcomeUpToPanel: View {
                         if room.tabs {
                             UpToSeasonSelector.placeholder(Welcome.fill(welcome.watched.season, ["n": "1"]))
                         }
-                        let cap = columns * (WelcomeGlass.visibleRows + 1)
+                        let cap = columns * 5
                         let count = min(room.episodes ?? cap, cap)
-                        WelcomeChipGrid(count: count, columns: columns) {
+                        ChipGrid(count: room.episodes, columns: columns) {
+                            WelcomeChipGhost(size: .episode)
+                        } content: {
                             ForEach(0..<count, id: \.self) { _ in WelcomeChipGhost(size: .episode) }
                         }
                         .ghostPulse()
@@ -120,7 +115,9 @@ struct WelcomeUpToPanel: View {
 
     private func seasonGrid(_ season: SeriesHistory.SeasonGroup, among seasons: [SeriesHistory.SeasonGroup]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            WelcomeChipGrid(count: season.episodes.count, columns: columns) {
+            ChipGrid(count: room.episodes, columns: columns) {
+                WelcomeChipGhost(size: .episode)
+            } content: {
                 ForEach(season.episodes) { episode in
                     let ref = Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: episode.episodeNumber)
                     let look: WelcomeChip.Look = !episode.isAired ? .unaired : episode.isWatched ? .watched : .open
@@ -134,7 +131,6 @@ struct WelcomeUpToPanel: View {
                     .accessibilityLabel(Text(verbatim: "\(Welcome.fill(welcome.states.upTo, ["code": episode.code])) \(episode.title)"))
                 }
             }
-            .frame(minHeight: gridHeight, alignment: .topLeading)
 
             if room.note {
                 // Size to the longest note, including at larger text sizes.

@@ -74,7 +74,7 @@ struct RemoteKeys: View {
     private func stillKeys(_ big: BigKey, meta: String, ghosted: Bool) -> some View {
         let key = RoundedRectangle(cornerRadius: density.keyRadius)
         return VStack(spacing: Spacing.s8) {
-            big
+            big.recordsSnapshotFrame("fitted-first")
 
             KeyRow {
                 historyKey
@@ -82,6 +82,21 @@ struct RemoteKeys: View {
                     .ghostFace(key, active: ghosted, fill: .rkLine)
                 KeyButton(title: Text(.addToWatchlist), mark: .glyph(.bookmark20), state: .off) {}
                     .ghostFace(key, active: ghosted, fill: .rkLine)
+            }
+
+            // The public series and the member's Remote name the same airing season.
+            if let wait = (page.series ?? series).wait {
+                waitSection(
+                    season: wait.season,
+                    key: KeyButton(
+                        title: Text(verbatim: "Wait to binge"),
+                        mark: .glyph(.binge13),
+                        meta: wait.offer,
+                        kind: .wide,
+                        state: .off
+                    ) {}
+                    .ghostFace(key, active: ghosted, fill: .rkLine)
+                )
             }
 
             thisSeriesHead
@@ -92,6 +107,7 @@ struct RemoteKeys: View {
                 KeyButton(title: Text(verbatim: "Stop watching"), mark: .symbol("stop.circle"), meta: meta, state: .off) {}
                     .ghostFace(key, active: ghosted, fill: .rkLine)
             }
+            .recordsSnapshotFrame("fitted-last")
         }
     }
 
@@ -140,6 +156,7 @@ struct RemoteKeys: View {
                 run(.next, .markNext)
             }
             .keyboardShortcut("n", modifiers: [])
+            .recordsSnapshotFrame("fitted-first")
 
             KeyRow {
                 historyKey
@@ -236,6 +253,7 @@ struct RemoteKeys: View {
                     run(.stop, .toggleStop(latched: false))
                 }
             }
+            .recordsSnapshotFrame("fitted-last")
         }
     }
 
@@ -288,7 +306,7 @@ struct RemoteKeys: View {
                 KeyButton(title: Text(.addToFavourites), mark: .glyph(.heart20), action: signIn)
                 KeyButton(title: Text(.addToWatchlist), mark: .glyph(.bookmark20), action: signIn)
             }
-            if let wait = page.series?.wait {
+            if let wait = (page.series ?? series).wait {
                 waitSection(
                     season: wait.season,
                     key: KeyButton(

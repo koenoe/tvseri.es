@@ -47,7 +47,9 @@ private struct WelcomeStepArrival: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let aside = arrived || reduceMotion ? 0 : (sign ?? 0) * WelcomeStepMotion.distance
+        // A full step's travel puts the outer chips beyond the glass.
+        let distance = inCard ? Spacing.s16 : WelcomeStepMotion.distance
+        let aside = arrived || reduceMotion ? 0 : (sign ?? 0) * distance
 
         // The card keeps its picture. Starting at zero would show just
         // that picture for a frame after removing the previous page.

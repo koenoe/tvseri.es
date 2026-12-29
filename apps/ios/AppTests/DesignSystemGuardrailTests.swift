@@ -8,12 +8,22 @@ import Testing
 @MainActor
 struct DesignSystemGuardrailTests {
     @Test func contentHeightDetentsGoThroughFittedSheet() throws {
+        var sheets: [String] = []
         try forEachSource { name, source in
+            // Count each use of the synopsis wrapper as a presentation.
+            let fitted = source.matches(of: /\.fittedSheet\b/).count
+            if name == "Series/SynopsisSheet.swift" {
+                #expect(fitted == 1)
+            } else {
+                sheets += Array(repeating: name, count: fitted)
+            }
+            sheets += Array(repeating: name, count: source.matches(of: /\bSynopsisSheet\s*\(/).count)
             // The profile's fixed 410 pt stop is independent of its content.
             if name != "Kit/FittedSheet.swift", name != "Profile/Shell/ProfileOverlayHost.swift" {
                 #expect(!source.contains(/\.presentationDetents\([^)]*\.height\(/), "\(name) should use fittedSheet")
             }
         }
+        #expect(sheets.sorted() == WindowSuites.FittedSheetTests.Presentation.allCases.map(\.rawValue).sorted())
     }
 
     @Test func platformSignInUsesTheSharedPresenter() throws {

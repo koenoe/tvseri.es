@@ -82,7 +82,7 @@ struct SeasonPanelBody: View {
         if asSheet {
             content.fittedSheet(Text(.seriesSeasonMenu), expands: true, onClose: onClose)
         } else if let maxScrollHeight {
-            CappedScroll(maxHeight: maxScrollHeight) {
+            CappedScroll(maxHeight: maxScrollHeight, fit: .growing) {
                 content
             }
         } else {

@@ -27,14 +27,21 @@ extension WindowSuites {
             }
         }
 
+        /// Even a synopsis taller than every known page scrolls inside
+        /// the card that opened on the tile alone.
+        @Test func lateOverflowKeepsTheOpeningHeight() async throws {
+            for pose in [SnapshotWindow.sheetPose, SnapshotWindow.closed] {
+                try await Self.entrance(.open, lines: 10, pose: pose)
+            }
+        }
+
         private static func entrance(_ arrival: Arrival, lines: Int, pose: SnapshotWindow.Pose) async throws {
             var tile = WelcomeTile.tulsaKing()
             tile.backdropColor = "#383838"
             let path = "/api/app/series/\(tile.seriesId)"
             let gate = DemoGate([path])
             let answer = DemoContract.edited(DemoTulsaKingData.series) {
-                $0["description"] = ["Dwight arrives in Tulsa.", "He meets a stranger.", "They plan a deal.", "A rival appears.", "The deal is off."]
-                    .prefix(lines).joined(separator: "\n")
+                $0["description"] = Array(repeating: "Dwight arrives.", count: lines).joined(separator: "\n")
             }
             let stage = try await WelcomeWindow(
                 at: .watching, in: pose, systemInsets: pose.name == "closed" ? nil : pose.systemInsets,
@@ -60,7 +67,11 @@ extension WindowSuites {
                     heights.append(try #require(Self.surface(in: window)).height)
                 }
                 #expect(SnapshotFrames.frames["welcome-card-logo"] != nil)
-                #expect(zip(heights, heights.dropFirst()).allSatisfy { $1 >= $0 - 0.5 }, "\(first) to \(heights.last ?? 0)")
+                #expect(heights.allSatisfy { abs($0 - first) <= 1 }, "\(first) to \(heights.last ?? 0)")
+                if lines == 10 {
+                    let answers = try #require(SnapshotFrames.frames["welcome-card-answers"])
+                    #expect(answers.maxY <= window.bounds.maxY)
+                }
                 return
             }
             try #require(await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil }))
@@ -95,7 +106,12 @@ extension WindowSuites {
             #expect(gaps.count == tops.count)
             #expect((gaps.max() ?? 0) <= 0.5)
             #expect(zip(tops, tops.dropFirst()).allSatisfy { $1 <= $0 + 0.5 })
-            #expect(abs(last - max(first, fit)) <= 1)
+            #expect(heights.allSatisfy { abs($0 - first) <= 1 }, "moved from \(first) to \(last)")
+            if lines == 10 {
+                #expect(fit > first + 1)
+                let bottom = scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
+                #expect(abs(scroll.contentOffset.y - bottom) < 1)
+            }
             if arrival == .cached {
                 #expect(heights.allSatisfy { abs($0 - fit) <= 1 }, "fit \(fit)")
             }
@@ -111,11 +127,11 @@ extension WindowSuites {
             return layer.sublayers?.compactMap { groundFoot(in: $0, relativeTo: screen, sheet: sheet) }.max()
         }
 
-        private static func cardSeries(lines: Int) -> String {
+        static func cardSeries(lines: Int, longest: Int = 1) -> String {
             DemoContract.edited(DemoTulsaKingData.series) { series in
                 series["description"] = ["Dwight arrives in Tulsa.", "He meets a stranger.", "They plan a deal."].prefix(lines).joined(separator: "\n")
                 var seasons = series["seasons"] as? [[String: Any]] ?? []
-                if let first = seasons.firstIndex(where: { $0["number"] as? Int == 1 }) {
+                if let first = seasons.firstIndex(where: { $0["number"] as? Int == longest }) {
                     seasons[first]["sub"] = "2022 · 24 episodes"
                 }
                 series["seasons"] = seasons

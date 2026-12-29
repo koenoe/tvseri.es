@@ -83,6 +83,166 @@ extension WindowSuites {
             #expect(abs(measured.sheetHeight - fit) <= 1, "\(sheet): the sheet is \(measured.sheetHeight), its bar, content and foot \(fit)")
         }
 
+        /// One case per presentation (series synopsis and biography share
+        /// a sheet). DesignSystemGuardrailTests checks this against callers.
+        enum Presentation: String, CaseIterable {
+            case synopsis = "Series/Overlays/SeriesPageOverlays.swift"
+            case biography = "Person/PersonOverlays.swift"
+            case signIn = "SignIn/SignInSheet.swift"
+            case decade = "Landing/DecadeLandscape.swift"
+            case season = "Series/SeasonPanel.swift"
+            case remote = "Remote/RemoteSheet.swift"
+            case upTo = "Series/UpToSheet.swift"
+            case welcome = "Welcome/WelcomeSeriesCard.swift"
+        }
+
+        @Test(arguments: Presentation.allCases)
+        func theSheetStaysStillOrGrowsSmoothly(_ kind: Presentation) async throws {
+            let pose = SnapshotWindow.sheetPose
+            let tile = WelcomeTile.tulsaKing()
+            let path = "/api/app/series/\(tile.seriesId)/history"
+            let gate = DemoGate([path])
+            let history = try WelcomeCardSwapWindowTests.longSeason()
+            let model = DemoServices.model(.signedIn, gates: [gate], answers: [
+                path: history, "/api/app/series/\(tile.seriesId)": WelcomeCardSwapWindowTests.cardSeries(lines: 1, longest: 2)
+            ])
+            await model.refresh()
+            let series: Series = try await model.load(.series(tile.seriesId, region: model.welcomeRegion))
+            let page = SeriesPage(id: tile.seriesId, region: model.welcomeRegion, model: model)
+            let toast = ToastCenter()
+            let body: AnyView
+            switch kind {
+            case .synopsis:
+                body = AnyView(SynopsisSheet(series: series) {})
+            case .biography:
+                body = AnyView(SynopsisSheet(text: "An American actor, born in Hollywood.", title: "Biography") {})
+            case .signIn:
+                body = AnyView(SignInSheet(overlay: .signIn) {})
+            case .decade:
+                let item = try JSONDecoder().decode(Landing.LandscapeItem.self, from: Data(Self.decade.utf8))
+                body = AnyView(DecadeSheet(item: item) {})
+            case .season:
+                body = AnyView(SeasonSheet(page: page, series: series) {})
+            case .remote:
+                body = AnyView(RemoteSheet(series: series, page: page, toast: toast) {})
+            case .upTo:
+                body = AnyView(UpToSheet(page: page, series: series, toast: toast) {})
+            case .welcome:
+                let run = WelcomeRun(at: .watching, model: model)
+                await run.load(model)
+                let welcome = try #require(run.session.welcome)
+                body = AnyView(WelcomeSeriesCard(part: .watching, tile: tile, welcome: welcome, onBackdrop: { _, _ in }, onAnswer: { _, _ in }))
+            }
+            AccessibilityTree.enable()
+            let root = Color.black.sheet(isPresented: .constant(true)) { body }.environment(model)
+            let window = try SnapshotWindow.show(root, in: pose, systemInsets: pose.systemInsets)
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "tall" ? .regular : .compact
+            defer {
+                window.rootViewController?.dismiss(animated: false)
+                window.isHidden = true
+            }
+            try #require(await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil }))
+            let view = try #require(SnapshotWindow.presentedView(in: window))
+            try #require(await SnapshotWindow.frames(until: { SnapshotWindow.presented(in: window)?.transitionCoordinator == nil }))
+            await SnapshotWindow.frames(5)
+            let opening = view.bounds.height
+
+            func press(_ label: String) throws {
+                let button = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix(label) }, "\(kind) missing \(label)")
+                try #require(button.accessibilityActivate())
+            }
+
+            func observe(_ label: String, _ change: () async throws -> Void) async throws {
+                let start = view.bounds.height
+                var heights = [start]
+                var targets = [start]
+                var times = [CACurrentMediaTime()]
+                var moving = false
+                var offsets: [CGFloat] = []
+                let scroll = try #require(view.descendants(UIScrollView.self).first)
+                var empty = 0
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 0.5
+                let area = CGRect(x: 20, y: 78, width: view.bounds.width - 40, height: start - 100)
+                let renderer = UIGraphicsImageRenderer(bounds: area, format: format)
+                try await change()
+                for _ in 0..<26 {
+                    await SnapshotWindow.frames(1)
+                    let layer = try #require(view.layer.presentation())
+                    if let content = scroll.layer.presentation() {
+                        offsets.append(content.convert(CGPoint.zero, to: layer).y)
+                    }
+                    times.append(CACurrentMediaTime())
+                    heights.append(layer.bounds.height)
+                    targets.append(view.bounds.height)
+                    moving = moving || abs(view.bounds.height - layer.bounds.height) > 0.5
+                    let image = renderer.image { context in
+                        // drawHierarchy omits the presentation material behind
+                        // translucent labels. Composite onto the sheet's ground.
+                        (kind == .remote ? UIColor.white : .black).setFill()
+                        context.fill(area)
+                        view.drawHierarchy(in: view.bounds, afterScreenUpdates: false)
+                    }
+                    let bytes = try Pixels(image).bytes
+                    if !stride(from: 0, to: bytes.count, by: 4).contains(where: { kind == .remote ? bytes[$0] < 150 : bytes[$0] > 100 }) {
+                        empty += 1
+                    }
+                }
+                let growth = view.bounds.height - start
+                Measures.record("\(kind) \(label) \(heights), offsets \(offsets), empty \(empty)")
+                #expect((offsets.max() ?? 0) - (offsets.min() ?? 0) <= 1, "\(kind) \(label) moved relative to the bar")
+                #expect(empty == 0, "\(kind) \(label) had \(empty) empty frames")
+                #expect(abs((heights.last ?? 0) - view.bounds.height) <= 1)
+                if kind == .welcome { #expect(abs(growth) < 1) }
+                #expect(growth < 1 || moving, "\(kind) \(label) stepped \(growth)")
+                let changes = zip(targets, targets.dropFirst()).filter { abs($1 - $0) > 1 }
+                #expect(changes.count <= 1, "\(kind) \(label) changed target twice")
+                for i in 1..<heights.count {
+                    let delta = heights[i] - heights[i - 1]
+                    #expect(delta >= -0.5, "\(kind) \(label) shrank \(delta)")
+                    if times[i] - times[i - 1] < 0.025 {
+                        #expect(delta <= max(1, growth / 2), "\(kind) \(label) stepped \(delta) of \(growth)")
+                    }
+                }
+            }
+            if kind == .welcome {
+                try await observe("picker") { try press("I’m up to") }
+            }
+            try await observe("answer") {
+                await gate.open()
+                if kind == .season || kind == .remote {
+                    let fixture = kind == .remote ? "series-me/new" : "series-me/partway"
+                    let me = try JSONDecoder().decode(SeriesMe.self, from: Data(TestPictures.answer(fixture).utf8))
+                    model.seriesStore.receive(tile.seriesId, me: me)
+                }
+            }
+            switch kind {
+            case .remote:
+                // The section that only an airing member answer carries.
+                let airing = try JSONDecoder().decode(SeriesMe.self, from: Data(TestPictures.answer("series-me/airing").utf8))
+                try await observe("Wait to binge") { model.seriesStore.receive(tile.seriesId, me: airing) }
+            case .upTo, .welcome:
+                try #require(await SnapshotWindow.frames(until: { page.history != nil }))
+                for season in ["Season 2", "Season 1"] {
+                    try await observe(season) { try press(season) }
+                }
+                if kind == .welcome {
+                    try await observe("Back") { try press("Back") }
+                    #expect(abs(view.bounds.height - opening) < 1)
+                } else {
+                    try await observe("episode") { try press("Up to S01E01") }
+                    for when in UpToWhen.allCases {
+                        try await observe(when.label) { try press(when.label) }
+                    }
+                }
+            default:
+                break
+            }
+            if kind == .season || kind == .remote || kind == .upTo {
+                #expect(view.bounds.height > opening + 1, "\(kind) never exercised growth")
+            }
+        }
+
         private static func root(_ sheet: String) throws -> AnyView {
             let series: SeriesSheet? = switch sheet {
             case "storyline": .storyline

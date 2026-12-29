@@ -28,7 +28,7 @@ struct UpToSeasonSelector: View {
             .overlay { Ghost(shape: RoundedRectangle(cornerRadius: 10)) }
     }
 
-    private static func tabLabel(_ label: String) -> some View {
+    static func tabLabel(_ label: String) -> some View {
         Text(verbatim: label)
             .kitFont(.bodySm, weight: .medium)
             .frame(minHeight: 30)

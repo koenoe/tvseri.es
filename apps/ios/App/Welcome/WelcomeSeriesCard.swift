@@ -47,7 +47,6 @@ struct WelcomeSeriesCard: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
     @Environment(\.windowSize) private var windowSize
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -79,7 +78,7 @@ struct WelcomeSeriesCard: View {
         Group {
             if let onClose {
                 if let maxCardHeight {
-                    CappedScroll(maxHeight: maxCardHeight) {
+                    CappedScroll(maxHeight: maxCardHeight, fit: .opening) {
                         ClosedCardDragSurface {
                             VStack(alignment: .leading, spacing: 0) {
                                 closedBar(onClose: onClose)
@@ -90,7 +89,6 @@ struct WelcomeSeriesCard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .defaultScrollAnchor(.bottom, for: .initialOffset)
                     .background { backdrop }
                     .recordsSnapshotFrame("welcome-card")
                 } else {
@@ -107,11 +105,7 @@ struct WelcomeSeriesCard: View {
                 }
             } else {
                 paddedStage
-                    .fittedSheet(
-                        resizing: reduceMotion ? nil : DuoOverlayMotion.layout,
-                        onClose: { dismiss() }
-                    )
-                    .defaultScrollAnchor(.bottom, for: .initialOffset)
+                    .fittedSheet(limit: .opening) { dismiss() }
                     .presentationContentInteraction(.scrolls)
                     .presentationBackground { backdrop }
             }
@@ -180,7 +174,9 @@ struct WelcomeSeriesCard: View {
         .frame(minHeight: floor, alignment: .bottomLeading)
         .onGeometryChange(for: Measurement.self) { [windowSize, typeSize] proxy in
             Measurement(window: windowSize, typeSize: typeSize, height: proxy.size.height)
-        } action: { measured = $0 }
+        } action: { next in
+            if floor == nil, next.height > 0 { measured = next }
+        }
         .onChange(of: pickingUpTo) { _, picking in focus = picking ? .back : .answer }
     }
 

@@ -23,6 +23,46 @@ extension WindowSuites {
             #expect(drag.offset == 120)
         }
 
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.wide])
+        func theRemoteKeepsItsTallestAnswer(_ pose: SnapshotWindow.Pose) async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let id = WelcomeTile.tulsaKing().seriesId
+            let series: Series = try await model.load(.series(id, region: model.welcomeRegion))
+            let page = SeriesPage(id: id, region: model.welcomeRegion, model: model)
+            let toast = ToastCenter()
+            func receive(_ name: String) throws {
+                let data = Data(TestPictures.answer("series-me/\(name)").utf8)
+                let me = try JSONDecoder().decode(SeriesMe.self, from: data)
+                model.seriesStore.receive(id, me: me)
+            }
+            try receive("new")
+            let root = Group {
+                if pose.name == "closed" {
+                    RemoteCardKeys(series: series, page: page, toast: toast, onOpenHistory: {}, onClose: {}, maxHeight: 630)
+                } else {
+                    RemotePopoverOverlay(item: RemotePopoverItem(page: page, series: series, anchorFrame: .zero), toast: toast, onOpenHistory: {}, onClose: {})
+                }
+            }
+            let window = try SnapshotWindow.show(root.environment(model), in: pose)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(20)
+            let scroll = try #require(window.descendants(UIScrollView.self).first)
+            let opening = scroll.bounds.height
+            try receive("airing")
+            var heights: [CGFloat] = []
+            for _ in 0..<30 {
+                await SnapshotWindow.frames(1)
+                heights.append(try #require(scroll.layer.presentation()).bounds.height)
+            }
+            let grown = scroll.bounds.height
+            #expect(grown > opening + 1, "\(pose) did not grow from \(opening)")
+            #expect(heights.contains { $0 > opening + 1 && $0 < grown - 1 }, "\(pose) stepped from \(opening) to \(grown)")
+            try receive("new")
+            await SnapshotWindow.frames(30)
+            #expect(abs(scroll.bounds.height - grown) < 1)
+        }
+
         private func remoteKeys(_ model: AppModel) -> RemoteKeys {
             RemoteKeys(series: .placeholder, page: SeriesPage(id: 1, region: "US", model: model), toast: ToastCenter(), onOpenHistory: {}, onClose: {})
         }

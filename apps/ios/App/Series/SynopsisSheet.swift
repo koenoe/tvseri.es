@@ -25,7 +25,7 @@ struct SynopsisSheet: View {
 
     var body: some View {
         paragraphs
-            .fittedSheet(Text(verbatim: title), limit: Self.expandableThreshold, onClose: onClose)
+            .fittedSheet(Text(verbatim: title), limit: .points(Self.expandableThreshold), onClose: onClose)
     }
 
     private var paragraphs: some View {

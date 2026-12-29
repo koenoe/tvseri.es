@@ -47,7 +47,7 @@ struct RemoteCardKeys: View {
         .environment(\.remoteDensity, .compactSheet)
         .tint(Color(.ink))
 
-        CappedScroll(maxHeight: maxHeight) {
+        CappedScroll(maxHeight: maxHeight, fit: .growing) {
             keys
         }
     }
@@ -244,7 +244,7 @@ struct RemotePopoverOverlay: View {
 
                         // Never overflow the viewport in open landscape: hug content
                         // when it fits, cap at `maxCardHeight` and scroll inside if taller.
-                        CappedScroll(maxHeight: maxCardHeight) {
+                        CappedScroll(maxHeight: maxCardHeight, fit: .growing) {
                             content
                         }
                         .frame(width: cardWidth)

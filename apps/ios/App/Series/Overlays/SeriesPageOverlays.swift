@@ -94,10 +94,11 @@ struct SeriesPageOverlays {
                 initialTarget: target,
                 horizontalPadding: Spacing.s20,
                 showQuestionHeading: true,
+                holdsHeight: true,
                 toast: toast,
                 onClose: onClose
             )
-            CappedScroll(maxHeight: maxContentHeight) {
+            CappedScroll(maxHeight: maxContentHeight, fit: .growing) {
                 body
             }
         case .season:

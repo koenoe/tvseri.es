@@ -2,6 +2,12 @@ import SwiftUI
 
 /// The system adds the bottom safe area under the fitted detent.
 enum FittedSheet {
+    /// Content beyond the limit scrolls inside the sheet.
+    enum Limit: Equatable {
+        case opening
+        case points(CGFloat)
+    }
+
     static func openingBar(for pose: Pose) -> CGFloat {
         pose == .tall ? 74 : 70
     }
@@ -34,11 +40,10 @@ extension View {
     func fittedSheet(
         _ title: Text = Text(verbatim: ""),
         expands: Bool = false,
-        limit: CGFloat = .infinity,
-        resizing: Animation? = nil,
+        limit: FittedSheet.Limit = .points(.infinity),
         onClose: @escaping () -> Void
     ) -> some View {
-        FittedSheetBody(content: self, title: title, expands: expands, limit: limit, resizing: resizing, onClose: onClose)
+        FittedSheetBody(content: self, title: title, expands: expands, limit: limit, onClose: onClose)
             // A regular presenter still presents a compact sheet. Size and
             // draw it with the same traits from the first layout pass.
             .environment(\.horizontalSizeClass, .compact)
@@ -49,8 +54,7 @@ private struct FittedSheetBody<Content: View>: View {
     let content: Content
     let title: Text
     let expands: Bool
-    let limit: CGFloat
-    let resizing: Animation?
+    let limit: FittedSheet.Limit
     let onClose: () -> Void
 
     @Environment(\.self) private var environment
@@ -62,15 +66,19 @@ private struct FittedSheetBody<Content: View>: View {
         let opening = estimate.height(of: content, in: environment)
         // Changing a detent while UIKit moves to a different presentation
         // during a fold can stall layout (bb710872a).
-        let measuring = environment.pose.tabBarAtFoot(windowSafeTop: environment.windowSafeTop)
+        let measuring = limit != .opening && environment.pose.tabBarAtFoot(windowSafeTop: environment.windowSafeTop)
         // Only the settled inline bar counts. A large title can add 52 pt
         // during presentation, even to a sheet with no title.
         let height = settled && measuring ? measured ?? opening : opening
-        let fit = FittedSheetDetents.Fit(height: min(height, limit), expands: expands || height > limit)
+        let fit: FittedSheetDetents.Fit = switch limit {
+        case .opening: .init(height: opening, expands: expands)
+        case .points(let cap): .init(height: min(height, cap), expands: expands || height > cap)
+        }
         NavigationStack {
             ScrollView {
                 content
             }
+            .modifier(KeepFootVisible(enabled: limit == .opening))
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .containerBackground(.clear, for: .navigation)
@@ -84,8 +92,27 @@ private struct FittedSheetBody<Content: View>: View {
             .sheetChrome(title, onClose: onClose)
         }
         .onPresentationSettled { settled = true }
-        .modifier(FittedSheetDetents(fit: fit, resizing: resizing))
+        .modifier(FittedSheetDetents(fit: fit))
         .duoSheetPlacement()
+    }
+}
+
+/// Anchor the scroll view itself, inside the navigation stack. A late
+/// answer can push the controls below a card's fixed opening height.
+struct KeepFootVisible: ViewModifier {
+    let enabled: Bool
+    @State private var position = ScrollPosition(edge: .bottom)
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .scrollPosition($position)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
+                    position.scrollTo(edge: .bottom)
+                }
+        } else {
+            content
+        }
     }
 }
 
@@ -125,15 +152,14 @@ private struct FittedSheetDetents: ViewModifier {
     }
 
     let fit: Fit
-    let resizing: Animation?
 
     /// What SwiftUI holds the sheet at.
     @State private var applied: Fit
     @State private var sheet = SheetHandle()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(fit: Fit, resizing: Animation?) {
+    init(fit: Fit) {
         self.fit = fit
-        self.resizing = resizing
         _applied = State(initialValue: fit)
     }
 
@@ -142,20 +168,20 @@ private struct FittedSheetDetents: ViewModifier {
             .background { SheetFinder(handle: sheet) }
             .presentationDetents(applied.expands ? [.height(applied.height), .large] : [.height(applied.height)])
             .onChange(of: fit) { _, next in
-                Self.apply(next, to: $applied, on: sheet.controller, resizing)
+                Self.apply(next, to: $applied, on: sheet.controller, reduceMotion: reduceMotion)
             }
     }
 
-    private static func apply(_ fit: Fit, to applied: Binding<Fit>, on controller: UISheetPresentationController?, _ resizing: Animation?) {
+    private static func apply(_ fit: Fit, to applied: Binding<Fit>, on controller: UISheetPresentationController?, reduceMotion: Bool) {
         let current = applied.wrappedValue
         // A passing large title can hide fractional rounding between the
         // opening and settled measurements. Compare with what is on screen.
         let grows = fit.height >= current.height + 1
         guard grows || (fit.expands && !current.expands) else { return }
         let fit = grows ? fit : Fit(height: current.height, expands: true)
-        if let controller, let resizing {
+        if let controller, !reduceMotion {
             let detent = UISheetPresentationController.Detent.Identifier("fitted-\(fit.height)")
-            UIView.animate(resizing) {
+            UIView.animate(DuoOverlayMotion.layout) {
                 let isLarge = fit.expands && controller.selectedDetentIdentifier == .large
                 controller.detents = [.custom(identifier: detent) { _ in fit.height }] + (fit.expands ? [.large()] : [])
                 if !isLarge { controller.selectedDetentIdentifier = detent }

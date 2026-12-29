@@ -136,12 +136,10 @@ struct UpToPanelBody: View {
                                 Circle()
                                     .fill(.white.opacity(0.25))
                                     .frame(width: 6, height: 6)
-                                Text(season.name)
-                                    .kitFont(.bodySm, weight: .medium)
+                                UpToSeasonSelector.tabLabel(season.name)
                                     .foregroundStyle(.white.opacity(0.6))
                             }
                             .padding(.horizontal, Spacing.s12)
-                            .frame(height: 30)
                         }
                     }
                     .padding(Spacing.s4)
@@ -244,7 +242,7 @@ struct UpToPanelBody: View {
                     }
                 }
                 .padding(.vertical, Spacing.s4)
-                .heldHeight(holdsHeight, alignment: .topLeading)
+                .heldHeight(holdsHeight)
             }
 
             Text(plan.hintLine(in: history))

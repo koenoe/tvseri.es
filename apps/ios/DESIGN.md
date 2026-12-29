@@ -299,6 +299,7 @@ The Remote's `remote-surface` steps (each mixed from the ground and white, whate
 ### Welcome
 
 - The latest tap on a poster or answer in its card wins. Undo belongs to the answer that offered it.
+- Report a failed answer or Undo immediately. If part of it saved, read back the poster’s state in the background.
 - Connected passes show how much needs review. Only Settings can open the pass and offers Review.
 - Changing steps dismisses the keyboard. The opening leaves toasts at the foot of the screen, clear of any bar still mounted behind it.
 - Try again on the failed welcome reloads the steps and services together.

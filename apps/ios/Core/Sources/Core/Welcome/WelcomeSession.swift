@@ -548,23 +548,29 @@ extension WelcomeSession {
             apply(Self.provisional(history.resolved(answer), words: welcome), to: id, in: part)
         }
         let watchlisted = page.me?.lists.watchlist ?? (before.state?.kind == .watchlist)
-        var saved: SeriesStore.PressResult?
+        var response: SeriesStore.PressResult?
         if let plan = history.welcomePlan(answer, watchlisted: watchlisted) {
             let result = await write(id, to: selection(id)) { await page.press(plan) }
             guard answerRevisions[id] == revision else { return nil }
             switch result.outcome {
             case .saved, .savedUnread:
                 if !result.undo.isEmpty { undoSnapshots[id] = (result, before) }
-                saved = result
             case .refused, .failed, .signedOut:
                 restore(before, for: id)
-                return result
+                guard result.outcome == .failed(savedSome: true) else { return result }
             }
+            response = result
         }
+        reconcile(id, in: part, revision: revision, model: model)
+        return response
+    }
+
+    /// A multi-command press can save only part of its plan. Read back what
+    /// stuck without delaying the toast, even when that toast reports failure.
+    private func reconcile(_ id: Int, in part: SetupPart, revision: Int, model: AppModel) {
         Task { [weak self] in
             await self?.refreshStates([id], in: part, model: model, expectedRevisions: [id: revision])
         }
-        return saved
     }
 
     private func write(_ id: Int, to target: Selection, _ send: @escaping @MainActor () async -> SeriesStore.PressResult) async -> SeriesStore.PressResult {
@@ -594,8 +600,10 @@ extension WelcomeSession {
         let undone = await write(id, to: target) { await page.undo(result.undo) }
         guard answerRevisions[id] == revision, let confirmed = pending.removeValue(forKey: id) else { return nil }
         restore(confirmed, for: id)
-        await refreshStates([id], in: confirmed.step ?? part, model: model, expectedRevisions: [id: revision])
-        return answerRevisions[id] == revision ? undone : nil
+        if undone.saved || undone.outcome == .failed(savedSome: true) {
+            reconcile(id, in: confirmed.step ?? part, revision: revision, model: model)
+        }
+        return undone
     }
 
     /// The optimistic state an answer stands for while it saves, covering

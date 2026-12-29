@@ -561,6 +561,49 @@ struct WelcomeSessionTests {
         #expect(requests.count == (undoFirst ? 3 : 2))
     }
 
+    @Test func failedUndoReturnsWithoutReadingTheStatesAgain() async throws {
+        let (h, model) = try await answerModel()
+        let session = try Self.worded()
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        let page = SeriesPage(id: tile.seriesId, region: "GB", model: model)
+        let answer = try #require(await session.answer(.started, page: page, in: .watching, model: model))
+        let states = "/api/app/welcome/states"
+        try await waitUntil { await h.server.requests(to: states).count == 1 }
+        await h.server.answerAPI { _ in (400, [:], Data()) }
+        let failed = await session.undo(answer, page: page, in: .watching, model: model)
+        #expect(failed?.outcome == .failed(savedSome: false))
+        #expect(await h.server.requests(to: states).count == 1)
+        #expect(session.state(tile.seriesId)?.kind == .watching)
+    }
+
+    /// Just started marks the first episode and unmarks the second.
+    /// The second command fails, so the server still has both.
+    @Test func anAnswerThatOnlyPartlySavesReadsTheTileAgain() async throws {
+        let mark = try Contract.data("app/series-marks/mark-episodes.json")
+        let states = Data(#"{"states":[{"seriesId":136315,"state":{"kind":"watching","label":"Up to S01E02"}}]}"#.utf8)
+        let writes = Mutex(0)
+        let (_, model) = try await signedIn { request in
+            switch request.url?.lastPathComponent {
+            case "marks":
+                let first = writes.withLock { $0 += 1; return $0 == 1 }
+                return first ? (200, [:], mark) : (400, [:], Data())
+            case "states": return (200, [:], states)
+            default: return (404, [:], Data())
+            }
+        }
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
+        let session = try Self.worded()
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        var history = try JSONDecoder().decode(SeriesHistory.self, from: Contract.data("app/series-history/new.json"))
+        history.seasons[0].episodes[1].mark = .undated
+        model.seriesStore.seed(tile.seriesId, history: history)
+        let page = SeriesPage(id: tile.seriesId, region: "GB", model: model)
+        let failed = await session.answer(.started, page: page, in: .watching, model: model)
+        #expect(failed?.outcome == .failed(savedSome: true))
+        try await waitUntil { await session.state(tile.seriesId)?.label == "Up to S01E02" }
+    }
+
     private func answerModel() async throws -> (Harness, AppModel) {
         let history = try Contract.data("app/series-history/new.json")
         let mark = try Contract.data("app/series-marks/mark-episodes.json")

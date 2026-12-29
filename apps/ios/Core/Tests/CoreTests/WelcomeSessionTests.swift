@@ -524,6 +524,25 @@ struct WelcomeSessionTests {
         #expect(session.state(tile.seriesId) == nil)
     }
 
+    /// A stop's dates are the server's, so its history is read again. That
+    /// answer holds the stop, and Remove plans from it.
+    @Test func removingAStopOnceItsHistoryWasReadAgainTakesItBack() async throws {
+        let (h, model) = try await answerModel()
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
+        let path = "/api/app/series/\(tile.seriesId)/"
+        let session = try Self.worded()
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        let page = SeriesPage(id: tile.seriesId, region: "GB", model: model)
+        #expect(await session.answer(.season(1), page: page, in: .watched, model: model)?.outcome == .saved)
+        let read = try JSONDecoder().decode(SeriesHistory.self, from: Contract.data("app/series-history/partway.json"))
+        try await waitUntil { await page.history == read }
+        _ = await session.answer(.remove, page: page, in: .watched, model: model)
+        let last = try #require(await h.server.requests(to: path + "marks").last?.httpBody)
+        let body = try #require(JSONSerialization.jsonObject(with: last) as? [String: Any])
+        #expect(body["kind"] as? String == "unmark-scope")
+        #expect(session.state(tile.seriesId) == nil)
+    }
+
     @Test(arguments: [false, true])
     func anOldUndoCannotOvertakeTheNextChoice(undoFirst: Bool) async throws {
         let gate = ManualGate()
@@ -604,15 +623,24 @@ struct WelcomeSessionTests {
         try await waitUntil { await session.state(tile.seriesId)?.label == "Up to S01E02" }
     }
 
+    /// The history follows the marks, as the server's does.
     private func answerModel() async throws -> (Harness, AppModel) {
-        let history = try Contract.data("app/series-history/new.json")
+        let untouched = try Contract.data("app/series-history/new.json")
+        let marked = try Contract.data("app/series-history/partway.json")
+        let isMarked = Mutex(false)
         let mark = try Contract.data("app/series-marks/mark-episodes.json")
         return try await signedIn { request in
             switch request.url?.lastPathComponent {
-            case "history": (200, [:], history)
-            case "marks": (200, [:], mark)
-            case "states": (200, [:], Data(#"{"states":[]}"#.utf8))
-            default: (404, [:], Data())
+            case "history":
+                return (200, [:], isMarked.withLock { $0 } ? marked : untouched)
+            case "marks":
+                let body = request.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""
+                isMarked.withLock { $0 = !body.contains("unmark-") }
+                return (200, [:], mark)
+            case "states":
+                return (200, [:], Data(#"{"states":[]}"#.utf8))
+            default:
+                return (404, [:], Data())
             }
         }
     }

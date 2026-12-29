@@ -79,8 +79,7 @@ private struct FittedSheetBody<Content: View>: View {
             .onScrollGeometryChange(for: CGFloat?.self) { geometry in
                 FittedSheet.height(content: geometry.contentSize.height, bar: geometry.contentInsets.top)
             } action: { _, next in
-                guard measuring, let next, (measured ?? opening).movedPastAPoint(to: next) else { return }
-                measured = next
+                if measuring, let next { measured = next }
             }
             .sheetChrome(title, onClose: onClose)
         }
@@ -143,7 +142,11 @@ private struct FittedSheetDetents: ViewModifier {
 
     private static func apply(_ fit: Fit, to applied: Binding<Fit>, on controller: UISheetPresentationController?, _ resizing: Animation?) {
         let current = applied.wrappedValue
-        guard fit.height > current.height || (fit.height == current.height && fit.expands && !current.expands) else { return }
+        // A passing large title can hide fractional rounding between the
+        // opening and settled measurements. Compare with what is on screen.
+        let grows = fit.height >= current.height + 1
+        guard grows || (fit.expands && !current.expands) else { return }
+        let fit = grows ? fit : Fit(height: current.height, expands: true)
         if let controller, let resizing {
             let detent = UISheetPresentationController.Detent.Identifier("fitted-\(fit.height)")
             UIView.animate(resizing) {

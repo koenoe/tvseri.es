@@ -359,6 +359,7 @@ From Guide · Chrome.
 - System sign-in (web, Apple and passkeys) has its own window in the same scene so a fold, turn or trip to Mail keeps the same page as the overlay underneath changes form. An empty window lets touches through. Only a vanished web page releases an unanswered request after a short wait. Apple and passkeys wait for the delegate unless the scene disconnects.
 - **An overlay never shrinks while it's open** (owner, 21 Dec): when a page inside a card, sheet or modal gives way to a shorter one, it keeps its height (`heldHeight`, Kit/Motion/HeldHeight.swift) and the page rests on its foot; a longer page may grow it.
 - Every content-sized sheet (Welcome, Synopsis, Season, I’m up to…, Sign in, a decade and the Remote) opens at the height of the content it has, ghosts only for what is missing. `fittedSheet` sizes that same view before the rise, reads its scroll content and bar together and lets later growth wait for the rise to finish. The system adds the bottom safe area and each sheet keeps its own rule for `.large`.
+- Grow a fitted sheet only when the new height is at least one point above its current height.
 - The ground fills the sheet to its foot on every frame. A shorter answer keeps the open height, even if it arrives during the rise.
 - Held tall, custom controls beside the clock clear UIKit’s top bar region. Capture leaves 8 pt beyond the clock’s wider blur (`TopBarTrailingInset`).
 - The bars, status cluster and sheet chrome on the boards are stand-ins: none of their sizes is hard-coded.

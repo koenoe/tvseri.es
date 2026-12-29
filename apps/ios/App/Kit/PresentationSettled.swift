@@ -26,7 +26,7 @@ private struct PresentationSettledProbe: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SettledController, context: Context) {}
 }
 
-private final class SettledController: UIViewController {
+final class SettledController: UIViewController {
     private var action: (@MainActor () -> Void)?
 
     init(action: @escaping @MainActor () -> Void) {
@@ -51,10 +51,18 @@ private final class SettledController: UIViewController {
         // does, or the navigation stack's (18 Dec: a push heard nothing, so
         // Connected apps did its unseen work in the middle of its own)
         if let transition = sequence(first: self as UIViewController, next: \.parent).lazy.compactMap(\.transitionCoordinator).first {
-            transition.animate(alongsideTransition: nil) { [weak self] _ in self?.fire() }
+            afterTransition { completion in
+                transition.animate(alongsideTransition: nil) { _ in completion() }
+            }
         } else {
             fire()
         }
+    }
+
+    func afterTransition(_ register: (@escaping @MainActor () -> Void) -> Bool) {
+        // A transition already finishing can refuse the completion.
+        let queued = register { [weak self] in self?.fire() }
+        if !queued { fire() }
     }
 
     /// After the transition's own completion has run

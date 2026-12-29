@@ -15,6 +15,22 @@ extension WindowSuites {
     struct FittedSheetTests {
         private static let tulsaKing = 153_312
 
+        @Test(arguments: [false, true])
+        func aPresentationSettlesEvenWhenUIKitDeclinesItsCompletion(accepted: Bool) async {
+            var count = 0
+            let controller = SettledController { count += 1 }
+            var finish: (@MainActor () -> Void)?
+            controller.afterTransition { completion in
+                finish = completion
+                return accepted
+            }
+            await SnapshotWindow.frames(2)
+            #expect(count == (accepted ? 0 : 1))
+            finish?()
+            await SnapshotWindow.frames(2)
+            #expect(count == 1)
+        }
+
         @Test func aDifferentInlineBarStillMeasuresGrowth() {
             #expect(FittedSheet.height(content: 300, bar: 16) == nil)
             #expect(FittedSheet.height(content: 300, bar: 66) == 366)

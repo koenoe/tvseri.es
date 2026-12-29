@@ -486,6 +486,94 @@ struct WelcomeSessionTests {
         #expect(grid.failed)
     }
 
+    /// Every sequence starts with a tap and ends with Remove. Both a
+    /// suspended history read and a mark already accepted need covering.
+    @Test(arguments: [false, true], [WelcomeAnswer.seenAll, .started, .season(1)])
+    func removingDuringAnAnswerLeavesNothingSaved(writing: Bool, answer: WelcomeAnswer) async throws {
+        let gate = ManualGate()
+        let (h, model) = try await answerModel()
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
+        let path = "/api/app/series/\(tile.seriesId)/"
+        await h.server.onAPIPath { url in
+            if url == path + (writing ? "marks" : "history") { await gate.wait() }
+        }
+        let session = try Self.worded()
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        func tap(_ choice: WelcomeAnswer) -> Task<SeriesStore.PressResult?, Never> {
+            let page = SeriesPage(id: tile.seriesId, region: "GB", model: model)
+            return Task { await session.answer(choice, page: page, in: .watched, model: model) }
+        }
+        let first = tap(answer)
+        await gate.waitUntilEntered()
+        let last = tap(.remove)
+        try await waitUntil { await session.state(tile.seriesId) == nil }
+        await gate.release()
+        let superseded = await first.value
+        _ = await last.value
+        #expect(superseded == nil)
+        let writes = try await h.server.requests(to: path + "marks").map { request in
+            let data = try #require(request.httpBody)
+            let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return try #require(body["kind"] as? String)
+        }
+        if writing {
+            #expect(writes.last == "unmark-scope")
+        } else {
+            #expect(writes.isEmpty)
+        }
+        #expect(session.state(tile.seriesId) == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func anOldUndoCannotOvertakeTheNextChoice(undoFirst: Bool) async throws {
+        let gate = ManualGate()
+        let (h, model) = try await answerModel()
+        let tile = WelcomeTile(seriesId: 136_315, title: "The Bear")
+        let session = try Self.worded()
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        let page = SeriesPage(id: tile.seriesId, region: "GB", model: model)
+        let first = try #require(await session.answer(.started, page: page, in: .watching, model: model))
+        let marks = "/api/app/series/\(tile.seriesId)/marks"
+        await h.server.onAPIPath { url in
+            if url == marks { await gate.wait() }
+        }
+        func undo() -> Task<SeriesStore.PressResult?, Never> {
+            Task { await session.undo(first, page: page, in: .watching, model: model) }
+        }
+        func next() -> Task<SeriesStore.PressResult?, Never> {
+            Task { await session.answer(.seenAll, page: page, in: .watched, model: model) }
+        }
+        let earlier = undoFirst ? undo() : next()
+        await gate.waitUntilEntered()
+        let later = undoFirst ? next() : undo()
+        if undoFirst {
+            try await waitUntil { await session.state(tile.seriesId)?.kind == .finished }
+        } else {
+            await Task.yield()
+        }
+        await gate.release()
+        let a = await earlier.value
+        let b = await later.value
+        #expect((undoFirst ? a : b) == nil)
+        #expect((undoFirst ? b : a)?.outcome == .saved)
+        #expect(session.state(tile.seriesId)?.kind == .finished)
+        let requests = await h.server.requests(to: marks)
+        #expect(requests.count == (undoFirst ? 3 : 2))
+    }
+
+    private func answerModel() async throws -> (Harness, AppModel) {
+        let history = try Contract.data("app/series-history/new.json")
+        let mark = try Contract.data("app/series-marks/mark-episodes.json")
+        return try await signedIn { request in
+            switch request.url?.lastPathComponent {
+            case "history": (200, [:], history)
+            case "marks": (200, [:], mark)
+            case "states": (200, [:], Data(#"{"states":[]}"#.utf8))
+            default: (404, [:], Data())
+            }
+        }
+    }
+
     @Test func answerReturnsFailedResultWhenHistoryFailsToLoad() async throws {
         let (_, model) = try await signedIn { _ in (500, [:], Data()) }
         let session = WelcomeSession()

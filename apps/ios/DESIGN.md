@@ -296,6 +296,10 @@ The Remote's `remote-surface` steps (each mixed from the ground and white, whate
 | rk-w40 | #a4a7a7 | Disabled text only (2.4:1) |
 | surface | #ffffff | `.presentationBackground(.white)`; inside, `.environment(\.colorScheme, .light)` so the grabber, title and Close draw dark on white |
 
+### Welcome
+
+- The latest tap on a poster or answer in its card wins. Undo belongs to the answer that offered it.
+
 ### Hero shade
 
 The web's G1 "Ambient" shade (`components/background/heroShade.ts`) for the Spotlight and the series hero (`HeroShade`, `HeroShadeRecipe`), as one recipe for every pose. Lengths are fractions of the hero box's height H, taken from the web's phone values on its phone band (show 520, Spotlight 470):

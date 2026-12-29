@@ -53,7 +53,9 @@ public final class WelcomeSession {
     public private(set) var catalogue: WelcomeCatalogue?
 
     private var tilesByID: [Int: WelcomeTile] = [:]
-    @ObservationIgnored private var undoSnapshots: [Int: (state: WelcomeState?, hadBefore: Bool, stepBefore: SetupPart?)] = [:]
+    @ObservationIgnored private var pending: [Int: Selection] = [:]
+    @ObservationIgnored private var writes: [Int: Task<SeriesStore.PressResult, Never>] = [:]
+    @ObservationIgnored private var undoSnapshots: [Int: (SeriesStore.PressResult, Selection)] = [:]
     @ObservationIgnored private var answerRevisions: [Int: Int] = [:]
     @ObservationIgnored private var servicesGeneration = 0
     @ObservationIgnored private let start: SetupPart?
@@ -498,25 +500,36 @@ public final class WelcomeSession {
 // MARK: Answers
 
 extension WelcomeSession {
-    /// Writes a card's answer for `page`'s series through the series store
-    /// (undated, `SeriesHistory.welcomePlan`), then reconciles its tile's
-    /// state with the server (`refreshStates`). Applies the optimistic state
-    /// synchronously before any network read so every tap updates the grid,
-    /// pill counts and chips on the very first frame; rolls back on failure.
+    /// The last saved position while a newer choice is on the screen.
+    private struct Selection {
+        let state: WelcomeState?
+        let step: SetupPart?
+    }
+
+    private func selection(_ id: Int) -> Selection {
+        Selection(state: state(id), step: answeredIn[id])
+    }
+
+    private func restore(_ selection: Selection, for id: Int) {
+        apply(selection.state, to: id, in: selection.step ?? selection.state?.kind.part ?? .watching)
+    }
+
+    /// Draw every tap immediately. Only the latest tap may start a write.
+    /// A write already sent must finish before we plan against its history.
     @discardableResult
     public func answer(_ answer: WelcomeAnswer, page: SeriesPage, in part: SetupPart, model: AppModel) async -> SeriesStore.PressResult? {
         let id = page.id
         lastTapped = id
         let revision = (answerRevisions[id] ?? 0) + 1
         answerRevisions[id] = revision
-        let before = state(id)
-        let hadBefore = answered.contains(id)
-        let stepBefore = answeredIn[id]
-        undoSnapshots[id] = (before, hadBefore, stepBefore)
-        // Drawn as it writes when the history is here (the card's picker
-        // needs it): a stop that is All of it shows as All of it.
+        undoSnapshots[id] = nil
+        if pending[id] == nil { pending[id] = selection(id) }
+        defer { if answerRevisions[id] == revision { pending[id] = nil } }
+
         let drawn = page.history?.resolved(answer) ?? answer
         apply(Self.provisional(drawn, words: welcome), to: id, in: part)
+        _ = await writes[id]?.value
+        guard answerRevisions[id] == revision, let before = pending[id] else { return nil }
         let history: SeriesHistory
         if let loaded = page.history {
             history = loaded
@@ -524,64 +537,65 @@ extension WelcomeSession {
             do throws(LoadError) {
                 history = try await page.loadHistory()
             } catch {
-                if answerRevisions[id] == revision {
-                    restore(before, hadBefore: hadBefore, stepBefore: stepBefore, for: id)
-                }
+                guard answerRevisions[id] == revision else { return nil }
+                restore(before, for: id)
                 if error.isCancellation { return nil }
                 return SeriesStore.PressResult(outcome: error.endedSession ? .signedOut : .failed(savedSome: false))
             }
         }
-        if history.resolved(answer) != drawn, answerRevisions[id] == revision {
+        guard answerRevisions[id] == revision else { return nil }
+        if history.resolved(answer) != drawn {
             apply(Self.provisional(history.resolved(answer), words: welcome), to: id, in: part)
         }
-        let watchlisted = page.me?.lists.watchlist ?? (before?.kind == .watchlist)
-        guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {
-            Task { [weak self] in
-                await self?.refreshStates([id], in: part, model: model, expectedRevisions: [id: revision])
-            }
-            return nil
-        }
-        let result = await page.press(plan)
-        switch result.outcome {
-        case .saved, .savedUnread:
-            Task { [weak self] in
-                await self?.refreshStates([id], in: part, model: model, expectedRevisions: [id: revision])
-            }
-        case .refused, .failed, .signedOut:
-            if answerRevisions[id] == revision {
-                restore(before, hadBefore: hadBefore, stepBefore: stepBefore, for: id)
+        let watchlisted = page.me?.lists.watchlist ?? (before.state?.kind == .watchlist)
+        var saved: SeriesStore.PressResult?
+        if let plan = history.welcomePlan(answer, watchlisted: watchlisted) {
+            let result = await write(id, to: selection(id)) { await page.press(plan) }
+            guard answerRevisions[id] == revision else { return nil }
+            switch result.outcome {
+            case .saved, .savedUnread:
+                if !result.undo.isEmpty { undoSnapshots[id] = (result, before) }
+                saved = result
+            case .refused, .failed, .signedOut:
+                restore(before, for: id)
+                return result
             }
         }
-        return result
+        Task { [weak self] in
+            await self?.refreshStates([id], in: part, model: model, expectedRevisions: [id: revision])
+        }
+        return saved
     }
 
-    private func restore(_ before: WelcomeState?, hadBefore: Bool, stepBefore: SetupPart?, for id: Int) {
-        update(id) { $0.state = before }
-        if let before, hadBefore {
-            if !answered.contains(id) { answered.append(id) }
-            answeredIn[id] = stepBefore ?? before.kind.part
-        } else {
-            answered.removeAll { $0 == id }
-            answeredIn[id] = nil
+    private func write(_ id: Int, to target: Selection, _ send: @escaping @MainActor () async -> SeriesStore.PressResult) async -> SeriesStore.PressResult {
+        let write = Task {
+            let result = await send()
+            switch result.outcome {
+            case .saved, .savedUnread: pending[id] = target
+            case .refused, .failed, .signedOut: break
+            }
+            writes[id] = nil
+            return result
         }
+        writes[id] = write
+        return await write.value
     }
 
-    /// Puts back what an answer wrote (the toast's Undo) optimistically on the
-    /// first frame, then reconciles with the server.
+    /// An old toast must never undo a newer choice.
     @discardableResult
     public func undo(_ result: SeriesStore.PressResult, page: SeriesPage, in part: SetupPart, model: AppModel) async -> SeriesStore.PressResult? {
-        guard !result.undo.isEmpty else { return nil }
-        let revision = (answerRevisions[page.id] ?? 0) + 1
-        answerRevisions[page.id] = revision
-        if let snap = undoSnapshots.removeValue(forKey: page.id) {
-            restore(snap.state, hadBefore: snap.hadBefore, stepBefore: snap.stepBefore, for: page.id)
-        }
-        // The read reconciles in the step the Undo put back, so the answer's
-        // own step doesn't come back with it.
-        let step = answeredIn[page.id] ?? part
-        let undoResult = await page.undo(result.undo)
-        await refreshStates([page.id], in: step, model: model, expectedRevisions: [page.id: revision])
-        return undoResult
+        let id = page.id
+        guard let (saved, target) = undoSnapshots[id], saved == result else { return nil }
+        undoSnapshots[id] = nil
+        let revision = (answerRevisions[id] ?? 0) + 1
+        answerRevisions[id] = revision
+        pending[id] = selection(id)
+        restore(target, for: id)
+        let undone = await write(id, to: target) { await page.undo(result.undo) }
+        guard answerRevisions[id] == revision, let confirmed = pending.removeValue(forKey: id) else { return nil }
+        restore(confirmed, for: id)
+        await refreshStates([id], in: confirmed.step ?? part, model: model, expectedRevisions: [id: revision])
+        return answerRevisions[id] == revision ? undone : nil
     }
 
     /// The optimistic state an answer stands for while it saves, covering

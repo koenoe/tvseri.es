@@ -13,47 +13,12 @@ struct SignInSheet: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.displayScale) private var displayScale
-    /// The content plus the bar over it, as the sheet lays them out.
-    @State private var measuredHeight: CGFloat = 0
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                SignInOverlayBody(overlay: overlay, onClose: onClose)
-                    .padding(.horizontal, Spacing.s24)
-                    .padding(.top, Spacing.s12)
-                    .padding(.bottom, Spacing.s24)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .measuresFittedSheet($measuredHeight, wholePoints: true)
-            .sheetChrome(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)), onClose: onClose)
-        }
-        // The measure lands after the sheet has started to rise, so an
-        // estimate off by a point is a jump on the way up (16 Dec: every way
-        // counted as two lines, 33 pt too tall).
-        .fittedSheetDetents(measured: measuredHeight, estimate: estimate, resizing: nil)
-        .duoSheetPlacement()
-    }
-
-    /// Before the measure, the content as its rows lay it out under the
-    /// Duo's bar.
-    private var estimate: CGFloat {
-        Self.estimate(overlay, config: model.config.signIn, typeSize: typeSize, displayScale: displayScale) + FittedSheet.barEstimate
-    }
-
-    /// The content's height at `typeSize` on a screen of `displayScale`,
-    /// every name on one line: Apple's button and 12 under it where the
-    /// prompt offers it, each way's row (two lines where it has a detail)
-    /// `MenuRow.spacing` apart, inside the body's 12 above and 24 below,
-    /// rounded up as the measure is.
-    static func estimate(_ overlay: SignInOverlay, config: SignInConfig, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
-        let ways = config.otherWays
-        let apple: CGFloat = overlay == .signIn && config.offersApple ? CapsuleSize.md.scaledHeight(at: typeSize) + Spacing.s12 : 0
-        let rows = ways.reduce(0) { $0 + MenuRow.height(withLine: $1.detail != nil, typeSize: typeSize, displayScale: displayScale) }
-        let gaps = CGFloat(max(0, ways.count - 1)) * MenuRow.spacing
-        return (Spacing.s12 + apple + rows + gaps + Spacing.s24).rounded(.up)
+        SignInOverlayBody(overlay: overlay, onClose: onClose)
+            .padding(.horizontal, Spacing.s24)
+            .padding(.top, Spacing.s12)
+            .padding(.bottom, Spacing.s24)
+            .fittedSheet(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)), onClose: onClose)
     }
 }

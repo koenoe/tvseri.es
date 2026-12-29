@@ -11,6 +11,34 @@ extension WindowSuites {
     /// up later lay under the clock (owner, 27 Dec).
     @MainActor
     struct WelcomeTopRowTests {
+        @Test(arguments: [false, true])
+        func laterClearsTheRecordingIndicator(captured: Bool) async throws {
+            let pose = SnapshotWindow.tall
+            let window = try SnapshotWindow.show(
+                WelcomeTopChrome(
+                    step: .init(index: 1, total: 5, label: "Step 2 of 5", canGoBack: true, backLabel: "Back"),
+                    laterLabel: "Set up later", showsLater: true, placement: .bar, onBack: {}, onLater: {}
+                )
+                .environment(\.isSceneCaptured, captured),
+                in: pose, systemInsets: pose.systemInsets
+            )
+            defer { window.isHidden = true }
+            window.rootViewController?.additionalSafeAreaInsets.right = -window.safeAreaInsets.right
+            AccessibilityTree.enable()
+            await SnapshotWindow.settle()
+            let pill = try #require(AccessibilityTree.first(in: window) { $0 == "Set up later" })
+            let later = AccessibilityTree.frame(of: pill, in: window)
+            // The recording indicator moves the clock's blur 179 pt in from the edge.
+            let margin = pose.size.width - later.maxX
+            if captured {
+                #expect(margin >= 179 + 8 - 0.5)
+            } else {
+                #expect(abs(margin - 143) <= 0.5)
+            }
+            let dots = try #require(AccessibilityTree.first(in: window) { $0 == "Step 2 of 5" })
+            #expect(AccessibilityTree.frame(of: dots, in: window).maxX < later.minX)
+        }
+
         @Test(arguments: SnapshotWindow.welcomePoses + [SnapshotWindow.iPhone], [DynamicTypeSize.large, .accessibility3])
         func theRowIsInItsBarAndClearOfTheClock(_ pose: SnapshotWindow.Pose, _ typeSize: DynamicTypeSize) async throws {
             let model = DemoServices.model(.signedIn)
@@ -45,7 +73,7 @@ extension WindowSuites {
                 #expect(left.1.maxX < right.1.minX, "\(pose.name) \(typeSize): \(left.0) \(left.1) runs into \(right.0) \(right.1)")
             }
             if Pose(pose.size) == .tall {
-                #expect(row[2].1.maxX <= pose.size.width - WelcomeCameraClearance.tallClockTrailing + 0.5, "\(actions.later) is under the clock: \(row[2].1)")
+                #expect(row[2].1.maxX <= pose.size.width - 143 + 0.5, "\(actions.later) is under the clock: \(row[2].1)")
             }
             SnapshotPNG.save(window, as: "welcome-top-row-\(pose.name)-\(typeSize)")
         }

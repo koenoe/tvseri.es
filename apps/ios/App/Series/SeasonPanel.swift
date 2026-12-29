@@ -9,27 +9,8 @@ struct SeasonSheet: View {
     let series: Series
     let onClose: () -> Void
 
-    @Environment(\.self) private var environment
-    @State private var measuredHeight: CGFloat = 0
-    @State private var estimate = SheetEstimate()
-
     var body: some View {
-        NavigationStack {
-            list(measuring: $measuredHeight)
-                .sheetChrome(Text(.seriesSeasonMenu), onClose: onClose)
-        }
-        .fittedSheetDetents(measured: measuredHeight, estimate: estimate.height(of: list(measuring: nil), in: environment), expands: true, resizing: nil)
-        .duoSheetPlacement()
-    }
-
-    private func list(measuring height: Binding<CGFloat>?) -> SeasonPanelBody {
-        SeasonPanelBody(
-            page: page,
-            series: series,
-            horizontalPadding: Spacing.s24,
-            measuredHeight: height,
-            onClose: onClose
-        )
+        SeasonPanelBody(page: page, series: series, horizontalPadding: Spacing.s24, asSheet: true, onClose: onClose)
     }
 }
 
@@ -43,8 +24,7 @@ struct SeasonPanelBody: View {
     let series: Series
     var horizontalPadding: CGFloat = Spacing.s20
     var maxScrollHeight: CGFloat? = nil
-    /// The held-tall sheet's height (`SeasonSheet`).
-    var measuredHeight: Binding<CGFloat>? = nil
+    var asSheet = false
     let onClose: () -> Void
 
     @State private var query = ""
@@ -99,7 +79,9 @@ struct SeasonPanelBody: View {
         .padding(.top, Spacing.s12)
         .padding(.bottom, Spacing.s24)
 
-        if let maxScrollHeight {
+        if asSheet {
+            content.fittedSheet(Text(.seriesSeasonMenu), expands: true, onClose: onClose)
+        } else if let maxScrollHeight {
             CappedScroll(maxHeight: maxScrollHeight) {
                 content
             }
@@ -109,7 +91,6 @@ struct SeasonPanelBody: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .measuresFittedSheet(measuredHeight)
         }
     }
 

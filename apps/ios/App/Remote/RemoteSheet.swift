@@ -11,31 +11,18 @@ struct RemoteSheet: View {
     let onOpenHistory: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var height = RemoteMetrics.sheetEstimate
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                RemoteKeys(series: series, page: page, toast: toast, onOpenHistory: onOpenHistory) {
-                    dismiss()
-                }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s16)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
-            } action: { _, measured in
-                height = measured
-            }
-            .sheetChrome(Text(verbatim: series.title)) { dismiss() }
+        RemoteKeys(series: series, page: page, toast: toast, onOpenHistory: onOpenHistory) {
+            dismiss()
         }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.bottom, Spacing.s16)
+        .fittedSheet(Text(verbatim: series.title)) { dismiss() }
         .environment(\.remoteDensity, .sheet)
         .environment(\.colorScheme, .light)
         .tint(Color(.ink))
         .presentationBackground(.white)
-        .presentationDetents([.height(height)])
-        .duoSheetPlacement()
         .overlay {
             ToastOverlay(center: toast)
         }

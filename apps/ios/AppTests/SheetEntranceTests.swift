@@ -39,7 +39,7 @@ extension WindowSuites {
         /// first on its ghost chips until the history lands, or doesn't (the
         /// demo has none for Tulsa King); so do a person's biography, short
         /// or past the height it opens at, and a decade's card.
-        @Test(arguments: ["upTo", "upTo-failed", "season", "biography", "short-biography", "decade"], ["tall", "promax"])
+        @Test(arguments: ["signIn", "upTo", "upTo-failed", "season", "biography", "short-biography", "decade"], ["tall", "promax"])
         func aSheetThatMeasuresItselfRisesOnceToOneHeight(_ name: String, on poseName: String) async throws {
             let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
             let history = TestPictures.answer("series-history/partway")
@@ -59,6 +59,9 @@ extension WindowSuites {
         private static let theBear = 136_315
 
         private static func root(_ name: String) throws -> AnyView {
+            if name == "signIn" {
+                return AnyView(Color.black.sheet(isPresented: .constant(true)) { SignInSheet(overlay: .signIn) {} })
+            }
             if name == "decade" {
                 let item = try JSONDecoder().decode(Landing.LandscapeItem.self, from: Data(FittedSheetTests.decade.utf8))
                 return AnyView(Color.black.sheet(isPresented: .constant(true)) { DecadeSheet(item: item) {} })

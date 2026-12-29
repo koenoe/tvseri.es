@@ -16,6 +16,87 @@ extension WindowSuites {
     struct WelcomeCardSwapWindowTests {
         static let pages = ["welcome-card-series", "welcome-card-picker"]
 
+        enum Arrival: CaseIterable { case cached, rising, open }
+
+        /// The ghosts have three lines. Cover a shorter, equal and longer
+        /// synopsis, both in memory and arriving on either side of the rise.
+        @Test(arguments: Arrival.allCases, [2, 3, 5])
+        func theSeriesRisesOnceWithItsGround(_ arrival: Arrival, lines: Int) async throws {
+            for pose in [SnapshotWindow.tall, SnapshotWindow.iPhone] {
+                try await Self.entrance(arrival, lines: lines, pose: pose)
+            }
+        }
+
+        private static func entrance(_ arrival: Arrival, lines: Int, pose: SnapshotWindow.Pose) async throws {
+            var tile = WelcomeTile.tulsaKing()
+            tile.backdropColor = "#383838"
+            let path = "/api/app/series/\(tile.seriesId)"
+            let gate = DemoGate([path])
+            let answer = DemoContract.edited(DemoTulsaKingData.series) {
+                $0["description"] = ["Dwight arrives in Tulsa.", "He meets a stranger.", "They plan a deal.", "A rival appears.", "The deal is off."]
+                    .prefix(lines).joined(separator: "\n")
+            }
+            let stage = try await WelcomeWindow(
+                at: .watching, in: pose, systemInsets: pose.systemInsets,
+                gates: arrival == .cached ? [] : [gate], answers: [path: answer]
+            )
+            defer { stage.hide() }
+            let model = stage.model
+            let window = stage.window
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "tall" ? .regular : .compact
+            await SnapshotWindow.settle()
+            let series = Screen<Series>.series(tile.seriesId, region: model.welcomeRegion)
+            if arrival == .cached { _ = try await model.load(series) }
+            #expect((model.cached(series) != nil) == (arrival == .cached))
+            stage.openCard(.watching, tile: tile)
+            try #require(await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil }))
+            let view = try #require(SnapshotWindow.presentedView(in: window))
+            let controller = try #require(SnapshotWindow.presented(in: window))
+            var opened = arrival == .cached
+            var tops: [CGFloat] = []
+            var gaps: [CGFloat] = []
+            var heights: [CGFloat] = []
+            for _ in 0..<90 {
+                if !opened, arrival == .rising || controller.transitionCoordinator == nil {
+                    #expect((controller.transitionCoordinator != nil) == (arrival == .rising))
+                    await gate.open()
+                    opened = true
+                }
+                await SnapshotWindow.frames(1)
+                guard let layer = view.layer.presentation(), let screen = window.layer.presentation() else { continue }
+                let rect = layer.convert(layer.bounds, to: screen)
+                tops.append(rect.minY)
+                heights.append(layer.bounds.height)
+                if let foot = Self.groundFoot(in: screen, relativeTo: screen, sheet: rect) {
+                    gaps.append(rect.maxY - foot)
+                }
+            }
+            try #require(SnapshotFrames.frames["welcome-card-logo"] != nil)
+            let first = try #require(heights.first)
+            let last = try #require(heights.last)
+            let scroll = try #require(view.descendants(UIScrollView.self).first)
+            let fit = scroll.contentSize.height + scroll.adjustedContentInset.top + view.safeAreaInsets.bottom
+            Measures.record("welcome \(pose.name) \(arrival) \(lines): first \(first), last \(last), content \(fit), gap \(gaps.max() ?? -1)")
+            #expect(tops.count == 90)
+            #expect(gaps.count == tops.count)
+            #expect((gaps.max() ?? 0) <= 0.5)
+            #expect(zip(tops, tops.dropFirst()).allSatisfy { $1 <= $0 + 0.5 })
+            #expect(abs(last - max(first, fit)) <= 1)
+            if arrival == .cached {
+                #expect(heights.allSatisfy { abs($0 - fit) <= 1 }, "fit \(fit)")
+            }
+        }
+
+        // The series ink is also under the artwork. The deepest fill is the ground.
+        private static func groundFoot(in layer: CALayer, relativeTo screen: CALayer, sheet: CGRect) -> CGFloat? {
+            if let values = layer.backgroundColor?.components, values.count == 4,
+               values.prefix(3).allSatisfy({ abs($0 - 56 / 255) < 0.002 }) {
+                let rect = layer.convert(layer.bounds, to: screen)
+                if abs(rect.width - sheet.width) < 1 { return rect.maxY }
+            }
+            return layer.sublayers?.compactMap { groundFoot(in: $0, relativeTo: screen, sheet: sheet) }.max()
+        }
+
         /// Pressing "I'm up to…" and Back: at no frame are the series page
         /// and the picker both mounted (the crossfade mounted both for its
         /// 0.28 s), and each press lands on the other page, clear of the
@@ -56,7 +137,6 @@ extension WindowSuites {
             let welcome = try #require(stage.run.session.welcome)
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 600), "\(pose.name): the series never landed")
             await stage.historyLanded()
-            // The series is a little shorter than the ghosts it lands on
             await SnapshotWindow.frames(untilStill: { Self.surface(in: window) })
             var tallest = try #require(Self.surface(in: window)).height
 

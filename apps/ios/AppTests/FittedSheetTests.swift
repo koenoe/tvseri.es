@@ -37,9 +37,10 @@ extension WindowSuites {
             await SnapshotWindow.frames(untilStill: { Self.geometry(in: window) })
             let measured = try #require(Self.geometry(in: window), "\(fitted.testDescription): no sheet, bar or content")
 
-            // The Duo's bar is the most there is: a sheet growing a large
-            // title's band would pass the fit and still be wrong.
-            #expect(measured.bar <= FittedSheet.barEstimate + 0.5, "\(fitted.testDescription): a \(measured.bar) bar, past the Duo's \(FittedSheet.barEstimate)")
+            let opening = FittedSheet.presentation
+            let openingBar = opening.inlineBar
+            #expect(abs(measured.sheetWidth - opening.width(in: fitted.pose.size.width)) <= 1)
+            #expect(abs(measured.bar - openingBar) <= 0.5, "\(fitted.testDescription): opened with \(openingBar), measured \(measured.bar)")
             #expect(abs(measured.contentTop - measured.bar) <= 1, "\(fitted.testDescription): the content starts \(measured.contentTop) down, under a \(measured.bar) bar")
             let fit = measured.bar + measured.contentHeight + measured.bottom
             #expect(abs(measured.sheetHeight - fit) <= 1, "\(fitted.testDescription): the sheet is \(measured.sheetHeight), its bar, content and foot \(fit)")
@@ -70,6 +71,7 @@ extension WindowSuites {
         }
 
         private struct Geometry: Equatable {
+            let sheetWidth: CGFloat
             let sheetHeight: CGFloat
             /// The navigation bar's foot in the sheet: the grabber band and the bar.
             let bar: CGFloat
@@ -83,6 +85,7 @@ extension WindowSuites {
                   let scroll = view.descendants(UIScrollView.self).first, scroll.contentSize.height > 0,
                   let bar = view.descendants(UINavigationBar.self).first(where: { !$0.isHidden }) else { return nil }
             return Geometry(
+                sheetWidth: view.bounds.width,
                 sheetHeight: view.bounds.height,
                 bar: bar.convert(bar.bounds, to: view).maxY,
                 contentTop: scroll.convert(CGPoint.zero, to: view).y,

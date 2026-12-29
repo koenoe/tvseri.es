@@ -1,19 +1,24 @@
 import SwiftUI
 
-/// A held-tall sheet sized to its content (DESIGN.md, Sheets): its scroll
-/// view measures the content with the bar over it (`measuresFittedSheet`),
-/// and the sheet takes that height (`fittedSheetDetents`), an estimate
-/// before it; the system adds the bottom safe area under it.
+/// The system adds the bottom safe area under the fitted detent.
 enum FittedSheet {
-    /// The bar before the sheet has measured itself: the Duo's, its grabber
-    /// band (16) and inline title bar (58), in every pose. The bar is the
-    /// device's, so it's measured: an iPhone 18 Pro's is 70. A constant 66
-    /// left every fitted sheet on the Duo 8 short (16 Dec).
-    static let barEstimate: CGFloat = 74
+    case duo, phone
 
-    /// The grabber's band over a sheet's content before its title bar is
-    /// in: a measure under it alone isn't the sheet's height
-    static let grabberBand: CGFloat = 16
+    static var presentation: Self {
+        let window = UIApplication.shared.activeKeyWindow
+        let vertical = window?.windowScene?.traitCollection.verticalBarEdge ?? .unspecified
+        let divided = window?.reservedRegions(kind: .division, options: .includeInactive).isEmpty == false
+        return vertical != .unspecified || divided ? .duo : .phone
+    }
+
+    /// Even correcting 4 pt in the rise exposes the sheet material.
+    var inlineBar: CGFloat { self == .duo ? 74 : 70 }
+
+    /// The Duo lays out inside its margins. A standard phone sheet
+    /// uses the full width up to the system's form width.
+    func width(in window: CGFloat) -> CGFloat {
+        self == .duo ? window - 2 * Spacing.s8 : min(window, 540)
+    }
 }
 
 extension CGFloat {
@@ -25,72 +30,96 @@ extension CGFloat {
 }
 
 extension View {
-    /// On a fitted sheet's scroll view: writes its content and the bar over
-    /// it, as the scroll view lays them out, into `height` (none: measures
-    /// for no one). Only once the bar is in: the passes before it lay the
-    /// content out at no width (1,439 pt tall on the Duo's sign-in), then
-    /// without the bar, then under the grabber's band alone, and each was a
-    /// detent (16 Dec; 17 Dec: the welcome card's 408 under the band, then
-    /// 466 with the bar, flipped the detent mid-rise and SwiftUI dropped
-    /// the second, so the sheet stepped when the series landed). The two in
-    /// one reading: measured apart, an old content met a new bar (24 Dec:
-    /// a decade's card 58 short). Only a move of a point or more counts: the
-    /// height resizes the sheet, and a sub-point write would send the layout
-    /// round again for good. Read by `fittedSheetDetents`. Not with `defaultScrollAnchor(_:for:
-    /// .alignment)`: it pads the top inset out to the sheet, so the measure
-    /// read the sheet's own height and a spring's overshoot ran it to its
-    /// largest (16 Dec, the welcome card).
-    /// `wholePoints` rounds the height up to a point, as the sign-in has
-    /// always been; the welcome card fits its exact height, as signed off.
-    func measuresFittedSheet(_ height: Binding<CGFloat>?, wholePoints: Bool = false) -> some View {
-        onScrollGeometryChange(for: CGFloat.self) { geometry in
-            guard geometry.contentInsets.top > FittedSheet.grabberBand else { return 0 }
-            let fit = geometry.contentSize.height + geometry.contentInsets.top
-            return wholePoints ? fit.rounded(.up) : fit
-        } action: { _, next in
-            guard let height, next > 0, height.wrappedValue.movedPastAPoint(to: next) else { return }
-            height.wrappedValue = next
-        }
-    }
-
-    /// On the sheet's root: the height `measured` (`measuresFittedSheet`),
-    /// or before it `estimate` (the content's height from its own metrics
-    /// plus `FittedSheet.barEstimate`), so the sheet rises at its height;
-    /// with `expands` it can be drawn up to `.large` too. A later change
-    /// (the data landing, a page swapped in) springs with `resizing`
-    /// (`FittedSheetDetents`); nil, it snaps.
-    func fittedSheetDetents(measured: CGFloat, estimate: CGFloat, expands: Bool = false, resizing: Animation?) -> some View {
-        modifier(FittedSheetDetents(fit: .init(height: measured > 0 ? measured : estimate, expands: expands), resizing: resizing))
+    /// Use the same content for the first detent and the live scroll view.
+    /// Only a sheet still on screen may resize during a change of pose.
+    func fittedSheet(
+        _ title: Text = Text(verbatim: ""),
+        expands: Bool = false,
+        limit: CGFloat = .infinity,
+        measuring: Bool = true,
+        resizing: Animation? = nil,
+        onClose: @escaping () -> Void
+    ) -> some View {
+        FittedSheetBody(content: self, title: title, expands: expands, limit: limit, measuring: measuring, resizing: resizing, onClose: onClose)
+            // A regular presenter still presents a compact sheet. Size and
+            // draw it with the same traits from the first layout pass.
+            .environment(\.horizontalSizeClass, .compact)
     }
 }
 
-/// A fitted sheet's height, one detent (and `.large` where it expands).
-/// SwiftUI applies a changed detent unanimated, whatever the transaction (16
-/// Dec: the welcome card stepped 19 pt in one frame on each page swap; moving
-/// it by selection between two detents also stepped, and dropping the old one
-/// sent the sheet to its large height). So a change moves the sheet's own
-/// `UISheetPresentationController` first, in `resizing`, and only then
-/// hands SwiftUI the same height, which then moves nothing. A change
-/// while the sheet rises waits for the rise to end and springs: the sheet
-/// rises at its estimate and glides to its measure after (9bfbca758).
-/// SwiftUI's own change inside the rise stepped it, early as late (16 Dec:
-/// 10 pt in one frame, the card's facts landing at the rise's end; 17 Dec:
-/// 500 to 531 in one frame, the series landing early under a busy main
-/// thread, on main too).
-///
-/// With no `resizing` the measure goes to SwiftUI at once when it's a few
-/// points off the estimate (an iPhone whose bar isn't the Duo's). Once: it
-/// drops a second change in the rise (24 Dec: the synopsis stayed 140 too
-/// tall). Any other waits for the rise's end: most are the content before it
-/// has the sheet's width, and it's back at its height a pass later.
+private struct FittedSheetBody<Content: View>: View {
+    let content: Content
+    let title: Text
+    let expands: Bool
+    let limit: CGFloat
+    let measuring: Bool
+    let resizing: Animation?
+    let onClose: () -> Void
+
+    @Environment(\.self) private var environment
+    @State private var estimate = SheetEstimate()
+    @State private var measured: CGFloat?
+
+    var body: some View {
+        let inlineBar = estimate.presentation.inlineBar
+        let height = measured ?? estimate.height(of: content, in: environment)
+        let fit = FittedSheetDetents.Fit(height: min(height, limit), expands: expands || height > limit)
+        NavigationStack {
+            ScrollView {
+                content
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .containerBackground(.clear, for: .navigation)
+            // Only measure with the inline bar in place. Earlier passes
+            // can have zero width, just the grabber or a large title.
+            // An alignment anchor would pad this inset to the sheet itself.
+            .onScrollGeometryChange(for: CGFloat?.self) { geometry in
+                let bar = geometry.contentInsets.top
+                guard abs(bar - inlineBar) < 1 else { return nil }
+                return geometry.contentSize.height + bar
+            } action: { _, next in
+                // Layout can return to the opening height in the same frame.
+                // Compare with the last reading so it cancels pending growth.
+                guard measuring, let next, measured?.movedPastAPoint(to: next) != false else { return }
+                measured = next
+            }
+            .sheetChrome(title, onClose: onClose)
+        }
+        .modifier(FittedSheetDetents(fit: fit, resizing: resizing))
+        .duoSheetPlacement()
+    }
+}
+
+/// SwiftUI reads the detents before laying out the scroll view. Size its
+/// actual content once at the outset, including any cached answer.
+private final class SheetEstimate {
+    private(set) lazy var presentation = FittedSheet.presentation
+    private var height: CGFloat?
+
+    /// - Parameter environment: the sheet's own, for its type size and pose.
+    func height(of content: some View, in environment: EnvironmentValues) -> CGFloat {
+        if let height { return height }
+        let host = UIHostingController(rootView: content
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(\.self, environment))
+        host.safeAreaRegions = []
+        let width = presentation.width(in: environment.windowSize.width)
+        let size = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        let fitted = size.height + presentation.inlineBar
+        height = fitted
+        return fitted
+    }
+}
+
+/// SwiftUI steps a detent change even inside an animation and drops a
+/// second change during presentation. Grow after the rise through
+/// UIKit before updating SwiftUI.
 private struct FittedSheetDetents: ViewModifier {
     struct Fit: Equatable {
         let height: CGFloat
         let expands: Bool
     }
-
-    /// The most a device's bar is off `FittedSheet.barEstimate`.
-    private static let barDifference: CGFloat = 8
 
     let fit: Fit
     let resizing: Animation?
@@ -115,12 +144,7 @@ private struct FittedSheetDetents: ViewModifier {
                     Self.apply(next, to: $applied, on: handle.controller, resizing)
                     return
                 }
-                if resizing == nil, !handle.changedInRise, abs(next.height - applied.height) <= Self.barDifference {
-                    handle.changedInRise = true
-                    handle.waiting = nil
-                    applied = next
-                    return
-                }
+                guard next.height > applied.height || next.expands != applied.expands || handle.waiting != nil else { return }
                 // An animation of ours inside the rise broke it (16 Dec:
                 // 489 down to 431, up, then a snap to 478).
                 let queued = handle.waiting != nil
@@ -140,12 +164,14 @@ private struct FittedSheetDetents: ViewModifier {
                 }
                 if !queuedForEnd {
                     handle.waiting = nil
-                    applied = next
+                    Self.apply(next, to: binding, on: handle.controller, resizing)
                 }
             }
     }
 
     private static func apply(_ fit: Fit, to applied: Binding<Fit>, on controller: UISheetPresentationController?, _ resizing: Animation?) {
+        let current = applied.wrappedValue
+        guard fit.height > current.height || (fit.height == current.height && fit.expands && !current.expands) else { return }
         if let controller, let resizing {
             let detent = UISheetPresentationController.Detent.Identifier("fitted-\(fit.height)")
             UIView.animate(resizing) {
@@ -164,8 +190,6 @@ private final class SheetHandle {
     weak var controller: UISheetPresentationController?
     /// A height that came late in the rise, for its end.
     var waiting: FittedSheetDetents.Fit?
-    /// SwiftUI has had the one change it takes in the rise.
-    var changedInRise = false
 }
 
 /// Finds the presented controller's sheet up the responder chain.

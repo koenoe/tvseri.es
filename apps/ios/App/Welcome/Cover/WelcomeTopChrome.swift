@@ -48,6 +48,8 @@ struct WelcomeTopChrome: View {
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.windowCameraLine) private var windowCameraLine
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isSceneCaptured) private var captured
+    @State private var barTrailing: CGFloat = 0
     @State private var camera = WelcomeCameraClearance()
 
     var body: some View {
@@ -91,6 +93,9 @@ struct WelcomeTopChrome: View {
         .frame(minHeight: Self.rowHeight(typeSize))
         .frame(maxWidth: .infinity)
         .background {
+            if pose == .tall {
+                TopBarTrailingInset(inset: $barTrailing)
+            }
             Color.clear.onGeometryChange(for: WelcomeCameraClearance.self) { proxy in
                 let cameras = proxy.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame)
                 return WelcomeCameraClearance(cameras: cameras, row: CGRect(origin: .zero, size: proxy.size))
@@ -100,9 +105,9 @@ struct WelcomeTopChrome: View {
 
     /// Closed upright the row is too narrow for the dots centred between
     /// Back and the server's `Later` beside the camera, so they follow Back;
-    /// held tall at the accessibility sizes too, `Later` beside the clock.
+    /// held tall too when the clock widens or the text grows.
     private var dotsBesideBack: Bool {
-        pose == .closed || (pose == .tall && typeSize.isAccessibilitySize)
+        pose == .closed || (pose == .tall && (typeSize.isAccessibilitySize || clearance.trailing > TopBarTrailingInset.normal))
     }
 
     private func indicator(_ step: Step) -> some View {
@@ -118,7 +123,9 @@ struct WelcomeTopChrome: View {
         // The open display's row sits on the status line, clear of its
         // camera (device-checked); held tall the clock is on that line, open
         // wide in the vertical bar.
-        if pose == .tall { return WelcomeCameraClearance(trailing: WelcomeCameraClearance.tallClockTrailing) }
+        if pose == .tall {
+            return WelcomeCameraClearance(trailing: TopBarTrailingInset.clearance(bar: barTrailing, captured: captured))
+        }
         guard !kitWide else { return WelcomeCameraClearance() }
         guard camera == WelcomeCameraClearance(), pose == .closed, windowSafeTop == 0, windowCameraLine == nil else {
             return camera

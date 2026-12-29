@@ -7,6 +7,15 @@ import Testing
 /// across tabs, modals, and floating chrome.
 @MainActor
 struct DesignSystemGuardrailTests {
+    @Test func contentHeightDetentsGoThroughFittedSheet() throws {
+        try forEachSource { name, source in
+            // The profile's fixed 410 pt stop is independent of its content.
+            if name != "Kit/FittedSheet.swift", name != "Profile/Shell/ProfileOverlayHost.swift" {
+                #expect(!source.contains(/\.presentationDetents\([^)]*\.height\(/), "\(name) should use fittedSheet")
+            }
+        }
+    }
+
     @Test func platformSignInUsesTheSharedPresenter() throws {
         try forEachSource { name, source in
             if name != "SignIn/BrowserSheet.swift" {

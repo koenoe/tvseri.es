@@ -12,12 +12,9 @@ struct UpToSheet: View {
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.self) private var environment
-    @State private var measuredHeight: CGFloat = 0
-    @State private var estimate = SheetEstimate()
 
     var body: some View {
-        let form = UpToPanelBody(
+        UpToPanelBody(
             page: page,
             series: series,
             initialTarget: initialTarget,
@@ -26,18 +23,7 @@ struct UpToSheet: View {
             toast: toast,
             onClose: onClose
         )
-
-        NavigationStack {
-            ScrollView {
-                form
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
-            .measuresFittedSheet($measuredHeight)
-            .sheetChrome(Text("Which episode did you watch last?"), onClose: onClose)
-        }
-        .fittedSheetDetents(measured: measuredHeight, estimate: estimate.height(of: form, in: environment), expands: true, resizing: nil)
-        .duoSheetPlacement()
+        .fittedSheet(Text("Which episode did you watch last?"), expands: true, onClose: onClose)
         .overlay {
             ToastOverlay(center: toast)
         }

@@ -8,21 +8,21 @@ struct WelcomeCardBackdrop: View {
     let isRegular: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .top) {
-                Color(ink: colorHex)
-                HeroShade(
-                    kind: .show,
-                    backdrop: backdrop,
-                    color: colorHex,
-                    includeReachInFrame: true,
-                    height: heroHeight(for: proxy.size.height)
-                )
-                .environment(\.windowSize, proxy.size)
+        // Only the artwork needs geometry. The ink fills the presentation.
+        Color(ink: colorHex)
+            .overlay(alignment: .top) {
+                GeometryReader { proxy in
+                    HeroShade(
+                        kind: .show,
+                        backdrop: backdrop,
+                        color: colorHex,
+                        includeReachInFrame: true,
+                        height: heroHeight(for: proxy.size.height)
+                    )
+                    .environment(\.windowSize, proxy.size)
+                }
             }
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-        }
-        .ignoresSafeArea()
+            .ignoresSafeArea()
     }
 
     /// Full-bleed on regular-width surfaces (the Duo open, tall and wide);

@@ -87,8 +87,6 @@ nonisolated enum RemoteMetrics {
     static let icon: CGFloat = 20
     /// Open wide popover width (`w-84` = 336 pt).
     static let popoverWidth: CGFloat = 336
-    /// Held tall sheet's first frame before keys are measured.
-    static let sheetEstimate: CGFloat = 56 + 104 + Spacing.s8 + 104 + Spacing.s16
 }
 
 extension EnvironmentValues {

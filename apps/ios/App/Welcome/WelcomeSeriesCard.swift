@@ -45,9 +45,6 @@ struct WelcomeSeriesCard: View {
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.kitWide) private var kitWide
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -57,11 +54,9 @@ struct WelcomeSeriesCard: View {
     @State private var holdsHeight = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
-    /// Held tall, the card and the sheet's bar over it (`measuresFittedSheet`).
-    @State private var measuredHeight: CGFloat = 0
 
     private var isRegular: Bool {
-        horizontalSizeClass == .regular
+        onClose != nil && horizontalSizeClass == .regular
     }
 
     private var resolvedSeries: Series? {
@@ -91,30 +86,24 @@ struct WelcomeSeriesCard: View {
                 } else {
                     VStack(spacing: 0) {
                         closedBar(onClose: onClose)
-                        scrollableCardStage
+                        ScrollView {
+                            paddedStage
+                        }
+                        .scrollIndicators(.hidden)
+                        .scrollBounceBehavior(.basedOnSize)
+                        .defaultScrollAnchor(.bottom, for: .alignment)
                     }
                     .background { backdrop }
                 }
             } else {
-                NavigationStack {
-                    scrollableCardStage
-                        .containerBackground(.clear, for: .navigation)
-                        .sheetChrome()
-                        .toolbar {
-                            SheetClose { dismiss() }
-                        }
-                }
-                // Held tall the sheet fits the card (DESIGN.md, Sheets): it
-                // rises at the ghosts' height, then springs as the card does
-                // to the series landing and to each page swapped in.
-                .fittedSheetDetents(
-                    measured: measuredHeight,
-                    estimate: sheetEstimate,
-                    resizing: reduceMotion ? nil : PageSwap.resize
-                )
-                .duoSheetPlacement()
-                .presentationContentInteraction(.scrolls)
-                .presentationBackground { backdrop }
+                paddedStage
+                    .fittedSheet(
+                        measuring: Self.measuresAsSheet(pose: pose, windowSafeTop: windowSafeTop, isSheet: onClose == nil),
+                        resizing: reduceMotion ? nil : PageSwap.resize,
+                        onClose: { dismiss() }
+                    )
+                    .presentationContentInteraction(.scrolls)
+                    .presentationBackground { backdrop }
             }
         }
         .task(id: tile.seriesId) { await load() }
@@ -125,43 +114,17 @@ struct WelcomeSeriesCard: View {
     /// moves the card to another form (`DuoOverlayHost`), and a detent
     /// changed while the sheet rotates held UIKit's layout for good
     /// (`bb710872a`).
-    private var measuring: Binding<CGFloat>? {
-        Self.measuresAsSheet(pose: pose, windowSafeTop: windowSafeTop, isSheet: onClose == nil) ? $measuredHeight : nil
-    }
-
     static func measuresAsSheet(pose: Pose, windowSafeTop: CGFloat, isSheet: Bool) -> Bool {
         isSheet && pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
     }
 
-    /// The sheet's first detent: the ghost page in the stage's padding,
-    /// under the bar, rounded up as the measure is.
-    private var sheetEstimate: CGFloat {
-        let page = WelcomeCardLayout.ghostHeight(
-            compact: !isRegular,
-            isOut: tile.premiere == nil,
-            wide: kitWide,
-            typeSize: typeSize,
-            displayScale: displayScale
-        )
-        return (Spacing.s16 + page + Spacing.s24 + FittedSheet.barEstimate).rounded(.up)
-    }
-
-    private var scrollableCardStage: some View {
-        ScrollView {
-            cardStage
-                .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .bottomLeading)
-                .padding(.horizontal, Spacing.page)
-                .padding(.top, Spacing.s16)
-                .padding(.bottom, Spacing.s24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        // Short content sits on the card's foot; not on a fitted sheet,
-        // where it fills the sheet, and the anchor's top padding would be
-        // measured as content (`measuresFittedSheet`).
-        .defaultScrollAnchor(measuring == nil ? .bottom : nil, for: .alignment)
-        .measuresFittedSheet(measuring)
+    private var paddedStage: some View {
+        cardStage
+            .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .bottomLeading)
+            .padding(.horizontal, Spacing.page)
+            .padding(.top, Spacing.s16)
+            .padding(.bottom, Spacing.s24)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func closedBar(onClose: @escaping () -> Void) -> some View {

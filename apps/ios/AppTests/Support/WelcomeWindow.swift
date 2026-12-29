@@ -10,20 +10,22 @@ import UIKit
 struct WelcomeWindow {
     let window: UIWindow
     let run: WelcomeRun
+    let model: AppModel
 
     /// Every request the app sent.
     let log = RequestLog()
 
-    init(at part: SetupPart?, in pose: SnapshotWindow.Pose, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws {
+    init(at part: SetupPart?, in pose: SnapshotWindow.Pose, systemInsets: UIEdgeInsets? = nil, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws {
         AccessibilityTree.enable()
         let model = AppModel(services: DemoServices.services(.signedIn, log: log, gates: gates, answers: answers))
+        self.model = model
         await model.refresh()
         let run = WelcomeRun(at: part, model: model)
         self.run = run
         window = try SnapshotWindow.show(
             WelcomeCover(run: run, onClose: {})
                 .environment(model),
-            in: pose
+            in: pose, systemInsets: systemInsets
         )
         #expect(await SnapshotWindow.frames(until: { run.session.welcome != nil }, limit: 600), "\(pose.name): the welcome never loaded")
         await SnapshotWindow.settle()

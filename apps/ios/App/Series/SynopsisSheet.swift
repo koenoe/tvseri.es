@@ -5,21 +5,15 @@ import SwiftUI
 /// tall (16 pt top, 28 pt bottom, sized snugly to its paragraphs up
 /// to `.large`), and `SynopsisPanelBody` inside `SeriesWidePanels` open wide.
 /// The paragraphs run in the page's readable column, at its left inset and
-/// width (owner's call), so the pre-measured height is the sheet's height.
+/// width.
 /// A person's Biography is the same sheet with its own title and text.
 struct SynopsisSheet: View {
     let text: String
     let title: String
-    /// Pre-measured height from the hero (`SynopsisProbe`) so the sheet rises
-    /// once to its final detent with no mid-flight re-target.
     var column: SynopsisColumn? = nil
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.self) private var environment
-    @State private var measuredHeight: CGFloat = 0
-    /// Without a column (a biography), whose page measures nothing for it.
-    @State private var estimate = SheetEstimate()
     /// The sheet's left edge in the window turns the column's window inset
     /// into the sheet's.
     @State private var sheetMinX: CGFloat = 0
@@ -33,23 +27,9 @@ struct SynopsisSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                paragraphs
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
+        paragraphs
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { sheetMinX = $0 }
-            .measuresFittedSheet($measuredHeight)
-            .sheetChrome(Text(verbatim: title), onClose: onClose)
-        }
-        .fittedSheetDetents(
-            measured: min(measuredHeight, Self.expandableThreshold),
-            estimate: min(estimatedHeight, Self.expandableThreshold),
-            expands: (measuredHeight > 0 ? measuredHeight : estimatedHeight) > Self.expandableThreshold,
-            resizing: nil
-        )
-        .duoSheetPlacement()
+            .fittedSheet(Text(verbatim: title), limit: Self.expandableThreshold, onClose: onClose)
     }
 
     private var paragraphs: some View {
@@ -70,10 +50,6 @@ struct SynopsisSheet: View {
     /// to `.large` on scroll; shorter synopses fit completely so they stay
     /// locked to their fitted detent with no empty growth.
     private static let expandableThreshold: CGFloat = 420
-
-    private var estimatedHeight: CGFloat {
-        column.map { $0.height + Self.top + Self.bottom + FittedSheet.barEstimate } ?? estimate.height(of: paragraphs, in: environment)
-    }
 }
 
 extension SynopsisSheet {

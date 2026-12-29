@@ -8,8 +8,7 @@ import UIKit
 /// The series card's facts take their ghosts' height when the series lands
 /// with a three-line synopsis (16 Dec: the ghost's meta row, synopsis gaps
 /// and rating were 6, 12 and 18 pt off, and the card shrank 10 pt under the
-/// held-tall sheet). A shorter synopsis still changes the height; the
-/// sheet springs to it (`theSeriesLandingInTheRiseNeverSteps`).
+/// held-tall sheet).
 @MainActor
 struct WelcomeCardGhostTests {
     @Test(arguments: [true, false])
@@ -21,15 +20,6 @@ struct WelcomeCardGhostTests {
             let loaded = Self.height(WelcomeCardFacts(series: series, provider: provider, isOut: true, compact: compact), width: width)
             #expect(abs(ghost - loaded) < 1, "compact \(compact), provider \(provider != nil), \(width) wide: the ghost \(ghost), loaded \(loaded)")
         }
-    }
-
-    /// The rating block the estimate counts is the one `IMDbRating` draws.
-    @Test(arguments: [false, true])
-    func theEstimatesRatingIsTheBadgesHeight(wide: Bool) {
-        let rating = Series.IMDb(rating: Series.IMDb.Rating(value: "7.9", votes: "121.6K"), url: nil)
-        let drawn = Self.height(IMDbRating(imdb: rating).environment(\.kitWide, wide), width: 400)
-        let counted = IMDbRating.ratedHeight(wide: wide, typeSize: .large, displayScale: 3)
-        #expect(abs(drawn - counted) < 1, "wide \(wide): drawn \(drawn), counted \(counted)")
     }
 
     /// A width at which the series' synopsis takes exactly three lines.

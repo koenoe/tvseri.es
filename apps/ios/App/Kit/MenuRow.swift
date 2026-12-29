@@ -19,17 +19,6 @@ enum MenuRow {
     /// A card's (`MenuRowLabel.isCard`): its inset and the gap between two.
     static let cardInset = Spacing.s16
     static let cardSpacing = Spacing.s8
-
-    /// A row's height as `MenuRowLabel` lays it out at `typeSize` on a
-    /// screen of `displayScale`, its name on one line: its inset around the
-    /// taller of the square and the name (with its line under it). For a
-    /// sheet's first detent, before its rows have measured themselves
-    /// (`SignInSheet`).
-    static func height(withLine: Bool, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
-        let name = KitFont.bodySm.laidOutLineBox(wide: false, weight: .medium, typeSize: typeSize, displayScale: displayScale)
-        let line = withLine ? lineGap + KitFont.meta.laidOutLineBox(wide: false, typeSize: typeSize, displayScale: displayScale) : 0
-        return inset * 2 + max(iconBox, name + line)
-    }
 }
 
 /// A menu row (the boards' `.mrow`): a glyph in a soft square, a name, an

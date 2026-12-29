@@ -45,8 +45,7 @@ struct WelcomeCardSeriesPage<Answers: View>: View {
     }
 }
 
-/// The series page's spacing and boxes, shared by its views and its
-/// ghost height.
+/// The series page's spacing and boxes.
 enum WelcomeCardLayout {
     /// Between the page's blocks (facts, synopsis, rating, answers).
     static let blockTop = Spacing.s20
@@ -57,22 +56,5 @@ enum WelcomeCardLayout {
 
     static func metaTop(compact: Bool) -> CGFloat {
         compact ? Spacing.s16 : Spacing.s24
-    }
-
-    /// The page's height as its ghosts lay it out (the series still to
-    /// come), its answers one row: the logo's box, the facts' meta line,
-    /// three synopsis lines and, for a series that's out, the rating, then
-    /// the question and a row of `md` capsules, each line rounded to the
-    /// pixel as `Text` lays it out. For the held-tall sheet's first detent
-    /// (`fittedSheetDetents`), before the card has measured itself.
-    static func ghostHeight(compact: Bool, isOut: Bool, wide: Bool, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
-        func line(_ token: KitFont, _ weight: Font.Weight? = nil) -> CGFloat {
-            token.laidOutLineBox(wide: wide, weight: weight, typeSize: typeSize, displayScale: displayScale)
-        }
-        let meta = metaTop(compact: compact) + max(30, line(.meta))
-        let synopsis = blockTop + 3 * line(.synopsis)
-        let rating: CGFloat = isOut ? blockTop + IMDbRating.ratedHeight(wide: wide, typeSize: typeSize, displayScale: displayScale) : 0
-        let answers = blockTop + line(.bodySm, .semibold) + Spacing.s12 + CapsuleSize.md.scaledHeight(at: typeSize)
-        return titleBox(compact: compact).height + meta + synopsis + rating + answers
     }
 }

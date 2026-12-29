@@ -3,49 +3,30 @@ import UIKit
 
 /// The synopsis sheet's text column, measured on the page before Read more
 /// is tapped: where the page's text starts in the window, the width it
-/// runs (the page's column, no wider than the system's readable width) and
-/// the synopsis' height at that width. The sheet presents at that height
-/// from its first frame (no fitted detent sizes an iPhone sheet: the
-/// iOS 27 SDK's `presentationSizing` acts only on form and page sheets).
+/// runs (no wider than the system's readable width).
 nonisolated struct SynopsisColumn: Equatable, Sendable {
     var minX: CGFloat
     var width: CGFloat
-    var height: CGFloat
 }
 
-/// The hidden measure, in the hero's column: the synopsis laid out as the
-/// sheet will lay it out (`SynopsisParagraphs`) at the column's width or
-/// the readable width (UIKit's `readableContentGuide` for the window,
-/// which follows Dynamic Type), whichever is narrower, written to the
-/// page's `SynopsisColumn`.
+/// The page's column capped to UIKit's readable width at this type size.
 struct SynopsisProbe: View {
-    let text: String
     @Binding var measured: SynopsisColumn?
 
     @Environment(\.windowSize) private var windowSize
-    @State private var column: CGFloat = 0
     @State private var readable: CGFloat = .infinity
 
     var body: some View {
         Color.clear
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { column = $0 }
             .overlay(alignment: .topLeading) {
                 ReadableWidth { readable = $0 }
                     .frame(width: windowSize.width, height: 1)
                     .hidden()
             }
-            .overlay(alignment: .topLeading) {
-                if column > 0 {
-                    SynopsisParagraphs(text: text)
-                        .frame(width: min(column, readable), alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .hidden()
-                        .onGeometryChange(for: SynopsisColumn.self) { proxy in
-                            let frame = proxy.frame(in: .global)
-                            return SynopsisColumn(minX: frame.minX, width: frame.width, height: frame.height)
-                        } action: { measured = $0 }
-                }
-            }
+            .onGeometryChange(for: SynopsisColumn.self) { [readable] proxy in
+                let frame = proxy.frame(in: .global)
+                return SynopsisColumn(minX: frame.minX, width: min(frame.width, readable))
+            } action: { measured = $0 }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

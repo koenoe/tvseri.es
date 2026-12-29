@@ -304,6 +304,7 @@ The Remote's `remote-surface` steps (each mixed from the ground and white, whate
 - Try again on the failed welcome reloads the steps and services together.
 - A series that fails to load offers Try again in its own card.
 - Returning from another app refreshes connected passes in both Welcome and Settings.
+- The last step keeps its placeholder line and capsule until the history response supplies the action.
 
 ### Hero shade
 

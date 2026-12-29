@@ -25,12 +25,25 @@ struct WelcomeBottomBar: View {
     private var session: WelcomeSession { run.session }
 
     var body: some View {
+        Group {
+            if flow.part == .history, run.settings.welcomeHistory == nil, run.settings.welcomeHistoryFailure == nil {
+                WelcomeSkeletonFoot(leading: .line)
+            } else {
+                controls
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barTop = $0 }
+        .onChange(of: run.onOpening ? nil : barTop, initial: true) { _, top in run.toast.pinnedBarTop = top }
+        .onDisappear { run.toast.pinnedBarTop = nil }
+    }
+
+    private var controls: some View {
         let part = flow.part
         let withSearch = part == .watching || part == .watched
         let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
         let snappy: Animation? = reduceMotion ? nil : .snappy(duration: 0.2)
 
-        GlassEffectContainer(spacing: Spacing.s8) {
+        return GlassEffectContainer(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s8) {
                 if withSearch {
                     @Bindable var search = run.search
@@ -88,9 +101,6 @@ struct WelcomeBottomBar: View {
         .animation(snappy, value: withSearch)
         .welcomeFootFrame()
         .onChange(of: searchFocused) { _, focused in run.search.isFocused = focused }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barTop = $0 }
-        .onChange(of: run.onOpening ? nil : barTop, initial: true) { _, top in run.toast.pinnedBarTop = top }
-        .onDisappear { run.toast.pinnedBarTop = nil }
     }
 
     private var primaryLabel: String {

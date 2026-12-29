@@ -1,6 +1,8 @@
 import Core
 import SwiftUI
 
+enum WelcomeCardFocus: Hashable { case answer, back }
+
 /// Overlay target for presenting `WelcomeSeriesCard` through `DuoOverlayHost`,
 /// as `EpisodeSheet` on every pose:
 /// - Held tall (iPhone / Duo Tall): the fitted `.sheet`, without
@@ -47,7 +49,19 @@ struct WelcomeSeriesCard: View {
     @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
-    @State private var pickingUpTo = false
+    @Environment(\.windowSize) private var windowSize
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AccessibilityFocusState(for: .voiceOver) private var focus: WelcomeCardFocus?
+    @State private var direction: CGFloat?
+    @State private var measured: Measurement?
+
+    private var pickingUpTo: Bool { direction == 1 }
+
+    private nonisolated struct Measurement: Equatable, Sendable {
+        let window: CGSize
+        let typeSize: DynamicTypeSize
+        let height: CGFloat
+    }
     @State private var selectedSeason = 1
     @State private var historyFailed = false
 
@@ -71,12 +85,12 @@ struct WelcomeSeriesCard: View {
                                 closedBar(onClose: onClose)
                                 cardStage
                                     .padding(.horizontal, Spacing.page)
-                                    .padding(.top, 96)
                                     .padding(.bottom, Spacing.s24)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .defaultScrollAnchor(.bottom, for: .initialOffset)
                     .background { backdrop }
                     .recordsSnapshotFrame("welcome-card")
                 } else {
@@ -94,9 +108,10 @@ struct WelcomeSeriesCard: View {
             } else {
                 paddedStage
                     .fittedSheet(
-                        resizing: reduceMotion ? nil : PageSwap.resize,
+                        resizing: reduceMotion ? nil : DuoOverlayMotion.layout,
                         onClose: { dismiss() }
                     )
+                    .defaultScrollAnchor(.bottom, for: .initialOffset)
                     .presentationContentInteraction(.scrolls)
                     .presentationBackground { backdrop }
             }
@@ -137,27 +152,36 @@ struct WelcomeSeriesCard: View {
 
     // MARK: Pages
 
-    /// The card's two pages: the series and, from "I'm up to…" (or
-    /// Watched's season pick), Back over the glass picker. One is drawn at
-    /// a time (`PageSwapStage`): the series leaves, then the picker rises
-    /// in, so no two pages of text are ever drawn over each other. The card
-    /// keeps its height (`heldHeight`): it never shrinks while it's open.
+    /// Size both pages together once, using the loading panel for the
+    /// episodes. Only the active page stays in the hierarchy.
     private var cardStage: some View {
-        PageSwapStage(page: pickingUpTo ? CardPage.picker : .series) { drawn in
-            switch drawn {
-            case .series:
-                seriesPage
-                    .recordsSnapshotFrame("welcome-card-series")
-            case .picker:
-                pickerPage
-                    .recordsSnapshotFrame("welcome-card-picker")
+        let floor = measured.flatMap { $0.window == windowSize && $0.typeSize == typeSize ? $0.height : nil }
+        let offersPicker = WelcomeCardAnswers.offersPicker(part: part, premiere: tile.premiere, seasons: offeredSeasons)
+        return ZStack(alignment: .bottomLeading) {
+            if floor == nil, offersPicker, !pickingUpTo {
+                pickerPage(sizing: true)
+                    .hidden()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
+            Group {
+                if pickingUpTo {
+                    pickerPage(sizing: false)
+                        .recordsSnapshotFrame("welcome-card-picker")
+                } else {
+                    seriesPage
+                        .recordsSnapshotFrame("welcome-card-series")
+                        .padding(.top, maxCardHeight == nil ? 0 : 96)
+                }
+            }
+            .welcomeStepArrives(direction, inCard: true)
+            .replacedAtOnce(id: pickingUpTo)
         }
-        .heldHeight(true)
-    }
-
-    private enum CardPage: Hashable {
-        case series, picker
+        .frame(minHeight: floor, alignment: .bottomLeading)
+        .onGeometryChange(for: Measurement.self) { [windowSize, typeSize] proxy in
+            Measurement(window: windowSize, typeSize: typeSize, height: proxy.size.height)
+        } action: { measured = $0 }
+        .onChange(of: pickingUpTo) { _, picking in focus = picking ? .back : .answer }
     }
 
     @ViewBuilder
@@ -180,22 +204,29 @@ struct WelcomeSeriesCard: View {
                 premiere: tile.premiere,
                 welcome: welcome,
                 seasons: offeredSeasons,
-                onPick: { pickingUpTo = true },
+                focus: $focus,
+                onPick: { direction = 1 },
                 onAnswer: submit
             )
         }
     }
 
-    private var pickerPage: some View {
+    private var history: SeriesHistory? {
+        model.phase == .signedIn ? model.seriesStore.existing(tile.seriesId)?.history : nil
+    }
+
+    private func pickerPage(sizing: Bool) -> some View {
         WelcomeCardPickerPage(
             part: part,
             welcome: welcome,
-            history: page?.history,
-            historyFailed: historyFailed,
-            ghostChips: Series.SeasonOption.ghostChips(resolvedSeries?.seasons.first { $0.number == selectedSeason }),
+            history: sizing ? nil : history,
+            sizing: sizing,
+            historyFailed: !sizing && historyFailed,
+            room: .init(history: history, series: resolvedSeries, seasons: offeredSeasons),
+            focus: $focus,
             seasons: offeredSeasons,
             selectedSeason: $selectedSeason,
-            onBack: { pickingUpTo = false },
+            onBack: { direction = -1 },
             onRetry: retryHistory,
             onAnswer: submit
         )
@@ -244,7 +275,7 @@ struct WelcomeSeriesCard: View {
     /// part way…, and their note) take their shape on the first frame (the
     /// web's `cardSeasons`).
     private var offeredSeasons: [Int] {
-        if let history = page?.history {
+        if let history {
             return history.seasonsToOffer
         }
         if let series = resolvedSeries {

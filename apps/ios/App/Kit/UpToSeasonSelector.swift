@@ -20,6 +20,20 @@ struct UpToSeasonSelector: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// One tab's label sets the height even before the seasons arrive.
+    static func placeholder(_ label: String) -> some View {
+        tabLabel(label)
+            .padding(Spacing.s4)
+            .hidden()
+            .overlay { Ghost(shape: RoundedRectangle(cornerRadius: 10)) }
+    }
+
+    private static func tabLabel(_ label: String) -> some View {
+        Text(verbatim: label)
+            .kitFont(.bodySm, weight: .medium)
+            .frame(minHeight: 30)
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
@@ -36,12 +50,10 @@ struct UpToSeasonSelector: View {
                                 Circle()
                                     .fill(progress.dot)
                                     .frame(width: 6, height: 6)
-                                Text(verbatim: label(season.seasonNumber))
-                                    .kitFont(.bodySm, weight: .medium)
+                                Self.tabLabel(label(season.seasonNumber))
                                     .foregroundStyle(selected ? .white : .white.opacity(0.6))
                             }
                             .padding(.horizontal, Spacing.s12)
-                            .frame(minHeight: 30)
                             .background(selected ? .white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7))
                             .padding(.vertical, Spacing.s6 + 1)
                             .contentShape(.rect)

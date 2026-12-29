@@ -202,6 +202,8 @@ private struct HeroFactItem: View {
 /// tabular), the service's logo tile 24 pt (r6), 8 apart. Either is left out
 /// without one; not links.
 struct RatingAndProvider: View {
+    static let size: CGFloat = 30
+
     let rating: Series.ContentRating?
     let provider: Series.Provider?
 
@@ -214,7 +216,7 @@ struct RatingAndProvider: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .padding(.horizontal, Spacing.s6)
-                    .frame(minWidth: 30, minHeight: 30)
+                    .frame(minWidth: Self.size, minHeight: Self.size)
                     .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.6), lineWidth: 1) }
                     .opacity(0.65)
                     .accessibilityLabel(rating.label)
@@ -223,7 +225,7 @@ struct RatingAndProvider: View {
                 LogoMark(url: provider.logo, slot: .icon) {
                     Color.white.opacity(0.1)
                 }
-                .frame(width: 30, height: 30)
+                .frame(width: Self.size, height: Self.size)
                 .clipShape(.rect(cornerRadius: 5))
                 .opacity(provider.isDimmed ? 0.55 : 1)
                 .saturation(provider.isDimmed ? 0.4 : 1)

@@ -12,24 +12,35 @@ enum WelcomeGlass {
     static let visibleRows = 4
     /// The scrolling grid's height: four 40 pt rows and a part of the next.
     static let scrollHeight: CGFloat = 196
+    static func gridHeight(rows: Int, size: WelcomeChip.Size) -> CGFloat {
+        guard rows <= visibleRows else { return scrollHeight }
+        return CGFloat(rows) * size.height + CGFloat(rows - 1) * chipSpacing
+    }
+
     /// Every chip's target, whatever it draws (HIG, hit targets).
     static let hitHeight: CGFloat = 44
 }
 
 /// The glass panel: the content on the card's material, inside its rim.
 struct WelcomeGlassPanel<Content: View>: View {
+    var sizing = false
     @ViewBuilder let content: Content
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: WelcomeGlass.radius)
-        content
+        let panel = content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(WelcomeGlass.padding)
-            .background(.ultraThinMaterial, in: shape)
-            .background(.white.opacity(0.06), in: shape)
-            .overlay {
-                shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
-            }
+        if sizing {
+            panel
+        } else {
+            panel
+                .background(.ultraThinMaterial, in: shape)
+                .background(.white.opacity(0.06), in: shape)
+                .overlay {
+                    shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
+                }
+        }
     }
 }
 

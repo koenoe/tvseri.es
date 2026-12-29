@@ -6,7 +6,7 @@ import UIKit
 @testable import tvseries
 
 /// The welcome's series card swaps to its "I'm up to…" picker one page at a
-/// time (`PageSwapStage`): the owner's recording (16 Dec, closed) showed the
+/// time: the owner's recording (16 Dec, closed) showed the
 /// series page and the picker crossfading, both legible at once, the logo
 /// cut under the header and the card holding the taller page's height.
 extension WindowSuites {
@@ -111,6 +111,110 @@ extension WindowSuites {
             return layer.sublayers?.compactMap { groundFoot(in: $0, relativeTo: screen, sheet: sheet) }.max()
         }
 
+        private static func cardSeries(lines: Int) -> String {
+            DemoContract.edited(DemoTulsaKingData.series) { series in
+                series["description"] = ["Dwight arrives in Tulsa.", "He meets a stranger.", "They plan a deal."].prefix(lines).joined(separator: "\n")
+                var seasons = series["seasons"] as? [[String: Any]] ?? []
+                if let first = seasons.firstIndex(where: { $0["number"] as? Int == 1 }) {
+                    seasons[first]["sub"] = "2022 · 24 episodes"
+                }
+                series["seasons"] = seasons
+            }
+        }
+
+        @Test(arguments: SnapshotWindow.all, [1, 3])
+        func aShorterPageGivesItsSpareRoomToThePicture(_ pose: SnapshotWindow.Pose, lines: Int) async throws {
+            let tile = WelcomeTile.tulsaKing()
+            let path = "/api/app/series/\(tile.seriesId)"
+            let stage = try await WelcomeWindow(at: .watching, in: pose, systemInsets: pose.name == "tall" ? pose.systemInsets : nil, answers: [
+                path: Self.cardSeries(lines: lines), "\(path)/history": try Self.longSeason(at: 0)
+            ])
+            defer { stage.hide() }
+            let window = stage.window
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "closed" ? .compact : .regular
+            _ = try await stage.model.load(.series(tile.seriesId, region: stage.model.welcomeRegion))
+            stage.openCard(.watching, tile: tile)
+            await stage.historyLanded()
+            await SnapshotWindow.frames(40)
+            let surface = try #require(Self.surface(in: window))
+            let answers = try #require(SnapshotFrames.frames["welcome-card-answers"])
+            let logo = try #require(SnapshotFrames.frames["welcome-card-logo"])
+            Measures.record("\(pose.name) \(lines) surface \(surface), answers \(answers), logo \(logo)")
+            SnapshotPNG.save(window, as: "card-\(pose.name)-\(lines)")
+            #expect((0...60).contains(surface.maxY - answers.maxY))
+        }
+
+        @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.iPhone])
+        func thePickerReserveNeverPushesTheAnswersOffScreen(_ pose: SnapshotWindow.Pose) async throws {
+            let stage = try await WelcomeWindow(at: .watching, in: pose, systemInsets: pose.name == "closed" ? nil : pose.systemInsets)
+            defer { stage.hide() }
+            let window = stage.window
+            let controller = try #require(window.rootViewController)
+            controller.traitOverrides.preferredContentSizeCategory = .accessibilityExtraLarge
+            controller.traitOverrides.horizontalSizeClass = .compact
+            let tile = WelcomeTile.tulsaKing()
+            _ = try await stage.model.load(.series(tile.seriesId, region: stage.model.welcomeRegion))
+            stage.openCard(.watching, tile: tile)
+            await stage.historyLanded()
+            await SnapshotWindow.frames(40)
+            let upTo = try #require(stage.run.session.welcome).watching.answers.upTo
+            let answer = try #require(await stage.control(on: Self.pages[0]) { $0.hasPrefix(upTo) })
+            let frame = AccessibilityTree.frame(of: answer, in: window)
+            let surface = try #require(Self.surface(in: window))
+            #expect(frame.minY >= surface.minY && frame.maxY <= surface.maxY, "\(pose) answer \(frame) in \(surface)")
+        }
+
+        /// The labels and the white answer sit below the bar, on dark demo art.
+        /// A page can still be mounted long after its last visible frame.
+        @Test func thePickerKeepsTheSheetStillAndNeverLeavesItEmpty() async throws {
+            let pose = SnapshotWindow.sheetPose
+            let tile = WelcomeTile.tulsaKing()
+            let path = "/api/app/series/\(tile.seriesId)"
+            let answer = Self.cardSeries(lines: 1)
+            let stage = try await WelcomeWindow(at: .watching, in: pose, systemInsets: pose.systemInsets, answers: [
+                path: answer, "\(path)/history": try Self.longSeason(at: 0)
+            ])
+            defer { stage.hide() }
+            let window = stage.window
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "tall" ? .regular : .compact
+            _ = try await stage.model.load(.series(tile.seriesId, region: stage.model.welcomeRegion))
+            stage.openCard(.watching, tile: tile)
+            await stage.historyLanded()
+            await SnapshotWindow.frames(40)
+            let welcome = try #require(stage.run.session.welcome)
+            let opening = try #require(Self.sheetSample(in: window)).height
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 0.5
+            let crop = CGRect(x: 16, y: window.bounds.maxY - 240, width: 260, height: 194)
+            let renderer = UIGraphicsImageRenderer(bounds: crop, format: format)
+            func press(_ label: String, from: String, to: String) async throws {
+                let button = try #require(await stage.control(on: from) { $0.hasPrefix(label) })
+                var heights: [CGFloat] = []
+                var ink: [Int] = []
+                var first: Double?
+                let start = CACurrentMediaTime()
+                try #require(button.accessibilityActivate())
+                for _ in 0..<40 {
+                    await SnapshotWindow.frames(1)
+                    let sample = try #require(Self.sheetSample(in: window))
+                    heights.append(sample.height)
+                    let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+                    let pixels = try Pixels(image)
+                    let whites = pixels.matching { r, g, b in min(r, g, b) > 120 }.count
+                    ink.append(whites)
+                    if first == nil, WelcomeWindow.mounted(to), whites > 10 {
+                        first = (sample.time - start) * 1000
+                    }
+                }
+                Measures.record("\(label) first \(first ?? -1) ms, opening \(opening), heights \(heights), ink \(ink)")
+                #expect(first != nil)
+                #expect(heights.allSatisfy { abs($0 - opening) < 1 }, "\(label) from \(opening) to \(heights.max() ?? 0)")
+                #expect(ink.allSatisfy { $0 > 10 }, "\(label) empty frames \(ink.filter { $0 <= 10 }.count)")
+            }
+            try await press(welcome.watching.answers.upTo, from: Self.pages[0], to: Self.pages[1])
+            try await press(welcome.actions.back, from: Self.pages[1], to: Self.pages[0])
+        }
+
         /// Pressing "I'm up to…" and Back: at no frame are the series page
         /// and the picker both mounted (the crossfade mounted both for its
         /// 0.28 s), and each press lands on the other page, clear of the
@@ -141,18 +245,17 @@ extension WindowSuites {
             try await Self.expectClearOfTheEdges("welcome-card-series", in: window, label: "\(pose.name) back")
         }
 
-        /// The card never gets smaller while it's open (owner, 16 and 21
-        /// Dec): not on "I'm up to…", nor to another season, nor on Back.
+        /// Even a longer second season fits from the outset.
         @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.proMax])
         func theCardNeverShrinks(_ pose: SnapshotWindow.Pose) async throws {
-            let stage = try await Self.show(in: pose, answers: ["/api/app/series/\(WelcomeTile.tulsaKing().seriesId)/history": Self.longSecondSeason()])
+            let stage = try await Self.show(in: pose, answers: ["/api/app/series/\(WelcomeTile.tulsaKing().seriesId)/history": Self.longSeason()])
             defer { stage.hide() }
             let window = stage.window
             let welcome = try #require(stage.run.session.welcome)
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 600), "\(pose.name): the series never landed")
             await stage.historyLanded()
             await SnapshotWindow.frames(untilStill: { Self.surface(in: window) })
-            var tallest = try #require(Self.surface(in: window)).height
+            let opening = try #require(Self.surface(in: window)).height
 
             func press(_ page: String, _ what: String, _ matches: @escaping (String) -> Bool) async throws {
                 let control = try #require(await stage.control(on: page, where: matches), "\(pose.name): no \(what)")
@@ -160,15 +263,14 @@ extension WindowSuites {
                 for _ in 0..<60 {
                     await SnapshotWindow.frames(1)
                     let height = try #require(Self.surface(in: window)).height
-                    #expect(height >= tallest - 0.5, "\(pose.name), \(what): the card shrank from \(tallest) to \(height)")
-                    tallest = max(tallest, height)
+                    #expect(abs(height - opening) < 1, "\(pose.name), \(what): from \(opening) to \(height)")
                 }
-                Measures.record("welcome card \(pose.name) \(what): \(tallest)")
+                Measures.record("welcome card \(pose.name) \(what): \(opening)")
             }
             let upTo = welcome.watching.answers.upTo
             try await press("welcome-card-series", "up to") { $0.hasPrefix(upTo) }
             SnapshotPNG.save(window, as: "welcome-card-held-\(pose.name)")
-            // The long season grows the card; the short one after it keeps that height
+            // The longest season sets the height before the first press.
             for number in ["2", "1"] {
                 let season = Welcome.fill(welcome.watched.season, ["n": number])
                 try await press("welcome-card-picker", "season \(number)") { $0.hasPrefix(season) }
@@ -177,21 +279,8 @@ extension WindowSuites {
             try await press("welcome-card-picker", "back") { $0 == back }
         }
 
-        /// Held tall the fitted sheet's height never steps: it rises at its
-        /// height, springs to the series as it lands, and across "I'm up
-        /// to…" and Back never gets shorter. Its height on
-        /// screen (the presentation layer, so a detent changed mid-rise
-        /// shows as the eye sees it) every frame. A detent changed outside
-        /// an animation jumped the sheet 18.5 pt in one frame on each swap,
-        /// and it opened at `.medium` before its measure (16 Dec).
-        ///
-        /// Read by whether the sheet's layer is mid-animation, not by how
-        /// many frames land in the move: a step lands at rest with nothing
-        /// in flight, a glide shows its animation in any frame it's sampled
-        /// in. Counting frames failed under machine load (16 Dec: 100 to
-        /// 240 ms between the test's frames, the same curve). `stall`
-        /// blocks the main thread after each frame of a swap: a loaded
-        /// phone.
+        /// Deliberately stall the main thread during each switch. Even
+        /// when frames are missed the target and visible height must agree.
         @Test(arguments: [0.0, 0.045])
         func theHeldTallSheetNeverSteps(stall: Double) async throws {
             let pose = SnapshotWindow.tall
@@ -209,7 +298,7 @@ extension WindowSuites {
                 Self.note("rise \(rising.count): \(sample.map { "\($0)" } ?? "-") \(Self.scrollNote(in: window))")
                 return sample?.height ?? 0
             }, quiet: 60)
-            Self.expectNoSteps(rising, label: "opening")
+            Self.expectKeepsHeight(rising, label: "opening")
             #expect(await SnapshotWindow.frames(until: { WelcomeWindow.mounted("welcome-card-series") }, limit: 600), "the series page never showed")
             // The history the picker draws, so its height doesn't change mid-swap.
             await stage.historyLanded()
@@ -259,7 +348,7 @@ extension WindowSuites {
             }, quiet: 60)
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 300), "the series never landed")
             Self.note("rise \(fraction): \(samples.map { "\($0.height)/\($0.target)" }.joined(separator: " "))")
-            Self.expectNoSteps(samples, label: "rise \(fraction)")
+            Self.expectKeepsHeight(samples, label: "rise \(fraction)")
         }
 
         /// The sheet each display frame for 1.5 s from `press`, the main
@@ -306,10 +395,6 @@ extension WindowSuites {
             let height: CGFloat
             let target: CGFloat
 
-            /// An animation is carrying the sheet: a layer with none draws
-            /// its model height.
-            var inFlight: Bool { abs(height - target) > 0.25 }
-
             var description: String {
                 "t \(String(format: "%.3f", time)) sheet \(height) target \(target)"
             }
@@ -321,62 +406,23 @@ extension WindowSuites {
             return SheetSample(time: CACurrentMediaTime(), height: (layer.presentation() ?? layer).bounds.height, target: layer.bounds.height)
         }
 
-        /// A move between two frames this close is one the eye sees as one
-        /// frame: a glide moves far less in it.
-        private static let oneFrame: CFTimeInterval = 0.025
-
-        /// The sheet never got shorter, and what it grew (a longer season)
-        /// was animated.
         private static func expectKeepsHeight(_ samples: [SheetSample], label: String) {
-            for (earlier, later) in zip(samples, samples.dropFirst()) {
-                #expect(later.height >= earlier.height - 0.5, "\(label): the sheet shrank from \(earlier.height) to \(later.height)")
+            guard let opening = samples.first?.height else {
+                Issue.record("\(label): no frames")
+                return
             }
-            expectNoSteps(samples, label: label)
-        }
-
-        /// Every move of more than 4 pt (frames in a row that each change the
-        /// height by more than half a point) is animated: one of its frames
-        /// is in flight, and none of its one-frame gaps covers half of it. A
-        /// step lands at rest in one frame. A height that holds still passes.
-        private static func expectNoSteps(_ samples: [SheetSample], label: String) {
-            var moves: [[SheetSample]] = []
-            var move: [SheetSample] = []
-            for (earlier, later) in zip(samples, samples.dropFirst()) {
-                if abs(later.height - earlier.height) > 0.5 {
-                    if move.isEmpty { move = [earlier] }
-                    move.append(later)
-                } else if !move.isEmpty {
-                    moves.append(move)
-                    move = []
-                }
-            }
-            if !move.isEmpty { moves.append(move) }
-            for move in moves {
-                guard let first = move.first, let last = move.last, abs(last.height - first.height) > 4 else { continue }
-                let path = move.map { "\($0.height) (\(Int(($0.time - first.time) * 1000)) ms)" }.joined(separator: " → ")
-                let size = abs(last.height - first.height)
-                for (earlier, later) in zip(move, move.dropFirst()) where later.time - earlier.time <= oneFrame {
-                    #expect(abs(later.height - earlier.height) < size / 2, "\(label): the sheet stepped in one frame: \(path)")
-                }
-                // The first frame may already be under way (the rise's
-                // first sample), so it counts.
-                if !move.contains(where: \.inFlight) {
-                    let gap = zip(move, move.dropFirst()).map { $1.time - $0.time }.max() ?? 0
-                    #expect(gap > 0.2, "\(label): the sheet landed at rest with no frame in flight: \(path)")
-                    if gap > 0.2 { note("\(label): frames \(Int(gap * 1000)) ms apart, too far to tell: \(path)") }
-                }
-            }
+            #expect(samples.allSatisfy { abs($0.height - opening) < 1 && abs($0.target - opening) < 1 }, "\(label) moved from \(opening)")
         }
 
         // MARK: Helpers
 
-        /// The contract's history with 24 episodes in its second season.
-        private static func longSecondSeason() throws -> String {
+        /// The contract's history with 24 episodes in the chosen season.
+        static func longSeason(at index: Int = 1) throws -> String {
             var history = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("series-history/new").utf8)) as? [String: Any])
             var seasons = try #require(history["seasons"] as? [[String: Any]])
-            let episodes = try #require(seasons[1]["episodes"] as? [[String: Any]])
-            seasons[1]["episodes"] = (1...24).map { number in
-                episodes[0].merging(["episodeNumber": number]) { $1 }
+            let episodes = try #require(seasons[index]["episodes"] as? [[String: Any]])
+            seasons[index]["episodes"] = (1...24).map { number in
+                episodes[0].merging(["episodeNumber": number, "code": String(format: "S%02dE%02d", index + 1, number)]) { $1 }
             }
             history["seasons"] = seasons
             return try String(decoding: JSONSerialization.data(withJSONObject: history), as: UTF8.self)

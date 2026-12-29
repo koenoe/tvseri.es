@@ -8,8 +8,10 @@ struct WelcomeCardPickerPage: View {
     let part: SetupPart
     let welcome: Welcome
     let history: SeriesHistory?
+    let sizing: Bool
     let historyFailed: Bool
-    let ghostChips: Int
+    let room: WelcomeUpToPanel.Room
+    let focus: AccessibilityFocusState<WelcomeCardFocus?>.Binding
     /// Watched's seasons offered as answers; the last is "All of it".
     let seasons: [Int]
     @Binding var selectedSeason: Int
@@ -19,26 +21,33 @@ struct WelcomeCardPickerPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            Button(action: onBack) {
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: .chevronLeft16, size: 14)
-                        .accessibilityHidden(true)
-                    Text(verbatim: welcome.actions.back)
-                        .kitFont(.bodySm, weight: .medium)
+            let back = Text(verbatim: welcome.actions.back)
+                .kitFont(.bodySm, weight: .medium)
+            if sizing {
+                back.padding(.vertical, Spacing.s4)
+            } else {
+                Button(action: onBack) {
+                    HStack(spacing: Spacing.s6) {
+                        GlyphIcon(glyph: .chevronLeft16, size: 14)
+                            .accessibilityHidden(true)
+                        back
+                    }
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.vertical, Spacing.s4)
+                    // 44 pt to touch without moving the line (HIG, hit targets).
+                    .contentShape(Rectangle().inset(by: -Spacing.s12))
                 }
-                .foregroundStyle(.white.opacity(0.8))
-                .padding(.vertical, Spacing.s4)
-                // 44 pt to touch without moving the line (HIG, hit targets).
-                .contentShape(Rectangle().inset(by: -Spacing.s12))
+                .buttonStyle(.plain)
+                .accessibilityFocused(focus, equals: .back)
             }
-            .buttonStyle(.plain)
 
             if WelcomeAnswer.picksEpisode(on: part, seasons: seasons) {
                 WelcomeUpToPanel(
                     welcome: welcome,
                     history: history,
+                    sizing: sizing,
                     failed: historyFailed,
-                    ghostChips: ghostChips,
+                    room: room,
                     selectedSeason: $selectedSeason,
                     onRetry: onRetry,
                     onPick: { onAnswer(WelcomeAnswer.episode($0, on: part)) }

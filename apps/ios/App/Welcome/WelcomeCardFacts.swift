@@ -15,6 +15,9 @@ struct WelcomeCardFacts: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    @Environment(\.measuringSheet) private var measuringSheet
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var metaTop: CGFloat {
         WelcomeCardLayout.metaTop(compact: compact)
     }
@@ -38,8 +41,16 @@ struct WelcomeCardFacts: View {
             HeroFact(kind: fact.kind, icon: fact.icon, text: fact.text)
         }
         if !facts.isEmpty || series.contentRating != nil || provider != nil {
-            HeroMetaRow(facts: facts, rating: series.contentRating, provider: provider)
-                .padding(.top, metaTop)
+            Group {
+                // In a single line the badges are taller than every fact.
+                // Only a wrapping row needs to try the alternative genre lists.
+                if measuringSheet, !typeSize.isAccessibilitySize, series.contentRating != nil || provider != nil {
+                    Color.clear.frame(height: RatingAndProvider.size)
+                } else {
+                    HeroMetaRow(facts: facts, rating: series.contentRating, provider: provider)
+                }
+            }
+            .padding(.top, metaTop)
         }
         let synopsis = Welcome.excerpt(series.description)
         if !synopsis.isEmpty {
@@ -64,7 +75,7 @@ struct WelcomeCardFacts: View {
                 Spacer(minLength: 0)
                 // The age rating's and the service's 30 pt box.
                 Ghost(shape: RoundedRectangle(cornerRadius: 6))
-                    .frame(width: 30, height: 30)
+                    .frame(width: RatingAndProvider.size, height: RatingAndProvider.size)
             }
             .padding(.top, metaTop)
 

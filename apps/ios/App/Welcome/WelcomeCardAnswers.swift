@@ -13,8 +13,13 @@ struct WelcomeCardAnswers: View {
     let welcome: Welcome
     let seasons: [Int]
     /// Opens the picker page: episodes or seasons (`WelcomeAnswer.picksEpisode`).
+    let focus: AccessibilityFocusState<WelcomeCardFocus?>.Binding
     let onPick: () -> Void
     let onAnswer: (WelcomeAnswer) -> Void
+
+    static func offersPicker(part: SetupPart, premiere: String?, seasons: [Int]) -> Bool {
+        premiere == nil && (WelcomeAnswer.picksEpisode(on: part, seasons: seasons) || seasons.count > UpToSeasonSelector.compactLimit)
+    }
 
     var body: some View {
         if let premiere {
@@ -26,6 +31,7 @@ struct WelcomeCardAnswers: View {
         } else if part == .watching {
             answers(welcome.watching.question) {
                 answer(welcome.watching.answers.upTo, glyph: .season13, primary: true, action: onPick)
+                    .accessibilityFocused(focus, equals: .answer)
                 answer(welcome.watching.answers.started, glyph: .play16, primary: false) {
                     onAnswer(.started)
                 }
@@ -36,10 +42,11 @@ struct WelcomeCardAnswers: View {
                 answer(welcome.watched.allOfIt, glyph: .check16, primary: true) {
                     onAnswer(.seenAll)
                 }
-                if WelcomeAnswer.picksEpisode(on: part, seasons: seasons) || seasons.count > UpToSeasonSelector.compactLimit {
+                if Self.offersPicker(part: part, premiere: premiere, seasons: seasons) {
                     // One season has no stop (its episodes are the picker),
                     // and too many seasons don't fit as buttons.
                     answer(welcome.watched.stoppedPartWay, glyph: .season13, primary: false, action: onPick)
+                    .accessibilityFocused(focus, equals: .answer)
                 } else {
                     ForEach(seasons.dropLast(), id: \.self) { season in
                         answer(welcome.stoppedAfter(season: season), glyph: nil, primary: false) {

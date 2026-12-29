@@ -89,6 +89,11 @@ private struct FittedSheetBody<Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The detached layout pass only needs geometry.
+    @Entry var measuringSheet = false
+}
+
 /// SwiftUI reads the detents before laying out the scroll view. Size its
 /// actual content once at the outset, including any cached answer.
 private final class SheetEstimate {
@@ -99,7 +104,8 @@ private final class SheetEstimate {
         if let height { return height }
         let host = UIHostingController(rootView: content
             .fixedSize(horizontal: false, vertical: true)
-            .environment(\.self, environment))
+            .environment(\.self, environment)
+            .environment(\.measuringSheet, true))
         host.safeAreaRegions = []
         let width = FittedSheet.width(in: environment.windowSize.width, pose: environment.pose)
         let size = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))

@@ -28,18 +28,20 @@ extension View {
     /// A step arriving (the web's `PageSlide`): from the side it comes from,
     /// fading in. `sign`: 1 forward, -1 back, nil in place from its first
     /// frame. The step it replaces: `replacedAtOnce(id:)`.
-    func welcomeStepArrives(_ sign: CGFloat?) -> some View {
-        modifier(WelcomeStepArrival(sign: sign))
+    func welcomeStepArrives(_ sign: CGFloat?, inCard: Bool = false) -> some View {
+        modifier(WelcomeStepArrival(sign: sign, inCard: inCard))
     }
 }
 
 private struct WelcomeStepArrival: ViewModifier {
     let sign: CGFloat?
+    let inCard: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var arrived: Bool
 
-    init(sign: CGFloat?) {
+    init(sign: CGFloat?, inCard: Bool) {
+        self.inCard = inCard
         self.sign = sign
         _arrived = State(initialValue: sign == nil)
     }
@@ -47,9 +49,12 @@ private struct WelcomeStepArrival: ViewModifier {
     func body(content: Content) -> some View {
         let aside = arrived || reduceMotion ? 0 : (sign ?? 0) * WelcomeStepMotion.distance
 
+        // The card keeps its picture. Starting at zero would show just
+        // that picture for a frame after removing the previous page.
+        let initial = inCard ? (reduceMotion ? 0.5 : 1.0) : 0.0
         content
             .offset(x: aside)
-            .opacity(arrived ? 1 : 0)
+            .opacity(arrived ? 1 : initial)
             .onAppear {
                 withAnimation(WelcomeStepMotion.animation(reduceMotion: reduceMotion)) { arrived = true }
             }

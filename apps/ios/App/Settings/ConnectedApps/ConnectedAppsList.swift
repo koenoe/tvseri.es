@@ -26,6 +26,8 @@ struct ConnectedAppsList: View {
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var wasBackgrounded = false
     @State private var hasGhostRows = false
     @State private var linking = ConnectionLinking()
     /// The welcome's cards past `shown`, unfolded
@@ -68,6 +70,14 @@ struct ConnectedAppsList: View {
             }
             // From here, not the stack: with nothing linked there is none
             .onChange(of: redaction.isGhost ? nil : passIDs, initial: true) { flight?.knows($1) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    wasBackgrounded = true
+                } else if phase == .active, wasBackgrounded {
+                    wasBackgrounded = false
+                    Task { await reload() }
+                }
+            }
             .connectionSyncPoll(running: running) { await reload() }
             .onChange(of: running == nil) { wasNil, isNil in
                 if !wasNil, isNil { model.connectionRunEnded() }

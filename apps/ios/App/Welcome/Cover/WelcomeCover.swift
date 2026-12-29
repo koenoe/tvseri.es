@@ -54,9 +54,8 @@ struct WelcomeCover: View {
             .onChange(of: session.flow.part) { run.search.reset() }
             .task {
                 async let opened: Void = model.welcomeOpened()
-                async let loaded: Void = session.load(model: model)
-                async let services: Void = run.settings.loadServices(model)
-                _ = await (opened, loaded, services)
+                await run.load(model)
+                await opened
             }
             .task {
                 for await usable in Connection.changes() {

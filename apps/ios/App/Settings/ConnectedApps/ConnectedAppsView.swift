@@ -12,8 +12,6 @@ struct ConnectedAppsView: View {
     let onOpenPass: (String) -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var wasBackgrounded = false
 
     private var ghost: ConnectedApps { .placeholder(passes: ConnectedApps.likelyPasses(data.servicesSync)) }
 
@@ -27,14 +25,6 @@ struct ConnectedAppsView: View {
         .task {
             guard !data.connectedAppsFresh else { return }
             await data.loadConnectedApps(model)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
-                wasBackgrounded = true
-            } else if phase == .active, wasBackgrounded {
-                wasBackgrounded = false
-                Task { await data.loadConnectedApps(model) }
-            }
         }
     }
 

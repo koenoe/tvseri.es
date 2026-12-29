@@ -59,6 +59,12 @@ extension WelcomeRun {
         WelcomeLoadingSkeleton.stepIndex(for: startPart, in: steps)
     }
 
+    func load(_ model: AppModel) async {
+        async let words: Void = session.load(model: model)
+        async let services: Void = settings.loadServices(model)
+        _ = await (words, services)
+    }
+
     /// Saves a grid's or a card's answer and toasts the server's words, with
     /// Undo when the answer can be taken back.
     func answer(_ answer: WelcomeAnswer, for tile: WelcomeTile, in part: SetupPart, page: SeriesPage, model: AppModel) async {

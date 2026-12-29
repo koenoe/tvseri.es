@@ -171,7 +171,7 @@ struct WelcomeCoverStage: View {
 
     /// Reads the welcome again: the first load's skeleton until it lands.
     private func retry() {
-        Task { await session.load(model: model) }
+        Task { await run.load(model) }
     }
 
     private func start() {

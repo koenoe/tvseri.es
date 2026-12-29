@@ -160,7 +160,16 @@ struct WelcomeSeriesCard: View {
         case series, picker
     }
 
+    @ViewBuilder
     private var seriesPage: some View {
+        if resolvedSeries == nil, page?.failure != nil {
+            RetryLine(message: .sectionUnavailable(tile.title), detail: nil, look: .row) { await load() }
+        } else {
+            seriesContent
+        }
+    }
+
+    private var seriesContent: some View {
         WelcomeCardSeriesPage(
             series: resolvedSeries,
             provider: page?.me?.provider ?? resolvedSeries?.provider,
@@ -200,7 +209,8 @@ struct WelcomeSeriesCard: View {
         page = created
         historyFailed = false
         await created.load()
-        if let series = created.series, !series.art.backdrop.isEmpty {
+        guard let series = created.series else { return }
+        if !series.art.backdrop.isEmpty {
             onBackdrop(series.art.backdrop, series.art.backdropColor)
         }
         if created.history == nil {

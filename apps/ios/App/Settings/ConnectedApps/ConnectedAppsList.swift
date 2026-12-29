@@ -17,7 +17,7 @@ struct ConnectedAppsList: View {
     /// The card another place asked for, opened as the list shows
     private let asked: String?
     /// A pass pressed in the stack: its page
-    private let onOpenPass: (String) -> Void
+    private let onOpenPass: ((String) -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -34,7 +34,7 @@ struct ConnectedAppsList: View {
     @State private var askPressed = false
 
     /// `asked`: the card another place asked for (Home's sync note)
-    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, reload: @escaping () async -> Void, onOpenPass: @escaping (String) -> Void = { _ in }) {
+    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, reload: @escaping () async -> Void, onOpenPass: ((String) -> Void)?) {
         self.content = content
         self.onOpenPass = onOpenPass
         self.data = data
@@ -64,7 +64,7 @@ struct ConnectedAppsList: View {
             // answer kept may be older than the link: it opens once the
             // fresh one has it (opening forgets the asking)
             .task(id: askedIsPass) {
-                if askedIsPass, let asked { onOpenPass(asked) }
+                if askedIsPass, let asked { onOpenPass?(asked) }
             }
             // From here, not the stack: with nothing linked there is none
             .onChange(of: redaction.isGhost ? nil : passIDs, initial: true) { flight?.knows($1) }
@@ -211,6 +211,8 @@ struct ConnectedAppsList: View {
             if id == PassFace.plex { return content.plex.map { PassFace(plex: $0, now: now) } }
             guard let card = content.cards.first(where: { $0.id == id }) else { return nil }
             var face = data.face(card, now: now, linked: linking.linked)
+            // Keep the review count on a pass without a page to open.
+            if onOpenPass == nil, case .review = face.slot { face.slot = .none }
             if !asksInARow, let asking, asking.card.id == id { face.slot = .ask(asking.ask) }
             return face
         }
@@ -226,8 +228,7 @@ struct ConnectedAppsList: View {
         PassStack(
             faces: faces(now: now),
             issuing: linking.linked.map { Set([$0]) } ?? [],
-            // The welcome has no page to open
-            onOpen: content.context == .settings ? onOpenPass : nil,
+            onOpen: onOpenPass,
             onSlot: { id in pressSlot(id) }
         ) { face in
             zone(face.id, now: now)
@@ -244,6 +245,7 @@ struct ConnectedAppsList: View {
         guard let card = content.cards.first(where: { $0.id == id }) else { return }
         if !asksInARow, asking?.card.id == id { return askForMessages() }
         if card.reconnect != nil { return linking.connect(card) }
+        guard let onOpenPass else { return }
         flight?.openReview(id)
         onOpenPass(id)
     }
@@ -270,14 +272,14 @@ struct ConnectedAppsList: View {
     /// remembered titles it won't match again
     private func press(_ card: ConnectionCard) {
         if opensPage(card) {
-            onOpenPass(card.id)
+            onOpenPass?(card.id)
         } else {
             linking.connect(card)
         }
     }
 
     private func opensPage(_ card: ConnectionCard) -> Bool {
-        content.context == .settings && card.state == .none && card.notThisShow > 0
+        onOpenPass != nil && card.state == .none && card.notThisShow > 0
     }
 
     /// Plex's row: its URL is made and its pass issued, the toast saying so

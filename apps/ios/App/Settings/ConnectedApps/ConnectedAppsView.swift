@@ -54,7 +54,7 @@ struct ConnectedAppsView: View {
                 await data.loadConnectedApps(model)
             }
         } else {
-            ConnectedAppsList(content: ConnectionsContent(page: ghost), data: data, reload: {})
+            ConnectedAppsList(content: ConnectionsContent(page: ghost), data: data, reload: {}, onOpenPass: nil)
                 .connectionsGhost()
         }
     }

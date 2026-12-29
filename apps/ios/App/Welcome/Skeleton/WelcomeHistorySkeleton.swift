@@ -10,7 +10,7 @@ struct WelcomeHistorySkeleton: View {
     var body: some View {
         WelcomeStepScroll(narrow: true, foot: WelcomeLayout.footFadeRoom) {
             WelcomeSkeletonHead(bodyLines: pose == .closed ? 3 : 2)
-            ConnectedAppsList(content: .welcomeGhost, data: data, reload: {})
+            ConnectedAppsList(content: .welcomeGhost, data: data, reload: {}, onOpenPass: nil)
                 .connectionsGhost()
                 .padding(.horizontal, pose == .closed && !kitWide ? Spacing.s8 : 0)
         }

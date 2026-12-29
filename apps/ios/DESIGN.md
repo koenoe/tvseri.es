@@ -299,6 +299,7 @@ The Remote's `remote-surface` steps (each mixed from the ground and white, whate
 ### Welcome
 
 - The latest tap on a poster or answer in its card wins. Undo belongs to the answer that offered it.
+- Connected passes show how much needs review. Only Settings can open the pass and offers Review.
 
 ### Hero shade
 

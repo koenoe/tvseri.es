@@ -34,14 +34,15 @@ struct WelcomeHistoryStep: View {
             ConnectedAppsList(
                 content: ConnectionsContent(history: history),
                 data: data,
-                reload: { await data.loadWelcomeHistory(model, joining: false) }
+                reload: { await data.loadWelcomeHistory(model, joining: false) },
+                onOpenPass: nil
             )
         } else if data.welcomeHistoryFailure != nil {
             RetryLine(message: "\(welcome.history.title) didn\u{2019}t load.") {
                 await data.loadWelcomeHistory(model)
             }
         } else {
-            ConnectedAppsList(content: .welcomeGhost, data: data, reload: {})
+            ConnectedAppsList(content: .welcomeGhost, data: data, reload: {}, onOpenPass: nil)
                 .connectionsGhost()
         }
     }

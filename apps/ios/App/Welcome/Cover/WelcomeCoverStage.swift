@@ -14,6 +14,7 @@ struct WelcomeCoverStage: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasNavigated = false
     @State private var firstStepPlaced = false
@@ -31,7 +32,7 @@ struct WelcomeCoverStage: View {
                         .transition(stepTransition)
                 }
             }
-            .overlay(alignment: .top) { openingChrome }
+            .overlay(alignment: .top) { floatingLater }
             .background {
                 WelcomeCoverBackground(
                     backdrop: art.backdrop,
@@ -139,12 +140,10 @@ struct WelcomeCoverStage: View {
         }
     }
 
-    /// The opening's `Later`, floating over the full-bleed art: the opening
-    /// has no bar, so nothing reserves room above it. Loading or failed, the
-    /// config's word on the same line.
+    /// Open wide, one button stays over the cover throughout Start and Back.
     @ViewBuilder
-    private var openingChrome: some View {
-        if run.onOpening {
+    private var floatingLater: some View {
+        if run.onOpening || (kitWide && run.showsLater) {
             WelcomeTopChrome(
                 step: nil,
                 laterLabel: session.welcome?.actions.later ?? model.config.welcome.later,

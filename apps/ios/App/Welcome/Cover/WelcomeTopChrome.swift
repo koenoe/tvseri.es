@@ -17,8 +17,7 @@ import SwiftUI
 /// wholly in the status bar, and drawn above a bar that began under it, it
 /// was outside that bar and no tap reached Back (owner, 27 Dec).
 struct WelcomeTopChrome: View {
-    /// Where the row sits: over the cover on the opening, in the top bar on
-    /// a step. Both put it on the same line in the window.
+    /// Open wide, Later stays over the cover as the step bar appears.
     enum Placement {
         case floating
         case bar
@@ -51,8 +50,6 @@ struct WelcomeTopChrome: View {
     @Environment(\.isSceneCaptured) private var captured
     @Environment(\.windowSize) private var windowSize
     @State private var barTrailing: CGFloat = 0
-    @State private var dotsWidth: CGFloat = 0
-    @State private var laterWidth: CGFloat = 0
     @State private var camera = WelcomeCameraClearance()
 
     var body: some View {
@@ -64,34 +61,37 @@ struct WelcomeTopChrome: View {
 
     @ViewBuilder
     private var row: some View {
-        let insets = clearance.insets(base: baseInset)
-        ZStack {
-            if let step, !dotsBesideBack {
-                indicator(step)
+        let insets = clearance.insets(base: WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+        HStack(spacing: Spacing.s12) {
+            if let step, step.canGoBack {
+                Button(step.backLabel, systemImage: "chevron.left", action: onBack)
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .buttonStyle(.glassCircle(SheetClose.diameter))
+                    .allowsHitTesting(step.isLive)
+                    .accessibilityHidden(!step.isLive)
             }
-            HStack(spacing: Spacing.s12) {
-                if let step, step.canGoBack {
-                    Button(step.backLabel, systemImage: "chevron.left", action: onBack)
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .buttonStyle(.glassCircle(SheetClose.diameter))
-                        .allowsHitTesting(step.isLive)
+            if let step {
+                let leading = insets.leading + (step.canGoBack ? SheetClose.diameter + Spacing.s12 : 0)
+                let besideBack = pose == .closed || (pose == .tall && !showsLater && typeSize.isAccessibilitySize)
+                DotPosition(center: besideBack ? nil : windowSize.width / 2 - leading) {
+                    WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
+                        .allowsHitTesting(false)
                         .accessibilityHidden(!step.isLive)
                 }
-                if let step, dotsBesideBack {
-                    indicator(step)
-                }
+                .frame(maxWidth: .infinity)
+                .layoutPriority(-1)
+            } else {
                 Spacer(minLength: 0)
-                if showsLater {
-                    WelcomeLaterPill(label: laterLabel, action: onLater)
-                        .recordsSnapshotFrame("welcome-top-later")
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { laterWidth = $0 }
-                }
             }
-            .padding(.leading, insets.leading)
-            .padding(.trailing, insets.trailing)
+            if showsLater {
+                WelcomeLaterPill(label: laterLabel, action: onLater)
+                    .recordsSnapshotFrame("welcome-top-later")
+            }
         }
+        .padding(.leading, insets.leading)
+        .padding(.trailing, insets.trailing)
         // Grows down from its line with the text size, never clipping
         // `Later`: 44 at the default sizes, as Back.
         .frame(minHeight: Self.rowHeight(typeSize))
@@ -105,23 +105,6 @@ struct WelcomeTopChrome: View {
                 return WelcomeCameraClearance(cameras: cameras, row: CGRect(origin: .zero, size: proxy.size))
             } action: { camera = $0 }
         }
-    }
-
-    /// Closed upright the row is too narrow for the dots centred between
-    /// Back and the server's `Later` beside the camera, so they follow Back;
-    /// held tall too when the clock widens or the text grows.
-    private var dotsBesideBack: Bool {
-        guard pose == .tall else { return pose == .closed }
-        guard showsLater else { return typeSize.isAccessibilitySize }
-        let room = (windowSize.width - dotsWidth) / 2 - clearance.trailing
-        return room < laterWidth + Spacing.s12
-    }
-
-    private func indicator(_ step: Step) -> some View {
-        WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
-            .allowsHitTesting(false)
-            .accessibilityHidden(!step.isLive)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { dotsWidth = $0 }
     }
 
     /// The measured clearance; closed upright with no region reported at
@@ -139,15 +122,6 @@ struct WelcomeTopChrome: View {
             return camera
         }
         return WelcomeCameraClearance(trailing: WelcomeCameraClearance.unreportedClosedTrailing)
-    }
-
-    /// The opening's inset over the art, the steps' in the bar: a failed
-    /// or loading step's row (no step yet) keeps the step's.
-    private var baseInset: CGFloat {
-        switch placement {
-        case .floating: WelcomeLayout.introHorizontalInset(for: pose)
-        case .bar: WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
-        }
     }
 
     /// The row's height: Back's 44, or `Later`'s line and its padding when
@@ -196,5 +170,24 @@ private struct WelcomeLaterPill: View {
                 .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Centre the dots in the window if they fit between the buttons there.
+/// Otherwise they sit beside Back, even on the first frame.
+private struct DotPosition: Layout {
+    let center: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let dots = subviews[0].sizeThatFits(.unspecified)
+        guard let width = proposal.width, width.isFinite else { return dots }
+        return CGSize(width: max(dots.width, width), height: dots.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let dots = subviews[0]
+        let half = dots.sizeThatFits(.unspecified).width / 2
+        let x = center.flatMap { $0 >= half && $0 + half <= bounds.width ? $0 : nil } ?? half
+        dots.place(at: CGPoint(x: bounds.minX + x, y: bounds.midY), anchor: .center, proposal: .unspecified)
     }
 }

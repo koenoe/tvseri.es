@@ -54,6 +54,12 @@ extension WelcomeRun {
         phase == .loaded ? session.flow.isOpening : startPart == nil
     }
 
+    var showsLater: Bool {
+        if onOpening { return true }
+        if phase == .loading, let skeletonStep { return skeletonStep.index != skeletonStep.total - 1 }
+        return !session.flow.isLast
+    }
+
     /// The skeleton's dots: the start step's place among the server's steps.
     var skeletonStep: (index: Int, total: Int)? {
         WelcomeLoadingSkeleton.stepIndex(for: startPart, in: steps)

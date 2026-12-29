@@ -38,7 +38,7 @@ struct WelcomeCoverTopBar: View {
         WelcomeTopChrome(
             step: step,
             laterLabel: session.welcome?.actions.later ?? model.config.welcome.later,
-            showsLater: step.map { $0.index != $0.total - 1 } ?? true,
+            showsLater: !kitWide && run.showsLater,
             placement: .bar,
             onBack: onBack,
             onLater: onLater

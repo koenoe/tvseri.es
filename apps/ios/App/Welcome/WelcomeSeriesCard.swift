@@ -47,22 +47,17 @@ struct WelcomeSeriesCard: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
-    @State private var page: SeriesPage?
     @Environment(\.windowSize) private var windowSize
     @Environment(\.dynamicTypeSize) private var typeSize
-    @AccessibilityFocusState(for: .voiceOver) private var focus: WelcomeCardFocus?
-    @State private var direction: CGFloat?
-    @State private var measured: Measurement?
 
-    private var pickingUpTo: Bool { direction == 1 }
-
-    private nonisolated struct Measurement: Equatable, Sendable {
-        let window: CGSize
-        let typeSize: DynamicTypeSize
-        let height: CGFloat
-    }
+    @State private var page: SeriesPage?
     @State private var selectedSeason = 1
     @State private var historyFailed = false
+    @AccessibilityFocusState(for: .voiceOver) private var focus: WelcomeCardFocus?
+    @State private var direction: CGFloat?
+    @State private var measured: OpeningSize?
+
+    private var pickingUpTo: Bool { direction == 1 }
 
     private var isRegular: Bool {
         onClose != nil && horizontalSizeClass == .regular
@@ -78,17 +73,19 @@ struct WelcomeSeriesCard: View {
         Group {
             if let onClose {
                 if let maxCardHeight {
-                    CappedScroll(maxHeight: maxCardHeight, fit: .opening) {
-                        ClosedCardDragSurface {
-                            VStack(alignment: .leading, spacing: 0) {
-                                closedBar(onClose: onClose)
+                    VStack(spacing: 0) {
+                        closedBar(onClose: onClose)
+                            .fixedSize(horizontal: false, vertical: true)
+                        CappedScroll(maxHeight: maxCardHeight, fit: .opening) {
+                            ClosedCardDragSurface {
                                 cardStage
                                     .padding(.horizontal, Spacing.page)
                                     .padding(.bottom, Spacing.s24)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .frame(maxHeight: maxCardHeight)
                     .background { backdrop }
                     .recordsSnapshotFrame("welcome-card")
                 } else {
@@ -99,6 +96,7 @@ struct WelcomeSeriesCard: View {
                         }
                         .scrollIndicators(.hidden)
                         .scrollBounceBehavior(.basedOnSize)
+                        .modifier(CardScrollPosition(enabled: true))
                         .defaultScrollAnchor(.bottom, for: .alignment)
                     }
                     .background { backdrop }
@@ -110,6 +108,7 @@ struct WelcomeSeriesCard: View {
                     .presentationBackground { backdrop }
             }
         }
+        .environment(\.cardScrollEdge, pickingUpTo ? .top : .bottom)
         .task(id: tile.seriesId) { await load() }
     }
 
@@ -146,21 +145,28 @@ struct WelcomeSeriesCard: View {
 
     // MARK: Pages
 
-    /// Size both pages together once, using the loading panel for the
-    /// episodes. Only the active page stays in the hierarchy.
+    /// Measure both pages once per window and text size. An unknown
+    /// season count needs room for either picker until the series lands.
     private var cardStage: some View {
         let floor = measured.flatMap { $0.window == windowSize && $0.typeSize == typeSize ? $0.height : nil }
-        let offersPicker = WelcomeCardAnswers.offersPicker(part: part, premiere: tile.premiere, seasons: offeredSeasons)
+        let unknown = tile.premiere == nil && tile.seasons == nil && resolvedSeries == nil && history == nil
+        let offersPicker = unknown || WelcomeCardAnswers.offersPicker(part: part, premiere: tile.premiere, seasons: offeredSeasons)
         return ZStack(alignment: .bottomLeading) {
-            if floor == nil, offersPicker, !pickingUpTo {
-                pickerPage(sizing: true)
-                    .hidden()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+            if floor == nil, offersPicker {
+                Group {
+                    if pickingUpTo {
+                        seriesPage.padding(.top, maxCardHeight == nil ? 0 : 96)
+                    } else {
+                        pickerPage
+                    }
+                }
+                .hidden()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             Group {
                 if pickingUpTo {
-                    pickerPage(sizing: false)
+                    pickerPage
                         .recordsSnapshotFrame("welcome-card-picker")
                 } else {
                     seriesPage
@@ -172,24 +178,15 @@ struct WelcomeSeriesCard: View {
             .replacedAtOnce(id: pickingUpTo)
         }
         .frame(minHeight: floor, alignment: .bottomLeading)
-        .onGeometryChange(for: Measurement.self) { [windowSize, typeSize] proxy in
-            Measurement(window: windowSize, typeSize: typeSize, height: proxy.size.height)
+        .onGeometryChange(for: OpeningSize.self) { [windowSize, typeSize] proxy in
+            OpeningSize(window: windowSize, typeSize: typeSize, height: proxy.size.height)
         } action: { next in
             if floor == nil, next.height > 0 { measured = next }
         }
         .onChange(of: pickingUpTo) { _, picking in focus = picking ? .back : .answer }
     }
 
-    @ViewBuilder
     private var seriesPage: some View {
-        if resolvedSeries == nil, page?.failure != nil {
-            RetryLine(message: .sectionUnavailable(tile.title), detail: nil, look: .row) { await load() }
-        } else {
-            seriesContent
-        }
-    }
-
-    private var seriesContent: some View {
         WelcomeCardSeriesPage(
             series: resolvedSeries,
             provider: page?.me?.provider ?? resolvedSeries?.provider,
@@ -205,19 +202,21 @@ struct WelcomeSeriesCard: View {
                 onAnswer: submit
             )
         }
+        .retryOverlay(resolvedSeries == nil && page?.failure != nil) {
+            RetryLine(message: .sectionUnavailable(tile.title), detail: nil, look: .row) { await load() }
+        }
     }
 
     private var history: SeriesHistory? {
         model.phase == .signedIn ? model.seriesStore.existing(tile.seriesId)?.history : nil
     }
 
-    private func pickerPage(sizing: Bool) -> some View {
+    private var pickerPage: some View {
         WelcomeCardPickerPage(
             part: part,
             welcome: welcome,
-            history: sizing ? nil : history,
-            sizing: sizing,
-            historyFailed: !sizing && historyFailed,
+            history: history,
+            historyFailed: historyFailed,
             room: .init(history: history, series: resolvedSeries, seasons: offeredSeasons),
             focus: $focus,
             seasons: offeredSeasons,

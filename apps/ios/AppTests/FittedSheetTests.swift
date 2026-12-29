@@ -32,9 +32,14 @@ extension WindowSuites {
         }
 
         @Test func aDifferentInlineBarStillMeasuresGrowth() {
-            #expect(FittedSheet.height(content: 300, bar: 16) == nil)
-            #expect(FittedSheet.height(content: 300, bar: 66) == 366)
-            #expect(FittedSheet.height(content: 352, bar: 66) == 418)
+            #expect(FittedSheet.height(content: CGSize(width: 653, height: 300), bar: 16, openingWidth: 653) == nil)
+            #expect(FittedSheet.height(content: CGSize(width: 653, height: 300), bar: 66, openingWidth: 653) == 366)
+            #expect(FittedSheet.height(content: CGSize(width: 653, height: 352), bar: 66, openingWidth: 653) == 418)
+        }
+
+        @Test func narrowingBeforeThePoseChangesCannotMoveADetent() {
+            let folded = CGSize(width: 450, height: 720)
+            #expect(FittedSheet.height(content: folded, bar: 74, openingWidth: 653) == nil)
         }
 
         @Test func synopsisOpensAtItsColumnWidth() async throws {

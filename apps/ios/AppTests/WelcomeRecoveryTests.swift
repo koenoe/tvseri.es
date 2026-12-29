@@ -138,13 +138,15 @@ extension WindowSuites {
             #expect(!run.settings.servicesFailed)
         }
 
-        @Test func theSeriesCanBeRetriedInPlace() async throws {
+        @Test(arguments: [false, true])
+        func theSeriesCanBeRetriedInPlace(history: Bool) async throws {
             AccessibilityTree.enable()
             let tile = WelcomeTile.tulsaKing()
-            let path = "/api/app/series/\(tile.seriesId)"
+            let path = "/api/app/series/\(tile.seriesId)" + (history ? "/history" : "")
+            let gate = DemoGate([path])
             let book = DemoBook()
             book[path] = "{}"
-            let model = DemoServices.model(.signedIn, book: book)
+            let model = DemoServices.model(.signedIn, gates: [gate], book: book)
             await model.refresh()
             let run = WelcomeRun(at: .watching, model: model)
             let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: SnapshotWindow.closed)
@@ -152,10 +154,24 @@ extension WindowSuites {
             try #require(await SnapshotWindow.frames(until: { run.session.welcome != nil }))
             SnapshotFrames.frames["welcome-card-logo"] = nil
             run.cardPresenter.open(WelcomeCardOverlay(part: .watching, tile: tile))
+            if history {
+                let pick = try #require(await AccessibilityTree.element(in: window) { $0.hasPrefix("I’m up to") })
+                try #require(pick.accessibilityActivate())
+            }
+            let name = history ? "welcome-card-panel" : "welcome-card-series"
+            await SnapshotWindow.frames(36)
+            let loading = try #require(SnapshotFrames.frames[name])
+            await gate.open()
             let retry = try #require(await AccessibilityTree.element(in: window) { $0 == "Try again" })
-            book[path] = nil
+            #expect(SnapshotFrames.frames[name] == loading)
+            await gate.close()
+            book[path] = history ? try WelcomeCardSwapWindowTests.longSeason() : nil
             try #require(retry.accessibilityActivate())
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }))
+            await SnapshotWindow.frames(10)
+            #expect(SnapshotFrames.frames[name] == loading)
+            await gate.open()
+            let loaded = history ? "welcome-card-tabs" : "welcome-card-logo"
+            #expect(await SnapshotWindow.frames(until: { WelcomeWindow.mounted(loaded) }))
         }
     }
 }

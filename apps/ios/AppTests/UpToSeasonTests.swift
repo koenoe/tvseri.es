@@ -11,6 +11,36 @@ extension WindowSuites {
     struct UpToSeasonTests {
         private static let theBear = 136_315
 
+        @Test func theWidePickerKeepsTheTallestSeason() async throws {
+            AccessibilityTree.enable()
+            let data = try WelcomeCardSwapWindowTests.longSeason()
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/series/\(Self.theBear)/history": data])
+            await model.refresh()
+            let page = SeriesPage(id: Self.theBear, region: "US", model: model)
+            let form = ScrollView {
+                UpToPanelBody(page: page, series: .placeholder, showQuestionHeading: true, toast: ToastCenter()) {}
+            }
+            .frame(width: 400)
+            let window = try SnapshotWindow.show(form.environment(model), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            try #require(await SnapshotWindow.frames(until: { WelcomeWindow.mounted("fitted-last") }))
+            await SnapshotWindow.frames(15)
+            let short = try #require(SnapshotFrames.frames["fitted-last"]).maxY
+            var grown = short
+            for label in ["Season 2", "Season 1"] {
+                let tab = try #require(AccessibilityTree.element(labelled: label, in: window))
+                try #require(tab.accessibilityActivate())
+                await SnapshotWindow.frames(24)
+                let foot = try #require(SnapshotFrames.frames["fitted-last"]).maxY
+                if label == "Season 2" {
+                    #expect(foot > short + 1)
+                    grown = foot
+                } else {
+                    #expect(abs(foot - grown) < 1)
+                }
+            }
+        }
+
         @Test func thePickedSeasonOutlivesTheHistorysAnswer() async throws {
             AccessibilityTree.enable()
             let path = "/api/app/series/\(Self.theBear)/history"

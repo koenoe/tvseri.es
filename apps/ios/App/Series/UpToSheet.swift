@@ -19,7 +19,6 @@ struct UpToSheet: View {
             series: series,
             initialTarget: initialTarget,
             horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
-            holdsHeight: true,
             toast: toast,
             onClose: onClose
         )
@@ -43,9 +42,6 @@ struct UpToPanelBody: View {
     var defaultWhen: UpToWhen = .unknown
     var horizontalPadding: CGFloat = Spacing.s20
     var showQuestionHeading: Bool = false
-    /// A sheet fitted to this body keeps its height, and the buttons their
-    /// place, when a shorter season is picked.
-    var holdsHeight = false
     let toast: ToastCenter
     let onClose: () -> Void
 
@@ -81,18 +77,11 @@ struct UpToPanelBody: View {
             if let activeHistory {
                 formBody(activeHistory, ground: ground)
             } else {
-                // The message takes the form's room: an open sheet never
-                // shrinks (24 Dec: a history that didn't load, 146 down).
-                loadingBody
-                    .opacity(failed ? 0 : 1)
-                    .accessibilityHidden(failed)
-                    .overlay {
-                        if failed {
-                            RetryLine(message: .sectionUnavailable("Watch history"), look: .row) {
-                                await loadHistory()
-                            }
-                        }
+                loadingBody.retryOverlay(failed) {
+                    RetryLine(message: .sectionUnavailable("Watch history"), look: .row) {
+                        await loadHistory()
                     }
+                }
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -242,7 +231,7 @@ struct UpToPanelBody: View {
                     }
                 }
                 .padding(.vertical, Spacing.s4)
-                .heldHeight(holdsHeight)
+                .heldHeight()
             }
 
             Text(plan.hintLine(in: history))
@@ -280,6 +269,7 @@ struct UpToPanelBody: View {
                 .disabled(go.disabled || saving)
             }
             .padding(.top, Spacing.s8)
+            .recordsSnapshotFrame("fitted-last")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

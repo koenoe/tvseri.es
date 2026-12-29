@@ -218,3 +218,13 @@ private struct FailedCardFill: View {
         shape.fill(passBlock?.fill ?? RetryLine.cardColor(for: pageGroundSource.color()))
     }
 }
+
+extension View {
+    /// A retry replaces the loading view without changing its room.
+    func retryOverlay(_ failed: Bool, @ViewBuilder message: () -> RetryLine) -> some View {
+        opacity(failed ? 0 : 1)
+            .accessibilityHidden(failed)
+            .allowsHitTesting(!failed)
+            .overlay { if failed { message() } }
+    }
+}

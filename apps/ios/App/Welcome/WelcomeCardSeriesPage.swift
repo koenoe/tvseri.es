@@ -12,8 +12,6 @@ struct WelcomeCardSeriesPage<Answers: View>: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    @Environment(\.measuringSheet) private var measuringSheet
-
     private var compact: Bool {
         horizontalSizeClass != .regular
     }
@@ -21,9 +19,7 @@ struct WelcomeCardSeriesPage<Answers: View>: View {
     var body: some View {
         let titleBox = WelcomeCardLayout.titleBox(compact: compact)
         VStack(alignment: .leading, spacing: 0) {
-            if let series, measuringSheet, !series.art.logo.isEmpty {
-                Color.clear.frame(width: titleBox.width, height: titleBox.height)
-            } else if let series {
+            if let series {
                 TitleArt(
                     logo: series.art.logo,
                     title: series.title,

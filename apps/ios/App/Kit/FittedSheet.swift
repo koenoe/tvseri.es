@@ -21,8 +21,9 @@ enum FittedSheet {
     }
 
     /// Before the title bar appears the grabber alone takes 16 pt.
-    nonisolated static func height(content: CGFloat, bar: CGFloat) -> CGFloat? {
-        bar > 16 ? content + bar : nil
+    nonisolated static func height(content: CGSize, bar: CGFloat, openingWidth: CGFloat) -> CGFloat? {
+        guard !openingWidth.movedPastAPoint(to: content.width), bar > 16 else { return nil }
+        return content.height + bar
     }
 }
 
@@ -63,7 +64,8 @@ private struct FittedSheetBody<Content: View>: View {
     @State private var settled = false
 
     var body: some View {
-        let opening = estimate.height(of: content, in: environment)
+        let initial = estimate.size(of: content, in: environment)
+        let opening = initial.height
         // Changing a detent while UIKit moves to a different presentation
         // during a fold can stall layout (bb710872a).
         let measuring = limit != .opening && environment.pose.tabBarAtFoot(windowSafeTop: environment.windowSafeTop)
@@ -78,14 +80,14 @@ private struct FittedSheetBody<Content: View>: View {
             ScrollView {
                 content
             }
-            .modifier(KeepFootVisible(enabled: limit == .opening))
+            .modifier(CardScrollPosition(enabled: limit == .opening))
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .containerBackground(.clear, for: .navigation)
             // Read both together. An alignment anchor would pad the
             // top inset to the sheet itself.
             .onScrollGeometryChange(for: CGFloat?.self) { geometry in
-                FittedSheet.height(content: geometry.contentSize.height, bar: geometry.contentInsets.top)
+                FittedSheet.height(content: geometry.contentSize, bar: geometry.contentInsets.top, openingWidth: initial.width)
             } action: { _, next in
                 if measuring, let next { measured = next }
             }
@@ -97,48 +99,51 @@ private struct FittedSheetBody<Content: View>: View {
     }
 }
 
-/// Anchor the scroll view itself, inside the navigation stack. A late
-/// answer can push the controls below a card's fixed opening height.
-struct KeepFootVisible: ViewModifier {
+extension EnvironmentValues {
+    @Entry var cardScrollEdge: Edge = .bottom
+}
+
+/// The first page starts at its answers. A page switch chooses a new edge,
+/// then a reader who scrolls owns the position until the next switch.
+struct CardScrollPosition: ViewModifier {
     let enabled: Bool
+    @Environment(\.cardScrollEdge) private var edge
     @State private var position = ScrollPosition(edge: .bottom)
 
     func body(content: Content) -> some View {
         if enabled {
             content
                 .scrollPosition($position)
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
                 .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
-                    position.scrollTo(edge: .bottom)
+                    // Finish opening at the answers if the synopsis lands late.
+                    if edge == .bottom, !position.isPositionedByUser { position.scrollTo(edge: .bottom) }
                 }
+                .onChange(of: edge) { _, next in position.scrollTo(edge: next) }
         } else {
             content
         }
     }
 }
 
-extension EnvironmentValues {
-    /// The detached layout pass only needs geometry.
-    @Entry var measuringSheet = false
-}
-
 /// SwiftUI reads the detents before laying out the scroll view. Size its
 /// actual content once at the outset, including any cached answer.
 private final class SheetEstimate {
-    private var height: CGFloat?
+    private var opening: CGSize?
 
     /// - Parameter environment: the sheet's own, for its type size and pose.
-    func height(of content: some View, in environment: EnvironmentValues) -> CGFloat {
-        if let height { return height }
+    func size(of content: some View, in environment: EnvironmentValues) -> CGSize {
+        if let opening { return opening }
         let host = UIHostingController(rootView: content
             .fixedSize(horizontal: false, vertical: true)
-            .environment(\.self, environment)
-            .environment(\.measuringSheet, true))
+            .environment(\.self, environment))
         host.safeAreaRegions = []
         let width = FittedSheet.width(in: environment.windowSize.width, pose: environment.pose)
         let size = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
         let fitted = size.height + FittedSheet.openingBar(for: environment.pose)
-        height = fitted
-        return fitted
+        let result = CGSize(width: width, height: fitted)
+        opening = result
+        return result
     }
 }
 
@@ -173,6 +178,7 @@ private struct FittedSheetDetents: ViewModifier {
     }
 
     private static func apply(_ fit: Fit, to applied: Binding<Fit>, on controller: UISheetPresentationController?, reduceMotion: Bool) {
+        guard controller?.presentedViewController.isBeingDismissed != true else { return }
         let current = applied.wrappedValue
         // A passing large title can hide fractional rounding between the
         // opening and settled measurements. Compare with what is on screen.

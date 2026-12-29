@@ -23,24 +23,18 @@ enum WelcomeGlass {
 
 /// The glass panel: the content on the card's material, inside its rim.
 struct WelcomeGlassPanel<Content: View>: View {
-    var sizing = false
     @ViewBuilder let content: Content
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: WelcomeGlass.radius)
-        let panel = content
+        content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(WelcomeGlass.padding)
-        if sizing {
-            panel
-        } else {
-            panel
-                .background(.ultraThinMaterial, in: shape)
-                .background(.white.opacity(0.06), in: shape)
-                .overlay {
-                    shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
-                }
-        }
+            .background(.ultraThinMaterial, in: shape)
+            .background(.white.opacity(0.06), in: shape)
+            .overlay {
+                shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
+            }
     }
 }
 

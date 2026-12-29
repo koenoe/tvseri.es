@@ -7,7 +7,6 @@ import SwiftUI
 struct WelcomeUpToPanel: View {
     let welcome: Welcome
     let history: SeriesHistory?
-    let sizing: Bool
     let failed: Bool
     /// Geometry known before the history arrives. An unknown season
     /// takes the scrolling grid's cap, never hundreds of ghost chips.
@@ -50,7 +49,7 @@ struct WelcomeUpToPanel: View {
     private var gridHeight: CGFloat { WelcomeGlass.gridHeight(rows: rows, size: .episode) }
 
     var body: some View {
-        WelcomeGlassPanel(sizing: sizing) {
+        WelcomeGlassPanel {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 VStack(alignment: .leading, spacing: Spacing.s4) {
                     Text(verbatim: welcome.watching.upTo.title)
@@ -64,32 +63,30 @@ struct WelcomeUpToPanel: View {
 
                 if let history {
                     loaded(history)
-                } else if failed {
-                    RetryLine(message: "\(welcome.watching.upTo.failed)") {
-                        await onRetry()
-                    }
                 } else {
-                    if room.tabs {
-                        UpToSeasonSelector.placeholder(Welcome.fill(welcome.watched.season, ["n": "1"]))
-                    }
-                    if sizing {
-                        Color.clear.frame(height: gridHeight)
-                    } else {
+                    VStack(alignment: .leading, spacing: Spacing.s16) {
+                        if room.tabs {
+                            UpToSeasonSelector.placeholder(Welcome.fill(welcome.watched.season, ["n": "1"]))
+                        }
                         let cap = columns * (WelcomeGlass.visibleRows + 1)
                         let count = min(room.episodes ?? cap, cap)
                         WelcomeChipGrid(count: count, columns: columns) {
                             ForEach(0..<count, id: \.self) { _ in WelcomeChipGhost(size: .episode) }
                         }
                         .ghostPulse()
+                        if room.note {
+                            Text(verbatim: welcome.watching.upTo.notOut)
+                                .kitFont(.caption)
+                                .hidden()
+                        }
                     }
-                    if room.note {
-                        Text(verbatim: welcome.watching.upTo.notOut)
-                            .kitFont(.caption)
-                            .hidden()
+                    .retryOverlay(failed) {
+                        RetryLine(message: "\(welcome.watching.upTo.failed)") { await onRetry() }
                     }
                 }
             }
         }
+        .recordsSnapshotFrame("welcome-card-panel")
     }
 
     @ViewBuilder
@@ -111,17 +108,17 @@ struct WelcomeUpToPanel: View {
                     selectedSeason = number
                 }
             )
+            .recordsSnapshotFrame("welcome-card-tabs")
         }
 
         if let active {
-            seasonGrid(active)
-                .frame(minHeight: gridHeight, alignment: .topLeading)
+            seasonGrid(active, among: seasons)
                 .welcomeStepArrives(direction, inCard: true)
                 .replacedAtOnce(id: active.seasonNumber)
         }
     }
 
-    private func seasonGrid(_ season: SeriesHistory.SeasonGroup) -> some View {
+    private func seasonGrid(_ season: SeriesHistory.SeasonGroup, among seasons: [SeriesHistory.SeasonGroup]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             WelcomeChipGrid(count: season.episodes.count, columns: columns) {
                 ForEach(season.episodes) { episode in
@@ -137,16 +134,25 @@ struct WelcomeUpToPanel: View {
                     .accessibilityLabel(Text(verbatim: "\(Welcome.fill(welcome.states.upTo, ["code": episode.code])) \(episode.title)"))
                 }
             }
+            .frame(minHeight: gridHeight, alignment: .topLeading)
 
-            if let firstUnaired = season.episodes.first(where: { !$0.isAired }) {
-                let n = String(firstUnaired.episodeNumber)
-                let line = firstUnaired.airDateText.isEmpty
-                    ? Welcome.fill(welcome.watching.upTo.notOut, ["n": n])
-                    : Welcome.fill(welcome.watching.upTo.outOn, ["n": n, "date": firstUnaired.airDateText])
-                Text(verbatim: line)
-                    .kitFont(.caption)
-                    .foregroundStyle(Color.pinkLight)
-                    .fixedSize(horizontal: false, vertical: true)
+            if room.note {
+                // Size to the longest note, including at larger text sizes.
+                ZStack(alignment: .leading) {
+                    ForEach(seasons) { option in
+                        if let next = option.episodes.first(where: { !$0.isAired }) {
+                            let line = next.airDateText.isEmpty
+                                ? Welcome.fill(welcome.watching.upTo.notOut, ["n": String(next.episodeNumber)])
+                                : Welcome.fill(welcome.watching.upTo.outOn, ["n": String(next.episodeNumber), "date": next.airDateText])
+                            Text(verbatim: line)
+                                .kitFont(.caption)
+                                .foregroundStyle(Color.pinkLight)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .opacity(option.id == season.id ? 1 : 0)
+                                .accessibilityHidden(option.id != season.id)
+                        }
+                    }
+                }
             }
         }
     }

@@ -151,6 +151,32 @@ extension WindowSuites {
             #expect(seen.nestedScrollEnabled == true)
         }
 
+        @Test func filteringHoldsTheViewportButGivesBackTheDrag() async throws {
+            let seen = CappedScrollProbe.Seen()
+            let root = CappedScroll(maxHeight: 300, fit: .growing) {
+                FilteredContent(seen: seen)
+            }
+            .recordsSnapshotFrame("filtered-panel")
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try #require(await SnapshotWindow.frames(until: { seen.fits == false }))
+            seen.filtered = true
+            await SnapshotWindow.frames(25)
+            let surface = try #require(SnapshotFrames.frames["filtered-panel"])
+            #expect(abs(surface.height - 300) < 1)
+            #expect(seen.fits == true)
+            let scroll = try #require(window.descendants(UIScrollView.self).first)
+            #expect(scroll.contentSize.height <= 300)
+        }
+
+        private struct FilteredContent: View {
+            let seen: CappedScrollProbe.Seen
+
+            var body: some View {
+                CappedScrollProbe(height: seen.filtered ? 100 : 2_000, seen: seen)
+            }
+        }
+
         @Test func remotePopoverPlacementAnchorsToolbarToTrailingEdge() {
             let container = CGRect(x: 0, y: 0, width: 900, height: 800)
             let toolbarButton = CGRect(x: 912, y: 340, width: 36, height: 36)
@@ -215,7 +241,8 @@ extension WindowSuites {
 /// Reports what a `CappedScroll`'s content reads from its environment.
 private struct CappedScrollProbe: View {
     @MainActor
-    final class Seen {
+    @Observable final class Seen {
+        var filtered = false
         var fits: Bool?
         var nestedScrollEnabled: Bool?
     }

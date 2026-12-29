@@ -127,6 +127,112 @@ extension WindowSuites {
             return layer.sublayers?.compactMap { groundFoot(in: $0, relativeTo: screen, sheet: sheet) }.max()
         }
 
+        /// A long finished season and a short one with an air date.
+        private static func cardAnswers(seasons count: Int) throws -> [String: String] {
+            let path = "/api/app/series/\(WelcomeTile.tulsaKing().seriesId)"
+            let series = DemoContract.edited(cardSeries(lines: 1)) { series in
+                guard let seasons = series["seasons"] as? [[String: Any]] else { return }
+                series["seasons"] = (1...count).map { number in
+                    var season = seasons[0]
+                    season["number"] = number
+                    season["name"] = "Season \(number)"
+                    season["tone"] = number == count ? "pink" : "default"
+                    season["sub"] = number == 1 ? "2022 · 24 episodes" : "2026 · 16 episodes"
+                    return season
+                }
+            }
+            let history = DemoContract.edited(try longSeason(at: 0)) { history in
+                guard let seasons = history["seasons"] as? [[String: Any]] else { return }
+                history["seasons"] = (1...count).map { number in
+                    var season = seasons[number == 1 ? 0 : 1]
+                    season["seasonNumber"] = number
+                    season["name"] = "Season \(number)"
+                    if let episodes = seasons[0]["episodes"] as? [[String: Any]] {
+                        let total = number == 1 ? 24 : 16
+                        season["airedCount"] = number == count ? total - 1 : total
+                        season["episodes"] = episodes.prefix(total).enumerated().map { index, item in
+                            var episode = item
+                            episode["code"] = String(format: "S%02dE%02d", number, index + 1)
+                            if number == count, index + 1 == total {
+                                episode["mark"] = "unaired"
+                                episode["airDateText"] = "Jan 12, 2027"
+                            }
+                            return episode
+                        }
+                    }
+                    return season
+                }
+            }
+            return [path: series, "\(path)/history": history]
+        }
+
+        @Test func airingSeasonKeepsTheControlsStill() async throws {
+            let pose = SnapshotWindow.sheetPose
+            let tile = WelcomeTile.tulsaKing()
+            let stage = try await WelcomeWindow(at: .watching, in: pose, systemInsets: pose.systemInsets, answers: Self.cardAnswers(seasons: 2))
+            defer { stage.hide() }
+            let window = stage.window
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "tall" ? .regular : .compact
+            _ = try await stage.model.load(.series(tile.seriesId, region: stage.model.welcomeRegion))
+            let welcome = try #require(stage.run.session.welcome)
+            stage.openCard(.watching, tile: tile)
+            await stage.historyLanded()
+            await SnapshotWindow.frames(35)
+            let opening = try #require(Self.sheetSample(in: window)).height
+            let open = try #require(await stage.control(on: Self.pages[0]) { $0.hasPrefix(welcome.watching.answers.upTo) })
+            try #require(open.accessibilityActivate())
+            await SnapshotWindow.frames(30)
+            let parts = ["welcome-card-back", "welcome-card-tabs", "welcome-card-panel"]
+            var start = try parts.map { name in try #require(SnapshotFrames.frames[name]).minY }
+            for number in ["2", "1"] {
+                let label = Welcome.fill(welcome.watched.season, ["n": number])
+                let button = try #require(await stage.control(on: Self.pages[1]) { $0.hasPrefix(label) })
+                try #require(button.accessibilityActivate())
+                var travel = [CGFloat](repeating: 0, count: parts.count)
+                for _ in 0..<30 {
+                    await SnapshotWindow.frames(1)
+                    let height = try #require(Self.sheetSample(in: window)).height
+                    #expect(abs(height - opening) < 1)
+                    for (index, name) in parts.enumerated() {
+                        let y = try #require(SnapshotFrames.frames[name]).minY
+                        travel[index] = max(travel[index], abs(y - start[index]))
+                    }
+                }
+                Measures.record("\(label) start \(start), travel \(travel)")
+                #expect(travel.allSatisfy { $0 < 1 }, "\(label) moved Back, tabs, panel by \(travel)")
+                start = try parts.map { name in try #require(SnapshotFrames.frames[name]).minY }
+            }
+        }
+
+        @Test(arguments: [1, 16])
+        func unknownSeasonCountLeavesRoomForBack(_ count: Int) async throws {
+            let pose = SnapshotWindow.sheetPose
+            let tile = WelcomeTile.tulsaKing(seasons: nil)
+            let gate = DemoGate(["/api/app/series/\(tile.seriesId)"])
+            let stage = try await WelcomeWindow(at: .watched, in: pose, systemInsets: pose.systemInsets, gates: [gate], answers: Self.cardAnswers(seasons: count))
+            defer { stage.hide() }
+            let window = stage.window
+            window.rootViewController?.traitOverrides.horizontalSizeClass = pose.name == "tall" ? .regular : .compact
+            let welcome = try #require(stage.run.session.welcome)
+            stage.openCard(.watched, tile: tile)
+            try #require(await SnapshotWindow.frames(until: { Self.sheetSample(in: window) != nil }))
+            await SnapshotWindow.frames(40)
+            let opening = try #require(Self.sheetSample(in: window)).height
+            await gate.open()
+            await stage.historyLanded()
+            let button = try #require(await stage.control(on: Self.pages[0]) { $0.hasPrefix(welcome.watched.stoppedPartWay) })
+            try #require(button.accessibilityActivate())
+            await SnapshotWindow.frames(35)
+            let header = try #require(Self.headerBottom(in: window))
+            let back = try #require(SnapshotFrames.frames["welcome-card-back"])
+            let picker = try #require(SnapshotFrames.frames["welcome-card-picker"])
+            let sheet = try #require(Self.surface(in: window))
+            Measures.record("\(count) seasons, opening \(opening) header \(header) back \(back) picker \(picker)")
+            #expect(back.minY >= header - 0.5, "\(count) seasons, Back at \(back.minY) under header \(header)")
+            #expect(picker.maxY <= sheet.maxY)
+            #expect(abs(sheet.height - opening) < 1)
+        }
+
         static func cardSeries(lines: Int, longest: Int = 1) -> String {
             DemoContract.edited(DemoTulsaKingData.series) { series in
                 series["description"] = ["Dwight arrives in Tulsa.", "He meets a stranger.", "They plan a deal."].prefix(lines).joined(separator: "\n")
@@ -178,6 +284,29 @@ extension WindowSuites {
             let frame = AccessibilityTree.frame(of: answer, in: window)
             let surface = try #require(Self.surface(in: window))
             #expect(frame.minY >= surface.minY && frame.maxY <= surface.maxY, "\(pose) answer \(frame) in \(surface)")
+            if pose.name == "closed" {
+                let bar = try #require(SnapshotFrames.frames["welcome-card-header"])
+                #expect(bar.minY >= surface.minY - 1)
+            }
+            try #require(answer.accessibilityActivate())
+            await SnapshotWindow.frames(28)
+            let header = try #require(Self.headerBottom(in: window))
+            let back = try #require(SnapshotFrames.frames["welcome-card-back"])
+            #expect(back.minY >= header - 1 && back.maxY <= surface.maxY, "\(pose) Back \(back), header \(header)")
+
+            if pose.name == "closed" {
+                controller.traitOverrides.preferredContentSizeCategory = .large
+                await SnapshotWindow.frames(24)
+                let resized = try #require(Self.surface(in: window))
+                let goBack = try #require(await stage.control(on: Self.pages[1]) { $0.hasPrefix("Back") })
+                try #require(goBack.accessibilityActivate())
+                await SnapshotWindow.frames(28)
+                let restored = try #require(Self.surface(in: window))
+                let logo = try #require(SnapshotFrames.frames["welcome-card-logo"])
+                let top = try #require(Self.headerBottom(in: window))
+                #expect(abs(resized.height - restored.height) < 1)
+                #expect(logo.minY >= top - 1)
+            }
         }
 
         /// The labels and the white answer sit below the bar, on dark demo art.

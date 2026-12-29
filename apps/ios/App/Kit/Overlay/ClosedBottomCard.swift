@@ -344,13 +344,16 @@ extension EnvironmentValues {
 /// `.frame(maxHeight:)`, this never stretches a short child to fill `maxHeight`.
 struct CappedHeightLayout: Layout {
     let maxHeight: CGFloat
+    var fitsProposal = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let subview = subviews.first else { return .zero }
         let width = proposal.width
         let natural = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
         let fittedWidth = width ?? natural.width
-        return CGSize(width: fittedWidth, height: min(natural.height, maxHeight))
+        // A pinned header has already taken its share of this proposal.
+        let cap = fitsProposal ? min(maxHeight, proposal.height ?? .infinity) : maxHeight
+        return CGSize(width: fittedWidth, height: min(natural.height, cap))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

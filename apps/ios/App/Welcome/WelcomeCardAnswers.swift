@@ -12,8 +12,8 @@ struct WelcomeCardAnswers: View {
     let premiere: String?
     let welcome: Welcome
     let seasons: [Int]
-    /// Opens the picker page: episodes or seasons (`WelcomeAnswer.picksEpisode`).
     let focus: AccessibilityFocusState<WelcomeCardFocus?>.Binding
+    /// Opens the episode or season picker.
     let onPick: () -> Void
     let onAnswer: (WelcomeAnswer) -> Void
 
@@ -46,7 +46,7 @@ struct WelcomeCardAnswers: View {
                     // One season has no stop (its episodes are the picker),
                     // and too many seasons don't fit as buttons.
                     answer(welcome.watched.stoppedPartWay, glyph: .season13, primary: false, action: onPick)
-                    .accessibilityFocused(focus, equals: .answer)
+                        .accessibilityFocused(focus, equals: .answer)
                 } else {
                     ForEach(seasons.dropLast(), id: \.self) { season in
                         answer(welcome.stoppedAfter(season: season), glyph: nil, primary: false) {

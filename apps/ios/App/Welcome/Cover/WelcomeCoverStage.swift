@@ -198,6 +198,8 @@ struct WelcomeCoverStage: View {
 
     /// A step change in `sign`'s direction, sliding from then on.
     private func move(_ sign: CGFloat, _ change: () -> Void) {
+        // The first step stays mounted behind the opening, including its fields.
+        UIApplication.shared.activeKeyWindow?.endEditing(true)
         hasNavigated = true
         run.stepSign = sign
         withAnimation(stepAnimation, change)

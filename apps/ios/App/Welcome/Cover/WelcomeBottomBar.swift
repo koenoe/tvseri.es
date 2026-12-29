@@ -15,6 +15,7 @@ struct WelcomeBottomBar: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var barTop: CGFloat?
     @FocusState private var searchFocused: Bool
     /// Continue's width beside the search, held while the search is focused
     /// open wide: the centred group keeps its width, so the field never
@@ -87,8 +88,8 @@ struct WelcomeBottomBar: View {
         .animation(snappy, value: withSearch)
         .welcomeFootFrame()
         .onChange(of: searchFocused) { _, focused in run.search.isFocused = focused }
-        .onChange(of: run.search.blurRequests) { searchFocused = false }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { run.toast.pinnedBarTop = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barTop = $0 }
+        .onChange(of: run.onOpening ? nil : barTop, initial: true) { _, top in run.toast.pinnedBarTop = top }
         .onDisappear { run.toast.pinnedBarTop = nil }
     }
 
@@ -107,6 +108,7 @@ struct WelcomeBottomBar: View {
     }
 
     private func cancelSearch() {
+        searchFocused = false
         run.search.reset()
     }
 }

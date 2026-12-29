@@ -20,11 +20,8 @@ final class WelcomeGridSearch {
     /// Mirrors the field's focus for the step swipe, which reads it only
     /// when a drag ends.
     var isFocused = false
-    /// Bumped to ask the field to give up its focus (a step change, Cancel).
-    private(set) var blurRequests = 0
 
     func reset() {
         query = ""
-        blurRequests &+= 1
     }
 }

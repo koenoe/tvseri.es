@@ -25,7 +25,7 @@ struct WelcomeSeasonStopPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                ChipGrid(count: seasons.count, columns: horizontalSizeClass == .regular ? 4 : 3) {
+                ChipGrid(count: seasons.count, columns: horizontalSizeClass == .regular ? 6 : 3) {
                     WelcomeChipGhost(size: .season)
                 } content: {
                     ForEach(seasons, id: \.self) { season in

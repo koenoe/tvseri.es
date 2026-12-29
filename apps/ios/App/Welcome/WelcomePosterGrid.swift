@@ -1,13 +1,14 @@
 import Core
 import SwiftUI
 
-/// A step's posters, the suggestions or a search's results. A whole set
-/// shorter than the row centres under the head, each tile still one column
-/// wide; a set with a page to come keeps the full row, which that page
-/// fills, so its tiles never jump left when it lands.
+/// A step's posters, the suggestions or a search's results. A whole set of
+/// suggestions shorter than the row centres under the head, each tile still
+/// one column wide; one with a page to come keeps the full row, which that
+/// page fills, so its tiles never jump left when it lands. Results start at
+/// the left, under their count (owner, 29 Dec).
 struct WelcomePosterGrid: View {
     let tiles: [WelcomeTile]
-    let whole: Bool
+    let centresShortRow: Bool
     let part: SetupPart
     let welcome: Welcome
     let session: WelcomeSession
@@ -19,7 +20,7 @@ struct WelcomePosterGrid: View {
 
     var body: some View {
         let columns = WelcomeLayout.columnCount(for: pose, kitWide: kitWide)
-        let tracks = whole && !tiles.isEmpty ? min(tiles.count, columns) : columns
+        let tracks = centresShortRow && !tiles.isEmpty ? min(tiles.count, columns) : columns
         WelcomeShortRow(columns: columns, tracks: tracks, spacing: pose.gutter) {
             LazyVGrid(columns: WelcomeLayout.posterColumns(tracks, pose: pose), spacing: WelcomeLayout.posterRowSpacing(for: pose)) {
                 ForEach(tiles) { tile in

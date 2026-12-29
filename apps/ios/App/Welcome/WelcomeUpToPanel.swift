@@ -38,7 +38,11 @@ struct WelcomeUpToPanel: View {
     @Environment(\.pose) private var pose
 
     private var columns: Int {
-        pose == .closed ? 4 : 5
+        switch pose {
+        case .closed: 4
+        case .tall: 5
+        case .wide: 8
+        }
     }
 
     var body: some View {

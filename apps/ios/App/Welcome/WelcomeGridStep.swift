@@ -46,11 +46,11 @@ struct WelcomeGridStep: View {
 
             if search.hasQuery {
                 WelcomeGridSearchResults(part: part, welcome: welcome, session: session) { tiles in
-                    posterGrid(tiles, whole: true)
+                    posterGrid(tiles, centresShortRow: false)
                 }
             } else {
                 WelcomeSuggestionsGrid(part: part, list: activeList, welcome: welcome, session: session) { tiles, whole in
-                    posterGrid(tiles, whole: whole)
+                    posterGrid(tiles, centresShortRow: whole)
                 }
             }
         }
@@ -70,10 +70,10 @@ struct WelcomeGridStep: View {
         }
     }
 
-    private func posterGrid(_ tiles: [WelcomeTile], whole: Bool) -> WelcomePosterGrid {
+    private func posterGrid(_ tiles: [WelcomeTile], centresShortRow: Bool) -> WelcomePosterGrid {
         WelcomePosterGrid(
             tiles: tiles,
-            whole: whole,
+            centresShortRow: centresShortRow,
             part: part,
             welcome: welcome,
             session: session,

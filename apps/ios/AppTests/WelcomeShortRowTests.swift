@@ -44,6 +44,27 @@ extension WindowSuites {
             }
         }
 
+        /// 29 Dec: two results sat centred, away from their "2 results".
+        @Test func aShortSetOfResultsStartsUnderItsCount() async throws {
+            let (window, _, _) = try await showWatching(waitingFor: Self.tiles)
+            defer { window.isHidden = true }
+            let field = try #require(window.firstTextField, "no text field in the foot")
+            field.becomeFirstResponder()
+            defer { window.endEditing(true) }
+            // The demo answers every search with its three suggestions.
+            field.insertText("bear")
+            try #require(
+                await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0 == "3 results" } != nil }, limit: 600),
+                "the search never answered"
+            )
+            await SnapshotWindow.settle()
+            SnapshotPNG.save(window, as: "welcome-results")
+            let count = try #require(AccessibilityTree.first(in: window) { $0 == "3 results" })
+            let start = AccessibilityTree.frame(of: count, in: window).minX
+            let first = try #require(SnapshotFrames.frames[Self.tiles[0]])
+            #expect(abs(first.minX - start) <= 1, "the first poster starts at \(first.minX), the count at \(start)")
+        }
+
         @Test func openWideTheFootsSearchStopsAt400CentresWithContinueAndHoldsStillFocused() async throws {
             let (window, heading, _) = try await showWatching(waitingFor: Self.foot)
             defer { window.isHidden = true }

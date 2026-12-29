@@ -116,6 +116,13 @@ describe('WelcomeGrid status line', () => {
     }
   });
 
+  it('starts a short set of results under its count, not centred', () => {
+    renderGrid('bre', { items: tiles(2), kind: 'results' });
+    const posters = document.querySelector('[data-slot="welcome-grid"]');
+    expect(posters?.className.split(' ')).toContain('grid');
+    expect(posters?.className.split(' ')).not.toContain('justify-center');
+  });
+
   it('sits 12px over the ghosts while searching, 16px over a count', () => {
     const grid = renderGrid('bre', { ghosts: true, kind: 'loading' });
     const stack = screen.getByRole('status').parentElement as Element;

@@ -3,7 +3,7 @@
 import type { AppWelcome, AppWelcomeTile } from '@tvseri.es/schemas';
 
 import type { SearchState } from '../../_lib/useWelcomeSearch';
-import { welcomePosterGrid } from '../layout';
+import { WELCOME_POSTER_GRID, welcomePosterGrid } from '../layout';
 import GridMessage from './GridMessage';
 import { PosterGhostGrid } from './PosterGhost';
 import TileGrid, { type TileProps } from './TileGrid';
@@ -49,6 +49,10 @@ export default function SearchResults({
   if (items.length === 0 && search.kind === 'results') {
     return <GridMessage body={welcome.grid.noResultsBody} title={noResults} />;
   }
-  const className = welcomePosterGrid(items.length);
+  // Results start at the left, under their count, however few they are
+  const className =
+    search.kind === 'results'
+      ? WELCOME_POSTER_GRID
+      : welcomePosterGrid(items.length);
   return <TileGrid className={className} items={items} {...tiles} />;
 }

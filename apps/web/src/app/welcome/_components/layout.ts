@@ -119,7 +119,8 @@ const SHORT_ROW_TRACKS: ReadonlyArray<ReadonlyArray<string>> = [
 ];
 
 /**
- * The poster grid for a set of `count` tiles. Where the whole set is
+ * The poster grid for `count` suggestions (search results start at the left,
+ * under their count: `WELCOME_POSTER_GRID`). Where the whole set is
  * shorter than a row, the row is centred under the centred head; a full
  * first row, and the last row of a longer set, stay as the grid lays them.
  * A set with a page still to come (`more`) stays as the grid lays it too:

@@ -114,7 +114,6 @@ struct WelcomeSeriesCard: View {
 
     private var paddedStage: some View {
         cardStage
-            .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .bottomLeading)
             .padding(.horizontal, Spacing.page)
             .padding(.top, Spacing.s16)
             .padding(.bottom, Spacing.s24)
@@ -205,6 +204,8 @@ struct WelcomeSeriesCard: View {
         .retryOverlay(resolvedSeries == nil && page?.failure != nil) {
             RetryLine(message: .sectionUnavailable(tile.title), detail: nil, look: .row) { await load() }
         }
+        // Open wide the words keep a readable line; the picker takes the card's width.
+        .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .leading)
     }
 
     private var history: SeriesHistory? {

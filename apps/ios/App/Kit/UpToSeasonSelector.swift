@@ -19,6 +19,13 @@ struct UpToSeasonSelector: View {
     let onSelect: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var more = More()
+
+    /// Which ends have seasons scrolled out of view.
+    private nonisolated struct More: Equatable, Sendable {
+        var before = false
+        var after = false
+    }
 
     /// One tab's label sets the height even before the seasons arrive.
     static func placeholder(_ label: String) -> some View {
@@ -70,6 +77,24 @@ struct UpToSeasonSelector: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(followsActive ? .basedOnSize : .automatic)
+            .onScrollGeometryChange(for: More.self) { geometry in
+                More(
+                    before: geometry.contentOffset.x > 1,
+                    after: geometry.contentOffset.x + geometry.containerSize.width < geometry.contentSize.width - 1
+                )
+            } action: { _, next in
+                more = next
+            }
+            // The strip runs on past an end instead of stopping in a word.
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(more.before ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Spacing.s32)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(more.after ? 0 : 1)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Spacing.s32)
+                }
+            }
             .onAppear {
                 guard followsActive else { return }
                 proxy.scrollTo(activeNumber, anchor: .center)

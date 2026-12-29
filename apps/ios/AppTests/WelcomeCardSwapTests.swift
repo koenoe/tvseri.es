@@ -266,6 +266,35 @@ extension WindowSuites {
             #expect((0...60).contains(surface.maxY - answers.maxY))
         }
 
+        /// 29 Dec: open wide the picker stopped at 640 pt, a third of the
+        /// card empty beside a grid that had to scroll.
+        @Test(arguments: [SetupPart.watching, .watched])
+        func openWideThePickerTakesTheCardsWidth(_ part: SetupPart) async throws {
+            let tile = WelcomeTile.tulsaKing()
+            let stage = try await WelcomeWindow(at: .watching, in: SnapshotWindow.wide, answers: Self.cardAnswers(seasons: 11))
+            defer { stage.hide() }
+            let window = stage.window
+            window.rootViewController?.traitOverrides.horizontalSizeClass = .regular
+            _ = try await stage.model.load(.series(tile.seriesId, region: stage.model.welcomeRegion))
+            stage.openCard(part, tile: tile)
+            await stage.historyLanded()
+            await SnapshotWindow.frames(40)
+            let welcome = try #require(stage.run.session.welcome)
+            let opens = part == .watching ? welcome.watching.answers.upTo : welcome.watched.stoppedPartWay
+            let answer = try #require(await stage.control(on: Self.pages[0]) { $0.hasPrefix(opens) })
+            try #require(answer.accessibilityActivate())
+            await SnapshotWindow.frames(40)
+            let surface = try #require(Self.surface(in: window))
+            let picker = try #require(SnapshotFrames.frames["welcome-card-picker"])
+            SnapshotPNG.save(window, as: "wide-picker-\(part)")
+            #expect(abs((surface.maxX - picker.maxX) - (picker.minX - surface.minX)) < 1, "\(part): \(picker) in \(surface)")
+
+            guard part == .watching else { return }
+            // The longest season shows whole, the last chip in reach.
+            let last = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("Up to S01E24") })
+            #expect(AccessibilityTree.frame(of: last, in: window).maxY <= picker.maxY)
+        }
+
         @Test(arguments: [SnapshotWindow.closed, SnapshotWindow.iPhone])
         func thePickerReserveNeverPushesTheAnswersOffScreen(_ pose: SnapshotWindow.Pose) async throws {
             let stage = try await WelcomeWindow(at: .watching, in: pose, systemInsets: pose.name == "closed" ? nil : pose.systemInsets)

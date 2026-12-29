@@ -39,13 +39,14 @@ extension WindowSuites {
         /// first on its ghost chips until the history lands, or doesn't (the
         /// demo has none for Tulsa King); so do a person's biography, short
         /// or past the height it opens at, and a decade's card.
-        @Test(arguments: ["signIn", "upTo", "upTo-failed", "season", "biography", "short-biography", "decade"], ["tall", "promax"])
-        func aSheetThatMeasuresItselfRisesOnceToOneHeight(_ name: String, on poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
+        @Test(arguments: ["signIn", "upTo", "upTo-failed", "season", "biography", "short-biography", "decade"])
+        func aSheetThatMeasuresItselfRisesOnceToOneHeight(_ name: String) async throws {
+            let pose = SnapshotWindow.sheetPose
+            let poseName = pose.name
             let history = TestPictures.answer("series-history/partway")
             let model = DemoServices.model(.signedIn, answers: ["/api/app/series/\(Self.theBear)/history": history])
             await model.refresh()
-            let insets = UIEdgeInsets(top: poseName == "tall" ? 84 : 62, left: 0, bottom: 0, right: 0)
+            let insets = pose.systemInsets
             let window = try SnapshotWindow.show(try Self.root(name).environment(model), in: pose, systemInsets: insets)
             defer {
                 window.rootViewController?.dismiss(animated: false)
@@ -106,9 +107,9 @@ extension WindowSuites {
                 }
                 .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: sheet))
                 .environment(DemoServices.model(.signedOut))
-                let window = try SnapshotWindow.show(root, in: SnapshotWindow.tall)
+                let window = try SnapshotWindow.show(root, in: SnapshotWindow.sheetPose, systemInsets: SnapshotWindow.sheetPose.systemInsets)
                 defer { window.isHidden = true }
-                let label = "\(name)-\(series.name)-tall"
+                let label = "\(name)-\(series.name)-\(SnapshotWindow.sheetPose.name)"
                 let samples = await Self.sample(window)
                 let json = String(decoding: try JSONEncoder().encode(samples), as: UTF8.self)
                 SnapshotPNG.save(json, as: "sheet-entrance-\(label).json")

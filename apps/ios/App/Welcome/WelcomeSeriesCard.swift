@@ -42,16 +42,12 @@ struct WelcomeSeriesCard: View {
     var maxCardHeight: CGFloat? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
-    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
-    /// The picker was opened: from then on the card never shrinks.
-    @State private var holdsHeight = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
 
@@ -98,7 +94,6 @@ struct WelcomeSeriesCard: View {
             } else {
                 paddedStage
                     .fittedSheet(
-                        measuring: Self.measuresAsSheet(pose: pose, windowSafeTop: windowSafeTop, isSheet: onClose == nil),
                         resizing: reduceMotion ? nil : PageSwap.resize,
                         onClose: { dismiss() }
                     )
@@ -107,15 +102,6 @@ struct WelcomeSeriesCard: View {
             }
         }
         .task(id: tile.seriesId) { await load() }
-    }
-
-    /// The card's height, measured only where the sheet is the form (held
-    /// tall, an upright iPhone): a turn or an unfold
-    /// moves the card to another form (`DuoOverlayHost`), and a detent
-    /// changed while the sheet rotates held UIKit's layout for good
-    /// (`bb710872a`).
-    static func measuresAsSheet(pose: Pose, windowSafeTop: CGFloat, isSheet: Bool) -> Bool {
-        isSheet && pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
     }
 
     private var paddedStage: some View {
@@ -167,7 +153,7 @@ struct WelcomeSeriesCard: View {
                     .recordsSnapshotFrame("welcome-card-picker")
             }
         }
-        .heldHeight(holdsHeight)
+        .heldHeight(true)
     }
 
     private enum CardPage: Hashable {
@@ -185,10 +171,7 @@ struct WelcomeSeriesCard: View {
                 premiere: tile.premiere,
                 welcome: welcome,
                 seasons: offeredSeasons,
-                onPick: {
-                    holdsHeight = true
-                    pickingUpTo = true
-                },
+                onPick: { pickingUpTo = true },
                 onAnswer: submit
             )
         }

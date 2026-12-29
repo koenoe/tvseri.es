@@ -40,6 +40,13 @@ enum SnapshotWindow {
     /// An iPhone other than the Duo: its status bar across the top.
     nonisolated static let iPhone = Pose(name: "iphone", size: CGSize(width: 402, height: 874), bar: 0, statusBar: 62)
 
+    /// A synthetic wide window on an ordinary iPhone presents a form
+    /// sheet. Exercise the bottom sheet at its device's own width.
+    static var sheetPose: Pose {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.traitCollection.verticalBarEdge == .unspecified ? iPhone : tall
+    }
+
     /// Shows `root` in a key window of the pose, measured as the app does
     /// (`windowLayout()`), and returns the window; hide it when done.
     /// `systemInsets` turns UIKit's safe area back on with those insets on

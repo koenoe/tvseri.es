@@ -36,7 +36,11 @@ extension WindowSuites {
                 #expect(abs(margin - 143) <= 0.5)
             }
             let dots = try #require(AccessibilityTree.first(in: window) { $0 == "Step 2 of 5" })
-            #expect(AccessibilityTree.frame(of: dots, in: window).maxX < later.minX)
+            let frame = AccessibilityTree.frame(of: dots, in: window)
+            #expect(frame.maxX + Spacing.s12 <= later.minX + 0.5)
+            if !captured {
+                #expect(abs(frame.midX - pose.size.width / 2) <= 0.5)
+            }
         }
 
         @Test(arguments: SnapshotWindow.welcomePoses + [SnapshotWindow.iPhone], [DynamicTypeSize.large, .accessibility3])

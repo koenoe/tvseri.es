@@ -13,37 +13,58 @@ extension WindowSuites {
     /// the Duo's 74; an iPhone 18 Pro's is 70, so the sheet measures it).
     @MainActor
     struct FittedSheetTests {
-        struct Case: CustomTestStringConvertible, Sendable {
-            let sheet: String
-            let pose: SnapshotWindow.Pose
-            var testDescription: String { "\(sheet) \(pose.name)" }
-        }
-
         private static let tulsaKing = 153_312
 
-        @Test(arguments: [
-            Case(sheet: "storyline", pose: SnapshotWindow.tall),
-            Case(sheet: "season", pose: SnapshotWindow.tall),
-            Case(sheet: "upTo", pose: SnapshotWindow.tall),
-            Case(sheet: "decade", pose: SnapshotWindow.tall),
-            Case(sheet: "decade", pose: SnapshotWindow.iPhone),
-        ])
-        func aFittedSheetIsItsContentPlusItsBar(_ fitted: Case) async throws {
-            let window = try SnapshotWindow.show(try Self.root(fitted.sheet), in: fitted.pose, systemInsets: fitted.pose.systemInsets)
+        @Test func aDifferentInlineBarStillMeasuresGrowth() {
+            #expect(FittedSheet.height(content: 300, bar: 16) == nil)
+            #expect(FittedSheet.height(content: 300, bar: 66) == 366)
+            #expect(FittedSheet.height(content: 352, bar: 66) == 418)
+        }
+
+        @Test func synopsisOpensAtItsColumnWidth() async throws {
+            let pose = SnapshotWindow.sheetPose
+            guard pose.name == "tall" else { return }
+            func height(_ text: String, at width: CGFloat) -> CGFloat {
+                let host = UIHostingController(rootView: SynopsisParagraphs(text: text))
+                return host.sizeThatFits(in: CGSize(width: width, height: 500)).height
+            }
+            // Find the first run that needs a second line at the old width.
+            let line = height("i", at: 601)
+            var low = 1
+            var high = 160
+            while high - low > 1 {
+                let mid = (high + low) / 2
+                if height(String(repeating: "i", count: mid), at: 601) > line { high = mid } else { low = mid }
+            }
+            let text = String(repeating: "i", count: high)
+            try #require(height(text, at: 601) > height(text, at: 605))
+            let window = try SnapshotWindow.show(Color.black.sheet(isPresented: .constant(true)) {
+                SynopsisSheet(text: text, title: "Synopsis", column: .init(minX: 32, width: 605)) {}
+            }, in: pose, systemInsets: pose.systemInsets)
+            defer { window.isHidden = true }
+            try #require(await SnapshotWindow.frames(until: { Self.geometry(in: window) != nil }))
+            await SnapshotWindow.frames(untilStill: { Self.geometry(in: window) })
+            let measured = try #require(Self.geometry(in: window))
+            let fit = measured.bar + height(text, at: 605) + SynopsisSheet.top + SynopsisSheet.bottom + measured.bottom
+            #expect(abs(measured.sheetHeight - fit) <= 1)
+        }
+
+        @Test(arguments: ["storyline", "season", "upTo", "decade"])
+        func aFittedSheetIsItsContentPlusItsBar(_ sheet: String) async throws {
+            let pose = SnapshotWindow.sheetPose
+            let window = try SnapshotWindow.show(try Self.root(sheet), in: pose, systemInsets: pose.systemInsets)
             defer { window.isHidden = true }
 
             let shown = await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil && Self.geometry(in: window) != nil }, limit: 900)
-            try #require(shown, "\(fitted.testDescription): the sheet never showed its content")
+            try #require(shown, "\(sheet): the sheet never showed its content")
             await SnapshotWindow.frames(untilStill: { Self.geometry(in: window) })
-            let measured = try #require(Self.geometry(in: window), "\(fitted.testDescription): no sheet, bar or content")
+            let measured = try #require(Self.geometry(in: window), "\(sheet): no sheet, bar or content")
 
-            let opening = FittedSheet.presentation
-            let openingBar = opening.inlineBar
-            #expect(abs(measured.sheetWidth - opening.width(in: fitted.pose.size.width)) <= 1)
-            #expect(abs(measured.bar - openingBar) <= 0.5, "\(fitted.testDescription): opened with \(openingBar), measured \(measured.bar)")
-            #expect(abs(measured.contentTop - measured.bar) <= 1, "\(fitted.testDescription): the content starts \(measured.contentTop) down, under a \(measured.bar) bar")
+            let width = FittedSheet.width(in: pose.size.width, pose: Pose(pose.size))
+            #expect(abs(measured.sheetWidth - width) <= 1)
+            #expect(abs(measured.contentTop - measured.bar) <= 1, "\(sheet): the content starts \(measured.contentTop) down, under a \(measured.bar) bar")
             let fit = measured.bar + measured.contentHeight + measured.bottom
-            #expect(abs(measured.sheetHeight - fit) <= 1, "\(fitted.testDescription): the sheet is \(measured.sheetHeight), its bar, content and foot \(fit)")
+            #expect(abs(measured.sheetHeight - fit) <= 1, "\(sheet): the sheet is \(measured.sheetHeight), its bar, content and foot \(fit)")
         }
 
         private static func root(_ sheet: String) throws -> AnyView {

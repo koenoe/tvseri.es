@@ -28,15 +28,35 @@ struct TopBarTrailingInset: UIViewRepresentable {
     final class Reader: UIView {
         var report: ((CGFloat) -> Void)?
         private var last: CGFloat?
+        private var edge: NSLayoutConstraint?
+        private var extent: CGFloat?
+        private let marker = UILayoutGuide()
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            guard let window else { return }
-            // During a fold the outer display's vertical bar can still
-            // report its camera and insets on the inner display's row.
-            let region = LayoutRegion.bar(onEdge: NSDirectionalRectEdge.top, extent: bounds.height)
-            let trailing = window.traitCollection.verticalBarEdge == .unspecified
-                ? window.directionalEdgeInsets(for: region).trailing : 0
+            guard window != nil else { return }
+            if extent != bounds.height {
+                extent = bounds.height
+                if marker.owningView == nil {
+                    addLayoutGuide(marker)
+                    NSLayoutConstraint.activate([
+                        marker.topAnchor.constraint(equalTo: topAnchor),
+                        marker.bottomAnchor.constraint(equalTo: bottomAnchor),
+                        marker.trailingAnchor.constraint(equalTo: trailingAnchor),
+                    ])
+                }
+                edge?.isActive = false
+                let region = LayoutRegion.bar(onEdge: NSDirectionalRectEdge.top, extent: bounds.height)
+                // Keep the system guide in the constraint graph while the
+                // row is visible. Whether every live indicator moves that
+                // guide still needs checking on the unfolded display.
+                edge = marker.leadingAnchor.constraint(equalTo: layoutGuide(for: region).trailingAnchor)
+                edge?.isActive = true
+                setNeedsLayout()
+                return
+            }
+            let trailing = traitCollection.verticalBarEdge == .unspecified
+                ? marker.layoutFrame.width : 0
             guard trailing != last else { return }
             last = trailing
             Task { @MainActor [report] in report?(trailing) }

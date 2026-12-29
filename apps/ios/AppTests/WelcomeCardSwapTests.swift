@@ -22,7 +22,7 @@ extension WindowSuites {
         /// synopsis, both in memory and arriving on either side of the rise.
         @Test(arguments: Arrival.allCases, [2, 3, 5])
         func theSeriesRisesOnceWithItsGround(_ arrival: Arrival, lines: Int) async throws {
-            for pose in [SnapshotWindow.tall, SnapshotWindow.iPhone] {
+            for pose in [SnapshotWindow.sheetPose, SnapshotWindow.closed] {
                 try await Self.entrance(arrival, lines: lines, pose: pose)
             }
         }
@@ -37,7 +37,7 @@ extension WindowSuites {
                     .prefix(lines).joined(separator: "\n")
             }
             let stage = try await WelcomeWindow(
-                at: .watching, in: pose, systemInsets: pose.systemInsets,
+                at: .watching, in: pose, systemInsets: pose.name == "closed" ? nil : pose.systemInsets,
                 gates: arrival == .cached ? [] : [gate], answers: [path: answer]
             )
             defer { stage.hide() }
@@ -49,6 +49,20 @@ extension WindowSuites {
             if arrival == .cached { _ = try await model.load(series) }
             #expect((model.cached(series) != nil) == (arrival == .cached))
             stage.openCard(.watching, tile: tile)
+            if pose.name == "closed" {
+                try #require(await SnapshotWindow.frames(until: { Self.surface(in: window) != nil }))
+                if arrival == .open { await SnapshotWindow.frames(45) }
+                let first = try #require(Self.surface(in: window)).height
+                await gate.open()
+                var heights = [first]
+                for _ in 0..<60 {
+                    await SnapshotWindow.frames(1)
+                    heights.append(try #require(Self.surface(in: window)).height)
+                }
+                #expect(SnapshotFrames.frames["welcome-card-logo"] != nil)
+                #expect(zip(heights, heights.dropFirst()).allSatisfy { $1 >= $0 - 0.5 }, "\(first) to \(heights.last ?? 0)")
+                return
+            }
             try #require(await SnapshotWindow.frames(until: { SnapshotWindow.presentedView(in: window) != nil }))
             let view = try #require(SnapshotWindow.presentedView(in: window))
             let controller = try #require(SnapshotWindow.presented(in: window))

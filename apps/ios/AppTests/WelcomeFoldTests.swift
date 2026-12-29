@@ -81,9 +81,7 @@ extension WindowSuites {
         /// turns or unfolds.
         @Test func theCardMeasuresOnlyWhereItIsASheet() {
             for (pose, safeTop, atFoot) in [(Pose.closed, CGFloat(0), false), (.closed, 62, true), (.tall, 84, true), (.wide, 0, false)] {
-                for isSheet in [true, false] {
-                    #expect(WelcomeSeriesCard.measuresAsSheet(pose: pose, windowSafeTop: safeTop, isSheet: isSheet) == (atFoot && isSheet))
-                }
+                #expect(pose.tabBarAtFoot(windowSafeTop: safeTop) == atFoot)
             }
         }
 

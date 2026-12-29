@@ -14,21 +14,17 @@ struct SynopsisSheet: View {
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
-    /// The sheet's left edge in the window turns the column's window inset
-    /// into the sheet's.
-    @State private var sheetMinX: CGFloat = 0
 
     /// Without a measured column (before the page has laid out), the old side padding.
     private var sidePadding: CGFloat { pose == .tall ? Spacing.s24 : Spacing.s20 }
 
     /// The column's inset inside the sheet.
     private var leading: CGFloat {
-        column.map { max(0, $0.minX - sheetMinX) } ?? sidePadding
+        column.map { max(0, $0.minX - FittedSheet.sideInset(for: pose)) } ?? sidePadding
     }
 
     var body: some View {
         paragraphs
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { sheetMinX = $0 }
             .fittedSheet(Text(verbatim: title), limit: Self.expandableThreshold, onClose: onClose)
     }
 

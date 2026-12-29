@@ -49,7 +49,10 @@ struct WelcomeTopChrome: View {
     @Environment(\.windowCameraLine) private var windowCameraLine
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isSceneCaptured) private var captured
+    @Environment(\.windowSize) private var windowSize
     @State private var barTrailing: CGFloat = 0
+    @State private var dotsWidth: CGFloat = 0
+    @State private var laterWidth: CGFloat = 0
     @State private var camera = WelcomeCameraClearance()
 
     var body: some View {
@@ -83,6 +86,7 @@ struct WelcomeTopChrome: View {
                 if showsLater {
                     WelcomeLaterPill(label: laterLabel, action: onLater)
                         .recordsSnapshotFrame("welcome-top-later")
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { laterWidth = $0 }
                 }
             }
             .padding(.leading, insets.leading)
@@ -107,13 +111,17 @@ struct WelcomeTopChrome: View {
     /// Back and the server's `Later` beside the camera, so they follow Back;
     /// held tall too when the clock widens or the text grows.
     private var dotsBesideBack: Bool {
-        pose == .closed || (pose == .tall && (typeSize.isAccessibilitySize || clearance.trailing > TopBarTrailingInset.normal))
+        guard pose == .tall else { return pose == .closed }
+        guard showsLater else { return typeSize.isAccessibilitySize }
+        let room = (windowSize.width - dotsWidth) / 2 - clearance.trailing
+        return room < laterWidth + Spacing.s12
     }
 
     private func indicator(_ step: Step) -> some View {
         WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
             .allowsHitTesting(false)
             .accessibilityHidden(!step.isLive)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { dotsWidth = $0 }
     }
 
     /// The measured clearance; closed upright with no region reported at

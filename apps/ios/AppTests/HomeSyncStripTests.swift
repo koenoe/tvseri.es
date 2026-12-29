@@ -55,7 +55,9 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn, book: book)
             await model.refresh()
             AccessibilityTree.enable()
-            let window = try SnapshotWindow.show(HomeRoot().environment(model), in: SnapshotWindow.tall)
+            // A test window supplies no active scene for the foreground poll.
+            let home = HomeRoot().environment(model).environment(\.scenePhase, .active)
+            let window = try SnapshotWindow.show(home, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
             let says = { (words: String) in AccessibilityTree.first(in: window) { $0.contains(words) } != nil }
             #expect(await SnapshotWindow.frames(until: { says("0 episodes so far") }, limit: 300), "no strip")

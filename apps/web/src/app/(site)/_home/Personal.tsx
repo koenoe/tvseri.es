@@ -26,7 +26,6 @@ import MoreGenreRow from './personal/MoreGenreRow';
 import { ThisWeekEmpty } from './personal/SetupEmpty';
 import SyncNoteLink from './personal/SyncNoteLink';
 import SyncStrip from './personal/SyncStrip';
-import SyncStripAlone from './personal/SyncStripAlone';
 import ThisWeekRow from './personal/ThisWeekRow';
 
 /**
@@ -103,6 +102,17 @@ function syncStripNode({ colours, parts, plan, posters, sync }: HomeSyncStrip) {
   );
 }
 
+/** Which first sync the strip says is done; null while one runs */
+const finishedSyncOf = ({ plan, sync }: HomeSyncStrip) =>
+  plan.kind === 'first-done' ? `${plan.service} ${sync?.finishedAt}` : null;
+
+const NOTHING_TO_CONTINUE = {
+  count: 0,
+  first: null,
+  items: [],
+  second: null,
+} as const;
+
 /**
  * Continue watching: its tile and lane, else nothing: the sync note has
  * its place in the row's head, never alone. The row's reads start at once from the token, side by side with
@@ -129,12 +139,7 @@ export async function ContinueWatchingSlot() {
   const stripRead = connections
     .then((summary) =>
       summary
-        ? loadSyncStrip(
-            ctx.accessToken,
-            summary,
-            viewer.user.watchProviders ?? [],
-            now,
-          )
+        ? loadSyncStrip(ctx.accessToken, summary, viewer.user, now)
         : null,
     )
     // the strip never fails the row
@@ -149,32 +154,28 @@ export async function ContinueWatchingSlot() {
         connections: summary,
         now,
         providers: viewer.user.watchProviders,
+        stripClosedAt: viewer.user.firstSyncClosedAt,
         username: viewer.user.username,
       })
     : null;
   const hasSyncNote = summary === null ? undefined : Boolean(syncNote);
   const hasSyncStrip = summary === null ? undefined : Boolean(strip);
   const syncStrip = strip ? syncStripNode(strip) : null;
-  if (!data) {
-    return (
-      <>
-        {syncStrip ? <SyncStripAlone>{syncStrip}</SyncStripAlone> : null}
-        <HomeHint slot="none" syncNote={hasSyncNote} syncStrip={hasSyncStrip} />
-      </>
-    );
-  }
+  const finishedSync = strip ? finishedSyncOf(strip) : null;
+  const { count, first, items, second } = data ?? NOTHING_TO_CONTINUE;
   const syncNoteNode = syncNote ? (
     <SyncNoteLink note={syncNote} now={now} />
   ) : null;
   return (
     <ContinueWatching
-      count={data.count}
-      first={data.first}
+      count={count}
+      finishedSync={finishedSync}
+      first={first}
       hasSyncNote={hasSyncNote}
       hasSyncStrip={hasSyncStrip}
-      items={data.items}
+      items={items}
       now={now}
-      second={data.second}
+      second={second}
       syncNote={syncNoteNode}
       syncStrip={syncStrip}
       username={viewer.user.username}

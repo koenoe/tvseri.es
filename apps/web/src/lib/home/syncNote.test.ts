@@ -355,6 +355,15 @@ describe('planSyncNote beside a first sync’s strip', () => {
     expect(
       planSyncNote({ connections: [firstDone], now: NOW, username: USERNAME }),
     ).toBeNull();
+    // closed (its ×), it leaves the word to the note at once
+    expect(
+      planSyncNote({
+        connections: [firstDone],
+        now: NOW,
+        stripClosedAt: NOW,
+        username: USERNAME,
+      }),
+    ).toMatchObject({ kind: 'synced', writtenTotal: 12 });
     // 05:00 the next UTC day, inside the 24 hours "Last night" covers
     expect(
       planSyncNote({

@@ -90,12 +90,7 @@ export async function answerHomeMe(
   // read beside the rest once the links are in
   const syncStripRead = connectionsRead.then((connections) =>
     connections && user
-      ? loadAppSyncStrip(
-          accessToken,
-          connections,
-          user.watchProviders ?? [],
-          now,
-        )
+      ? loadAppSyncStrip(accessToken, connections, user, now)
       : null,
   );
 
@@ -169,6 +164,7 @@ export async function answerHomeMe(
           connections,
           now,
           providers: user.watchProviders,
+          stripClosedAt: user.firstSyncClosedAt,
           username: user.username,
         })
       : null;

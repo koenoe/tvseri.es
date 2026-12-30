@@ -82,6 +82,7 @@ export const findUser = async (
     appConnectedAt,
     country,
     deletionRequestedAt,
+    firstSyncClosedAt,
     id,
     createdAt,
     updatedAt,
@@ -108,6 +109,7 @@ export const findUser = async (
     createdAt,
     deletionRequestedAt,
     email,
+    firstSyncClosedAt,
     followerCount,
     followingCount,
     id,
@@ -404,10 +406,14 @@ export const updateUser = async (
   };
 };
 
-/** The welcome's and Finish setting up's stamps, by what the member did */
+/**
+ * The welcome's, Finish setting up's and the first sync's stamps, by what
+ * the member did
+ */
 const WELCOME_STAMPS = {
   appConnected: 'appConnectedAt',
   dismissed: 'welcomeDismissedAt',
+  firstSyncClosed: 'firstSyncClosedAt',
   seen: 'welcomeSeenAt',
   usernameChosen: 'usernameChosenAt',
 } as const;
@@ -422,7 +428,8 @@ export type WelcomeStamps = Readonly<v.InferOutput<typeof WelcomeStampsSchema>>;
 
 /**
  * Stamps what the member did in the welcome, each the first time only (a
- * later call keeps the first time); `dismissed: false` (Undo on Home's
+ * later call keeps the first time), but for `firstSyncClosed`, whose latest
+ * time says which first syncs it closed; `dismissed: false` (Undo on Home's
  * setup card) takes the dismissal away. Never rewrites the item or bumps
  * `updatedAt`, so a profile save in another tab doesn't clash with it.
  * Returns every stamp stored, the earlier ones too; null when the user is
@@ -433,6 +440,7 @@ export const stampWelcome = async (
   done: Readonly<{
     appConnected?: true;
     dismissed?: boolean;
+    firstSyncClosed?: true;
     seen?: true;
     usernameChosen?: true;
   }>,
@@ -462,7 +470,11 @@ export const stampWelcome = async (
         UpdateExpression: [
           fields.length > 0 &&
             `SET ${fields
-              .map((field) => `${field} = if_not_exists(${field}, :now)`)
+              .map((field) =>
+                field === WELCOME_STAMPS.firstSyncClosed
+                  ? `${field} = :now`
+                  : `${field} = if_not_exists(${field}, :now)`,
+              )
               .join(', ')}`,
           undo && `REMOVE ${WELCOME_STAMPS.dismissed}`,
         ]

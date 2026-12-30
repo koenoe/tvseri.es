@@ -79,6 +79,21 @@ describe('planSyncStrip', () => {
     ).toBeNull();
   });
 
+  it('goes once closed; a first sync done after that shows, and one under way always does', () => {
+    const connections = [done(NOW - HOUR)];
+    const closed = { closedAt: NOW - HOUR / 2, connections, now: NOW };
+    expect(planSyncStrip(closed)).toBeNull();
+    expect(planSyncStrip({ ...closed, closedAt: NOW - 2 * HOUR })?.kind).toBe(
+      'first-done',
+    );
+    expect(
+      planSyncStrip({
+        ...closed,
+        connections: [...connections, link('prime')],
+      }),
+    ).toMatchObject({ kind: 'running', service: 'prime' });
+  });
+
   it('never shows a later run: only the first sync has a How far back', () => {
     const nightly = done(NOW - HOUR, { nightly: true, since: undefined });
     expect(planSyncStrip({ connections: [nightly], now: NOW })).toBeNull();

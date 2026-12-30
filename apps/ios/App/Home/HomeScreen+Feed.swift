@@ -187,6 +187,8 @@ extension HomeScreen {
                     )
                     .recordsSnapshotFrame("continue-watching")
                     .padding(.top, continueTop)
+                    // A strip alone, closed: the whole section leaves as it
+                    .transition(me.continueWatching == nil ? .setupCard(reduceMotion: reduceMotion) : .opacity)
                     .zIndex(1)
                 }
             }

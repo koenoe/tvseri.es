@@ -10,8 +10,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * A first sync on Home (`passes-spec` §1.5): the pass's own edge while the
  * run brings the history in, then "first sync done" for the rest of that
- * UTC day; after it, the sync note's "Last night" takes over. Only a first
- * sync has a How far back (`since`), so a nightly run never shows here.
+ * UTC day, unless the member closed it (`firstSyncClosedAt`); after it, the
+ * sync note's "Last night" takes over. Only a first sync has a How far back
+ * (`since`), so a nightly run never shows here.
  */
 export type SyncStripPlan = Readonly<{
   /** The episodes it brought in so far */
@@ -43,10 +44,13 @@ const planOf = (
 });
 
 export function planSyncStrip({
+  closedAt = 0,
   connections,
   now,
   providers = [],
 }: Readonly<{
+  /** When the member last closed one that was done */
+  closedAt?: number;
   connections: ReadonlyArray<ConnectionSummary>;
   now: number;
   /** Your services, in their order: the first of several wins */
@@ -64,6 +68,7 @@ export function planSyncStrip({
     ({ sync }) =>
       sync.state === 'ok' &&
       sync.finishedAt !== null &&
+      sync.finishedAt > closedAt &&
       dayStart(sync.finishedAt) === today,
   );
   return done ? planOf(done.service, done.sync, 'first-done') : null;

@@ -118,6 +118,11 @@ export const UserSchema = v.object({
   country: v.optional(v.string()),
   createdAt: v.string(),
   email: v.optional(v.pipe(v.string(), v.email())),
+  /**
+   * When the member last closed Home's "first sync done" (epoch ms): one
+   * that finishes after it shows again, on the web and in the app alike
+   */
+  firstSyncClosedAt: v.optional(v.number()),
   followerCount: v.optional(v.number()),
   followingCount: v.optional(v.number()),
   id: v.string(),
@@ -253,18 +258,21 @@ export type SetupStatus = Readonly<
  * `PUT /me/welcome`: what the member just did in the welcome. The server
  * stamps the time, once: `seen` when it opened, `usernameChosen` when they
  * kept the generated username, `dismissed` when they finished onboarding
- * without connecting services
+ * without connecting services. `firstSyncClosed` (Home's "first sync done",
+ * its ×) takes the latest time instead
  */
 export const WelcomeUpdateSchema = v.pipe(
   v.strictObject({
     /** false: Undo on Home's setup card, which brings it back */
     dismissed: v.optional(v.boolean()),
+    firstSyncClosed: v.optional(v.literal(true)),
     seen: v.optional(v.literal(true)),
     usernameChosen: v.optional(v.literal(true)),
   }),
   v.check(
     (input) =>
       input.dismissed !== undefined ||
+      input.firstSyncClosed === true ||
       input.seen === true ||
       input.usernameChosen === true,
     'Nothing to update',

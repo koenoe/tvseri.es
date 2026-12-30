@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import type { UpNextItem } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { showToast } from '@/components/ui/toast/showToast';
+import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import type { HomeSyncNote } from '@/lib/home/syncNote';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
+import { closeFirstSync } from '@/lib/welcome/actions';
 
 import ContinueWatching from './ContinueWatching';
 import SyncNoteLink from './SyncNoteLink';
@@ -22,6 +31,8 @@ vi.mock(import('@/lib/marking/hooks'), async (importOriginal) => ({
   ...(await importOriginal()),
   useLiveUpNext: (items: ReadonlyArray<UpNextItem>) => live(items),
 }));
+vi.mock('@/lib/welcome/actions', () => ({ closeFirstSync: vi.fn() }));
+vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
 // TileLink prefetches on intent
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -243,5 +254,73 @@ describe('Continue watching’s sync note and synced lane meta', () => {
 
     expect(within(lane()).getByText('Netflix, last night')).toBeTruthy();
     expect(within(lane()).queryByText(/Prime Video/)).toBeNull();
+  });
+});
+
+// "I think you need to be able to close it" (owner, 30 Dec)
+describe('a first sync’s strip on Home', () => {
+  const strip = (
+    finishedSync: string | null,
+    items: ReadonlyArray<UpNextItem>,
+  ) => (
+    <MarkingProvider>
+      <ContinueWatching
+        count={items.length}
+        finishedSync={finishedSync}
+        first={null}
+        items={items}
+        now={NOW}
+        syncStrip={<a href="/pass">Netflix first sync done</a>}
+        username="nina"
+      />
+    </MarkingProvider>
+  );
+  const drawn = () => screen.queryByRole('link', { name: /first sync/ });
+  const close = () => screen.getByRole('button', { name: 'Close' });
+
+  beforeEach(() => {
+    live.mockImplementation((items) => items);
+    vi.mocked(closeFirstSync).mockResolvedValue({ data: undefined, ok: true });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ['above Continue watching', [bear, dark]],
+    ['in its place', []],
+  ])(
+    'closes once its sync is done, %s, and focus moves on',
+    async (_, items) => {
+      const { rerender } = render(strip('netflix 1', items));
+      close().focus();
+      await act(async () => fireEvent.click(close()));
+      expect(closeFirstSync).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(drawn()).toBeNull());
+      if (items.length > 0) {
+        expect(document.activeElement).not.toBe(document.body);
+      }
+      // another service's, done later the same day, shows again
+      rerender(strip('prime 2', items));
+      expect(drawn()).not.toBeNull();
+    },
+  );
+
+  it('can’t be closed while the sync runs', () => {
+    render(strip(null, [bear]));
+    expect(drawn()).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('comes back, saying so, when the close didn’t save', async () => {
+    vi.mocked(closeFirstSync).mockRejectedValueOnce(new Error('offline'));
+    render(strip('netflix 1', [bear]));
+    await act(async () => fireEvent.click(close()));
+    expect(drawn()).not.toBeNull();
+    expect(showToast).toHaveBeenCalledWith({
+      title: SAVE_FAILED,
+      tone: 'error',
+    });
   });
 });

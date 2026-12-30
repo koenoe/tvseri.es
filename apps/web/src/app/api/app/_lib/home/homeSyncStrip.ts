@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AppHomeMe, ConnectionSummary } from '@tvseri.es/schemas';
+import type { AppHomeMe, ConnectionSummary, User } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 
 import { loadSyncStrip } from '@/lib/home/loadSyncStrip';
@@ -17,10 +17,10 @@ const partOf = (part: WordsPart): AppSyncStrip['title'][number] => ({
 export async function loadAppSyncStrip(
   accessToken: string,
   connections: ReadonlyArray<ConnectionSummary>,
-  providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+  user: Readonly<Pick<User, 'firstSyncClosedAt' | 'watchProviders'>>,
   now: number,
 ): Promise<AppSyncStrip | null> {
-  const strip = await loadSyncStrip(accessToken, connections, providers, now);
+  const strip = await loadSyncStrip(accessToken, connections, user, now);
   if (!strip) {
     return null;
   }

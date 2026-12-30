@@ -40,3 +40,11 @@ export async function dismissWelcome(
   // No refresh: the card closed (or came back) where it was pressed
   return stamp({ dismissed });
 }
+
+/**
+ * Home's "first sync done" closed: one that finishes later shows again. No
+ * refresh either; the sync note has its place from the next visit on
+ */
+export async function closeFirstSync(): Promise<ActionResult> {
+  return stamp({ firstSyncClosed: true });
+}

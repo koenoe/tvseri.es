@@ -39,8 +39,7 @@ const STRIP = cn(
 
 // Two 18px lines fill the logo tile's 36px, so a title that wraps (a phone)
 // leaves the box its height
-const LINE_1 =
-  'flex min-w-0 gap-2 text-body-sm text-white/85 leading-4.5 max-[359px]:col-span-2';
+const LINE_1 = 'flex min-w-0 gap-2 text-body-sm text-white/85 leading-4.5';
 
 /** The mark keeps to the title's first line */
 const MARK = 'grid h-4.5 shrink-0 place-items-center';
@@ -50,7 +49,9 @@ const TITLE = 'line-clamp-2 min-w-0 text-balance';
 const COUNT =
   'line-clamp-2 min-w-0 text-balance text-meta text-white/85 tabular-nums';
 
-// On the narrowest phones the title needs its place to stay whole.
+// On the narrowest phones a running sync's title needs its place to stay whole
+const LINE_1_RUNNING = 'max-[359px]:col-span-2';
+
 // contrast-exempt: decorative chevron, hidden from screen readers
 const CHEVRON = 'text-white/40 max-[359px]:hidden';
 
@@ -104,7 +105,8 @@ function partOf(part: WordsPart, index: number, count: number): ReactNode {
 /**
  * Home's first-sync strip (`passes-spec` §1.5): the pass's own edge, while
  * the run brings the history in and for the rest of the day it ends. It
- * leads to that pass in Connected apps. A server component: only the
+ * leads to that pass in Connected apps; once done its × (`SyncStripPlace`)
+ * has the chevron's place. A server component: only the
  * poll while the run goes on (`SyncStripPoll`), the rolling count and the
  * landing posters ship to the browser.
  */
@@ -122,15 +124,19 @@ export default function SyncStrip({
   const style = vars as CSSProperties;
   const titleWords = title.map((part, index) => partOf(part, index, count));
   const lineWords = line.map((part, index) => partOf(part, index, count));
+  const running = kind === 'running';
+  const line1 = cn(LINE_1, running && LINE_1_RUNNING);
   return (
     <Link className={STRIP} data-slot="sync-strip" href={href} style={style}>
       <AppTile app={service} size="strip" />
-      <span className={LINE_1}>
+      <span className={line1}>
         <span className={MARK}>{LEAD[kind]}</span>
         <span className={TITLE}>{titleWords}</span>
       </span>
       {/* the lines read as two: a grid draws no box for this space */}{' '}
-      <Icon className={CHEVRON} glyph={chevronRightGlyph} size={14} />
+      {running ? (
+        <Icon className={CHEVRON} glyph={chevronRightGlyph} size={14} />
+      ) : null}
       <span className={SYNC_STRIP_LINE_2}>
         <SyncStripPosters posters={posters} />
         <span className={COUNT}>{lineWords}</span>

@@ -1,6 +1,10 @@
 import 'server-only';
 
-import type { AppBrandColours, ConnectionSummary } from '@tvseri.es/schemas';
+import type {
+  AppBrandColours,
+  ConnectionSummary,
+  User,
+} from '@tvseri.es/schemas';
 
 import { loadConnectionStatusOrNull } from '@/lib/connections/loadStatuses';
 import { appService } from '@/lib/connections/services/app';
@@ -27,10 +31,15 @@ export type HomeSyncStrip = Readonly<{
 export async function loadSyncStrip(
   accessToken: string,
   connections: ReadonlyArray<ConnectionSummary>,
-  providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+  user: Readonly<Pick<User, 'firstSyncClosedAt' | 'watchProviders'>>,
   now: number,
 ): Promise<HomeSyncStrip | null> {
-  const plan = planSyncStrip({ connections, now, providers });
+  const plan = planSyncStrip({
+    closedAt: user.firstSyncClosedAt,
+    connections,
+    now,
+    providers: user.watchProviders,
+  });
   if (!plan) {
     return null;
   }

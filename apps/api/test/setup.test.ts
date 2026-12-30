@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { saveConnection } from '@/lib/db/connections';
-import { stampWelcome } from '@/lib/db/user';
+import { findUser, stampWelcome } from '@/lib/db/user';
 
 import { db } from './db';
 import { measureReads } from './readUnits';
@@ -347,6 +347,18 @@ describe('Welcome stamps', () => {
         .some((command) => command.constructor.name === 'UpdateItemCommand'),
     ).toBe(false);
     expect(await stampWelcome('gone', {}, NOW)).toBeNull();
+  });
+
+  it('stamps when Home’s “first sync done” was closed, each time anew: a later one shows again', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    newUser();
+    expect((await welcome({ firstSyncClosed: true })).status).toBe(200);
+    expect((await findUser({ userId: USER_ID }))?.firstSyncClosedAt).toBe(NOW);
+    vi.setSystemTime(NOW + DAY);
+    await welcome({ firstSyncClosed: true });
+    expect((await findUser({ userId: USER_ID }))?.firstSyncClosedAt).toBe(
+      NOW + DAY,
+    );
   });
 
   // The app's /api/app/me/welcome words its answer from this: an earlier

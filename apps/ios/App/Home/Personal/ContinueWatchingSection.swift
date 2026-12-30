@@ -27,6 +27,7 @@ struct ContinueWatchingSection: View {
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // The sync note sits in the title row, never alone: nothing in
@@ -34,9 +35,15 @@ struct ContinueWatchingSection: View {
         if let continueWatching, let head = continueWatching.items.first {
             continueSection(head: head, data: continueWatching)
         } else if let syncStrip {
-            HomeSyncStrip(strip: syncStrip) { onOpenSyncNote(.connectedApp(service: syncStrip.service)) }
+            stripRow(syncStrip)
                 .padding(.horizontal, Spacing.page)
         }
+    }
+
+    /// Closed (its ×), it leaves as Finish setting up does
+    private func stripRow(_ strip: HomeMe.SyncStrip) -> some View {
+        HomeSyncStrip(strip: strip) { onOpenSyncNote(.connectedApp(service: strip.service)) }
+            .transition(.setupCard(reduceMotion: reduceMotion))
     }
 
     // MARK: - Continue watching (Up next + In progress lane)
@@ -55,9 +62,7 @@ struct ContinueWatchingSection: View {
             } link: {
                 HeaderLinkButton(title: "Your profile") { onOpenLibrary(.overview) }
             }
-            if let syncStrip {
-                HomeSyncStrip(strip: syncStrip) { onOpenSyncNote(.connectedApp(service: syncStrip.service)) }
-            }
+            if let syncStrip { stripRow(syncStrip) }
 
             ContinueWatchingPanes(
                 sideBySide: sideBySide,

@@ -38,6 +38,35 @@ extension WindowSuites {
             #expect(opened == [.connectedApp(service: strip.service)], "\(pose.name): the strip opened \(opened)")
         }
 
+        /// Once done its × takes it away; while it runs there is none
+        @Test(arguments: [true, false], [true, false])
+        func onceDoneItsCloseTakesItAway(_ done: Bool, _ alone: Bool) async throws {
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("home-me/member-first-sync").utf8)) as? [String: Any])
+            var made = try #require(answer["syncStrip"] as? [String: Any])
+            made["kind"] = done ? "first-done" : "running"
+            made["running"] = done ? NSNull() : Date.now.timeIntervalSince1970 * 1000
+            answer["syncStrip"] = made
+            if alone { answer["continueWatching"] = NSNull() }
+            let body = TestPictures.here(String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self))
+            let book = DemoBook()
+            book["/api/app/home/me"] = body
+            let model = DemoServices.model(.signedIn, book: book)
+            await model.refresh()
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(HomeRoot().environment(model), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            let title = try #require(made["title"] as? [[String: Any]]).compactMap { $0["text"] as? String }.joined()
+            let strip = { AccessibilityTree.first(in: window) { $0.contains(title) } }
+            #expect(await SnapshotWindow.frames(until: { strip() != nil }, limit: 300), "no strip")
+            _ = await SnapshotWindow.settle()
+            SnapshotPNG.save(window, as: "home-strip-\(done ? "done" : "running")\(alone ? "-alone" : "")")
+            let close = AccessibilityTree.first(in: window) { $0 == "Close" }
+            #expect((close != nil) == done)
+            guard let close else { return }
+            _ = close.accessibilityActivate()
+            #expect(await SnapshotWindow.frames(until: { strip() == nil }, limit: 60), "the strip stayed")
+        }
+
         /// Home left on screen follows the run to its end by itself (owner,
         /// 28 Dec: the sync done, Home still at "0 episodes so far"): its
         /// first read again comes 5 s after the start, as the web's

@@ -5,7 +5,8 @@ import SwiftUI
 /// its logo tile (36), line 1 (`bodySm`, white/85; a running dot while it
 /// runs, a tick once done), then the series landed so far (32 × 48, −10
 /// apart, ringed in the ground) and the count line, which rolls. A
-/// chevron at the end; pressing it opens the pass in Connected apps.
+/// chevron at the end, or once done its × (owner, 30 Dec); pressing the
+/// strip opens the pass in Connected apps.
 struct HomeSyncStrip: View {
     let strip: HomeMe.SyncStrip
     let onOpen: () -> Void
@@ -14,6 +15,8 @@ struct HomeSyncStrip: View {
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.today) private var today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.toastCenter) private var toast
+    @Environment(AppModel.self) private var model
     @State private var width: CGFloat = 0
 
     /// A small phone shows fewer, so the count beside them stays whole (the
@@ -37,9 +40,11 @@ struct HomeSyncStrip: View {
                             .recordsSnapshotFrame("home-sync-title")
                         Spacer(minLength: 0)
                         // In the title's row only (the frames' `w9`, `w10`):
-                        // the line under it runs to the strip's edge
+                        // the line under it runs to the strip's edge.
+                        // Once done the × has its place, over the strip.
                         GlyphIcon(glyph: .chevronRight16, size: 14)
                             .foregroundStyle(.white.opacity(0.4))
+                            .opacity(closes ? 0 : 1)
                             .frame(width: 14, height: lineBox)
                     }
                     .frame(minHeight: 36)
@@ -72,6 +77,25 @@ struct HomeSyncStrip: View {
         .accessibilityElement(children: .combine)
         .recordsSnapshotFrame("home-sync-strip")
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .overlay(alignment: .topTrailing) {
+            if closes {
+                // Its glyph where the chevron's was: 19 in from the edge,
+                // on the title's first line
+                SetupCloseButton(label: String(localized: .close), action: close)
+                    .padding(.top, 12 + (lineBox - 28) / 2)
+                    .padding(.trailing, 5)
+            }
+        }
+    }
+
+    private var closes: Bool { strip.kind == .firstDone }
+
+    /// It leaves as Finish setting up does, for good
+    private func close() {
+        withAnimation(reduceMotion ? nil : PassMotion.move) { model.homeViewer.closedStrip = strip }
+        Task {
+            if await !model.closeFirstSync(strip) { toast?.show(String(localized: .saveFailed), isError: true) }
+        }
     }
 
     private var lineBox: CGFloat { KitFont.bodySm.lineBox(wide: false, lineHeight: 18, typeSize: typeSize) }

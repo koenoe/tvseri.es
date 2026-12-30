@@ -20,14 +20,14 @@ import {
   PROFILE_BUTTON_HEAD,
   PROFILE_BUTTON_PHONE,
   PROFILE_LABEL,
-  STRIP_CELL,
   TILE_BESIDE_STRIP,
 } from './continueLayout';
 import HomeHint from './HomeHint';
 import InProgressLane from './InProgressLane';
 import liveContinue from './liveContinue';
-import SyncStripAlone from './SyncStripAlone';
+import SyncStripPlace from './SyncStripPlace';
 import UpNextTile from './UpNextTile';
+import useStripClose from './useStripClose';
 
 /**
  * The tile's cross-fade: the stack is the grid's item now, and each copy a
@@ -39,20 +39,22 @@ const TILE_LAYER = 'grid grid-cols-[minmax(0,1fr)]';
 type Props = Readonly<{
   /** the first item's show art (backdrop, logo), null when it failed */
   first: UpNextArt | null;
+  /** The first sync the strip says is done (which one): it can be closed */
+  finishedSync?: string | null;
   /** Whether the viewer had a sync note on this render (undefined if connections failed) */
   hasSyncNote?: boolean;
   /** Whether a first sync's strip showed on this render (undefined if connections failed) */
   hasSyncStrip?: boolean;
   /** the second item's, for when the first leaves (caught up after a mark) */
   second?: UpNextArt | null;
-  /** the viewer's Up next, most recent first (at most 8) */
+  /** the viewer's Up next, most recent first (at most 8); none: the strip alone */
   items: ReadonlyArray<UpNextItem>;
   /** every show in it, drawn or not */
   count: number;
   /** the clock for "yesterday" and "Next Sun Nov 15" (the server's, or the preview's) */
   now: number;
   syncNote?: ReactNode;
-  /** A first sync's strip (`SyncStrip`): the side column's top, or the row's place without it */
+  /** A first sync's strip (`SyncStrip`), in its place (`SyncStripPlace`) */
   syncStrip?: ReactNode;
   username: string;
 }>;
@@ -63,7 +65,7 @@ type Props = Readonly<{
  * profile" button, then the Up next tile beside the In progress lane, on
  * the tile's glass and at its height (stacked below 1024; on the phone the
  * lane's head and one row, and "Your profile · 5 in progress" under it).
- * Rendered only signed in, with at least one show.
+ * Rendered only signed in; without a show, only a first sync's strip.
  *
  * The items read through the marking core (`useLiveUpNext`): a mark from
  * the ⋯ Remote moves the tile and the lane rows on at once, and a
@@ -75,6 +77,7 @@ type Props = Readonly<{
  */
 export default function ContinueWatching({
   count: serverCount,
+  finishedSync = null,
   first,
   hasSyncNote,
   hasSyncStrip,
@@ -89,14 +92,20 @@ export default function ContinueWatching({
   // a show your mark finished holds a beat before the next (or the end);
   // meanwhile the row is drawn as it was, the next show still in the lane
   const { finishing, shown: head } = useFinishHold(live[0]);
+  const strip = useStripClose(finishedSync);
+  const stripHint = hasSyncStrip && strip.open;
   if (!head) {
     // caught up: nothing, the sync note with it (its place is the row's
     // head), but a first sync's strip, alone; the next visit's slot holds
     // nothing but that strip (`HomeHint`)
     return (
       <>
-        {syncStrip ? <SyncStripAlone>{syncStrip}</SyncStripAlone> : null}
-        <HomeHint slot="none" syncNote={hasSyncNote} syncStrip={hasSyncStrip} />
+        {syncStrip ? (
+          <SyncStripPlace place="alone" strip={strip}>
+            {syncStrip}
+          </SyncStripPlace>
+        ) : null}
+        <HomeHint slot="none" syncNote={hasSyncNote} syncStrip={stripHint} />
       </>
     );
   }
@@ -115,7 +124,7 @@ export default function ContinueWatching({
     items.length,
   );
   const profileHref = profilePath(username);
-  const hasStrip = syncStrip !== null;
+  const hasStrip = syncStrip !== null && strip.open;
   const grid = continueGrid(hasLane, hasStrip);
   const tileFrame = cn(TILE_FRAME, hasStrip && TILE_BESIDE_STRIP);
   const laneClass = hasStrip ? LANE_UNDER_STRIP : undefined;
@@ -133,7 +142,7 @@ export default function ContinueWatching({
         laneRows={laneRows}
         slot="continue"
         syncNote={hasSyncNote}
-        syncStrip={hasSyncStrip}
+        syncStrip={stripHint}
       />
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
@@ -151,7 +160,11 @@ export default function ContinueWatching({
         </ButtonLink>
       </div>
       <div className={grid}>
-        {hasStrip ? <div className={STRIP_CELL}>{syncStrip}</div> : null}
+        {syncStrip ? (
+          <SyncStripPlace place="side" strip={strip}>
+            {syncStrip}
+          </SyncStripPlace>
+        ) : null}
         <CrossFade
           className={TILE_LAYER}
           frame={tileFrame}

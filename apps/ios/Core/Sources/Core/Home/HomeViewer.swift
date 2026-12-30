@@ -10,6 +10,10 @@ import Observation
 public final class HomeViewer {
     /// `/home/me` as it answered; `homeMe` draws the store's writes on it.
     public private(set) var answer: HomeMe?
+    /// The "first sync done" closed on this device (its ×), ahead of the
+    /// answers that no longer carry it. Set by the close itself, inside its
+    /// animation; `AppModel.closeFirstSync` sends it
+    public var closedStrip: HomeMe.SyncStrip?
     public private(set) var loadedOnce = false
     public private(set) var personalFailed = false
     public private(set) var slotHint: HomeSlotHint
@@ -274,6 +278,7 @@ public final class HomeViewer {
         pendingWriteReload = nil
         answered = nil
         answer = nil
+        closedStrip = nil
         loadedOnce = false
         personalFailed = false
         baseWatchlist = []
@@ -283,6 +288,12 @@ public final class HomeViewer {
         spotlightLines = [:]
         slotHint = HomeSlotHint()
         HomeSlotHint.clear(from: defaults)
+    }
+
+    /// A first sync's strip closed for good: Home reads again when it next
+    /// shows, as the sync note has the strip's place now
+    func stripStamped() {
+        answered = nil
     }
 
     /// Finish setting up closed, or open again: Home reads again when it

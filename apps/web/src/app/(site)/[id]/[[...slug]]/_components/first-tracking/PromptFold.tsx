@@ -4,35 +4,9 @@ import { AnimatePresence, useIsPresent } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
-import { FOCUSABLE } from '@/lib/a11y/focusable';
+import { focusPast } from '@/lib/a11y/focusPast';
 
 import { PROMPT_CELL, PROMPT_FRAME } from './promptFrame';
-
-/**
- * The answer pressed leaves with the prompt: focus moves on to the next
- * control after it that takes focus (the synopsis' More, the hero's
- * actions; one hidden at this width doesn't), where Tab would have taken
- * it, rather than falling to the page
- */
-const focusPastPrompt = (part: HTMLElement) => {
-  if (!part.contains(document.activeElement)) {
-    return;
-  }
-  for (const control of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-    const after =
-      !part.contains(control) &&
-      Boolean(
-        part.compareDocumentPosition(control) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    if (after) {
-      control.focus({ preventScroll: true });
-      if (document.activeElement === control) {
-        return;
-      }
-    }
-  }
-};
 
 /**
  * The fold clips while it moves: the card reaches 10px past the slot on
@@ -92,7 +66,7 @@ export default function PromptFold({
           appear={false}
           className={FOLD_REACH}
           key="prompt"
-          onLeave={focusPastPrompt}
+          onLeave={focusPast}
         >
           <PromptFrame asking={asking}>{children}</PromptFrame>
         </FoldPresence>

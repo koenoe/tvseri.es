@@ -490,6 +490,17 @@ test.describe('at 1440', () => {
     ).toBeVisible();
     await expect(placeholder(page)).toBeHidden();
     await expect(alone).toBeVisible();
+
+    // its × closes it for good: the next visit has the row without it
+    const saved = page.waitForResponse(
+      (response) => 'next-action' in response.request().headers(),
+    );
+    await alone.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('[data-slot="sync-strip"]')).toHaveCount(0);
+    await saved;
+    await page.reload();
+    await expect(row(page)).toBeVisible();
+    await expect(page.locator('[data-slot="sync-strip"]')).toHaveCount(0);
   });
 });
 

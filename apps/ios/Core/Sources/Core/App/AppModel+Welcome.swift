@@ -61,6 +61,23 @@ extension AppModel {
         return true
     }
 
+    /// Home's "first sync done" closed for good, as `closedStrip` already
+    /// shows it: back when the write is refused. One that finishes later
+    /// shows again.
+    public func closeFirstSync(_ strip: HomeMe.SyncStrip) async -> Bool {
+        let member = me?.id
+        let stamped = await stampWelcome(["firstSyncClosed": true])
+        // Signed out meanwhile: the next account's strip is its own.
+        guard phase == .signedIn, me?.id == member else { return true }
+        guard stamped else {
+            if homeViewer.closedStrip == strip { homeViewer.closedStrip = nil }
+            return false
+        }
+        services.screens.remove(.homeMe(region: Locale.appRegion))
+        homeViewer.stripStamped()
+        return true
+    }
+
     @discardableResult
     private func stampWelcome(_ body: [String: Bool]) async -> Bool {
         guard phase == .signedIn else { return false }

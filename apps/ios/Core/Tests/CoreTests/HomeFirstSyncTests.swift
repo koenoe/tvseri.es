@@ -47,6 +47,38 @@ struct HomeFirstSyncTests {
         #expect(await reads(h) == settled, "once done, Home keeps its answer as ever")
     }
 
+    /// "I think you need to be able to close it" (owner, 30 Dec): gone at
+    /// once, for good, and back when that didn't save
+    @Test(arguments: [true, false])
+    func onceDoneItCloses(_ saves: Bool) async throws {
+        let h = Harness()
+        try await h.signIn()
+        let (_, done) = try answers()
+        await h.server.answerAPI { request in
+            switch request.url?.path() {
+            case "/api/app/home/me": (200, [:], done)
+            case "/api/app/me/welcome" where saves: (200, [:], Data("{}".utf8))
+            default: (500, [:], Data())
+            }
+        }
+        let model = h.model()
+        await model.homeViewer.load(model: model, region: "GB")
+        let strip = try #require(model.homeViewer.homeMe?.syncStrip)
+
+        model.homeViewer.closedStrip = strip
+        #expect(model.homeViewer.homeMe?.syncStrip == nil)
+        #expect(model.homeViewer.homeMe?.continueWatching != nil)
+        #expect(await model.closeFirstSync(strip) == saves)
+        #expect((model.homeViewer.homeMe?.syncStrip == nil) == saves)
+        let sent = try #require(await h.server.requests(to: "/api/app/me/welcome").first)
+        #expect(try JSONDecoder().decode([String: Bool].self, from: sent.httpBody ?? Data()) == ["firstSyncClosed": true])
+
+        // Home reads again when it next shows: the sync note has its place.
+        let before = await reads(h)
+        await model.homeViewer.load(model: model, region: "GB")
+        #expect(await reads(h) == before + (saves ? 1 : 0))
+    }
+
     /// What it marked watched is in the Library too, whose pages were read
     /// before it: they read again when they next show
     @Test func itsEndMakesTheLibrarysPagesReadAgain() async throws {

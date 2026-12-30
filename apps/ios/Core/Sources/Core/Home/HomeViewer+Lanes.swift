@@ -5,16 +5,18 @@ extension HomeViewer {
 
     /// `/home/me` with the store's writes drawn: a Continue watching card
     /// follows its series' Up next and pending marks, and leaves the lane
-    /// when they take it out.
+    /// when they take it out. A first sync's strip closed here is gone.
     public var homeMe: HomeMe? {
-        guard var me = answer, let store, let lane = me.continueWatching else { return answer }
+        guard var me = answer else { return nil }
+        if let closedStrip, me.syncStrip == closedStrip { me.syncStrip = nil }
+        guard let store, let lane = me.continueWatching else { return me }
         var items: [HomeMe.ContinueItem] = []
         for card in lane.items {
             if let drawn = Self.continueCard(card, entry: store.entry(card.seriesId)) {
                 items.append(drawn)
             }
         }
-        guard items != lane.items else { return answer }
+        guard items != lane.items else { return me }
         me.continueWatching = lane.keeping(items)
         return me
     }

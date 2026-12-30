@@ -73,6 +73,7 @@ export const routes: readonly StubRoute[] = [
       }
       const now = Date.now();
       const stamps: {
+        firstSyncClosedAt?: number;
         usernameChosenAt?: number;
         welcomeDismissedAt?: number;
         welcomeSeenAt?: number;
@@ -82,6 +83,9 @@ export const routes: readonly StubRoute[] = [
       }
       if (input.output.usernameChosen) {
         stamps.usernameChosenAt = settings.user.usernameChosenAt ?? now;
+      }
+      if (input.output.firstSyncClosed) {
+        stamps.firstSyncClosedAt = now;
       }
       if (input.output.dismissed) {
         stamps.welcomeDismissedAt = settings.user.welcomeDismissedAt ?? now;

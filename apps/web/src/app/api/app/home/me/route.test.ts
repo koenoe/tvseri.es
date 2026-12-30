@@ -460,6 +460,24 @@ describe('GET /api/app/home/me', () => {
       });
     });
 
+    it('sends no strip once closed, and the sync note in its place', async () => {
+      linked(
+        run({
+          finishedAt: Date.now() - 60_000,
+          series: 3,
+          state: 'ok',
+          written: 12,
+        }),
+      );
+      changeApiAnswer('/me', (body) => ({
+        ...(body as object),
+        firstSyncClosedAt: Date.now(),
+      }));
+      const body = await (await GET(appRequest('/home/me'), undefined)).json();
+      expect(body.syncStrip).toBeNull();
+      expect(body.syncNote).not.toBeNull();
+    });
+
     it('reads no status and sends no strip without a first sync', async () => {
       const reads = linked(
         run({ finishedAt: Date.now(), since: undefined, state: 'ok' }),

@@ -70,6 +70,8 @@ export type PlanSyncNoteInput = Readonly<{
   now: number;
   /** Member's saved watch providers (Your services order), matching Connected apps order */
   providers?: ReadonlyArray<Readonly<{ id: number; name: string }>>;
+  /** When the member last closed a first sync's strip */
+  stripClosedAt?: number;
   username: string;
 }>;
 
@@ -105,12 +107,13 @@ const namesList = (list: ReadonlyArray<ConnectionSummary>) =>
  * then episodes brought in over the last 24h and open review counts, then a
  * quiet automatic sync. Nothing but a problem while a first sync's strip shows (its run,
  * and the rest of the UTC day it ended: `planSyncStrip`): the note takes
- * over the next day, on the web and in the app alike.
+ * over the next day, or once it's closed, on the web and in the app alike.
  */
 export function planSyncNote({
   connections,
   now,
   providers = [],
+  stripClosedAt,
   username,
 }: PlanSyncNoteInput): HomeSyncNote | null {
   if (connections.length === 0) {
@@ -144,9 +147,9 @@ export function planSyncNote({
       tone: 'need',
     };
   }
-  // A first sync's strip speaks for the services until its day ends; a
-  // problem still says so, as the strip doesn't
-  if (planSyncStrip({ connections, now, providers })) {
+  // A first sync's strip speaks for the services until its day ends or it's
+  // closed; a problem still says so, as the strip doesn't
+  if (planSyncStrip({ closedAt: stripClosedAt, connections, now, providers })) {
     return null;
   }
 

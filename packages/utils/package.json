@@ -24,6 +24,7 @@
     "./passkeys": "./src/passkeys/index.ts",
     "./pinTestClock": "./src/pinTestClock.ts",
     "./sealedSecret": "./src/sealedSecret.ts",
+    "./vitestChanged": "./src/vitestChanged.ts",
     "./vitestPools": "./src/vitestPools.ts"
   },
   "main": "./src/index.ts",

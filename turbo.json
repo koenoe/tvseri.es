@@ -1,5 +1,9 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "futureFlags": {
+    "affectedUsingTaskInputs": true
+  },
+  "globalDependencies": [".node-version"],
   "tasks": {
     "//#check-types:infra": {
       "inputs": [
@@ -21,6 +25,7 @@
     "test": {
       "cache": false,
       "dependsOn": ["transit"],
+      "env": ["TEST_CLOCK", "TZ"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"]
     },
     "transit": {

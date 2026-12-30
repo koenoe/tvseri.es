@@ -2,8 +2,22 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    // Cached, as the clock is pinned (test/setup.ts). `inputs` names every
+    // file outside this package and its dependencies that a test reads: one
+    // left out lets a stale pass stand until the cache's weekly expiry.
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/contract/**"]
+      "cache": true,
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/api/src/lib/disney/client.ts",
+        "$TURBO_ROOT$/apps/api/src/routes/admin.ts",
+        "$TURBO_ROOT$/apps/extension/**",
+        "$TURBO_ROOT$/apps/ios/App/Debug/**",
+        "$TURBO_ROOT$/apps/ios/App/Kit/BrandMark.swift",
+        "$TURBO_ROOT$/apps/ios/App/Kit/Glyph.swift",
+        "$TURBO_ROOT$/apps/ios/App/Resources/Assets.xcassets/Glyphs/**",
+        "$TURBO_ROOT$/contract/**"
+      ]
     }
   }
 }

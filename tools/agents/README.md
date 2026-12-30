@@ -37,7 +37,7 @@ pnpm agents:heavy -- pnpm --filter @tvseri.es/web build
 pnpm agents:heavy -- pnpm exec playwright test   # prefer agents:e2e for the web suite
 pnpm agents:heavy --status
 pnpm agents:checks            # format-and-lint + check-types + knip at once, then test, then web build
-pnpm agents:checks --quick    # format-and-lint, then types and tests of packages changed since the base branch (`main`; `AGENTS_BASE` overrides it)
+pnpm agents:checks --quick    # format-and-lint, then types of the packages and tests of the files changed since the base branch (`main`; `AGENTS_BASE` overrides it)
 pnpm agents:gate              # what goes to main: format-and-lint + check-types + knip, test, the iOS app's Core tests, the whole e2e suite, the auth service's suite, then the placeholder specs slowed
 ```
 
@@ -48,7 +48,7 @@ pnpm agents:gate              # what goes to main: format-and-lint + check-types
 - `agents:checks` holds one slot for the whole run. Lint, check-types and knip run at once, each step's output printed as one block when it ends; it stops at the first failure and prints a summary. Turbo runs at `--concurrency=2` inside it.
 - `agents:gate` is the run before a push to main, in one slot: the checks (tests beside lint, types and knip) without their web build (the suite's own `next build` is that build), `agents:e2e` with classic scrollbars as CI draws them, then `E2E_SLOW=1 agents:e2e -- --project=chromium-macos --no-deps e2e/placeholders-`. The slow pass builds again: a `.next` that served the suite holds pages the server regenerated into it, so it is no cold build (Turbopack's cache keeps the rebuild short).
 
-Rule: `next build`, Playwright, full `pnpm test`, `pnpm check-types` and `pnpm knip` never run outside `agents:heavy` / `agents:checks`. A single Vitest file in watch-less mode (`pnpm --filter … exec vitest run path`) is fine without a slot.
+Rule: `next build`, Playwright, full `pnpm test`, `pnpm check-types` and `pnpm knip` never run outside `agents:heavy` / `agents:checks`. A single Vitest file in watch-less mode (`pnpm --filter … exec vitest run path`) and `pnpm test:changed` are fine without a slot.
 
 ## Real data (`--real`)
 

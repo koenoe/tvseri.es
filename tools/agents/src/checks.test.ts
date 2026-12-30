@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { BASE } from './base.ts';
 import { checkPhases, gatePhases } from './checks.ts';
 
 const phaseOf = (quick: boolean, name: string) =>
@@ -28,7 +29,15 @@ describe('checkPhases', () => {
   it('keeps --quick to lint, affected types and affected tests, without the build', () => {
     expect(
       checkPhases(true).flatMap((phase) => phase.map((s) => s.name)),
-    ).toEqual(['format-and-lint', 'check-types (affected)', 'test (affected)']);
+    ).toEqual(['format-and-lint', 'check-types (affected)', 'test (changed)']);
+  });
+
+  it('runs the tests of --quick through the one command for changed files', () => {
+    const test = checkPhases(true)
+      .flat()
+      .find((s) => s.name === 'test (changed)');
+    expect(test?.argv).toEqual(['pnpm', 'test:changed']);
+    expect(test?.env).toEqual({ AGENTS_BASE: BASE });
   });
 });
 

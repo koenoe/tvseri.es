@@ -2,11 +2,19 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    // Cached, as the clock is pinned (test/setup.ts). `inputs` names every
+    // file outside this package and its dependencies that a test reads: one
+    // left out lets a stale pass stand until the cache's weekly expiry.
     "test": {
+      "cache": true,
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/auth/src/**",
+        "$TURBO_ROOT$/contract/push/**",
         "$TURBO_ROOT$/infra/**",
-        "$TURBO_ROOT$/sst.config.ts"
+        "$TURBO_ROOT$/packages/kill-switch/**",
+        "$TURBO_ROOT$/sst.config.ts",
+        "$TURBO_ROOT$/tsconfig.json"
       ]
     }
   }

@@ -50,7 +50,8 @@ pnpm format-and-lint      # biome check .
 pnpm format-and-lint:fix
 pnpm check-types          # turbo run check-types
 pnpm knip                 # unused files/exports/deps (runs in CI)
-pnpm test                 # turbo run test: Vitest in every package that has a `test` script
+pnpm test                 # turbo run test: Vitest in every package; the web's and the API's replay from cache when nothing they read changed
+pnpm test:changed         # only the test files that a change since origin/main reaches (AGENTS_BASE=<ref> for another base)
 pnpm --filter @tvseri.es/web e2e   # Playwright on a production build (port 3100): instant() navigation + redirects
 ```
 
@@ -134,7 +135,7 @@ Domains: `www.tvseri.es` (Vercel, primary); `tvseri.es` redirects to www via Clo
 
 ## Testing
 
-Vitest, test-first (the `tdd` skill): each package's `vitest.config.ts`, run by `pnpm test` (turbo). Tests sit next to the code as `*.test.ts(x)` (`apps/api` keeps its route tests in `test/`, with an in-memory DynamoDB double); Node by default, `// @vitest-environment jsdom` for a test that renders React. Async Server Components are not unit-tested.
+Vitest, test-first (the `tdd` skill): each package's `vitest.config.ts`, run by `pnpm test` (turbo). While working, run `pnpm test:changed`; CI runs every test of a package whose inputs changed. A web or API test that reads a file outside its package needs that file in `inputs` of the package's `turbo.json`, or a stale pass is replayed. Tests sit next to the code as `*.test.ts(x)` (`apps/api` keeps its route tests in `test/`, with an in-memory DynamoDB double); Node by default, `// @vitest-environment jsdom` for a test that renders React. Async Server Components are not unit-tested.
 
 `contract/` is what the native apps decode in their own tests: each `/api/app/*` handler's test runs it against the stub API in-process and writes `contract/app/<endpoint>/<case>.json` (`expectContract`; only `vitest -u` rewrites one). `contract/push/` holds the notifications as a phone receives them, written by the API's sender test. `contract/app-future/` holds hand-written answers from a later server that must fail the strict schema here and decode in the app. Words that depend on "now" ("yesterday", "in 3 days") never ride in an answer: it carries the instant or the air day, and the app words it by the rules in `contract/rules/relative-date/`, which `app/api/app/rules.test.ts` writes from the real functions.
 

@@ -113,7 +113,6 @@ export const gatePhases = (): readonly Phase[] => [
 export const checkPhases = (quick: boolean): readonly Phase[] => {
   if (quick) {
     // One step at a time: a lint failure reports before the tests run.
-    const affected = { TURBO_SCM_BASE: BASE };
     return [
       [LINT],
       [
@@ -128,23 +127,15 @@ export const checkPhases = (quick: boolean): readonly Phase[] => {
             '--affected',
             TURBO_LIMIT,
           ],
-          env: affected,
+          env: { TURBO_SCM_BASE: BASE },
           name: 'check-types (affected)',
         },
       ],
       [
         {
-          argv: [
-            'pnpm',
-            'exec',
-            'turbo',
-            'run',
-            'test',
-            '--affected',
-            TURBO_LIMIT,
-          ],
-          env: affected,
-          name: 'test (affected)',
+          argv: ['pnpm', 'test:changed'],
+          env: { AGENTS_BASE: BASE },
+          name: 'test (changed)',
         },
       ],
     ];

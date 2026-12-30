@@ -39,7 +39,8 @@
     "knip": "knip",
     "postinstall": "sst install",
     "prepare": "husky",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:changed": "TURBO_SCM_BASE=${AGENTS_BASE:-origin/main} turbo run test --affected --concurrency=2 --force --no-cache -- --fsModuleCache=false --changed ${AGENTS_BASE:-origin/main}"
   },
   "version": "0.0.0"
 }

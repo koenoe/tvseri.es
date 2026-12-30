@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+import { changedAndDiskReaders } from '@tvseri.es/utils/vitestChanged';
 import { vitestPools } from '@tvseri.es/utils/vitestPools';
 import { defineConfig } from 'vitest/config';
 
@@ -61,6 +62,12 @@ export default defineConfig({
     env: {
       BASE_DOMAIN: 'tvseri.test',
       SST_RESOURCES_JSON: JSON.stringify(resources),
+    },
+    experimental: {
+      vcsProvider: changedAndDiskReaders(import.meta.dirname, [
+        'src/**/*.test.ts',
+        'test/**/*.ts',
+      ]),
     },
     projects: vitestPools(import.meta.dirname, [
       'src/**/*.test.ts',

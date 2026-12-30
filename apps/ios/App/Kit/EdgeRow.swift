@@ -10,7 +10,7 @@ import SwiftUI
 /// is the scroll content's, the page margin plus the safe area on that side,
 /// so the first tile lines up with the section header above it and the last
 /// one scrolls clear of the bar.
-struct EdgeRow<Content: View>: View {
+struct EdgeRow<ID: Hashable & Sendable, Content: View>: View {
     var spacing: CGFloat?
     /// Where it opens: Decade's row opens at its end (now) and swipes back.
     var opensAtEnd = false
@@ -19,9 +19,7 @@ struct EdgeRow<Content: View>: View {
     var arranged = false
     /// Holds still: the content fits (that grid open wide).
     var still = false
-    /// Told which tiles show (their `ForEach` ids, at least half in view) as
-    /// the row scrolls, for a row that fetches ahead (`PosterRow`).
-    var onTilesShow: (([Int]) -> Void)?
+    let pictures: RowPictures<ID>
     @ViewBuilder let content: Content
 
     @Environment(\.pose) private var pose
@@ -33,7 +31,7 @@ struct EdgeRow<Content: View>: View {
         }
         .scrollDisabled(still)
         .modifier(OpensAtEnd(on: opensAtEnd, still: still))
-        .modifier(TilesShowing(action: onTilesShow))
+        .modifier(TilesShowing(pictures: pictures))
         // Aligns to the content margin below, so a tile lands on the page
         // margin, not at x = 0.
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
@@ -129,17 +127,38 @@ private struct OpensAtEnd: ViewModifier {
     }
 }
 
-/// Tracks the row's showing tiles only where someone asks, so the other rows
-/// carry no tracker. Fixed per row, so the branch never flips.
-private struct TilesShowing: ViewModifier {
-    let action: (([Int]) -> Void)?
+/// A tile not yet built by LazyHStack cannot request its own picture.
+private struct TilesShowing<ID: Hashable & Sendable>: ViewModifier {
+    let pictures: RowPictures<ID>
+    @Environment(\.pose) private var pose
+    @Environment(\.displayScale) private var scale
+    @Environment(\.homeRowIndex) private var index
+    @Environment(\.redactionReasons) private var redaction
+    @State private var prefetch = RowPrefetch()
 
     func body(content: Content) -> some View {
-        if let action {
-            content.onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.5, action)
+        if pictures.ids.isEmpty {
+            content
         } else {
             content
+                .onScrollTargetVisibilityChange(idType: ID.self, threshold: 0.5) { ids in
+                    guard let last = pictures.ids.lastIndex(where: ids.contains) else { return }
+                    prefetch.lastShown = last
+                    update()
+                }
+                .onScrollVisibilityChange(threshold: 0.01) { shows in
+                    prefetch.showing = shows
+                    update()
+                }
+                .onChange(of: pictures, initial: true) { update() }
+                .onChange(of: pose) { update() }
+                .onDisappear { prefetch.stop() }
         }
+    }
+
+    private func update() {
+        guard !redaction.isGhost else { return }
+        prefetch.update(pictures, pose: pose, scale: scale, homeIndex: index)
     }
 }
 

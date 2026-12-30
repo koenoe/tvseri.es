@@ -17,20 +17,13 @@ public struct ArtworkWarmItem: Hashable, Sendable {
 /// Waits until pictures are downloaded into the cache, so a snapshot can be
 /// taken once its art is there rather than after a guessed delay.
 public enum ArtworkCache {
-    /// A first visit for the demo without evicting the installed app's pictures.
-    /// Keep the usual memory store so bakes, prefetches and views still share it.
-    public static func useTemporaryDiskCache() throws {
-        let disk = try DiskStorage.Backend<Data>(config: .init(name: UUID().uuidString, sizeLimit: 0, directory: .temporaryDirectory))
-        KingfisherManager.shared.cache = ImageCache(memoryStorage: ImageCache.default.memoryStorage, diskStorage: disk)
-    }
-
     /// Fetches `urls` (already cached ones finish at once) and returns when
     /// all are done or `timeout` has passed, whichever comes first.
     public static func load(_ urls: [URL], timeout: Duration) async {
         guard !urls.isEmpty else { return }
         ArtworkMemory.configure()
         await fetchAll(urls, timeout: timeout) { url in
-            _ = try? await KingfisherManager.shared.retrieveImage(with: url)
+            _ = try? await KingfisherManager.shared.retrieveImage(with: url, options: [.asyncCacheTypeCheck])
         }
     }
 
@@ -60,8 +53,11 @@ public enum ArtworkCache {
     /// The slot's decode of `url`, as `RemoteImage` draws it: the memory
     /// cache's copy when it's there, else fetched and decoded the same way,
     /// so a bake built on it never decodes the picture a second time.
-    public static func decoded(_ url: URL, slot: DecodeSlot, displayScale: CGFloat) async -> CGImage? {
-        try? await KingfisherManager.shared.retrieveImage(with: url, options: slot.options(on: displayScale)).image.cgImage
+    public static func decoded(_ url: URL, slot: DecodeSlot, displayScale: CGFloat, prefetch: Bool = false) async -> CGImage? {
+        var options = slot.options(on: displayScale)
+        // A Swift task's priority does not set the URLSession task's priority.
+        if prefetch { options.append(.downloadPriority(URLSessionTask.lowPriority)) }
+        return try? await KingfisherManager.shared.retrieveImage(with: url, options: options).image.cgImage
     }
 
     /// A picture the app made from others (a frosted-glass bake), kept in
@@ -84,13 +80,13 @@ public enum ArtworkCache {
     /// The slot's decode of `url`, if it's in memory: for a bake small
     /// enough to make on the spot (`HeroVeil`).
     public static func inMemory(_ url: URL, slot: DecodeSlot) -> CGImage? {
-        ImageCache.default.retrieveImageInMemoryCache(forKey: url.absoluteString, options: [.processor(slot.processor)])?.cgImage
+        ImageCache.default.retrieveImageInMemoryCache(forKey: url.cacheKey, options: [.processor(slot.processor)])?.cgImage
     }
 
     /// Whether the slot's decode of `url` is in memory, so `RemoteImage`
     /// draws it at once without fading.
     public static func isInMemory(_ url: URL, slot: DecodeSlot) -> Bool {
-        ImageCache.default.imageCachedType(forKey: url.absoluteString, processorIdentifier: slot.processor.identifier) == .memory
+        inMemory(url, slot: slot) != nil
     }
 
     #if DEBUG
@@ -99,7 +95,7 @@ public enum ArtworkCache {
     public static func seed(_ data: Data, as url: URL, slot: DecodeSlot, displayScale: CGFloat) {
         let options = KingfisherParsedOptionsInfo(slot.options(on: displayScale))
         guard let image = slot.processor.process(item: .data(data), options: options) else { return }
-        ImageCache.default.store(image, forKey: url.absoluteString, options: options, toDisk: false)
+        ImageCache.default.store(image, forKey: url.cacheKey, options: options, toDisk: false)
     }
 
     /// Empties the memory cache (pictures and bakes alike), as a fresh
@@ -116,7 +112,7 @@ public enum ArtworkCache {
         var seen = Set<ArtworkWarmItem>()
         let unique = items.filter { seen.insert($0).inserted }
         await fetchAll(unique, timeout: timeout) { item in
-            _ = try? await KingfisherManager.shared.retrieveImage(with: item.url, options: item.slot.options(on: displayScale))
+            _ = await decoded(item.url, slot: item.slot, displayScale: displayScale)
         }
     }
 }

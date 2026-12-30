@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -16,7 +17,10 @@ struct NewThisWeekRow: View {
         let watched = model?.phase == .signedIn ? model?.homeViewer.watchedIds ?? [] : []
         // The widest until it's measured, before the first frame.
         let layout = ReleaseTileLayout(row: width > 0 ? width - Spacing.page : .infinity, pose: pose)
-        EdgeRow {
+        let pictures = RowPictures(items) { tile in
+            [.init(tile.backdrop, .card), .init(tile.poster, .poster), .init(tile.logo, .logo)]
+        }
+        EdgeRow(pictures: pictures) {
             ForEach(items) { tile in
                 ReleaseTile(tile: tile, layout: layout, isWatched: watched.contains(tile.id))
             }

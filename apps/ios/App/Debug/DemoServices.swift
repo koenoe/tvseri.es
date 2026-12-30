@@ -20,7 +20,7 @@ enum DemoServices {
               let mode = Mode(rawValue: arguments[index + 1])
         else { return nil }
         if arguments.contains("-TVSDemoColdArtwork") {
-            do { try ArtworkCache.useTemporaryDiskCache() }
+            do { try ArtworkMemory.configure(directory: .temporaryDirectory.appending(path: UUID().uuidString)) }
             catch { preconditionFailure("Could not isolate demo artwork: \(error)") }
         }
         var answers: [String: String] = [:]

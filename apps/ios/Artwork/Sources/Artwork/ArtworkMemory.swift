@@ -35,10 +35,18 @@ public enum ArtworkMemory {
         _ = configured
     }
 
+    /// An alternate directory must be selected before the first load.
+    public static func configure(directory: URL) throws {
+        let disk = try DiskStorage.Backend<Data>(config: .init(name: "default", sizeLimit: 0, directory: directory))
+        KingfisherManager.shared.cache = ImageCache(memoryStorage: ImageCache.default.memoryStorage, diskStorage: disk)
+        configure()
+    }
+
     private static let configured: Void = {
-        var config = ImageCache.default.memoryStorage.config
+        let cache = ImageCache.default
+        var config = cache.memoryStorage.config
         config.totalCostLimit = budget(physicalMemory: ProcessInfo.processInfo.physicalMemory)
         config.expiration = .never
-        ImageCache.default.memoryStorage.config = config
+        cache.memoryStorage.config = config
     }()
 }

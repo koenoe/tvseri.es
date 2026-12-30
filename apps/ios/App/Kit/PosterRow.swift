@@ -22,14 +22,12 @@ struct PosterRow: View {
     /// Tells this row's tiles apart from another row's of the same series.
     let source: String
 
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.pose) private var pose
     @Environment(AppModel.self) private var model: AppModel?
-    @State private var prefetch = RowPrefetch()
 
     var body: some View {
         let watched = model?.homeViewer.watchedIds ?? []
-        EdgeRow(onTilesShow: tilesShow) {
+        EdgeRow(pictures: RowPictures(items) { [.init($0.poster, .poster)] }) {
             ForEach(items) { item in
                 let tile = PosterTile(
                     id: item.id,
@@ -48,20 +46,6 @@ struct PosterRow: View {
                 }
             }
         }
-        .onScrollVisibilityChange(threshold: 0.01) { shows in
-            prefetch.rowShows(shows, addresses: addresses, displayScale: displayScale)
-        }
-        .onDisappear { prefetch.stop() }
-    }
-
-    private func tilesShow(_ ids: [Int]) {
-        let indices = ids.compactMap { id in items.firstIndex { $0.id == id } }
-        prefetch.tilesShow(indices, addresses: addresses, displayScale: displayScale)
-    }
-
-    /// The addresses the tiles will draw.
-    private var addresses: [URL?] {
-        items.map { Picture.address($0.poster, slot: .poster, pose: pose, displayScale: displayScale) }
     }
 }
 

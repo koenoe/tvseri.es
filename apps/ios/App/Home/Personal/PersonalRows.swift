@@ -41,7 +41,10 @@ struct ThisWeekSection: View {
                     }
                     .padding(.horizontal, Spacing.page)
                 } else {
-                    EdgeRow {
+                    let pictures = RowPictures(items) { item in
+                        [.init(item.poster, .poster), .init(item.provider?.logo ?? "", .icon)]
+                    }
+                    EdgeRow(pictures: pictures) {
                         ForEach(items) { item in
                             ScheduleTicketView(item: item)
                                 .frame(width: 400)
@@ -95,7 +98,7 @@ struct ThisWeekGhost: View {
                     .padding(.horizontal, Spacing.page)
                 } else {
                     let visibleCount = max(count, 3)
-                    EdgeRow {
+                    EdgeRow(pictures: .none) {
                         ForEach(0..<visibleCount, id: \.self) { _ in
                             ScheduleTicketGhost()
                                 .frame(width: 400)
@@ -161,7 +164,7 @@ struct BecauseYouWatchedSection: View {
             SectionHeader(verbatim: data.title, subtitle: data.subtitle, style: .row)
                 .padding(.horizontal, Spacing.page)
 
-            EdgeRow {
+            EdgeRow(pictures: RowPictures(data.items) { [.init($0.poster, .poster)] }) {
                 ForEach(data.items) { tile in
                     VStack(alignment: .leading, spacing: Spacing.s6) {
                         PosterTile(
@@ -207,7 +210,7 @@ struct MoreGenreSection: View {
             )
             .padding(.horizontal, Spacing.page)
 
-            EdgeRow {
+            EdgeRow(pictures: RowPictures(data.items) { [.init($0.backdrop, .still), .init($0.logo, .logo)] }) {
                 ForEach(data.items) { tile in
                     let route = SeriesRoute(
                         id: tile.id,

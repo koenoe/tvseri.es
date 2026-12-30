@@ -931,7 +931,7 @@ extension WindowSuites {
                     TileMark().frame(width: widths[index], height: 210)
                 }
             }
-            let root = EdgeRow(spacing: gap, arranged: kind == .arranged) {
+            let root = EdgeRow(spacing: gap, arranged: kind == .arranged, pictures: .none) {
                 if kind == .arranged {
                     HStack(spacing: gap) { tiles }
                 } else {

@@ -16,7 +16,7 @@ struct DurationRow: View {
     var body: some View {
         let lengths = cells.filter { !$0.apart }
         let ended = cells.first(where: \.apart)
-        EdgeRow(spacing: Self.gap) {
+        EdgeRow(spacing: Self.gap, pictures: .none) {
             ForEach(Array(lengths.enumerated()), id: \.element.id) { index, cell in
                 let last = index == lengths.count - 1
                 door(cell, lead: index == 0) {

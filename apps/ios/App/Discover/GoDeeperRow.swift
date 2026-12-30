@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -13,7 +14,8 @@ struct GoDeeperRow: View {
     @State private var width: CGFloat = 0
 
     var body: some View {
-        EdgeRow(spacing: pose == .wide ? Spacing.s24 : Spacing.s12) {
+        let pictures = RowPictures(cards) { $0.shows.prefix(3).map { .init($0.poster, .poster) } }
+        EdgeRow(spacing: pose == .wide ? Spacing.s24 : Spacing.s12, pictures: pictures) {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                 GoDeeperCard(card: card, width: cardWidth)
                     .recordsSnapshotFrame(index == 0 ? "lead-row-go-deeper" : "")

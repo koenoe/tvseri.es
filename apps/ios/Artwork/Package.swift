@@ -1,7 +1,7 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// The app's one image loader, behind `RemoteImage` and `ArtworkPrefetcher`:
+// The app's one image loader, behind `RemoteImage` and `ArtworkCache`:
 // nothing else imports Kingfisher, so swapping it (Nuke, if posters stutter)
 // touches this package only.
 let package = Package(

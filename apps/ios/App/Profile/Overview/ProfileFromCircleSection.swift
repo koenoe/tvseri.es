@@ -36,7 +36,8 @@ struct ProfileFromCircleSection: View {
                 pickCard(only)
             } else {
                 let cardWidth = carouselCardWidth
-                EdgeRow(spacing: kitWide ? Spacing.s16 : 10) {
+                let pictures = RowPictures(circle.picks) { [.init($0.backdrop, .card), .init($0.logo, .logo)] }
+                EdgeRow(spacing: kitWide ? Spacing.s16 : 10, pictures: pictures) {
                     ForEach(circle.picks) { pick in
                         pickCard(pick)
                             .frame(width: cardWidth)

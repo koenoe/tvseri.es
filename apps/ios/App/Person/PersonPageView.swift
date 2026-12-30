@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -125,7 +126,7 @@ private struct PersonKnownFor: View {
             if part.state == .failed {
                 SectionFailedSlot(title: String(localized: .personKnownFor), height: width * 1.5 + 64, retry: retry)
             } else {
-                EdgeRow {
+                EdgeRow(pictures: RowPictures(part.items) { [.init($0.poster, .poster)] }) {
                     ForEach(part.items) { item in
                         KnownForTile(item: item, width: width)
                     }
@@ -173,7 +174,7 @@ private struct PersonCollaborators: View {
             if part.state == .failed {
                 SectionFailedSlot(title: String(localized: .personCollaborators), height: 172, retry: retry)
             } else {
-                EdgeRow {
+                EdgeRow(pictures: RowPictures(part.people) { [.init($0.image, .poster)] }) {
                     ForEach(part.people) { person in
                         NavigationLink(value: PersonRoute(id: person.id, name: person.name)) {
                             CollaboratorTile(person: person)

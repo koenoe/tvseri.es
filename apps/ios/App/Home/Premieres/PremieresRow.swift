@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -15,7 +16,12 @@ struct PremieresRow: View {
     var body: some View {
         // The widest until it's measured, before the first frame.
         let layout = PremiereTicketLayout(row: width > 0 ? width - Spacing.page : .infinity, pose: pose, typeSize: typeSize)
-        EdgeRow(spacing: PremiereTicketLayout.gap) {
+        let pictures = RowPictures(items) { tile in
+            guard tile.lead else { return [.init(tile.poster, .poster)] }
+            let mark = layout.hasService ? tile.network?.wordmark?.src : nil
+            return [.init(tile.backdrop, .card), .init(tile.logo, .logo), .init(mark ?? "", .logo)]
+        }
+        EdgeRow(spacing: PremiereTicketLayout.gap, pictures: pictures) {
             ForEach(items) { tile in
                 PremiereTicket(tile: tile, layout: layout)
             }

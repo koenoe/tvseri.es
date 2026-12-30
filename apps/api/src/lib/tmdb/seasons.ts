@@ -117,16 +117,17 @@ type AppendedSeasons = Readonly<
   >
 >;
 
+export type SeasonTimings = Readonly<{
+  runtimes: SeriesRuntimes;
+  /** The episode numbers of the seasons that don't simply run 1, 2, 3… */
+  listings?: SeasonListings;
+}>;
+
 /**
  * The runtimes of the seasons a `/tv/:id` answer carries appended (0 where
  * TMDB has none), index = episode number − 1. A season it left out (one the
  * show doesn't have, or a sub-request TMDB dropped) is absent.
  */
-export type SeasonTimings = Readonly<{
-  runtimes: SeriesRuntimes;
-  listings?: SeasonListings;
-}>;
-
 const runtimesFrom = (
   page: AppendedSeasons | undefined,
   numbers: ReadonlyArray<number>,

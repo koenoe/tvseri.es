@@ -57,7 +57,6 @@ type Request = Readonly<{
   id: number;
   /** The show's regular seasons when known (saves TMDB's details call) */
   seasons?: ReadonlyArray<SeasonCount>;
-  nightly?: boolean;
 }>;
 
 /** What a cache read holds of some shows: pass it back in, don't read it */
@@ -82,9 +81,12 @@ export const readStoredRuntimes = (
         },
       );
 
-/** A details read never loads episodes just to learn their numbers. */
+/**
+ * A details read never loads episodes just to learn their numbers. A lapsed
+ * entry's still count: a season uses them only while its count agrees.
+ */
 export const storedListings = (cached: StoredRuntimes, id: number) =>
-  liveValue(cached.get(cacheKey(id)))?.listings;
+  cached.get(cacheKey(id))?.value?.listings;
 
 type Read = SeasonTimings & Readonly<{ readAt: number }>;
 
@@ -117,7 +119,6 @@ const seasonsFromTmdb = async (id: number) => {
 const toRead = (
   seasons: ReadonlyArray<SeasonCount>,
   stored: SeasonTimings | undefined,
-  nightly: boolean,
 ) => {
   if (!stored) {
     return seasons;
@@ -125,26 +126,22 @@ const toRead = (
   const latest = Math.max(...seasons.map((season) => season.seasonNumber));
   return seasons.filter((season) => {
     const runtimes = stored.runtimes[season.seasonNumber];
-    const listed = stored.listings?.[season.seasonNumber];
     if (!runtimes) {
       return true;
     }
     const running = season.seasonNumber === latest;
-    if (!nightly && !running) {
-      return false;
-    }
+    const listed = stored.listings?.[season.seasonNumber];
     if (listed?.length === season.episodeCount) {
       return running && listed.some((n) => !runtimes[n - 1]);
     }
     const first = season.firstEpisodeNumber ?? 1;
     const last = first + season.episodeCount - 1;
-    // Older entries padded holes with zeros, just like untimed episodes.
-    // An overlong row is a reason to verify at night, never proof of a gap.
     const untimed = runtimes.includes(0, first - 1);
-    if (nightly && (listed || (runtimes.length > last && untimed))) {
-      return true;
-    }
-    return running && (runtimes.length < last || untimed);
+    // Entries without a listing padded holes with zeros, just like untimed
+    // episodes: a row past the count is a reason to verify, never proof
+    const mayHideGap =
+      listed !== undefined || (runtimes.length > last && untimed);
+    return mayHideGap || (running && (runtimes.length < last || untimed));
   });
 };
 
@@ -200,7 +197,7 @@ const load = async (
   if (!seasons) {
     return undefined;
   }
-  const reading = toRead(seasons, stored, request.nightly === true);
+  const reading = toRead(seasons, stored);
   const read =
     reading.length > 0
       ? await fetchTvSeriesRuntimes(
@@ -359,7 +356,6 @@ export const fetchSeriesWithRuntimes = async (
   id: number,
   /** `readStoredRuntimes` of the shows being fetched */
   cached: StoredRuntimes,
-  nightly = false,
 ) => {
   if (liveValue(cached.get(cacheKey(id)))) {
     const series = await readSeriesBundle(id, FACTS_READ);
@@ -367,7 +363,7 @@ export const fetchSeriesWithRuntimes = async (
       return undefined;
     }
     const seasons = regularSeasonsOf(series);
-    const { failed, found } = await resolve([{ id, nightly, seasons }], cached);
+    const { failed, found } = await resolve([{ id, seasons }], cached);
     const timings = found.get(id);
     if (!timings || failed.has(id)) {
       throw new Error(`Series runtimes unavailable for ${id}`);

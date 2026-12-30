@@ -163,12 +163,8 @@ const readCached = async (ids: ReadonlyArray<number>) =>
  * "time left"). Undefined for a show TMDB doesn't know; a failed read
  * throws, and the stored facts stay.
  */
-const fetchFacts = async (
-  id: number,
-  runtimes: StoredRuntimes,
-  nightly = false,
-) => {
-  const found = await fetchSeriesWithRuntimes(id, runtimes, nightly);
+const fetchFacts = async (id: number, runtimes: StoredRuntimes) => {
+  const found = await fetchSeriesWithRuntimes(id, runtimes);
   return found ? toSeriesFacts(found.series, found.timings) : undefined;
 };
 
@@ -405,7 +401,7 @@ export const refreshSeriesFacts = async (
           return;
         }
         try {
-          const found = await fetchFacts(id, runtimes, true);
+          const found = await fetchFacts(id, runtimes);
           await store(found ? [found] : [], Date.now());
           if (found) {
             fresh.set(id, found);

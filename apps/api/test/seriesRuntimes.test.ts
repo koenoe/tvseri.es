@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getShow } from '@/lib/catalogue';
 import { getSeriesRuntimes, getSeriesRuntimesOf } from '@/lib/seriesRuntimes';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
@@ -170,6 +171,57 @@ describe('series runtimes: read once, then only what can still change', () => {
 
     expect(found.get(9)?.[1]).toEqual([40, 40]);
     expect(appends()).toEqual(['season/1,season/2']);
+  });
+
+  it('any refresh verifies an older season stored before its numbers were, once', async () => {
+    vi.useFakeTimers({ now: T0, toFake: ['Date'] });
+    const id = 10;
+    fakeShow({
+      id,
+      seasons: [
+        { airDate: '2019-01-01', episodes: 3, numbers: [1, 3, 4] },
+        { airDate: '2020-01-01', episodes: 1 },
+      ],
+    });
+    // The hole is a zero, just like an episode without a runtime
+    db.seed('Cache', [
+      {
+        pk: `CACHE#series-runtimes:v2:${id}`,
+        value: JSON.stringify({
+          fetchedAt: T0 - DAY,
+          readAt: T0 - DAY,
+          runtimes: { 1: [30, 0, 30, 30], 2: [30] },
+        }),
+      },
+    ]);
+    const read = async () => {
+      resetRequests();
+      await getSeriesRuntimes([{ id, seasons: seasonsOf([3, 1]) }]);
+      await settle();
+      return appends();
+    };
+
+    expect(await read()).toEqual(['season/1']);
+    expect((await getShow(id))?.seasons?.[0]?.episodeNumbers).toEqual([
+      1, 3, 4,
+    ]);
+    vi.setSystemTime(T0 + 7 * HOUR);
+    expect(await read()).toEqual([]);
+  });
+
+  it('a season keeps its numbers after its entry lapses, until it is read again', async () => {
+    vi.useFakeTimers({ now: T0, toFake: ['Date'] });
+    const id = 11;
+    fakeShow({
+      id,
+      seasons: [{ airDate: '2019-01-01', episodes: 3, numbers: [1, 3, 4] }],
+    });
+    await getSeriesRuntimes([{ id, seasons: seasonsOf([3]) }]);
+
+    vi.setSystemTime(T0 + 30 * DAY + HOUR);
+    expect((await getShow(id))?.seasons?.[0]?.episodeNumbers).toEqual([
+      1, 3, 4,
+    ]);
   });
 
   it('stores nothing when a call fails: what was stored is served, a new show is left out', async () => {

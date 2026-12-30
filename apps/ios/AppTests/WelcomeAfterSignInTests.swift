@@ -52,6 +52,15 @@ extension WindowSuites {
             #expect(start, "\(pose.name): the welcome never opened")
             #expect(!openedOverSignIn, "\(pose.name): the welcome opened over Sign in still leaving")
             #expect(failed == 0, "\(pose.name): \"\(model.config.welcome.failed)\" showed for \(failed) frames")
+
+            // The Library's Sign in is gone: the welcome leaves for Home, not
+            // for the new account's empty profile (owner, 30 Dec)
+            let later = try #require(AccessibilityTree.first(in: window) { $0 == model.config.welcome.later })
+            #expect(later.accessibilityActivate())
+            #expect(
+                await SnapshotWindow.frames(until: { ShellTabs.selected(in: window) == "Home" }, limit: 240),
+                "\(pose.name): the welcome left for \(ShellTabs.selected(in: window) ?? "no tab")"
+            )
         }
     }
 }

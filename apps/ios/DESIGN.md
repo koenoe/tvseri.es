@@ -308,6 +308,7 @@ The Remote's `remote-surface` steps (each mixed from the ground and white, whate
 - A series that fails to load offers Try again in its own card.
 - Returning from another app refreshes connected passes in Welcome and Settings even after a failed load. A late response cannot replace a newer one.
 - The last step keeps its placeholder line and capsule until the history response supplies the action.
+- The last step’s button goes to Home from any tab, as it says. Set up later goes back to what the welcome opened over; after signing up on the Library tab that is Home too, never the new account’s empty profile.
 
 ### Hero shade
 

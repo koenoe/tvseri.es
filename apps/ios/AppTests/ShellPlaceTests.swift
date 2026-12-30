@@ -175,6 +175,37 @@ extension WindowSuites {
             try await expectPlace(place, shell, "\(way.rawValue): Discover after the welcome")
         }
 
+        /// The welcome's last button says Home: from Finish setting up on the
+        /// profile it goes there, off the series left open on it.
+        @Test func theWelcomesLastButtonGoesHome() async throws {
+            let shell = try await ShellWindow(
+                held: .closed,
+                library: LibraryNavigation(selection: .overview),
+                launch: LaunchOptions(openSeries: Self.theBear),
+                answers: ["/api/app/u/alex/overview": try Self.overviewWithHistoryLeft()]
+            )
+            defer { shell.hide() }
+            #expect(await SnapshotWindow.frames(until: { shell.depth == 2 }, limit: 600), "the series never opened on Home")
+            ShellTabs.select("Library", in: shell.window)
+            try await shell.press("Pick services")
+            try #require(await SnapshotWindow.frames(until: { shell.cover != nil }, limit: 600), "the welcome never opened")
+            try await shell.press("Skip to Home")
+            #expect(await SnapshotWindow.frames(until: { shell.cover == nil }, limit: 600), "the welcome didn't close")
+            #expect(ShellTabs.selected(in: shell.window) == "Home")
+            #expect(await SnapshotWindow.frames(until: { shell.depth == 1 }, limit: 240), "Home kept \(shell.depth) pages")
+        }
+
+        /// The owner's profile with only the history left to set up.
+        private static func overviewWithHistoryLeft() throws -> String {
+            var overview = try object("profile-overview/owner")
+            var owner = try #require(overview["owner"] as? [String: Any])
+            var setup = try #require(try object("welcome/new-member")["setup"] as? [String: Any])
+            setup["next"] = "history"
+            owner["setup"] = setup
+            overview["owner"] = owner
+            return String(decoding: try JSONSerialization.data(withJSONObject: overview), as: UTF8.self)
+        }
+
         /// Home's answer with Finish setting up at the services, as a new
         /// member's: the contract's own, from their welcome's.
         private static func homeWithSetup() throws -> String {

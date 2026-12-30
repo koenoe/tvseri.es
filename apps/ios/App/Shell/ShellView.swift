@@ -98,7 +98,7 @@ struct ShellView: View {
             }
         }
         .fullScreenCover(item: $welcomePresentation) { run in
-            WelcomeCover(run: run, onClose: closeWelcome)
+            WelcomeCover(run: run, onClose: { leaveWelcome(run) })
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) {
             signInForms.sheet($0)
@@ -338,6 +338,24 @@ struct ShellView: View {
             guard model.phase == .signedIn else { return }
             welcomePresentation = WelcomeRun(at: part, model: model)
         }
+    }
+
+    /// The last step's button says Home, so it goes there from any tab. Set
+    /// up later goes back to what the welcome opened over, but the Library's
+    /// Sign in is gone by then: from there it's Home too (owner, 30 Dec: a
+    /// new account ended on its empty profile).
+    private func leaveWelcome(_ run: WelcomeRun) {
+        let signedUpInLibrary = run.startPart == nil && tab == .library
+        if run.session.flow.isLast || signedUpInLibrary {
+            // Under the cover, so Home stands there as it slides away.
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                places.home.popToRoot()
+                tab = .home
+            }
+        }
+        closeWelcome()
     }
 
     private func closeWelcome() {

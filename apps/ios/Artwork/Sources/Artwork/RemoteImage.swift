@@ -2,8 +2,8 @@ import Kingfisher
 import SwiftUI
 
 /// A picture from a URL, filling its frame: downsampled to its slot's fixed
-/// size (`DecodeSlot`), cached on disk and in memory. A picture fetched or
-/// read from disk fades in over 0.6 s on the web's ease-out
+/// size (`DecodeSlot`), cached on disk and in memory. A newly downloaded
+/// picture fades in over 0.6 s on the web's ease-out
 /// (`spotlight.module.css`); one already in memory is there at once, and
 /// Reduce Motion skips the fade. Until it arrives the frame shows `loading`.
 /// It reports the decoded image's pixel size (`onLoad`) and a failed load
@@ -51,11 +51,15 @@ public struct RemoteImage<Loading: View>: View {
         let placeholder = self.loading
         Color.clear
             .overlay(alignment: alignment) {
-                // `DecodeSlot.options(on:)`, as setters: `KFImage` takes no list.
+                // `DecodeSlot.options(for:on:)`, as setters: `KFImage` takes no list.
                 KFImage(url)
                     .setProcessor(slot.processor)
                     .scaleFactor(slot.scale(on: displayScale))
-                    .serialize(by: DecodingCacheSerializer.shared)
+                    .serialize(by: DecodingCacheSerializer(key: url.cacheKey))
+                    // KFImage defaults to inline disk I/O. Keep only the
+                    // memory lookup synchronous, including on a cache miss.
+                    .asyncCacheTypeCheck()
+                    .loadDiskFileSynchronously(false)
                     // Memory hits draw on frame 1 without fading; only fresh
                     // loads fade in over 600 ms.
                     .loadTransition(fades && !reduceMotion ? .opacity : AnyTransition.identity, animation: fades && !reduceMotion ? Animation.pictureFade : nil)

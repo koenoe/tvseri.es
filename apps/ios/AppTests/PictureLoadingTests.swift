@@ -1,0 +1,137 @@
+import Artwork
+import Core
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    @MainActor
+    struct PictureLoadingTests {
+        @Test(arguments: DecodeSlot.allCases)
+        func diskIsOffMain(_ slot: DecodeSlot) async throws {
+            let url = try await stored(slot)
+            ArtworkReads.reset()
+            var drawn = false
+            let window = try SnapshotWindow.show(
+                Picture(url.absoluteString, .hero, slot: slot, onLoad: { _ in drawn = true }),
+                in: SnapshotWindow.closed
+            )
+            defer { window.isHidden = true }
+            try #require(await SnapshotWindow.frames(until: { drawn }))
+            #expect(ArtworkReads.count == 1)
+            #expect(ArtworkReads.onMain == 0)
+            #expect(ArtworkReads.inline == 0)
+        }
+
+        @Test func oneDecodeForConcurrentRequests() async throws {
+            let url = try await stored(.poster)
+            ArtworkReads.reset()
+            let item = ArtworkWarmItem(url: url, slot: .poster)
+            async let warm: Void = ArtworkCache.warm([item], displayScale: 3, timeout: .seconds(2))
+            async let loaded = ArtworkCache.decoded(url, slot: .poster, displayScale: 3, prefetch: true)
+            var drawn = false
+            let window = try SnapshotWindow.show(
+                Picture(url.absoluteString, .poster, onLoad: { _ in drawn = true }),
+                in: SnapshotWindow.closed
+            )
+            defer { window.isHidden = true }
+            await warm
+            #expect(await loaded != nil)
+            try #require(await SnapshotWindow.frames(until: { drawn }))
+            #expect(ArtworkReads.count == 1)
+        }
+
+        @Test func aMemoryHitNeverMountsItsLoadingFrame() async throws {
+            let source = "https://image.tmdb.org/t/p/w300_and_h450_bestv2/\(UUID().uuidString).jpg"
+            let data = try Data(contentsOf: TestPictures.square)
+            for pose in [Pose.closed, .wide] {
+                let url = try #require(Picture.address(source, slot: .poster, pose: pose, displayScale: 3))
+                ArtworkCache.seed(data, as: url, slot: .poster, displayScale: 3)
+                try #require(ArtworkCache.isInMemory(url, slot: .poster))
+            }
+            var placeholders = 0
+            var hits = 0
+            let picture = Picture(source, .poster, onLoad: { _ in hits += 1 })
+                .overlayPreferenceValue(PictureLoading.self) { loading in
+                    if loading { Color.red.onAppear { placeholders += 1 } }
+                }
+                .environment(\.displayScale, 3)
+                .windowLayout()
+            let root = UIHostingController(rootView: picture)
+            let navigation = UINavigationController(rootViewController: root)
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = SnapshotWindow.window(in: scene)
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
+            window.rootViewController = navigation
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            func expectArtOnFirstFrame() async throws {
+                await SnapshotWindow.frames(1)
+                let center = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+                let pixel = try ConnectedAppsSettingsTests.pixel(SnapshotWindow.draw(window), at: center)
+                // The yellow fixture, never the red placeholder or the window ground.
+                #expect(pixel[0] > 180 && pixel[1] > 120 && pixel[2] < 80)
+            }
+            try await expectArtOnFirstFrame()
+            #expect(hits == 1)
+            navigation.pushViewController(UIViewController(), animated: false)
+            await SnapshotWindow.frames(2)
+            navigation.popViewController(animated: false)
+            try await expectArtOnFirstFrame()
+            let beforeFold = hits
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
+            window.layoutIfNeeded()
+            // The window can hand the new pose down after the first frame.
+            // Both sizes must keep the poster on screen through that handoff.
+            for _ in 0..<4 { try await expectArtOnFirstFrame() }
+            #expect(hits > beforeFold)
+            #expect(placeholders == 0)
+        }
+
+        @Test(arguments: [Home.Kind.topPicks, .newThisWeek, .premieres])
+        func theNextTilesAreReadyBeforeAFlick(_ kind: Home.Kind) async throws {
+            let home = try JSONDecoder().decode(Home.self, from: Data(DemoHomeData.home.utf8))
+            var section = try #require(home.sections.first { $0.kind == .premieres })
+            section.kind = kind
+            section.items = Array(section.items.prefix(12))
+            for index in section.items.indices {
+                section.items[index].lead = false
+                section.items[index].network = nil
+                section.items[index].poster = try await stored(.poster).absoluteString
+                section.items[index].backdrop = kind == .newThisWeek ? try await stored(.card).absoluteString : ""
+                section.items[index].logo = kind == .newThisWeek ? try await stored(.logo).absoluteString : ""
+            }
+            let view = ScrollView { HomeSectionView(section: section, retry: {}) }
+                .environment(DemoServices.model(.signedOut))
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            let next = section.items[4]
+            let poster = try #require(URL(string: next.poster))
+            #expect(await SnapshotWindow.frames(until: { ArtworkCache.isInMemory(poster, slot: .poster) }, limit: 100))
+            if kind == .newThisWeek {
+                let card = try #require(URL(string: next.backdrop))
+                let logo = try #require(URL(string: next.logo))
+                #expect(await SnapshotWindow.frames(until: {
+                    ArtworkCache.isInMemory(card, slot: .card) && ArtworkCache.isInMemory(logo, slot: .logo)
+                }, limit: 100))
+            }
+            let end = try #require(URL(string: section.items[11].poster))
+            #expect(!ArtworkCache.isInMemory(end, slot: .poster))
+
+            // Move four tiles. The ninth is still outside the window.
+            let row = try #require(window.descendants(UIScrollView.self).first { $0.contentSize.width > $0.bounds.width })
+            let ninth = try #require(URL(string: section.items[8].poster))
+            #expect(!ArtworkCache.isInMemory(ninth, slot: .poster))
+            row.contentOffset.x = row.contentSize.width / 3
+            #expect(await SnapshotWindow.frames(until: { ArtworkCache.isInMemory(ninth, slot: .poster) }, limit: 100))
+        }
+
+        private func stored(_ slot: DecodeSlot) async throws -> URL {
+            let url = try #require(URL(string: "https://assets.test/\(UUID().uuidString).jpg"))
+            let data = try Data(contentsOf: TestPictures.square)
+            await ArtworkReads.store(data, url: url, slot: slot)
+            return url
+        }
+    }
+}

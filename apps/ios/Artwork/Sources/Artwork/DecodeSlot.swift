@@ -66,12 +66,13 @@ public enum DecodeSlot: Hashable, Sendable, CaseIterable {
     /// slot's decode at the screen's scale, read back from disk decoded.
     /// No `.backgroundDecode`: the downsample already hands back a decoded
     /// bitmap, and redrawing it made a second one (`DecodingCacheSerializer`).
-    func options(on displayScale: CGFloat) -> KingfisherOptionsInfo {
+    func options(for url: URL, on displayScale: CGFloat) -> KingfisherOptionsInfo {
         ArtworkMemory.configure()
         return [
+            .asyncCacheTypeCheck,
             .processor(processor),
             .scaleFactor(scale(on: displayScale)),
-            .cacheSerializer(DecodingCacheSerializer.shared),
+            .cacheSerializer(DecodingCacheSerializer(key: url.cacheKey)),
         ]
     }
 

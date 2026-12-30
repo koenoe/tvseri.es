@@ -3,10 +3,8 @@ import Core
 import SwiftUI
 
 /// Brings a services answer's logos into memory before Settings shows them:
-/// a logo drawn from memory paints at once, one still on the disk is read
-/// and decoded on the main thread as it appears (`KFImage` loads the disk
-/// synchronously), mid-way through Settings' entrance (11 Dec). Capped, so
-/// a logo still to download never holds the answer back for long.
+/// the first visible logos should already be in memory during the push.
+/// A slow network must not hold up Settings.
 struct ServiceLogoWarm {
     let pose: Pose
     let displayScale: CGFloat

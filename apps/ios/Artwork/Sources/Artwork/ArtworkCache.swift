@@ -54,7 +54,7 @@ public enum ArtworkCache {
     /// cache's copy when it's there, else fetched and decoded the same way,
     /// so a bake built on it never decodes the picture a second time.
     public static func decoded(_ url: URL, slot: DecodeSlot, displayScale: CGFloat, prefetch: Bool = false) async -> CGImage? {
-        var options = slot.options(on: displayScale)
+        var options = slot.options(for: url, on: displayScale)
         // A Swift task's priority does not set the URLSession task's priority.
         if prefetch { options.append(.downloadPriority(URLSessionTask.lowPriority)) }
         return try? await KingfisherManager.shared.retrieveImage(with: url, options: options).image.cgImage
@@ -93,7 +93,7 @@ public enum ArtworkCache {
     /// Puts `data` in the memory cache as `url`'s decode for `slot`, through
     /// the slot's own processor, so a snapshot draws a fixed picture offline.
     public static func seed(_ data: Data, as url: URL, slot: DecodeSlot, displayScale: CGFloat) {
-        let options = KingfisherParsedOptionsInfo(slot.options(on: displayScale))
+        let options = KingfisherParsedOptionsInfo(slot.options(for: url, on: displayScale))
         guard let image = slot.processor.process(item: .data(data), options: options) else { return }
         ImageCache.default.store(image, forKey: url.cacheKey, options: options, toDisk: false)
     }

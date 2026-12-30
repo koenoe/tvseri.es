@@ -3,6 +3,7 @@
 // and 21 Dec 2026, with the right branch and files): it gets two minutes, then
 // this starts the build through App Store Connect's API. A late start of its
 // own is harmless: it builds the same commit again.
+import { execFileSync } from 'node:child_process';
 import { sign } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
@@ -36,6 +37,7 @@ export function token({ issuerId, keyId, privateKey }, now = Date.now()) {
  */
 export async function ensureBuild({
   call,
+  head,
   patience = 120_000,
   pause = 15_000,
   sha,
@@ -54,7 +56,9 @@ export async function ensureBuild({
     await wait(pause);
   }
 
-  // The API builds a branch, not a commit
+  // The API builds a branch, not a commit: started late, it would build the
+  // newer push again
+  if ((await head()) !== sha) return 'superseded';
   const { data: repository } = await call(
     `/v1/ciWorkflows/${WORKFLOW}/repository`,
   );
@@ -109,6 +113,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     }
     return response.json();
   };
-  const outcome = await ensureBuild({ call, sha: GITHUB_SHA });
+  const head = async () =>
+    execFileSync('git', ['ls-remote', 'origin', 'refs/heads/main'], {
+      encoding: 'utf8',
+      timeout: 20_000,
+    }).split('\t')[0];
+  const outcome = await ensureBuild({ call, head, sha: GITHUB_SHA });
   console.log(`::notice::TestFlight build: ${outcome}`);
 }

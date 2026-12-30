@@ -28,24 +28,37 @@ function connect({ head = 'new', runs }) {
   return { call, posted };
 }
 const wait = async () => {};
+const head = async () => 'new';
 
 test('leaves a push alone that Xcode Cloud picked up, however late in the wait', async () => {
   const { call, posted } = connect({
     runs: (asked) => (asked < 8 ? ['old'] : ['new', 'old']),
   });
-  assert.equal(await ensureBuild({ call, sha: 'new', wait }), 'apple');
+  assert.equal(await ensureBuild({ call, head, sha: 'new', wait }), 'apple');
   assert.deepEqual(posted, []);
 });
 
 test('starts main once when Xcode Cloud never does', async () => {
   const { call, posted } = connect({ runs: () => ['old'] });
-  assert.equal(await ensureBuild({ call, sha: 'new', wait }), 'started');
+  assert.equal(await ensureBuild({ call, head, sha: 'new', wait }), 'started');
   assert.deepEqual(posted, ['main-ref']);
 });
 
-test('says so when main moved on meanwhile', async () => {
+test('starts nothing for a push main has already left behind', async () => {
+  // 30 Dec 2026: a run waited five hours in GitHub's queue, then built
+  // the newer push a second time.
+  const { call, posted } = connect({ head: 'newer', runs: () => ['newer'] });
+  const moved = async () => 'newer';
+  assert.equal(
+    await ensureBuild({ call, head: moved, sha: 'new', wait }),
+    'superseded',
+  );
+  assert.deepEqual(posted, []);
+});
+
+test('says so when main moves on as the build starts', async () => {
   const { call } = connect({ head: 'newer', runs: () => ['old'] });
-  assert.equal(await ensureBuild({ call, sha: 'new', wait }), 'superseded');
+  assert.equal(await ensureBuild({ call, head, sha: 'new', wait }), 'superseded');
 });
 
 test('signs a token App Store Connect can verify', () => {

@@ -34,7 +34,7 @@ struct FocalStillImage: View {
                         slot: .hero,
                         contentMode: .fill,
                         alignment: .center,
-                        onLoad: { loaded in
+                        onLoad: { _, loaded in
                             if loaded.width > 0, loaded.height > 0 {
                                 pixelSize = loaded
                             }

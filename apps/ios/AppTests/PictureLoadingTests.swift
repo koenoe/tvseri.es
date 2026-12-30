@@ -42,11 +42,13 @@ extension WindowSuites {
             #expect(ArtworkReads.count == 1)
         }
 
-        @Test func aMemoryHitNeverMountsItsLoadingFrame() async throws {
+        @Test(arguments: [false, true])
+        func aDrawnPosterNeverMountsItsLoadingFrame(evictBeforeFold: Bool) async throws {
             let source = "https://image.tmdb.org/t/p/w300_and_h450_bestv2/\(UUID().uuidString).jpg"
             let data = try Data(contentsOf: TestPictures.square)
             for pose in [Pose.closed, .wide] {
                 let url = try #require(Picture.address(source, slot: .poster, pose: pose, displayScale: 3))
+                await ArtworkReads.store(data, url: url, slot: .poster)
                 ArtworkCache.seed(data, as: url, slot: .poster, displayScale: 3)
                 try #require(ArtworkCache.isInMemory(url, slot: .poster))
             }
@@ -66,27 +68,35 @@ extension WindowSuites {
             window.rootViewController = navigation
             window.makeKeyAndVisible()
             defer { window.isHidden = true }
-            func expectArtOnFirstFrame() async throws {
+            func checkNextFrame() async throws {
                 await SnapshotWindow.frames(1)
                 let center = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
                 let pixel = try ConnectedAppsSettingsTests.pixel(SnapshotWindow.draw(window), at: center)
                 // The yellow fixture, never the red placeholder or the window ground.
                 #expect(pixel[0] > 180 && pixel[1] > 120 && pixel[2] < 80)
             }
-            try await expectArtOnFirstFrame()
-            #expect(hits == 1)
+            try await checkNextFrame()
+            // The memory hit is drawn before Kingfisher reports it on appear.
+            try #require(await SnapshotWindow.frames(until: { hits == 1 }))
             navigation.pushViewController(UIViewController(), animated: false)
             await SnapshotWindow.frames(2)
             navigation.popViewController(animated: false)
-            try await expectArtOnFirstFrame()
+            try await checkNextFrame()
+            if evictBeforeFold { ArtworkCache.clearMemory() }
+            ArtworkReads.reset()
             let beforeFold = hits
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
             window.layoutIfNeeded()
             // The window can hand the new pose down after the first frame.
             // Both sizes must keep the poster on screen through that handoff.
-            for _ in 0..<4 { try await expectArtOnFirstFrame() }
+            for _ in 0..<60 {
+                try await checkNextFrame()
+                if hits > beforeFold { break }
+            }
+            try await checkNextFrame()
             #expect(hits > beforeFold)
             #expect(placeholders == 0)
+            #expect(ArtworkReads.count == (evictBeforeFold ? 1 : 0))
         }
 
         @Test(arguments: [Home.Kind.topPicks, .newThisWeek, .premieres])

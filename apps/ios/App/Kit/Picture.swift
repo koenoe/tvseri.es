@@ -70,10 +70,9 @@ struct Picture: View {
     @Environment(\.redactionReasons) private var redactionReasons
     /// Sources that failed to load, by their API URL.
     @State private var failed: Set<String> = []
-    /// The source and address last drawn. A fold asks for the same picture
-    /// at another size: the last one stays drawn until it arrives, then gives
-    /// way without a fade, so nothing blinks or reloads in sight.
-    @State private var drawn: (source: String, address: URL)?
+    /// The cache can empty while a poster is still on screen. Keep that
+    /// bitmap through a fold so the stand-in never has to load too.
+    @State private var drawn: (source: String, address: URL, image: UIImage)?
 
     init(
         _ url: String,
@@ -120,17 +119,17 @@ struct Picture: View {
         let candidates = PictureSource.candidates(url, kind: kind, standIn: standIn)
         if let source = PictureSource.current(candidates, failed: failed),
            let address = Self.address(source, slot: slot, pose: pose, displayScale: displayScale) {
-            let resized = drawn.flatMap { $0.source == source && $0.address != address ? $0.address : nil }
+            let resized = drawn.flatMap { $0.source == source && $0.address != address ? $0.image : nil }
             RemoteImage(
                 address,
                 slot: slot,
                 contentMode: contentMode,
                 alignment: alignment,
                 fades: resized == nil,
-                onLoad: { size in
+                onLoad: { image, size in
                     // Only a slot whose file follows the pose needs it.
                     if Self.drawnUpTo(slot, pose: .closed) != nil, drawn?.address != address {
-                        drawn = (source, address)
+                        drawn = (source, address, image)
                     }
                     onLoad?(size)
                 }
@@ -139,9 +138,7 @@ struct Picture: View {
                 if PictureSource.current(candidates, failed: failed) == nil { onFailure?() }
             } loading: {
                 if let resized {
-                    RemoteImage(resized, slot: slot, contentMode: contentMode, alignment: alignment) {} loading: {
-                        loadingFrame.preference(key: PictureLoading.self, value: true)
-                    }
+                    Image(uiImage: resized).resizable().aspectRatio(contentMode: contentMode)
                 } else {
                     loadingFrame.preference(key: PictureLoading.self, value: true)
                 }

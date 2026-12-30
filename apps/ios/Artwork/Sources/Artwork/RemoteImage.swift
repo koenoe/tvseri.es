@@ -1,12 +1,13 @@
 import Kingfisher
 import SwiftUI
+import UIKit
 
 /// A picture from a URL, filling its frame: downsampled to its slot's fixed
 /// size (`DecodeSlot`), cached on disk and in memory. A newly downloaded
 /// picture fades in over 0.6 s on the web's ease-out
 /// (`spotlight.module.css`); one already in memory is there at once, and
 /// Reduce Motion skips the fade. Until it arrives the frame shows `loading`.
-/// It reports the decoded image's pixel size (`onLoad`) and a failed load
+/// It reports the decoded image and its pixel size (`onLoad`) and a failed load
 /// (`onFailure`), so the caller can switch to its fallback.
 public struct RemoteImage<Loading: View>: View {
     private let url: URL
@@ -14,7 +15,7 @@ public struct RemoteImage<Loading: View>: View {
     private let contentMode: SwiftUI.ContentMode
     private let alignment: Alignment
     private let fades: Bool
-    private let onLoad: ((CGSize) -> Void)?
+    private let onLoad: ((UIImage, CGSize) -> Void)?
     private let onFailure: () -> Void
     private let loading: Loading
 
@@ -32,7 +33,7 @@ public struct RemoteImage<Loading: View>: View {
         contentMode: SwiftUI.ContentMode = .fill,
         alignment: Alignment = .center,
         fades: Bool = true,
-        onLoad: ((CGSize) -> Void)? = nil,
+        onLoad: ((UIImage, CGSize) -> Void)? = nil,
         onFailure: @escaping () -> Void,
         @ViewBuilder loading: () -> Loading
     ) {
@@ -66,7 +67,7 @@ public struct RemoteImage<Loading: View>: View {
                     .placeholder { placeholder }
                     .onSuccess { result in
                         let image = result.image
-                        onLoad?(CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
+                        onLoad?(image, CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
                     }
                     .onFailure { error in
                         // A load replaced or cancelled isn't a failed picture.

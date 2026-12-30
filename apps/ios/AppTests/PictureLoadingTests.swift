@@ -99,6 +99,36 @@ extension WindowSuites {
             #expect(ArtworkReads.count == (evictBeforeFold ? 1 : 0))
         }
 
+        @Test func aNewViewCanDrawTheSamePictureOnReturn() async throws {
+            let url = try await stored(.icon)
+            var drawn = false
+            var placeholders = 0
+            let mark = RemoteImage(url, slot: .icon, onLoad: { _, _ in drawn = true }, onFailure: {}) {
+                Color.clear.onAppear { placeholders += 1 }
+            }
+            let window = try SnapshotWindow.show(mark, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try #require(await SnapshotWindow.frames(until: { drawn }))
+            let original = try #require(ArtworkCache.inMemory(url, slot: .icon))
+            ArtworkCache.clearMemory()
+            #expect(!ArtworkCache.isInMemory(url, slot: .icon))
+            let center = NotificationCenter.default
+            center.post(name: UIApplication.willEnterForegroundNotification, object: UIApplication.shared)
+            #expect(ArtworkCache.inMemory(url, slot: .icon) === original)
+            #expect(!ArtworkCache.isInMemory(url, slot: .logo))
+
+            drawn = false
+            placeholders = 0
+            let replacement = try SnapshotWindow.show(mark, in: SnapshotWindow.wide)
+            defer { replacement.isHidden = true }
+            try #require(await SnapshotWindow.frames(until: { drawn }))
+            #expect(placeholders == 0)
+
+            center.post(name: UIApplication.didReceiveMemoryWarningNotification, object: UIApplication.shared)
+            center.post(name: UIApplication.willEnterForegroundNotification, object: UIApplication.shared)
+            #expect(!ArtworkCache.isInMemory(url, slot: .icon))
+        }
+
         @Test(arguments: [Home.Kind.topPicks, .newThisWeek, .premieres])
         func theNextTilesAreReadyBeforeAFlick(_ kind: Home.Kind) async throws {
             let home = try JSONDecoder().decode(Home.self, from: Data(DemoHomeData.home.utf8))

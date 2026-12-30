@@ -1,5 +1,6 @@
 import Foundation
 import Kingfisher
+import UIKit
 
 /// The decoded pictures kept in memory: one budget for posters, stills, heroes
 /// and the glass bakes, held until it's full or iOS warns about memory.
@@ -49,4 +50,38 @@ public enum ArtworkMemory {
         config.expiration = .never
         cache.memoryStorage.config = config
     }()
+}
+
+/// A fold can replace a view just after Kingfisher emptied its cache in
+/// the background. Reuse only decodes that still belong to a live view.
+@MainActor
+enum DisplayedArtwork {
+    private static let pictures = Dictionary(uniqueKeysWithValues: DecodeSlot.allCases.map {
+        ($0, NSMapTable<NSString, UIImage>.strongToWeakObjects())
+    })
+    private static let observers = [
+        NotificationCenter.default.addObserver(of: UIApplication.self, for: .willEnterForeground) { _ in
+            restore()
+        },
+        NotificationCenter.default.addObserver(of: UIApplication.self, for: .didReceiveMemoryWarning) { _ in
+            for images in pictures.values { images.removeAllObjects() }
+        }
+    ]
+
+    static func remember(_ image: UIImage, url: URL, slot: DecodeSlot) {
+        _ = observers
+        pictures[slot]?.setObject(image, forKey: url.cacheKey as NSString)
+    }
+
+    private static func restore() {
+        let cache = KingfisherManager.shared.cache
+        for (slot, images) in pictures {
+            let options = KingfisherParsedOptionsInfo([.processor(slot.processor)])
+            for case let key as NSString in images.keyEnumerator() {
+                guard let image = images.object(forKey: key),
+                      cache.retrieveImageInMemoryCache(forKey: key as String, options: options) == nil else { continue }
+                cache.store(image, forKey: key as String, options: options, toDisk: false)
+            }
+        }
+    }
 }

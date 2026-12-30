@@ -67,6 +67,7 @@ public struct RemoteImage<Loading: View>: View {
                     .placeholder { placeholder }
                     .onSuccess { result in
                         let image = result.image
+                        DisplayedArtwork.remember(image, url: url, slot: slot)
                         onLoad?(image, CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
                     }
                     .onFailure { error in

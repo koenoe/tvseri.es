@@ -80,34 +80,70 @@ final class SmoothnessBaselineTests: XCTestCase {
     @MainActor
     func testB3PremieresSideways() {
         let app = launchHome("b3-premieres")
-        let lead = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bad Monkey, Season 3 premiere")).firstMatch
+        let lead = premiere(in: app)
         scrollIntoView(lead, in: app)
         measureRow(in: app, tile: lead, pairs: 3)
     }
 
-    /// A fresh process each time, with the disk cache left intact. The demo
-    /// suppresses the splash. Record how soon automation could actually swipe.
     @MainActor
-    func testB4HomeColdFlick() {
+    private func premiere(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bad Monkey, Season 3 premiere")).firstMatch
+    }
+
+    @MainActor
+    func testB4HomeColdFlick() { measureCold(emptyDisk: false, sideways: false) }
+
+    @MainActor
+    func testB5HomeEmptyCache() { measureCold(emptyDisk: true, sideways: false) }
+
+    @MainActor
+    func testB6PremieresFirstFlick() { measureCold(emptyDisk: false, sideways: true) }
+
+    @MainActor
+    func testB7PremieresEmptyCache() { measureCold(emptyDisk: true, sideways: true) }
+
+    /// Relaunch even for the iteration XCTest discards. Otherwise the first
+    /// measured fling only travels over tickets already visited in memory.
+    @MainActor
+    private func measureCold(emptyDisk: Bool, sideways: Bool) {
         let app = demoApp()
+        if emptyDisk { app.launchArguments.append("-TVSDemoColdArtwork") }
         measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: manual()) {
             let launch = Date.now
             app.launch()
+            defer { app.terminate() }
             let home = app.windows.firstMatch
-            let remaining = 1.2 - Date.now.timeIntervalSince(launch)
-            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
-            startMeasuring()
-            let delay = Date.now.timeIntervalSince(launch)
-            home.swipeUp(velocity: .fast)
-            sleep(1)
-            stopMeasuring()
-            logDevice("b4-cold-flick requested-after=\(delay)", app: app)
-            app.terminate()
+            if sideways {
+                let lead = premiere(in: app)
+                let band = home.frame.insetBy(dx: 0, dy: 80)
+                for _ in 0..<5 {
+                    if lead.exists, band.contains(CGPoint(x: band.midX, y: lead.frame.midY)) { break }
+                    home.swipeUp(velocity: .fast)
+                }
+                guard lead.exists, band.contains(CGPoint(x: band.midX, y: lead.frame.midY)) else {
+                    XCTFail("Premieres never reached the window")
+                    return
+                }
+                let (right, left) = rowEnds(in: app, tile: lead)
+                startMeasuring()
+                right.press(forDuration: 0.01, thenDragTo: left, withVelocity: .fast, thenHoldForDuration: 0)
+                sleep(1)
+                stopMeasuring()
+                if lead.exists { XCTAssertLessThan(lead.frame.minX, 0) }
+            } else {
+                startMeasuring()
+                let delay = Date.now.timeIntervalSince(launch)
+                home.swipeUp(velocity: .fast)
+                sleep(1)
+                stopMeasuring()
+                print("PERF first flick requested-after=\(delay)")
+            }
+            logDevice("cold emptyDisk=\(emptyDisk) sideways=\(sideways)", app: app)
         }
     }
 
     @MainActor
-    private func measureRow(in app: XCUIApplication, tile: XCUIElement, pairs: Int) {
+    private func rowEnds(in app: XCUIApplication, tile: XCUIElement) -> (XCUICoordinate, XCUICoordinate) {
         // Start inside the window even when the first tile is narrow. Return
         // after each flick so the next one has room to travel.
         let window = app.windows.firstMatch
@@ -116,6 +152,12 @@ final class SmoothnessBaselineTests: XCTestCase {
         let y = tile.frame.midY
         let right = origin.withOffset(CGVector(dx: width * 0.73, dy: y))
         let left = origin.withOffset(CGVector(dx: width * 0.17, dy: y))
+        return (right, left)
+    }
+
+    @MainActor
+    private func measureRow(in app: XCUIApplication, tile: XCUIElement, pairs: Int) {
+        let (right, left) = rowEnds(in: app, tile: tile)
         measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: manual()) {
             startMeasuring()
             for _ in 0..<pairs {
@@ -124,6 +166,30 @@ final class SmoothnessBaselineTests: XCTestCase {
             }
             sleep(1)
             stopMeasuring()
+        }
+    }
+
+    @MainActor
+    func testB8FirstSecondDisk() { measureFirstSecond(emptyDisk: false) }
+
+    @MainActor
+    func testB9FirstSecondEmptyCache() { measureFirstSecond(emptyDisk: true) }
+
+    @MainActor
+    private func measureFirstSecond(emptyDisk: Bool) {
+        let app = demoApp()
+        app.launchArguments.append("-TVSDemoFirstFlick")
+        if emptyDisk { app.launchArguments.append("-TVSDemoColdArtwork") }
+        let delay = XCTOSSignpostMetric(subsystem: Self.subsystem, category: Self.category, name: "Home to first flick")
+        let flick = XCTOSSignpostMetric(subsystem: Self.subsystem, category: Self.category, name: "First Home flick")
+        measure(metrics: [XCTHitchMetric(application: app), delay, flick], options: manual()) {
+            startMeasuring()
+            app.launch()
+            // Keep the measurement open through the two-second deceleration.
+            sleep(4)
+            stopMeasuring()
+            logDevice("first emptyDisk=\(emptyDisk)", app: app)
+            app.terminate()
         }
     }
 

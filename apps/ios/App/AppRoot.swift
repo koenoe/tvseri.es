@@ -25,6 +25,11 @@ struct AppRoot: View {
         .tint(.white)
         // The press gate's touches (`TouchSpot`).
         .background {
+            #if DEMO
+            if DemoHomeFlick.enabled {
+                DemoHomeFlick().frame(width: 1, height: 1).allowsHitTesting(false)
+            }
+            #endif
             TouchSpotRecorder()
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)

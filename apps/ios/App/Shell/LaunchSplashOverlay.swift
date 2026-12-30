@@ -29,6 +29,9 @@ struct LaunchSplashOverlay: View {
 
     static var shouldShowOnLaunch: Bool {
         let args = ProcessInfo.processInfo.arguments
+        #if DEMO
+        if DemoHomeFlick.enabled { return true }
+        #endif
         let automationFlags = ["-TVSDemo", "-TVSOpenSeries", "-TVSOpenSheet", "-TVSOpenEpisode"]
         return !AppHost.hostsUnitTests && !automationFlags.contains { args.contains($0) }
     }

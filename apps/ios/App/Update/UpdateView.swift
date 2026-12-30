@@ -6,7 +6,7 @@ import SwiftUI
 /// one read such a build still gets, so its words and stills stay current.
 struct UpdateView: View {
     @Environment(AppModel.self) private var model
-    @State private var turn = SceneDeck.next(.update, count: AppScenes.bundledFallback.update.stills.count)
+    @State private var turn = SceneDeck.next(.update, count: AppScenes.bundledFallback.update.stills.count, defaults: AppLaunch.defaults)
 
     var body: some View {
         let scene = model.scenes.update

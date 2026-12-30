@@ -6,6 +6,17 @@ import SwiftUI
 final class AppLaunch {
     static let shared = AppLaunch()
 
+    /// Demo launches must never clear the installed app's recents or rotate
+    /// its scenes. Each gets its own preferences, like its page snapshots.
+    static let defaults: UserDefaults = {
+        #if DEMO
+        if ProcessInfo.processInfo.arguments.contains("-TVSDemo") {
+            return UserDefaults(suiteName: "demo-\(UUID().uuidString)")!
+        }
+        #endif
+        return .standard
+    }()
+
     let model = AppLaunch.makeModel()
     let diagnostics = DiagnosticsLog()
 
@@ -15,10 +26,7 @@ final class AppLaunch {
         PerfSignposts.nextFrame = NextFrame.wait
         #if DEMO
         if let demo = DemoServices.fromLaunchArguments() {
-            // Fresh, as its snapshots are: a UI test never meets the Recent
-            // an earlier suite left on the simulator.
-            SearchSession.clearAllRecent()
-            return AppModel(services: demo)
+            return AppModel(services: demo, defaults: defaults)
         }
         #endif
         guard let services = AppServices.live(background: UIKitBackground(), push: ApplePush()) else {

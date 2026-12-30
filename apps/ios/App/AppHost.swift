@@ -17,6 +17,7 @@ struct AppHost: View {
             if let model = launch.model, !Self.hostsUnitTests {
                 AppRoot()
                     .environment(model)
+                    .defaultAppStorage(AppLaunch.defaults)
                     #if DEBUG
                     .environment(\.launchOptions, .fromArguments)
                     #endif

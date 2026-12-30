@@ -13,7 +13,7 @@ struct ShellView: View {
     @State private var tab: AppTab
     /// Where each tab is.
     @State private var places: ShellPlaces
-    @State private var signInSceneIndex = SceneDeck.next(.signIn, count: AppScenes.bundledFallback.signIn.scenes.count)
+    @State private var signInSceneIndex = SceneDeck.next(.signIn, count: AppScenes.bundledFallback.signIn.scenes.count, defaults: AppLaunch.defaults)
     @State private var shellToast = ToastCenter()
     @State private var overlays: OverlayPresenter<SignInOverlay>
     @State private var search: SearchState
@@ -152,7 +152,7 @@ struct ShellView: View {
                 library.popToRoot()
                 places.home.leaveSettings()
                 places.discover.leaveSettings()
-                signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
+                signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count, defaults: AppLaunch.defaults)
             }
         }
         // The sign-in that made the account: the full-screen Welcome once
@@ -267,7 +267,7 @@ struct ShellView: View {
         search.close()
         overlays.close()
         if next != tab && next == .library && model.phase != .signedIn {
-            signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
+            signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count, defaults: AppLaunch.defaults)
         }
         if next == tab { places[next].popToRoot() }
         tab = next

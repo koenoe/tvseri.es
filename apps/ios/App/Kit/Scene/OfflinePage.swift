@@ -93,7 +93,7 @@ private struct OfflinePage: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var turn = SceneDeck.next(.offline, count: AppScenes.bundledFallback.offline.stills.count)
+    @State private var turn = SceneDeck.next(.offline, count: AppScenes.bundledFallback.offline.stills.count, defaults: AppLaunch.defaults)
     @State private var busy = false
 
     var body: some View {

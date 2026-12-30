@@ -20,7 +20,7 @@ final class SearchState {
     /// its stack to root, which `handleStackChange` can't tell from Back.
     private(set) var returnTarget: (tab: AppTab, depth: Int, query: String)?
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = AppLaunch.defaults) {
         let session = SearchSession(defaults: defaults)
         self.session = session
         session.onSearchResults = { [weak session] answer in

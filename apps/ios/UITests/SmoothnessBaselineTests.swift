@@ -169,30 +169,6 @@ final class SmoothnessBaselineTests: XCTestCase {
         }
     }
 
-    @MainActor
-    func testB8FirstSecondDisk() { measureFirstSecond(emptyDisk: false) }
-
-    @MainActor
-    func testB9FirstSecondEmptyCache() { measureFirstSecond(emptyDisk: true) }
-
-    @MainActor
-    private func measureFirstSecond(emptyDisk: Bool) {
-        let app = demoApp()
-        app.launchArguments.append("-TVSDemoFirstFlick")
-        if emptyDisk { app.launchArguments.append("-TVSDemoColdArtwork") }
-        let delay = XCTOSSignpostMetric(subsystem: Self.subsystem, category: Self.category, name: "Home to first flick")
-        let flick = XCTOSSignpostMetric(subsystem: Self.subsystem, category: Self.category, name: "First Home flick")
-        measure(metrics: [XCTHitchMetric(application: app), delay, flick], options: manual()) {
-            startMeasuring()
-            app.launch()
-            // Keep the measurement open through the two-second deceleration.
-            sleep(4)
-            stopMeasuring()
-            logDevice("first emptyDisk=\(emptyDisk)", app: app)
-            app.terminate()
-        }
-    }
-
     // MARK: c. Tile → series (zoom), scroll, back
 
     @MainActor

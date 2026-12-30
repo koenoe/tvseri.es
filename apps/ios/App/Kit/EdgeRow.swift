@@ -141,14 +141,20 @@ private struct TilesShowing<ID: Hashable & Sendable>: ViewModifier {
         } else {
             content
                 .onScrollTargetVisibilityChange(idType: ID.self, threshold: 0.5) { ids in
-                    guard let last = pictures.ids.lastIndex(where: ids.contains) else { return }
-                    prefetch.lastShown = last
+                    guard let first = pictures.ids.firstIndex(where: ids.contains),
+                          let last = pictures.ids.lastIndex(where: ids.contains) else { return }
+                    let visible = first...last
+                    guard visible != prefetch.visibleTiles else { return }
+                    prefetch.visibleTiles = visible
                     update()
                 }
                 .onScrollVisibilityChange(threshold: 0.01) { shows in
                     prefetch.showing = shows
                     update()
                 }
+                // Neither the row nor its scroll position has to change on return.
+                .onAppear { update() }
+                .onReturnFromBackground { update() }
                 .onChange(of: pictures) { update() }
                 .onChange(of: pose) { update() }
                 .onDisappear { prefetch.stop() }

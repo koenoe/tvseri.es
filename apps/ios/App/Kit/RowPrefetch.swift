@@ -33,15 +33,20 @@ extension RowPictures where ID == Int {
 /// Scrolling changes the work queue without invalidating any view.
 @MainActor
 final class RowPrefetch {
-    /// Tiles fetched past the last one showing: about one more screen of
-    /// the row open wide (4.5 showing), two closed (2.4).
+    /// About a screen on either side open wide, two closed.
     nonisolated static let ahead = 4
 
-    /// The tiles to fetch when the tile at `lastShown` is the last one
-    /// showing in a row of `count`.
-    nonisolated static func window(lastShown: Int, count: Int) -> Range<Int> {
-        let start = min(max(lastShown + 1, 0), count)
-        return start..<min(start + ahead, count)
+    /// A reversal can expose a tile just evicted from memory. Give both
+    /// neighbours a turn before looking any farther ahead.
+    nonisolated static func window(showing: ClosedRange<Int>, count: Int) -> [Int] {
+        var indices: [Int] = []
+        for distance in 1...ahead {
+            let next = showing.upperBound + distance
+            let previous = showing.lowerBound - distance
+            if next < count { indices.append(next) }
+            if (0..<count).contains(previous) { indices.append(previous) }
+        }
+        return indices
     }
 
     private static var pending: [RowPrefetch] = []
@@ -50,7 +55,7 @@ final class RowPrefetch {
     private var work: [ArtworkWarmItem] = []
     private var scale: CGFloat = 1
     var showing = false
-    var lastShown = 0
+    var visibleTiles = 0...0
 
     func stop() {
         Self.pending.removeAll { $0 === self }
@@ -61,9 +66,8 @@ final class RowPrefetch {
         stop()
         guard showing else { return }
         self.scale = scale
-        let range = Self.window(lastShown: lastShown, count: pictures.tiles.count)
-        for tile in pictures.tiles[range] {
-            for source in tile {
+        for index in Self.window(showing: visibleTiles, count: pictures.tiles.count) {
+            for source in pictures.tiles[index] {
                 guard let url = Picture.address(source.url, slot: source.slot, pose: pose, displayScale: scale),
                       !ArtworkCache.isInMemory(url, slot: source.slot) else { continue }
                 work.append(ArtworkWarmItem(url: url, slot: source.slot))

@@ -137,6 +137,60 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { ArtworkCache.isInMemory(ninth, slot: .poster) }, limit: 100))
         }
 
+        @Observable final class RowScene {
+            var phase = ScenePhase.active
+            var tab = 0
+        }
+
+        private struct RowStage: View {
+            let tiles: [Home.Tile]
+            @Bindable var scene: RowScene
+
+            var body: some View {
+                TabView(selection: $scene.tab) {
+                    Tab(value: 0) {
+                        ScrollView {
+                            EdgeRow(spacing: 0, pictures: RowPictures(tiles) { [.init($0.poster, .poster)] }) {
+                                // Only look-ahead can fill the cache, even if the stack builds extra tiles.
+                                ForEach(tiles) { _ in Color.clear.frame(width: 180, height: 270) }
+                            }
+                        }
+                    } label: { Text(verbatim: "Row") }
+                    Tab(value: 1) { Color.clear } label: { Text(verbatim: "Away") }
+                }
+                .environment(\.scenePhase, scene.phase)
+            }
+        }
+
+        @Test(arguments: [false, true])
+        func returningWarmsBothSidesOfAStationaryRow(changeTab: Bool) async throws {
+            let home = try JSONDecoder().decode(Home.self, from: Data(DemoHomeData.home.utf8))
+            var tiles = try #require(home.sections.first { $0.kind == .premieres }?.items)
+            for index in tiles.indices {
+                tiles[index].poster = try await stored(.poster).absoluteString
+            }
+            let scene = RowScene()
+            let window = try SnapshotWindow.show(RowStage(tiles: tiles, scene: scene), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(5)
+            let row = try #require(window.descendants(UIScrollView.self).first { $0.contentSize.width > 2_000 })
+            row.contentOffset.x = 5 * 180
+            let offset = row.contentOffset.x
+            let left = try #require(URL(string: tiles[2].poster))
+            let right = try #require(URL(string: tiles[9].poster))
+            try #require(await SnapshotWindow.frames(until: { ArtworkCache.isInMemory(right, slot: .poster) }))
+            if changeTab { scene.tab = 1 } else { scene.phase = .background }
+            await SnapshotWindow.frames(5)
+            ArtworkCache.clearMemory()
+            #expect(!ArtworkCache.isInMemory(left, slot: .poster))
+            #expect(!ArtworkCache.isInMemory(right, slot: .poster))
+            if changeTab { scene.tab = 0 } else { scene.phase = .active }
+            #expect(await SnapshotWindow.frames(until: {
+                ArtworkCache.isInMemory(left, slot: .poster) && ArtworkCache.isInMemory(right, slot: .poster)
+            }, limit: 100))
+            #expect(row.contentOffset.x == offset)
+        }
+
         private func stored(_ slot: DecodeSlot) async throws -> URL {
             let url = try #require(URL(string: "https://assets.test/\(UUID().uuidString).jpg"))
             let data = try Data(contentsOf: TestPictures.square)

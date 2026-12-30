@@ -1,7 +1,7 @@
 import type { Episode } from '@tvseri.es/schemas';
 
 import { addDaysUtc, startOfDayUtc } from '../time/utc';
-import { firstEpisodeOf } from './episodeNumbers';
+import { episodeNumberAt } from './episodeNumbers';
 import { hasEndedStatus, isOver } from './status';
 
 /**
@@ -112,6 +112,7 @@ export const endsSeason = (
 export type SeasonAiring = Readonly<{
   seasonNumber: number;
   episodeCount: number;
+  episodeNumbers?: ReadonlyArray<number>;
   firstEpisodeNumber?: number;
   /** Its premiere's day (`YYYY-MM-DD`): a season out in one day is all out */
   airDate?: string;
@@ -172,7 +173,7 @@ export const allOutOf = (season: SeasonAiring, now: number): AllOut | null => {
     return null;
   }
   if (next?.seasonNumber === season.seasonNumber) {
-    const last = firstEpisodeOf(season) + season.episodeCount - 1;
+    const last = episodeNumberAt(season, season.episodeCount);
     if (!hasAiredAt(next.airDate, now) || next.episodeNumber > last) {
       return null;
     }

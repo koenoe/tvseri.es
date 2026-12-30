@@ -1,6 +1,7 @@
 import { episodeCode, type UpNextItem } from '@tvseri.es/schemas';
 import {
   episodeMinutes,
+  episodePosition,
   minutesFor,
   type UpNextPlace,
   upNextPlaceOf,
@@ -38,11 +39,12 @@ export const upNextProofOf = (item: UpNextItem): UpNextProof => ({
     // done and to watch are the season's aired episodes; an older answer
     // without `seasonDone` proves its own episode at least
     airedCount: Math.max(
-      item.episode - (item.firstEpisodeNumber ?? 1) + 1,
+      episodePosition(item, item.episode),
       (item.seasonDone ?? 0) + item.toWatch,
     ),
     episodeCount: item.seasonTotal,
     firstEpisodeNumber: item.firstEpisodeNumber,
+    ...(item.episodeNumbers && { episodeNumbers: item.episodeNumbers }),
     seasonNumber: item.season,
   },
   ...(item.seasonRuntimes && { seasonRuntimes: item.seasonRuntimes }),
@@ -77,6 +79,7 @@ const says = (
   live: UpNextPlace &
     Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedCode' | 'lastWatchedSource'>,
 ) =>
+  item.episodeNumbers?.join() === live.episodeNumbers?.join() &&
   PLACE_KEYS.every(
     (key) =>
       item[key] === live[key] ||
@@ -149,6 +152,7 @@ export function liveUpNext(
   const {
     allOutOn,
     firstEpisodeNumber: _,
+    episodeNumbers: _listing,
     lastWatchedSource: _source,
     ...rest
   } = item;

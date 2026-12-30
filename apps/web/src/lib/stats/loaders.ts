@@ -158,7 +158,12 @@ export type SeriesArt = Readonly<{
   posterImage: string | null;
   /** Regular seasons: number → episode count, and the first number when not 1 */
   seasons: ReadonlyArray<
-    Readonly<{ number: number; episodes: number; firstEpisodeNumber?: number }>
+    Readonly<{
+      number: number;
+      episodes: number;
+      episodeNumbers?: ReadonlyArray<number>;
+      firstEpisodeNumber?: number;
+    }>
   >;
 }>;
 
@@ -187,6 +192,7 @@ const toSeriesArt = (series: TvSeries): SeriesArt => ({
     .filter((season) => season.seasonNumber > 0)
     .map((season) => ({
       episodes: season.numberOfEpisodes ?? 0,
+      ...(season.episodeNumbers && { episodeNumbers: season.episodeNumbers }),
       ...(season.firstEpisodeNumber === undefined
         ? {}
         : { firstEpisodeNumber: season.firstEpisodeNumber }),

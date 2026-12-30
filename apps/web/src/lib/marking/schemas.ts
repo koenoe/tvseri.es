@@ -41,6 +41,7 @@ type SeedStatus = NonNullable<SeriesSeed['status']>;
 const SeasonSchema = v.object({
   airedEpisodeCount: v.number(),
   episodeCount: v.number(),
+  episodeNumbers: v.optional(v.array(v.number())),
   firstEpisodeNumber: v.optional(v.number()),
   placeholder: v.optional(v.literal(true)),
   seasonNumber: v.number(),

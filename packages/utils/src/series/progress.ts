@@ -1,17 +1,16 @@
 import { type EpisodeRef, episodeCode } from '@tvseri.es/schemas';
 
-import { episodeNumbersOf } from './episodeNumbers';
+import { type EpisodeNumbering, episodeNumbersOf } from './episodeNumbers';
 
 /**
  * A season as progress reads it: how many of its episodes have aired (its
- * first `airedCount`, numbered from `firstEpisodeNumber`: 1 unless TMDB
- * numbers the show on across seasons). Season 0 (specials) never counts.
+ * first `airedCount` listed episodes). Season 0 (specials) never counts.
  */
-type ProgressSeason = Readonly<{
-  seasonNumber: number;
-  airedCount: number;
-  firstEpisodeNumber?: number;
-}>;
+type ProgressSeason = EpisodeNumbering &
+  Readonly<{
+    seasonNumber: number;
+    airedCount: number;
+  }>;
 
 export type SeasonCounts = Readonly<{
   seasonNumber: number;

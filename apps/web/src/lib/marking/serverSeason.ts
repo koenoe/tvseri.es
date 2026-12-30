@@ -7,6 +7,7 @@ export type ServerSeason = Readonly<{
   episodeCount: number;
   /** absent: 1 */
   firstEpisodeNumber?: number;
+  episodeNumbers?: ReadonlyArray<number>;
 }>;
 
 /**
@@ -31,6 +32,7 @@ export function withServerSeason(
       airedEpisodeCount: read.airedCount,
       episodeCount: Math.max(read.episodeCount, read.airedCount),
       seasonNumber: read.seasonNumber,
+      ...(read.episodeNumbers && { episodeNumbers: read.episodeNumbers }),
       ...(read.firstEpisodeNumber === undefined || read.firstEpisodeNumber === 1
         ? {}
         : { firstEpisodeNumber: read.firstEpisodeNumber }),
@@ -39,14 +41,32 @@ export function withServerSeason(
   }
   if (
     season.airedEpisodeCount >= read.airedCount &&
-    season.episodeCount >= read.episodeCount
+    season.episodeCount >= read.episodeCount &&
+    (!read.episodeNumbers ||
+      season.episodeCount > read.episodeCount ||
+      read.episodeNumbers.join() === season.episodeNumbers?.join())
   ) {
     return view;
   }
+  const { episodeNumbers: prior, firstEpisodeNumber, ...rest } = season;
+  const episodeCount = Math.max(season.episodeCount, read.episodeCount);
+  const episodeNumbers =
+    read.episodeNumbers?.length === episodeCount
+      ? read.episodeNumbers
+      : prior?.length === episodeCount
+        ? prior
+        : undefined;
+  // A filled leading gap retires the old first number with the listing.
+  const first =
+    episodeNumbers?.[0] ??
+    read.firstEpisodeNumber ??
+    (prior ? 1 : firstEpisodeNumber);
   const raised = {
-    ...season,
+    ...rest,
+    ...(first && first !== 1 && { firstEpisodeNumber: first }),
+    ...(episodeNumbers && { episodeNumbers }),
     airedEpisodeCount: Math.max(season.airedEpisodeCount, read.airedCount),
-    episodeCount: Math.max(season.episodeCount, read.episodeCount),
+    episodeCount,
   };
   return {
     ...view,

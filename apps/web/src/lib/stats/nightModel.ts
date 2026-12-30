@@ -6,7 +6,7 @@ import {
 import {
   DAY_MS,
   episodeNumbersOf,
-  firstEpisodeOf,
+  episodePosition,
   plural,
 } from '@tvseri.es/utils';
 
@@ -101,9 +101,8 @@ export function nightLine(
   const sized = seasons?.find((candidate) => candidate.number === season);
   const size = sized?.episodes ?? 0;
   // Positions within the season: TMDB numbers some shows on across seasons
-  const offset = firstEpisodeOf(sized ?? {}) - 1;
-  const start = first.episodeNumber - offset;
-  const end = last.episodeNumber - offset;
+  const start = episodePosition(sized ?? {}, first.episodeNumber);
+  const end = episodePosition(sized ?? {}, last.episodeNumber);
   const contiguous = end - start + 1 === count;
   if (size > 0 && contiguous) {
     if (start === 1 && end === size) {

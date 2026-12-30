@@ -293,6 +293,7 @@ const UpNextItemSchema = readonlyObject({
   /** `S05E05` */
   code: v.string(),
   episode: v.number(),
+  episodeNumbers: v.optional(readonlyArray(v.number())),
   /** Only the first few items carry these (one TMDB season call each) */
   episodeTitle: v.optional(v.string()),
   /**
@@ -355,6 +356,7 @@ export type UpNextItem = v.InferOutput<typeof UpNextItemSchema>;
 const AlmostDoneItemSchema = readonlyObject({
   /** The next to watch */
   code: v.string(),
+  episodeNumbers: v.optional(readonlyArray(v.number())),
   /**
    * The season's first episode number; absent means 1. TMDB numbers some
    * shows on across seasons (Naruto Shippuden S2 = E33…E53).

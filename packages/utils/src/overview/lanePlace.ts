@@ -30,6 +30,7 @@ export const ALMOST_DONE_MAX = 2;
 export type AlmostDonePlace = Pick<
   AlmostDoneItem,
   | 'code'
+  | 'episodeNumbers'
   | 'firstEpisodeNumber'
   | 'season'
   | 'seasonTotal'
@@ -56,9 +57,10 @@ export const almostDonePlaceOf = ({
   if (left.length > ALMOST_DONE_MAX) {
     return null;
   }
-  const { count, first } = seasonBounds(seasons, season);
+  const { count, first, episodeNumbers } = seasonBounds(seasons, season);
   return {
     code: episodeCode(next),
+    ...(episodeNumbers && { episodeNumbers }),
     ...(first === 1 ? {} : { firstEpisodeNumber: first }),
     season,
     seasonTotal: count,

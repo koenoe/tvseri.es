@@ -1,5 +1,7 @@
 import type { SeriesRuntimes } from '@tvseri.es/schemas';
 
+import { episodeNumbersOf } from '../series/episodeNumbers';
+
 export type EpisodeNumbers = Readonly<{ season: number; episode: number }>;
 
 const seasonMean = (minutes: ReadonlyArray<number> | undefined) => {
@@ -51,9 +53,7 @@ export function minutesFor(
 }
 
 /**
- * The season's `count` episodes, from `firstEpisodeNumber` (1 unless TMDB
- * numbers on across seasons), with every gap filled by the same rule, 0
- * where nothing is known: what a client needs to sum the time left again
+ * Fill unknown runtimes only for real episodes. A client can sum the time left again
  * after a mark without the series' runtimes. Indexed by episode number − 1
  * like `SeriesRuntimes`, so a season that starts later leads with zeros.
  */
@@ -63,15 +63,18 @@ export function resolveSeasonMinutes(
   count: number,
   seriesAverage: number | null,
   firstEpisodeNumber = 1,
+  episodeNumbers?: ReadonlyArray<number>,
 ): number[] {
-  const lead = Math.max(firstEpisodeNumber - 1, 0);
-  return Array.from({ length: lead + Math.max(count, 0) }, (_, index) =>
-    index < lead
-      ? 0
-      : (episodeMinutes(
-          runtimes,
-          { episode: index + 1, season },
-          seriesAverage,
-        ) ?? 0),
+  const numbers = episodeNumbersOf(
+    { episodeNumbers, firstEpisodeNumber },
+    count,
   );
+  const minutes = Array<number>(
+    numbers.at(-1) ?? Math.max(0, firstEpisodeNumber - 1),
+  ).fill(0);
+  for (const episode of numbers) {
+    minutes[episode - 1] =
+      episodeMinutes(runtimes, { episode, season }, seriesAverage) ?? 0;
+  }
+  return minutes;
 }

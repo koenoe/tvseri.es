@@ -13,6 +13,7 @@ import detectDominantColorFromImage, {
 } from '@/lib/detectDominantColorFromImage';
 import { detectLogoSilhouette } from '@/lib/detectLogoSilhouette';
 import { readPreferredImages } from '@/lib/preferredBackdrops';
+import { readStoredRuntimes, storedListings } from '@/lib/seriesRuntimes';
 import {
   logoAspectRatio,
   normalizeTvSeries,
@@ -95,28 +96,33 @@ type ShowOptions = Readonly<{
 }>;
 
 /**
- * Undefined when TMDB doesn't know it. Without options, TMDB's details alone
- * (one call): for where artwork and colour aren't drawn (stats, mutations,
- * posters), saving the DynamoDB reads and the image Lambda.
+ * Undefined when TMDB doesn't know it. Without options only the details
+ * and stored numbering are needed, saving artwork and colour lookups.
  */
 export async function getShow(
   id: number,
   { artwork = false, colour = false }: ShowOptions = {},
 ): Promise<TvSeries | undefined> {
   if (!artwork && !colour) {
-    const series = await fetchRawTvSeries(id);
-    return series ? normalizeTvSeries(series) : undefined;
+    const [series, stored] = await Promise.all([
+      fetchRawTvSeries(id),
+      readStoredRuntimes([id]),
+    ]);
+    return series
+      ? normalizeTvSeries(series, storedListings(stored, id))
+      : undefined;
   }
 
-  const [series, preferredImages] = await Promise.all([
+  const [series, preferredImages, stored] = await Promise.all([
     fetchTvSeriesForPage(id, { images: artwork }),
     findPreferredImages(id),
+    readStoredRuntimes([id]),
   ]);
   if (!series) {
     return undefined;
   }
 
-  const tvSeries = normalizeTvSeries(series);
+  const tvSeries = normalizeTvSeries(series, storedListings(stored, id));
   const backdropPath = colour
     ? backdropToDetect(tvSeries, preferredImages)
     : undefined;
@@ -163,6 +169,7 @@ export async function getShows(
   }: ShowListOptions = {},
 ): Promise<TvSeries[]> {
   const picks = artwork || colour;
+  const stored = readStoredRuntimes(ids);
   const [fetched, preferredImagesById] = await Promise.all([
     mapSettled(
       ids,
@@ -175,7 +182,7 @@ export async function getShows(
           series && {
             images: series.images,
             series: {
-              ...normalizeTvSeries(series),
+              ...normalizeTvSeries(series, storedListings(await stored, id)),
               ...(cast && { topCast: topCastNames(series.credits) }),
               ...(textlessPoster && {
                 posterImage: textlessPosterImage(series.images),

@@ -6,6 +6,7 @@ import type {
 import {
   countedSeasonsAt,
   createLimiter,
+  episodeNumbersOf,
   minutesFor,
   toSlug,
 } from '@tvseri.es/utils';
@@ -18,6 +19,7 @@ import {
   readStoredRuntimes,
   type StoredRuntimes,
 } from '@/lib/seriesRuntimes';
+import type { SeasonTimings } from '@/lib/tmdb/seasons';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { findUpstreamUnavailable } from '@/lib/upstream/errors';
 import { logLoadFailure, logWarn } from '@/utils/logWarn';
@@ -74,8 +76,8 @@ const totalOf = (
     ? null
     : minutesFor(
         seasons.flatMap((season) =>
-          Array.from({ length: season.episodeCount }, (_, index) => ({
-            episode: (season.firstEpisodeNumber ?? 1) + index,
+          episodeNumbersOf(season, season.episodeCount).map((episode) => ({
+            episode,
             season: season.seasonNumber,
           })),
         ),
@@ -85,11 +87,11 @@ const totalOf = (
 
 const toSeriesFacts = (
   series: TmdbTvSeries,
-  runtimes: SeriesRuntimes,
+  { runtimes, listings }: SeasonTimings,
 ): SeriesFacts => {
   const lastEpisodeToAir = toEpisode(series.last_episode_to_air);
   const nextEpisodeToAir = toEpisode(series.next_episode_to_air);
-  const seasons = regularSeasonsOf(series);
+  const seasons = regularSeasonsOf(series, listings);
   const status = series.status ?? 'Ended';
   // A season still to start stays listed but adds no episodes or minutes
   const counted = countedSeasonsAt(
@@ -161,9 +163,13 @@ const readCached = async (ids: ReadonlyArray<number>) =>
  * "time left"). Undefined for a show TMDB doesn't know; a failed read
  * throws, and the stored facts stay.
  */
-const fetchFacts = async (id: number, runtimes: StoredRuntimes) => {
-  const found = await fetchSeriesWithRuntimes(id, runtimes);
-  return found ? toSeriesFacts(found.series, found.runtimes) : undefined;
+const fetchFacts = async (
+  id: number,
+  runtimes: StoredRuntimes,
+  nightly = false,
+) => {
+  const found = await fetchSeriesWithRuntimes(id, runtimes, nightly);
+  return found ? toSeriesFacts(found.series, found.timings) : undefined;
 };
 
 const store = async (found: ReadonlyArray<SeriesFacts>, now: number) => {
@@ -363,17 +369,26 @@ const NIGHTLY_MAX_AGE_MS = 12 * HOUR_MS;
 export const refreshSeriesFacts = async (
   ids: ReadonlyArray<number>,
   until: number,
-): Promise<void> => {
+): Promise<ReadonlyMap<number, SeriesFacts>> => {
   const uniqueIds = [...new Set(ids)];
   const cached = await readCached(uniqueIds);
+  const fresh = new Map<number, SeriesFacts>();
   const readAt = (id: number) =>
     cached.get(cacheKey(id))?.value?.fetchedAt ?? 0;
-  const old = uniqueIds
-    .filter((id) => Date.now() - readAt(id) >= NIGHTLY_MAX_AGE_MS)
-    .sort((a, b) => readAt(a) - readAt(b));
-  if (old.length === 0) {
-    return;
+  const now = Date.now();
+  const old: number[] = [];
+  for (const id of uniqueIds) {
+    const hit = cached.get(cacheKey(id))?.value;
+    if (hit && now - hit.fetchedAt < NIGHTLY_MAX_AGE_MS) {
+      fresh.set(id, withoutFetchedAt(hit));
+    } else {
+      old.push(id);
+    }
   }
+  if (old.length === 0) {
+    return fresh;
+  }
+  old.sort((a, b) => readAt(a) - readAt(b));
 
   const runtimes = await readStoredRuntimes(old);
   const limit = createLimiter(TMDB_CONCURRENCY);
@@ -390,8 +405,11 @@ export const refreshSeriesFacts = async (
           return;
         }
         try {
-          const found = await fetchFacts(id, runtimes);
+          const found = await fetchFacts(id, runtimes, true);
           await store(found ? [found] : [], Date.now());
+          if (found) {
+            fresh.set(id, found);
+          }
         } catch (error) {
           refused ||= findUpstreamUnavailable(error) !== undefined;
           logWarn(`Series facts fetch failed for ${id}`, error);
@@ -399,6 +417,7 @@ export const refreshSeriesFacts = async (
       }),
     ),
   );
+  return fresh;
 };
 
 /**

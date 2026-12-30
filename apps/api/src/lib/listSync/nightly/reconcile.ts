@@ -1,3 +1,4 @@
+import type { SeriesFacts } from '@tvseri.es/schemas';
 import { createLimiter } from '@tvseri.es/utils';
 import { getAllListItems, getListPlacements } from '@/lib/db/list';
 import { getSeriesPrefsChangedSince, getSeriesPrefsMany } from '@/lib/db/prefs';
@@ -5,6 +6,7 @@ import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { applyPlanIfUnchanged, readPlacementOf } from '../apply';
 import type { ChangeBudget } from '../budget';
 import { planSeriesLists } from '../io';
+import { fromFacts } from '../plan';
 import {
   changesLists,
   listsOf,
@@ -62,6 +64,7 @@ const readPlacedLists = async (
  *
  * - in a list, no regular episode watched
  * - in more than one list
+ * - in progress with a gap in the refreshed episode numbers
  * - in a list, prefs changed in the last 48 hours
  * - regular episodes watched, in no list, only when the newest watch is
  *   under 48 hours old, the show isn't on the watchlist and has no paused
@@ -80,10 +83,12 @@ export const reconcileUserLists = async (
   {
     budget,
     justMoved,
+    facts,
     watchedBySeries,
   }: Readonly<{
     budget: ChangeBudget;
     justMoved: ReadonlySet<number>;
+    facts: ReadonlyMap<number, SeriesFacts>;
     watchedBySeries: WatchedBySeries;
   }>,
 ) => {
@@ -102,16 +107,23 @@ export const reconcileUserLists = async (
     watchedBySeries,
     watchlist,
   });
-  // The unlisted ones never when the user made a paused choice (keep, snooze,
-  // stop). The same read
-  // gives every show to plan its skips
-  const toRead = [...listedWrong, ...unlisted];
+  // A gap learned after the last watch can leave a caught-up show in progress.
+  const gaps = new Map(
+    [...facts].filter(
+      ([id, show]) =>
+        placed.IN_PROGRESS.has(id) &&
+        show.seasons.some((s) => s.episodeNumbers),
+    ),
+  );
+  // The same read excludes paused unlisted shows and supplies skips.
+  const toRead = [...new Set([...listedWrong, ...unlisted, ...gaps.keys()])];
   const prefs =
     toRead.length > 0
       ? await getSeriesPrefsMany(userId, toRead, { consistent: true })
       : null;
   const disagree = new Set([
     ...listedWrong,
+    ...gaps.keys(),
     ...listedPrefsChanged,
     ...unlisted.filter((seriesId) => !prefs?.get(seriesId)?.paused),
   ]);
@@ -123,7 +135,9 @@ export const reconcileUserLists = async (
       .map((seriesId) =>
         limit(async () => {
           // Plan first: only a real change claims a slot of the cap
+          const gap = gaps.get(seriesId);
           const plan = await planSeriesLists({
+            ...(gap && { tvSeries: fromFacts(gap, Date.now()) }),
             seriesId,
             skipped:
               (prefs?.get(seriesId) ?? prefsChanged.get(seriesId))?.skipped ??

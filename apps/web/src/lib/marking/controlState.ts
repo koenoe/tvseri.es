@@ -3,7 +3,7 @@ import type {
   LibraryIds,
   SeriesViewerState,
 } from '@tvseri.es/schemas';
-import { firstEpisodeOf, seriesViewerState } from '@tvseri.es/utils';
+import { episodePosition, seriesViewerState } from '@tvseri.es/utils';
 
 import { librarySets } from './librarySets';
 import { placementOf, progressOf, withParkedWatchlist } from './progress';
@@ -28,6 +28,7 @@ export type ControlState = Readonly<
       kind: 'watching';
       /** the episode Continue opens; null when the show's facts couldn't be read */
       next: EpisodeRef | null;
+      episodeNumbers?: ReadonlyArray<number>;
       onWatchlist: boolean;
       seasonTotal: number | null;
       seasonWatched: number | null;
@@ -68,6 +69,7 @@ export function toControlState(state: SeriesViewerState): ControlState {
       return {
         kind: 'watching',
         next: state.next ?? null,
+        ...(state.episodeNumbers && { episodeNumbers: state.episodeNumbers }),
         onWatchlist,
         seasonTotal: state.next ? (state.seasonTotal ?? null) : null,
         seasonWatched: state.next ? (state.seasonWatched ?? null) : null,
@@ -126,8 +128,12 @@ function withStreamedSeason(
     (candidate) => candidate.seasonNumber === seasonNumber,
   );
   return withServerSeason(view, {
-    airedCount: episodeNumber - (season ? firstEpisodeOf(season) : 1) + 1,
+    airedCount: episodePosition(
+      streamed.episodeNumbers ? streamed : (season ?? {}),
+      episodeNumber,
+    ),
     episodeCount: streamed.seasonTotal ?? 0,
+    episodeNumbers: streamed.episodeNumbers,
     seasonNumber,
   });
 }

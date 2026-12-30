@@ -1,7 +1,7 @@
 import type { AlmostDoneItem } from '@tvseri.es/schemas';
 import {
   episodeNumbersOf,
-  firstEpisodeOf,
+  episodePosition,
   formatRuntime,
   plural,
 } from '@tvseri.es/utils';
@@ -15,7 +15,10 @@ import {
 export function seasonSegments(
   item: Pick<
     AlmostDoneItem,
-    'firstEpisodeNumber' | 'seasonTotal' | 'unwatchedEpisodes'
+    | 'episodeNumbers'
+    | 'firstEpisodeNumber'
+    | 'seasonTotal'
+    | 'unwatchedEpisodes'
   >,
 ): Readonly<{
   /** Per episode, in order: watched or not */
@@ -24,10 +27,9 @@ export function seasonSegments(
   watched: number;
 }> {
   const left = new Set(item.unwatchedEpisodes);
-  const first = firstEpisodeOf(item);
   const total = Math.max(
     item.seasonTotal,
-    ...item.unwatchedEpisodes.map((episode) => episode - first + 1),
+    ...item.unwatchedEpisodes.map((episode) => episodePosition(item, episode)),
     1,
   );
   const segments = episodeNumbersOf(item, total).map(

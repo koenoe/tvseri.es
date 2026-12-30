@@ -21,6 +21,24 @@ const view = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
 const at = { runtime: 30, watchedAt: 1 };
 
 describe('seasonChips', () => {
+  it('draws the real last chip after a gap and counts it aired', () => {
+    const chips = seasonChips(
+      view({
+        seasons: [
+          {
+            airedEpisodeCount: 3,
+            episodeCount: 4,
+            episodeNumbers: [1, 3, 4, 5],
+            seasonNumber: 1,
+          },
+        ],
+      }),
+      1,
+      null,
+    );
+    expect(chips.map((c) => c.ref.episodeNumber)).toEqual([1, 3, 4, 5]);
+    expect(chips.map((c) => c.state)).toEqual(['', '', '', 'na']);
+  });
   it('draws every announced episode, the not-aired ones as na', () => {
     const chips = seasonChips(view(), 2, null);
     expect(chips.map((chip) => chip.state)).toEqual(['', '', 'na', 'na', 'na']);

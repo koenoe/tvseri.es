@@ -24,6 +24,7 @@ export const decideListState = ({
     showProgress({
       seasons: seasons.map((season) => ({
         airedCount: season.numberOfAiredEpisodes ?? 0,
+        episodeNumbers: season.episodeNumbers,
         firstEpisodeNumber: season.firstEpisodeNumber,
         seasonNumber: season.seasonNumber,
       })),

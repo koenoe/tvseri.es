@@ -49,6 +49,7 @@ export const SeriesFactsSchema = readonlyObject({
     readonlyObject({
       airDate: v.string(),
       episodeCount: v.number(),
+      episodeNumbers: v.optional(readonlyArray(v.number())),
       firstEpisodeNumber: v.optional(v.number()),
       seasonNumber: v.number(),
     }),

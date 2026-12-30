@@ -27,6 +27,7 @@ export const UpNextItemSchema = v.object({
   ),
   code: EpisodeCodeSchema,
   episode: number,
+  episodeNumbers: v.optional(list(number)),
   episodeTitle: v.optional(v.string()),
   firstEpisodeNumber: v.optional(number),
   isLatest: v.boolean(),

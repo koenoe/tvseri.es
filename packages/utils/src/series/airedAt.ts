@@ -5,7 +5,7 @@ import {
   hasAiredAt,
   previousSeasonCount,
 } from './aired';
-import { firstEpisodeOf } from './episodeNumbers';
+import { episodePosition } from './episodeNumbers';
 import { countedSeasons, episodeTotal } from './placeholder';
 import { isPlaceholderIn } from './placeholderIn';
 import { type ShowProgress, showProgress } from './progress';
@@ -41,6 +41,7 @@ export const airedBySeason = (
         seasonNumber: number;
         episodeCount: number;
         airDate: string;
+        episodeNumbers?: ReadonlyArray<number>;
         firstEpisodeNumber?: number;
       }>
     >;
@@ -61,7 +62,7 @@ export const airedBySeason = (
   const bySeason: Record<number, number> = {};
   for (const season of input.seasons) {
     const placeOf = (episode: Episode) =>
-      episode.episodeNumber - firstEpisodeOf(season) + 1;
+      episodePosition(season, episode.episodeNumber);
     let aired = 0;
     if (last && season.seasonNumber < last.seasonNumber) {
       aired = season.episodeCount;
@@ -160,6 +161,7 @@ export const progressAt = (
   showProgress({
     seasons: facts.seasons.map((season) => ({
       airedCount: aired[season.seasonNumber] ?? 0,
+      episodeNumbers: season.episodeNumbers,
       firstEpisodeNumber: season.firstEpisodeNumber,
       seasonNumber: season.seasonNumber,
     })),

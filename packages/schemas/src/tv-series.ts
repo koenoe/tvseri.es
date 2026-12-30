@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { GenreSchema } from './genre';
 import { PersonSchema } from './person';
+import { readonlyArray } from './readonly';
 
 export const EpisodeSchema = v.object({
   airDate: v.string(),
@@ -26,6 +27,8 @@ export type Episode = v.InferOutput<typeof EpisodeSchema>;
 export const SeasonSchema = v.object({
   airDate: v.string(),
   description: v.string(),
+  /** Only for a season whose numbers have gaps. */
+  episodeNumbers: v.optional(readonlyArray(v.number())),
   episodes: v.array(EpisodeSchema),
   /**
    * The season's first episode number; absent means 1. TMDB numbers some

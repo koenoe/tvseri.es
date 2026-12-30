@@ -1,12 +1,13 @@
 # List placement
 
-Which of Finished (`WATCHED`), Up to date (`UP_TO_DATE`), In progress (`IN_PROGRESS`), Resuming soon (`RESUMING_SOON`) and the watchlist a show is in for a user. Derived from their watched items, their skips, TMDB's aired count and whether the series is over (`isOver`). Users add only to favourites and the watchlist themselves (`routes/user/index.ts`). The one hand change to the other lists is removing a show from In progress.
+Which of Finished (`WATCHED`), Up to date (`UP_TO_DATE`), In progress (`IN_PROGRESS`), Resuming soon (`RESUMING_SOON`) and the watchlist a show is in for a user. Derived from their watched items, their skips, TMDB’s aired episodes and whether the series is over (`isOver`). Users add only to favourites and the watchlist themselves (`routes/user/index.ts`). The one hand change to the other lists is removing a show from In progress.
 
 ## The rule
 
 One rule, used by every writer: `decideListState` (`state.ts`), then `listWrites` (`writes.ts`).
 
 - **Caught up**: at least one regular episode watched, and no aired regular episode open (neither watched nor skipped). The rule is `showProgress` in `@tvseri.es/utils`, shared with the web: a watched row or a skip outside the aired episodes (one yet to air, a made-up code) never closes an open one, so it never finishes a show. A caught-up show is **Finished** once the series is over (Ended or Canceled with nothing left to air) and **Up to date** while it runs: `caughtUpState` in `@tvseri.es/utils`, the rule every reader labels it by too (`placedListOf`, `writes.ts`).
+- The first aired episodes are taken in listed order. When TMDB skips a number, the season carries `episodeNumbers` from its runtime read. Otherwise it runs from `firstEpisodeNumber` (default 1). A changed count invalidates an older listing. A zero runtime by itself says nothing about whether an episode exists.
 - **In progress**: something regular watched, not caught up.
 - **Resuming soon** is a subset of Up to date: leaving Up to date means leaving it too.
 - **None** (nothing regular watched, or nothing aired): out of all of them. Except a show with regular episodes watched that TMDB lists nothing aired for (its premiere day inside the air-date margin, a TMDB glitch): no writer takes it out of its lists or puts it back on the watchlist; its watchlist entry is parked and a later sync places it (`cannotPlace`).
@@ -25,6 +26,7 @@ One rule, used by every writer: `decideListState` (`state.ts`), then `listWrites
 3. **Nightly** (`lambdas/validateWatchedStatusQueue.ts` → `validateUserLists`): heals what the stream missed and handles what no write triggers:
    - An Up to date show moves to In progress when a new episode airs (placed now), with a 2-day margin because TMDB air dates are in the network's time zone, and to Finished once the series is over (its place kept). Outside the Monday full check, a show whose last aired episode is older than the user's latest dated watch of a regular episode is not counted (specials and "I don't remember" marks don't count as that watch); whether it is over is checked every night.
    - A Finished show that's still running (its list item says Returning Series, or its stored facts say it isn't over, so a show renewed after it was finished counts) moves to In progress when a new episode airs, the same way. With nothing new aired (a renewal) it moves to Up to date, its place kept; the reconcile does the same.
+   - An In progress show whose refreshed facts list a gap is planned again under the same cap, even without a new watch. An older runtime row longer than the announced range with a zero in it is verified at night.
    - A listed show whose prefs changed in the last 48 hours (`updatedAt`) is planned again: the backstop for a skip whose in-request placement failed. Unlisted shows are left alone (a hand removal is never undone), and a show already where its plan puts it is not rewritten.
    - An Up to date show (or a running one still in Finished) whose next episode airs within 14 days goes to Resuming soon.
    - A show that is watched but in neither list is put back only when its newest watch is under 48 hours old (a dropped stream batch). Older, it was removed from In progress by hand, and a hand removal is never undone. Shows on the watchlist, kept or stopped are left alone too.

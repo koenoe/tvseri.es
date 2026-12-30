@@ -16,6 +16,19 @@ const ref = (seasonNumber: number, episodeNumber: number) => ({
 });
 
 describe('stepEpisode', () => {
+  it('steps over a hole both ways and reaches the last listed episode', () => {
+    const seasons = [
+      { episodeCount: 3, episodeNumbers: [1, 3, 4], seasonNumber: 1 },
+      SEASONS[1]!,
+    ];
+    expect(stepEpisode(seasons, ref(1, 1), 1)).toEqual(ref(1, 3));
+    expect(stepEpisode(seasons, ref(1, 3), -1)).toEqual(ref(1, 1));
+    expect(stepEpisode(seasons, ref(1, 3), 1)).toEqual(ref(1, 4));
+    expect(stepEpisode(seasons, ref(2, 1), -1)).toEqual(ref(1, 4));
+    expect(isKnownEpisode(seasons, ref(1, 2))).toBe(false);
+    expect(isKnownEpisode(seasons, ref(1, 4))).toBe(true);
+    expect(positionLabel(seasons, ref(1, 3))).toBe('Episode 3');
+  });
   it('steps within a season', () => {
     expect(stepEpisode(SEASONS, ref(3, 5), 1)).toEqual(ref(3, 6));
     expect(stepEpisode(SEASONS, ref(3, 5), -1)).toEqual(ref(3, 4));

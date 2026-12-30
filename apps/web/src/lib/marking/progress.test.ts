@@ -12,7 +12,9 @@ import {
   seasonProgress,
   seriesProgress,
   toPercentage,
+  upToPlan,
 } from './progress';
+import { withServerSeason } from './serverSeason';
 import type { SeriesBase } from './types';
 
 const base = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
@@ -57,6 +59,51 @@ describe('caughtUpOf: Finished or Up to date once everything aired is done', () 
 });
 
 describe('nextEpisode', () => {
+  it('uses listed numbers for Up next, a season mark and I’m up to', () => {
+    const series = base({
+      seasons: [
+        {
+          airedEpisodeCount: 3,
+          episodeCount: 3,
+          episodeNumbers: [1, 3, 4],
+          seasonNumber: 1,
+        },
+      ],
+      watched: { S01E01: at(1) },
+    });
+    const open = [
+      { episodeNumber: 3, seasonNumber: 1 },
+      { episodeNumber: 4, seasonNumber: 1 },
+    ];
+    expect(nextEpisode(series)).toEqual(open[0]);
+    expect(openInSeason(series, 1)).toEqual(open);
+    expect(upToPlan(series, { episodeNumber: 4, seasonNumber: 1 })).toEqual({
+      mark: open,
+      unmark: [],
+    });
+  });
+
+  it('forgets a leading gap when a newer answer includes episode one', () => {
+    const old = base({
+      seasons: [
+        {
+          airedEpisodeCount: 2,
+          episodeCount: 2,
+          episodeNumbers: [2, 3],
+          firstEpisodeNumber: 2,
+          seasonNumber: 1,
+        },
+      ],
+      watched: { S01E02: at(1), S01E03: at(1) },
+    });
+    const updated = withServerSeason(old, {
+      airedCount: 3,
+      episodeCount: 3,
+      seasonNumber: 1,
+    });
+    expect(nextEpisode(updated)).toEqual({ episodeNumber: 1, seasonNumber: 1 });
+  });
+
   it('is the first aired regular episode when nothing is watched', () => {
     expect(nextEpisode(base())).toEqual({ episodeNumber: 1, seasonNumber: 1 });
   });

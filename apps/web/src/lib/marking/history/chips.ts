@@ -1,6 +1,11 @@
 import type { EpisodeRef } from '@tvseri.es/schemas';
 import { shortCode } from '@tvseri.es/schemas';
-import { episodeNumbersOf, firstEpisodeOf, isDone } from '@tvseri.es/utils';
+import {
+  episodeNumberAt,
+  episodeNumbersOf,
+  episodePosition,
+  isDone,
+} from '@tvseri.es/utils';
 import { episodeState, parseCode } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
@@ -61,7 +66,6 @@ export function seasonChips(
   const season = view.seasons.find(
     (item) => item.seasonNumber === seasonNumber,
   );
-  const first = firstEpisodeOf(season ?? {});
   const aired = season?.airedEpisodeCount ?? 0;
   const recorded = Object.keys(view.watched)
     .map(parseCode)
@@ -70,9 +74,9 @@ export function seasonChips(
   const count = Math.max(
     season?.episodeCount ?? 0,
     aired,
-    recorded - first + 1,
+    episodePosition(season ?? {}, recorded),
   );
-  const lastAired = first + aired - 1;
+  const lastAired = episodeNumberAt(season ?? {}, aired);
   return episodeNumbersOf(season ?? {}, count).map((episodeNumber) => {
     const ref = { episodeNumber, seasonNumber };
     return { ref, state: chipState(view, ref, next, lastAired) };

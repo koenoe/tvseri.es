@@ -42,6 +42,7 @@ export const fromFacts = (facts: SeriesFacts, now: number): PlacementSeries => {
     numberOfAiredEpisodes: aired.total,
     posterPath: facts.posterPath ?? '',
     seasons: facts.seasons.map((season) => ({
+      episodeNumbers: season.episodeNumbers,
       firstEpisodeNumber: season.firstEpisodeNumber,
       numberOfAiredEpisodes: aired.bySeason[season.seasonNumber] ?? 0,
       seasonNumber: season.seasonNumber,

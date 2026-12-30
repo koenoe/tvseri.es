@@ -2,6 +2,7 @@ import { SeriesFactsSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { describe, expect, it, vi } from 'vitest';
 
+import { getShow } from '@/lib/catalogue';
 import { getSeriesFacts, getSeriesFactsReport } from '@/lib/seriesFacts';
 import { getSeriesRuntimesOf } from '@/lib/seriesRuntimes';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
@@ -43,6 +44,57 @@ describe('series facts', () => {
     }
     expect(fresh.get(1396)?.nextEpisodeToAir).not.toBeNull();
     expect(fresh.size).toBe(2);
+  });
+
+  it('distinguishes an untimed episode from a hole and forgets the hole when TMDB fills it', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 9, 10), toFake: ['Date'] });
+    const id = 431;
+    const season = {
+      airDate: '2020-01-01',
+      episodes: 3,
+      numbers: [1, 3, 4],
+      runtimes: [20, 0, 40],
+    };
+    fakeShow({
+      extra: { last_episode_to_air: tmdbEpisode(1, 3, '2020-02-01') },
+      id,
+      seasons: [season],
+      status: 'Returning Series',
+    });
+    const read = async () => (await getSeriesFactsReport([id])).facts.get(id);
+    const facts = await read();
+    expect(facts?.seasons[0]?.episodeNumbers).toEqual([1, 3, 4]);
+    expect(v.parse(SeriesFactsSchema, facts)).toEqual(facts);
+    expect(facts?.totalRuntime).toBe(90);
+    expect((await getSeriesRuntimesOf(id))?.[1]).toEqual([20, 0, 0, 40]);
+    resetRequests();
+    expect((await getShow(id, { colour: true }))?.seasons?.[0]).toMatchObject({
+      episodeNumbers: [1, 3, 4],
+      numberOfAiredEpisodes: 2,
+    });
+    expect(
+      requestedUrls().filter((u) => u.pathname.startsWith('/3/tv/')),
+    ).toHaveLength(0);
+    vi.setSystemTime(Date.UTC(2026, 9, 12));
+    fakeShow({ id, seasons: [{ airDate: season.airDate, episodes: 4 }] });
+    expect((await read())?.seasons[0]?.episodeNumbers).toBeUndefined();
+  });
+
+  it('keeps a leading hole and a gap beyond the first appended seasons', async () => {
+    const id = 493;
+    const airDate = '2020-01-01';
+    fakeShow({
+      id,
+      seasons: [
+        { airDate, episodes: 3, numbers: [2, 3, 4] },
+        ...Array.from({ length: 16 }, () => ({ airDate, episodes: 1 })),
+        { airDate, episodes: 3, numbers: [1, 3, 4] },
+      ],
+    });
+    const show = (await getSeriesFacts([id])).get(id);
+    expect(show?.seasons[0]).toMatchObject({ firstEpisodeNumber: 2 });
+    expect(show?.seasons.at(-1)?.episodeNumbers).toEqual([1, 3, 4]);
+    expect(show?.seasons[1]).not.toHaveProperty('episodeNumbers');
   });
 
   it('reads the facts of many shows, cached after', async () => {

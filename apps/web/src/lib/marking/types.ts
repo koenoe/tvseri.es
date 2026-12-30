@@ -34,6 +34,7 @@ export type SeasonInfo = Readonly<{
    * shows on across seasons (Naruto Shippuden S2 = E33…E53).
    */
   firstEpisodeNumber?: number;
+  episodeNumbers?: ReadonlyArray<number>;
   /**
    * TMDB holds the season's place, undated (`isPlaceholderSeason`): listed,
    * but no episode of it counts in any total.

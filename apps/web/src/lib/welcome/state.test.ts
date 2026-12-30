@@ -16,6 +16,19 @@ describe('welcomeStateOf', () => {
     expect(welcomeStateOf({ kind: 'new', onWatchlist: false })).toBeNull();
   });
 
+  it('names the previous listed episode before a gap', () => {
+    expect(
+      welcomeStateOf({
+        episodeNumbers: [1, 3, 4],
+        kind: 'watching',
+        next: { episodeNumber: 3, seasonNumber: 3 },
+        onWatchlist: false,
+        seasonTotal: 3,
+        seasonWatched: 1,
+      }),
+    ).toEqual({ kind: 'watching', label: 'Up to S03E01' });
+  });
+
   it('words where the viewer is up to', () => {
     expect(watching(2, 6)).toEqual({ kind: 'watching', label: 'Up to S02E05' });
   });

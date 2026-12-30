@@ -106,6 +106,7 @@ function SeasonSection({
       ) : (
         <ChipGridGhost
           count={season.episodeCount}
+          episodeNumbers={season.episodeNumbers}
           first={first}
           seasonNumber={seasonNumber}
         />

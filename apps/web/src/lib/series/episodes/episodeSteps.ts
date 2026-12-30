@@ -1,29 +1,31 @@
 import type { EpisodeRef } from '@tvseri.es/schemas';
-import { firstEpisodeOf } from '@tvseri.es/utils';
+import {
+  type EpisodeNumbering,
+  episodeNumberAt,
+  episodePosition,
+  firstEpisodeOf,
+} from '@tvseri.es/utils';
 
-type StepSeason = Readonly<{
-  seasonNumber: number;
-  episodeCount: number;
-  /** Aired; can run past `episodeCount` while TMDB's count lags. */
-  airedEpisodeCount?: number;
-  /** Absent means 1: TMDB numbers some shows on across seasons. */
-  firstEpisodeNumber?: number;
-}>;
+type StepSeason = EpisodeNumbering &
+  Readonly<{
+    seasonNumber: number;
+    episodeCount: number;
+    /** Aired; can run past `episodeCount` while TMDB's count lags. */
+    airedEpisodeCount?: number;
+  }>;
 
 /** The season's episodes the modal knows: announced or aired, whichever is more */
 const countOf = (season: StepSeason) =>
   Math.max(season.episodeCount, season.airedEpisodeCount ?? 0);
 
-const lastOf = (season: StepSeason) =>
-  firstEpisodeOf(season) + countOf(season) - 1;
+const lastOf = (season: StepSeason) => episodeNumberAt(season, countOf(season));
 
 /**
  * The modal's ‹ ›: the episode before or after `ref` across seasons, or null
  * at the show's first and last episode. Regular
  * seasons step into each other in order; specials (season 0) step only
- * among themselves, so ‹ on S1E1 never lands in the specials. A season's
- * episodes run from its first number for its count (`countOf`: announced
- * or aired, as `isKnownEpisode` accepts them).
+ * among themselves, so ‹ on S1E1 never lands in the specials. A listing skips missing numbers.
+ * Otherwise the announced or aired count gives the range.
  */
 export function stepEpisode(
   seasons: ReadonlyArray<StepSeason>,
@@ -44,12 +46,12 @@ export function stepEpisode(
   if (!current) {
     return null;
   }
-  const episodeNumber = ref.episodeNumber + direction;
-  if (
-    episodeNumber >= firstEpisodeOf(current) &&
-    episodeNumber <= lastOf(current)
-  ) {
-    return { episodeNumber, seasonNumber: ref.seasonNumber };
+  const position = episodePosition(current, ref.episodeNumber) + direction;
+  if (position >= 1 && position <= countOf(current)) {
+    return {
+      episodeNumber: episodeNumberAt(current, position),
+      seasonNumber: ref.seasonNumber,
+    };
   }
   const neighbour = run[at + direction];
   if (!neighbour) {
@@ -72,6 +74,7 @@ export function positionLabel(
 ): string {
   const season = seasons.find((s) => s.seasonNumber === ref.seasonNumber);
   return season &&
+    !season.episodeNumbers &&
     firstEpisodeOf(season) === 1 &&
     season.episodeCount >= ref.episodeNumber
     ? `Episode ${ref.episodeNumber} of ${season.episodeCount}`
@@ -91,6 +94,8 @@ export function isKnownEpisode(
   const season = seasons.find((item) => item.seasonNumber === ref.seasonNumber);
   return (
     season !== undefined &&
+    (!season.episodeNumbers ||
+      season.episodeNumbers.includes(ref.episodeNumber)) &&
     ref.episodeNumber >= firstEpisodeOf(season) &&
     ref.episodeNumber <= lastOf(season)
   );

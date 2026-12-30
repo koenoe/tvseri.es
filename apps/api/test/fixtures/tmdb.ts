@@ -2,6 +2,7 @@ import { onTmdb } from '../fakeHttp';
 
 type FakeSeason = Readonly<{
   episodes: number;
+  numbers?: ReadonlyArray<number>;
   /** First air date (YYYY-MM-DD); episodes air a week apart */
   airDate: string;
   /** Episodes after this many haven't aired yet */
@@ -35,27 +36,33 @@ const addDays = (date: string, days: number) =>
     .toISOString()
     .slice(0, 10);
 
+const episodeAt = (season: FakeSeason, first: number, index: number) =>
+  season.numbers?.[index] ?? first + index;
+
 const episodesOf = (
   showId: number,
   seasonNumber: number,
   season: FakeSeason,
   first: number,
 ) =>
-  Array.from({ length: season.episodes }, (_, index) => ({
-    air_date:
-      index < (season.aired ?? season.episodes)
-        ? addDays(season.airDate, index * 7)
-        : addDays('2099-01-01', index),
-    episode_number: first + index,
-    ...(season.finale &&
-      index === season.episodes - 1 && { episode_type: 'finale' }),
-    id: showId * 10_000 + seasonNumber * 100 + first + index,
-    name: `Episode ${first + index}`,
-    overview: '',
-    runtime: season.runtimes?.[index] ?? season.runtime ?? 30,
-    season_number: seasonNumber,
-    still_path: `/still-${seasonNumber}-${first + index}.jpg`,
-  }));
+  Array.from({ length: season.episodes }, (_, index) => {
+    const number = episodeAt(season, first, index);
+    return {
+      air_date:
+        index < (season.aired ?? season.episodes)
+          ? addDays(season.airDate, index * 7)
+          : addDays('2099-01-01', index),
+      episode_number: number,
+      ...(season.finale &&
+        index === season.episodes - 1 && { episode_type: 'finale' }),
+      id: showId * 10_000 + seasonNumber * 100 + number,
+      name: `Episode ${number}`,
+      overview: '',
+      runtime: season.runtimes?.[index] ?? season.runtime ?? 30,
+      season_number: seasonNumber,
+      still_path: `/still-${seasonNumber}-${number}.jpg`,
+    };
+  });
 
 /**
  * Registers a show on the fake TMDB: /tv/:id, every season and episode.
@@ -97,10 +104,11 @@ export const fakeShow = ({
             lastAired[1].airDate,
             ((lastAired[1].aired ?? lastAired[1].episodes) - 1) * 7,
           ),
-          episode_number:
-            firstOf(firstSeason + lastAired[0]) +
-            (lastAired[1].aired ?? lastAired[1].episodes) -
-            1,
+          episode_number: episodeAt(
+            lastAired[1],
+            firstOf(firstSeason + lastAired[0]),
+            (lastAired[1].aired ?? lastAired[1].episodes) - 1,
+          ),
           ...(lastAired[1].finale &&
             (lastAired[1].aired ?? lastAired[1].episodes) ===
               lastAired[1].episodes && { episode_type: 'finale' }),

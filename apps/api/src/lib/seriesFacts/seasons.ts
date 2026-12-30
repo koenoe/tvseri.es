@@ -5,7 +5,19 @@ import type {
 } from '@tvseri.es/schemas';
 import { firstEpisodeNumbers } from '@tvseri.es/utils';
 
-import { episodeTypeOf } from '@/lib/tmdb/helpers';
+/**
+ * TMDB's `episode_type` (`standard`, `finale`, `mid_season`): only the
+ * breaks we show, anything else is standard
+ */
+export const episodeTypeOf = (type: unknown) => {
+  return type === 'finale'
+    ? ('finale' as const)
+    : type === 'mid_season' || type === 'mid-season'
+      ? ('mid-season' as const)
+      : undefined;
+};
+
+export type SeasonListings = Readonly<Record<number, ReadonlyArray<number>>>;
 
 type TmdbEpisode = Readonly<{
   air_date?: string | null;
@@ -32,12 +44,12 @@ export const toEpisode = (
 };
 
 /**
- * A show's regular seasons with episodes, each with its first episode's
- * number where TMDB numbers on across seasons (absent means 1): the facts'
- * seasons, and the ones its runtimes are read by.
+ * The same numbering for facts and details. Keep the inferred start alone
+ * when it describes the entire season, even for shows numbered on.
  */
 export const regularSeasonsOf = (
-  series: TmdbTvSeries,
+  series: Partial<TmdbTvSeries>,
+  listings?: SeasonListings,
 ): SeriesFacts['seasons'] => {
   const counted = (series.seasons ?? [])
     .filter((season) => season.season_number > 0 && season.episode_count > 0)
@@ -51,7 +63,19 @@ export const regularSeasonsOf = (
     next: toEpisode(series.next_episode_to_air),
   });
   return counted.map((season) => {
-    const first = firstEpisodes[season.seasonNumber] ?? 1;
-    return first === 1 ? season : { ...season, firstEpisodeNumber: first };
+    // A changed count invalidates an older listing (including a filled gap).
+    const listed = listings?.[season.seasonNumber];
+    const start = firstEpisodes[season.seasonNumber] ?? 1;
+    const episodeNumbers =
+      listed?.length === season.episodeCount &&
+      listed.some((n, i) => n !== start + i)
+        ? listed
+        : undefined;
+    const first = episodeNumbers?.[0] ?? start;
+    return {
+      ...season,
+      ...(episodeNumbers && { episodeNumbers }),
+      ...(first !== 1 && { firstEpisodeNumber: first }),
+    };
   });
 };

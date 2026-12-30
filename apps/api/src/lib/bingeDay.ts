@@ -60,6 +60,7 @@ const bingeSeriesAt = (facts: BingeFacts, now: number) => {
     nextEpisodeToAir: facts.nextEpisodeToAir,
     seasons: listedSeasonsAt(facts, now).map((season) => ({
       airDate: season.airDate,
+      ...(season.episodeNumbers && { episodeNumbers: season.episodeNumbers }),
       ...(season.firstEpisodeNumber && {
         firstEpisodeNumber: season.firstEpisodeNumber,
       }),

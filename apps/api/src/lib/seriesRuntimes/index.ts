@@ -6,6 +6,7 @@ import { regularSeasonsOf } from '@/lib/seriesFacts/seasons';
 import {
   fetchTvSeriesRuntimes,
   fetchTvSeriesWithFirstSeasons,
+  type SeasonTimings,
 } from '@/lib/tmdb/seasons';
 import { FACTS_READ, readSeriesBundle } from '@/lib/tmdb/seriesBundle';
 import { logLoadFailure, logWarn } from '@/utils/logWarn';
@@ -33,13 +34,13 @@ const UNKNOWN_TTL_SECONDS = 60 * 60;
 
 const cacheKey = (id: number) => `series-runtimes:v2:${id}`;
 
-type Stored = Readonly<{
-  /** The last read of anything, whole or the seasons that can still change */
-  fetchedAt: number;
-  /** The last whole read: the entry lapses 30 days after it */
-  readAt: number;
-  runtimes: SeriesRuntimes;
-}>;
+type Stored = SeasonTimings &
+  Readonly<{
+    /** The last read of anything, whole or the seasons that can still change */
+    fetchedAt: number;
+    /** The last whole read: the entry lapses 30 days after it */
+    readAt: number;
+  }>;
 
 type Entry = Readonly<{ expired: boolean; value: Stored | null }>;
 
@@ -56,6 +57,7 @@ type Request = Readonly<{
   id: number;
   /** The show's regular seasons when known (saves TMDB's details call) */
   seasons?: ReadonlyArray<SeasonCount>;
+  nightly?: boolean;
 }>;
 
 /** What a cache read holds of some shows: pass it back in, don't read it */
@@ -70,12 +72,21 @@ export const readStoredRuntimes = (
 ): Promise<StoredRuntimes> =>
   ids.length === 0
     ? Promise.resolve(new Map())
-    : getCacheEntries<Stored>(ids.map(cacheKey)).catch((error: unknown) => {
-        logWarn('Series runtimes cache get failed, continuing without', error);
-        return new Map();
-      });
+    : getCacheEntries<Stored>([...new Set(ids)].map(cacheKey)).catch(
+        (error: unknown) => {
+          logWarn(
+            'Series runtimes cache get failed, continuing without',
+            error,
+          );
+          return new Map();
+        },
+      );
 
-type Read = Readonly<{ readAt: number; runtimes: SeriesRuntimes }>;
+/** A details read never loads episodes just to learn their numbers. */
+export const storedListings = (cached: StoredRuntimes, id: number) =>
+  liveValue(cached.get(cacheKey(id)))?.listings;
+
+type Read = SeasonTimings & Readonly<{ readAt: number }>;
 
 const writeCache = (
   entries: ReadonlyArray<readonly [id: number, Read | null]>,
@@ -102,38 +113,41 @@ const seasonsFromTmdb = async (id: number) => {
   return series ? regularSeasonsOf(series) : undefined;
 };
 
-/** Whether the latest season can still change: episodes missing or untimed */
-const isUnsettled = (season: SeasonCount, stored: ReadonlyArray<number>) => {
-  const first = season.firstEpisodeNumber ?? 1;
-  return (
-    stored.length < first + season.episodeCount - 1 ||
-    stored.slice(first - 1).includes(0)
-  );
-};
-
 /** The seasons to read: all of a new show, else what can still change */
 const toRead = (
   seasons: ReadonlyArray<SeasonCount>,
-  stored: SeriesRuntimes | undefined,
+  stored: SeasonTimings | undefined,
+  nightly: boolean,
 ) => {
   if (!stored) {
     return seasons;
   }
   const latest = Math.max(...seasons.map((season) => season.seasonNumber));
   return seasons.filter((season) => {
-    const runtimes = stored[season.seasonNumber];
-    return (
-      !runtimes ||
-      (season.seasonNumber === latest && isUnsettled(season, runtimes))
-    );
+    const runtimes = stored.runtimes[season.seasonNumber];
+    const listed = stored.listings?.[season.seasonNumber];
+    if (!runtimes) {
+      return true;
+    }
+    const running = season.seasonNumber === latest;
+    if (!nightly && !running) {
+      return false;
+    }
+    if (listed?.length === season.episodeCount) {
+      return running && listed.some((n) => !runtimes[n - 1]);
+    }
+    const first = season.firstEpisodeNumber ?? 1;
+    const last = first + season.episodeCount - 1;
+    // Older entries padded holes with zeros, just like untimed episodes.
+    // An overlong row is a reason to verify at night, never proof of a gap.
+    const untimed = runtimes.includes(0, first - 1);
+    if (nightly && (listed || (runtimes.length > last && untimed))) {
+      return true;
+    }
+    return running && (runtimes.length < last || untimed);
   });
 };
 
-/**
- * One show's runtimes from TMDB on top of what is stored: the stored seasons
- * that can't change kept, the rest read (none at all for a settled show).
- * Undefined for a show TMDB doesn't know; a failed call throws.
- */
 /**
  * A show with no runtimes stored, read whole: seasons 1…17 ride along with
  * the series' own read when this read makes it (`fetchTvSeriesWithFirstSeasons`),
@@ -148,47 +162,56 @@ const readWhole = async (id: number) => {
   const rest = seasons
     .map((season) => season.seasonNumber)
     .filter((number) => !first.appended.includes(number));
-  const more = rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {};
+  const more =
+    rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : { runtimes: {} };
   if (!more) {
     return undefined;
   }
-  const runtimes: SeriesRuntimes = Object.fromEntries(
-    seasons.map(({ seasonNumber }) => [
-      seasonNumber,
-      first.runtimes[seasonNumber] ?? more[seasonNumber] ?? [],
-    ]),
-  );
-  return { runtimes, series: first.series };
+  return { series: first.series, timings: timingsFor(seasons, first, more) };
+};
+
+// Replace the listing with its season, even when a former gap is now filled.
+const timingsFor = (
+  seasons: ReadonlyArray<SeasonCount>,
+  read: SeasonTimings,
+  stored?: SeasonTimings,
+): SeasonTimings => {
+  const runtimes: Record<number, ReadonlyArray<number>> = {};
+  const listings: Record<number, ReadonlyArray<number>> = {};
+  for (const { seasonNumber: n } of seasons) {
+    const source = read.runtimes[n] ? read : stored;
+    runtimes[n] = source?.runtimes[n] ?? [];
+    const listed = source?.listings?.[n];
+    if (listed) {
+      listings[n] = listed;
+    }
+  }
+  return { runtimes, ...(Object.keys(listings).length && { listings }) };
 };
 
 const load = async (
   request: Request,
-  stored: SeriesRuntimes | undefined,
-): Promise<SeriesRuntimes | undefined> => {
+  stored: SeasonTimings | undefined,
+): Promise<SeasonTimings | undefined> => {
   if (!request.seasons && !stored) {
-    return (await readWhole(request.id))?.runtimes;
+    return (await readWhole(request.id))?.timings;
   }
   const seasons = request.seasons ?? (await seasonsFromTmdb(request.id));
   if (!seasons) {
     return undefined;
   }
-  const reading = toRead(seasons, stored);
+  const reading = toRead(seasons, stored, request.nightly === true);
   const read =
     reading.length > 0
       ? await fetchTvSeriesRuntimes(
           request.id,
           reading.map((season) => season.seasonNumber),
         )
-      : {};
+      : { runtimes: {} };
   if (!read) {
     return undefined;
   }
-  return Object.fromEntries(
-    seasons.map(({ seasonNumber }) => [
-      seasonNumber,
-      read[seasonNumber] ?? stored?.[seasonNumber] ?? [],
-    ]),
-  );
+  return timingsFor(seasons, read, stored);
 };
 
 const lacksSeason = (request: Request, stored: SeriesRuntimes) =>
@@ -206,7 +229,7 @@ const resolve = async (
   const now = Date.now();
   const liveOf = (id: number) => liveValue(cached.get(cacheKey(id)));
 
-  const found = new Map<number, SeriesRuntimes>();
+  const found = new Map<number, SeasonTimings>();
   const missing: Request[] = [];
   const stale: Request[] = [];
   for (const request of requests) {
@@ -220,7 +243,7 @@ const resolve = async (
       missing.push(request);
       continue;
     }
-    found.set(request.id, stored.runtimes);
+    found.set(request.id, stored);
     if (now - stored.fetchedAt >= FRESH_MS) {
       stale.push(request);
     }
@@ -231,11 +254,11 @@ const resolve = async (
     load: async (request: Request) => {
       try {
         const base = liveOf(request.id);
-        const runtimes = await load(request, base?.runtimes);
+        const timings = await load(request, base);
         // A read on top of what is stored keeps its last whole read's time
-        const read = runtimes && {
+        const read = timings && {
           readAt: base?.readAt ?? Date.now(),
-          runtimes,
+          ...timings,
         };
         return [request.id, read ?? null] as const;
       } catch (error) {
@@ -250,14 +273,14 @@ const resolve = async (
   });
   for (const [id, read] of loaded) {
     if (read) {
-      found.set(id, read.runtimes);
+      found.set(id, read);
     }
   }
   // A failed read serves what is stored, lapsed or a season short
   for (const request of missing) {
     const stored = cached.get(cacheKey(request.id))?.value;
     if (stored && failed.has(request.id)) {
-      found.set(request.id, stored.runtimes);
+      found.set(request.id, stored);
     }
   }
   return { failed, found };
@@ -281,7 +304,8 @@ export const getSeriesRuntimes = async (
     return new Map();
   }
   const cached = await readStoredRuntimes(unique.map(({ id }) => id));
-  return (await resolve(unique, cached)).found;
+  const { found } = await resolve(unique, cached);
+  return new Map([...found].map(([id, timings]) => [id, timings.runtimes]));
 };
 
 /**
@@ -301,9 +325,9 @@ export const getSeriesRuntimesOf = async (
     return undefined;
   }
 
-  let runtimes: SeriesRuntimes | undefined;
+  let timings: SeasonTimings | undefined;
   try {
-    runtimes = await load({ id }, live?.runtimes);
+    timings = await load({ id }, live);
   } catch (error) {
     const stored = hit?.value;
     if (stored) {
@@ -314,9 +338,9 @@ export const getSeriesRuntimesOf = async (
   }
 
   await writeCache([
-    [id, runtimes ? { readAt: live?.readAt ?? Date.now(), runtimes } : null],
+    [id, timings ? { readAt: live?.readAt ?? Date.now(), ...timings } : null],
   ]);
-  return runtimes;
+  return timings?.runtimes;
 };
 
 /**
@@ -335,6 +359,7 @@ export const fetchSeriesWithRuntimes = async (
   id: number,
   /** `readStoredRuntimes` of the shows being fetched */
   cached: StoredRuntimes,
+  nightly = false,
 ) => {
   if (liveValue(cached.get(cacheKey(id)))) {
     const series = await readSeriesBundle(id, FACTS_READ);
@@ -342,17 +367,17 @@ export const fetchSeriesWithRuntimes = async (
       return undefined;
     }
     const seasons = regularSeasonsOf(series);
-    const { failed, found } = await resolve([{ id, seasons }], cached);
-    const runtimes = found.get(id);
-    if (!runtimes || failed.has(id)) {
+    const { failed, found } = await resolve([{ id, nightly, seasons }], cached);
+    const timings = found.get(id);
+    if (!timings || failed.has(id)) {
       throw new Error(`Series runtimes unavailable for ${id}`);
     }
-    return { runtimes, series };
+    return { series, timings };
   }
 
   const whole = await readWhole(id);
   if (whole) {
-    await writeCache([[id, { readAt: Date.now(), runtimes: whole.runtimes }]]);
+    await writeCache([[id, { ...whole.timings, readAt: Date.now() }]]);
   }
   return whole;
 };

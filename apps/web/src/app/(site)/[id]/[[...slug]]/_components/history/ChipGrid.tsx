@@ -1,5 +1,6 @@
 'use client';
 
+import { episodeNumbersOf } from '@tvseri.es/utils';
 import { memo } from 'react';
 import EpisodeChip from '@/components/marking/EpisodeChip';
 import {
@@ -102,19 +103,24 @@ const GHOST_CHIP = markChipClass('', undefined, cn(CHIP_LAYOUT, FLAT));
 export function ChipGridGhost({
   count,
   first,
+  episodeNumbers,
   seasonNumber,
 }: Readonly<{
   count: number;
   /** The season's first episode number (TMDB numbers some shows on). */
   first: number;
+  episodeNumbers?: ReadonlyArray<number>;
   seasonNumber: number;
 }>) {
   return (
     <div aria-hidden="true" className={GHOST_GRID} data-chip-ghost="">
-      {Array.from({ length: count }, (_, index) => (
-        <span className={GHOST_CHIP} key={index}>
+      {episodeNumbersOf(
+        { episodeNumbers, firstEpisodeNumber: first },
+        count,
+      ).map((episodeNumber) => (
+        <span className={GHOST_CHIP} key={episodeNumber}>
           <ChipGlyphSpace />
-          {chipLabel({ episodeNumber: first + index, seasonNumber })}
+          {chipLabel({ episodeNumber, seasonNumber })}
         </span>
       ))}
     </div>

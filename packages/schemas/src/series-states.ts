@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import { IsoDateSchema } from './discover';
 import { idListSchema } from './id-list-query';
 import { EpisodeRefSchema } from './marking';
+import { readonlyArray } from './readonly';
 
 /** Most ids one `GET /me/series-states` takes */
 export const SERIES_STATES_MAX_IDS = 60;
@@ -38,6 +39,7 @@ export const SeriesViewerStateSchema = v.variant('state', [
   v.object({ onWatchlist, state: v.literal('new') }),
   v.object({ onWatchlist, state: v.literal('watchlist') }),
   v.object({
+    episodeNumbers: v.optional(readonlyArray(v.number())),
     next: v.optional(EpisodeRefSchema),
     onWatchlist,
     seasonTotal: v.optional(count),

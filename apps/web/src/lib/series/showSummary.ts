@@ -1,26 +1,20 @@
 import type { AiringBinge, TvSeries } from '@tvseri.es/schemas';
-import { seasonsWithSpecials, startedFlag } from '@/lib/series/seasons';
+import { seasonInfoOf } from '@/lib/marking/seasonInfo';
+import type { SeasonInfo } from '@/lib/marking/types';
+import { seasonsWithSpecials } from '@/lib/series/seasons';
 
 /**
  * What the show page's client islands share about the show (the episodes
  * section, the history sheet, the episode modal, the admin tray): small, so
  * it costs little in the RSC payload. Built on the server by `toShowSummary`.
  */
-export type ShowSeason = Readonly<{
-  seasonNumber: number;
-  /** "Season 3", "Specials" (TMDB's name). */
-  title: string;
-  /** `YYYY-MM-DD` or ''. */
-  airDate: string;
-  episodeCount: number;
-  airedEpisodeCount: number;
-  /** The first episode number; absent means 1 (TMDB numbers some shows on). */
-  firstEpisodeNumber?: number;
-  /** Undated with nothing aired (the API's `Season.placeholder`): counted nowhere */
-  placeholder?: true;
-  /** Its air date passed, none counted as aired (`startedFlag`): counted */
-  started?: true;
-}>;
+export type ShowSeason = SeasonInfo &
+  Readonly<{
+    /** "Season 3", "Specials" (TMDB's name). */
+    title: string;
+    /** `YYYY-MM-DD` or ''. */
+    airDate: string;
+  }>;
 
 export type ShowSummary = Readonly<{
   /** The show's backdrop, '' without one: a missing still falls back to it. */
@@ -66,14 +60,7 @@ export function toShowSummary(
     seasons: seasonsWithSpecials(series)
       .map((season) => ({
         airDate: season.airDate ?? '',
-        airedEpisodeCount: season.numberOfAiredEpisodes ?? 0,
-        episodeCount: season.numberOfEpisodes ?? season.episodes.length,
-        ...(season.firstEpisodeNumber === undefined
-          ? {}
-          : { firstEpisodeNumber: season.firstEpisodeNumber }),
-        ...(season.placeholder && { placeholder: true as const }),
-        seasonNumber: season.seasonNumber,
-        ...startedFlag(season),
+        ...seasonInfoOf(season),
         title: season.title,
       }))
       .sort(specialsLast),

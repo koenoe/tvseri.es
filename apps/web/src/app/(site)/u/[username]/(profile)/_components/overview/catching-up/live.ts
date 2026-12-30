@@ -8,6 +8,7 @@ import {
   type CatchingUpRun,
   catchingUpRunOf,
   episodeMinutes,
+  episodePosition,
 } from '@tvseri.es/utils';
 import { placementOf, progressOf } from '@/lib/marking/progress';
 import { withServerSeason } from '@/lib/marking/serverSeason';
@@ -41,8 +42,7 @@ function withSentCodes(view: SeriesBase, item: CatchingUpItem): SeriesBase {
       (candidate) => candidate.seasonNumber === ref?.seasonNumber,
     );
     if (ref && season) {
-      const airedCount =
-        ref.episodeNumber - (season.firstEpisodeNumber ?? 1) + 1;
+      const airedCount = episodePosition(season, ref.episodeNumber);
       seen = withServerSeason(seen, {
         airedCount,
         episodeCount: airedCount,

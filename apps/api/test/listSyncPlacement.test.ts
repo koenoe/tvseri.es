@@ -6,6 +6,7 @@ import {
   validateUserLists,
 } from '@/lib/listSync';
 import type { ChangeBudget } from '@/lib/listSync/budget';
+import { getSeriesFacts } from '@/lib/seriesFacts';
 import { db } from './db';
 import { fakeShow } from './fixtures/tmdb';
 import { episodes, listItem, seedWatched } from './library';
@@ -92,6 +93,75 @@ const nightly = (options: Readonly<{ isFullCheck?: boolean }> = {}) => {
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   seedUser();
+});
+
+const watchedThroughGap = () => {
+  const numbers = [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+  const counts = [13, 22, 13, 22, 22, 8];
+  const id = newShow(
+    counts.map((count, index) => ({
+      airDate: `${2018 + index}-01-01`,
+      episodes: count,
+      ...(index === 2 && { numbers }),
+    })),
+  );
+  const marks = counts.flatMap((count, index) =>
+    index === 2
+      ? numbers.map((n) => [3, n] as const)
+      : episodes(index + 1, 1, count),
+  );
+  expect(marks).toHaveLength(100);
+  seedWatched(USER_ID, id, marks, LAST_WATCH);
+  seedListItem('IN_PROGRESS', id, 1);
+  return id;
+};
+
+it('places all 100 real episodes on Up to date despite the missing S03E02', async () => {
+  const id = watchedThroughGap();
+  await getSeriesFacts([id]);
+  await syncListsForMark(USER_ID, [id]);
+  expect(listsOf(id)).toEqual(['UP_TO_DATE']);
+});
+
+it('the stream keeps a caught-up series with a gap on Up to date', async () => {
+  const id = watchedThroughGap();
+  await getSeriesFacts([id]);
+  await resyncShow({ seriesId: id, userId: USER_ID });
+  expect(listsOf(id)).toEqual(['UP_TO_DATE']);
+});
+
+it('nightly repairs a gap without a new mark, only when the budget allows', async () => {
+  const id = watchedThroughGap();
+  // A pre-deploy runtime cache entry has no listing. Either zero might be an untimed episode.
+  const old = Date.now() - 24 * 60 * 60 * 1000;
+  db.seed('Cache', [
+    {
+      pk: `CACHE#series-runtimes:v2:${id}`,
+      value: JSON.stringify({
+        fetchedAt: old,
+        readAt: old,
+        runtimes: {
+          1: [],
+          2: [],
+          3: [30, 0, 30, 0, ...Array(10).fill(30)],
+          4: [],
+          5: [],
+          6: Array(8).fill(30),
+        },
+      }),
+    },
+  ]);
+  const take = vi.fn(() => false);
+  await validateUserLists({
+    budget: { refund: vi.fn(), take },
+    isFullCheck: false,
+    userId: USER_ID,
+  });
+  expect(listsOf(id)).toEqual(['IN_PROGRESS']);
+  expect(await nightly()).toEqual({ refunds: 0, takes: 1 });
+  expect(listsOf(id)).toEqual(['UP_TO_DATE']);
+  expect(await nightly()).toEqual({ refunds: 0, takes: 0 });
+  expect(take).toHaveBeenCalledOnce();
 });
 
 describe('a watch that catches up (rows 1-2: the stream and the mark request)', () => {

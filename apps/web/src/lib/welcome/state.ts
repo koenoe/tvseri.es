@@ -4,6 +4,7 @@ import {
   episodeCode,
 } from '@tvseri.es/schemas';
 
+import { episodeNumberAt, episodePosition } from '@tvseri.es/utils';
 import type { ControlState } from '@/lib/marking/controlState';
 
 import { fill, WELCOME_COPY } from './copy';
@@ -15,13 +16,15 @@ import { fill, WELCOME_COPY } from './copy';
  */
 function placeBefore(
   next: EpisodeRef,
+  episodeNumbers?: ReadonlyArray<number>,
 ): Readonly<
   { code: string; kind: 'episode' } | { kind: 'season'; n: number }
 > | null {
-  if (next.episodeNumber > 1) {
+  const position = episodePosition({ episodeNumbers }, next.episodeNumber);
+  if (position > 1) {
     return {
       code: episodeCode({
-        episodeNumber: next.episodeNumber - 1,
+        episodeNumber: episodeNumberAt({ episodeNumbers }, position - 1),
         seasonNumber: next.seasonNumber,
       }),
       kind: 'episode',
@@ -69,7 +72,9 @@ export function welcomeStateOf(
   // from its next episode: a season TMDB skips (S1, then S3) reads as the
   // one before the next; the tab words its own stops from the marks
   if (stopped && state.kind === 'watching') {
-    return stoppedState(state.next && placeBefore(state.next));
+    return stoppedState(
+      state.next && placeBefore(state.next, state.episodeNumbers),
+    );
   }
   switch (state.kind) {
     case 'new':
@@ -89,13 +94,16 @@ export function welcomeStateOf(
         return { kind: 'watching', label: WELCOME_COPY.states.watching };
       }
       // "Just started" marks the first episode alone
-      if (next.seasonNumber === 1 && next.episodeNumber === 2) {
+      if (
+        next.seasonNumber === 1 &&
+        episodePosition(state, next.episodeNumber) === 2
+      ) {
         return {
           kind: 'watching',
           label: WELCOME_COPY.watching.answers.started,
         };
       }
-      const place = placeBefore(next);
+      const place = placeBefore(next, state.episodeNumbers);
       const label = !place
         ? WELCOME_COPY.states.watching
         : place.kind === 'episode'

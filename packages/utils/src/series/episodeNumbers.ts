@@ -66,20 +66,49 @@ export const firstEpisodeNumbers = (
   return fits ? counted : perSeason;
 };
 
-/** A season's first episode number: 1 unless TMDB numbers on across seasons */
-export const firstEpisodeOf = (
-  season: Readonly<{ firstEpisodeNumber?: number }>,
-): number => season.firstEpisodeNumber ?? 1;
+export type EpisodeNumbering = Readonly<{
+  firstEpisodeNumber?: number;
+  episodeNumbers?: ReadonlyArray<number>;
+}>;
+
+/** The listing is authoritative when a season skips numbers. */
+export const firstEpisodeOf = (season: EpisodeNumbering): number =>
+  season.episodeNumbers?.[0] ?? season.firstEpisodeNumber ?? 1;
+
+/** The number at a one-based position, including the last aired episode. */
+export const episodeNumberAt = (season: EpisodeNumbering, position: number) => {
+  const listed = season.episodeNumbers;
+  if (!listed?.length || position <= 0) {
+    return firstEpisodeOf(season) + position - 1;
+  }
+  // A running season's published count can trail the episode it names.
+  return (
+    listed[position - 1] ??
+    listed[listed.length - 1]! + position - listed.length
+  );
+};
+
+/** How many episodes through this number, even across a gap. */
+export const episodePosition = (season: EpisodeNumbering, number: number) => {
+  const listed = season.episodeNumbers;
+  if (!listed?.length) {
+    return number - firstEpisodeOf(season) + 1;
+  }
+  const after = listed.findIndex((n) => n > number);
+  return after < 0
+    ? listed.length + number - listed[listed.length - 1]!
+    : after;
+};
 
 export const episodeNumbersOf = (
-  season: Readonly<{ firstEpisodeNumber?: number }>,
+  season: EpisodeNumbering,
   count: number,
 ): ReadonlyArray<number> => {
+  if (season.episodeNumbers) {
+    return season.episodeNumbers.slice(0, Math.max(0, count));
+  }
   const first = firstEpisodeOf(season);
-  return Array.from(
-    { length: Math.max(0, count) },
-    (_, index) => first + index,
-  );
+  return Array.from({ length: Math.max(0, count) }, (_, i) => first + i);
 };
 
 /**
@@ -88,9 +117,7 @@ export const episodeNumbersOf = (
  */
 export const isSeasonPremiere = (
   episode: EpisodeAt,
-  seasons: ReadonlyArray<
-    Readonly<{ seasonNumber: number; firstEpisodeNumber?: number }>
-  >,
+  seasons: ReadonlyArray<EpisodeNumbering & Readonly<{ seasonNumber: number }>>,
 ): boolean =>
   episode.episodeNumber ===
   firstEpisodeOf(

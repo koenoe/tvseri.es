@@ -7,6 +7,7 @@ import type {
   TmdbTvSeriesSeason,
 } from '@tvseri.es/schemas';
 import { buildProfileImageUrl, chunk, hasAiredAt } from '@tvseri.es/utils';
+import type { SeasonListings } from '@/lib/seriesFacts/seasons';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { normalizeTvSeriesEpisode } from '@/lib/tmdb/helpers';
 import {
@@ -121,11 +122,17 @@ type AppendedSeasons = Readonly<
  * TMDB has none), index = episode number − 1. A season it left out (one the
  * show doesn't have, or a sub-request TMDB dropped) is absent.
  */
+export type SeasonTimings = Readonly<{
+  runtimes: SeriesRuntimes;
+  listings?: SeasonListings;
+}>;
+
 const runtimesFrom = (
   page: AppendedSeasons | undefined,
   numbers: ReadonlyArray<number>,
 ) => {
   const runtimes: Record<number, number[]> = {};
+  const listings: Record<number, number[]> = {};
   for (const number of numbers) {
     const episodes = page?.[`season/${number}`]?.episodes;
     if (!episodes) {
@@ -142,8 +149,17 @@ const runtimesFrom = (
       }
     }
     runtimes[number] = minutes;
+    // Zero minutes can also mean an episode with no known runtime.
+    if (length > episodes.length) {
+      const listed = episodes
+        .map((e) => e.episode_number)
+        .sort((a, b) => a - b);
+      if (listed.every((n, i) => n > (listed[i - 1] ?? 0))) {
+        listings[number] = listed;
+      }
+    }
   }
-  return runtimes;
+  return { listings, runtimes };
 };
 
 /**
@@ -155,7 +171,7 @@ const runtimesFrom = (
 export async function fetchTvSeriesRuntimes(
   id: number,
   seasonNumbers: ReadonlyArray<number>,
-): Promise<SeriesRuntimes | undefined> {
+): Promise<SeasonTimings | undefined> {
   const chunks = chunk([...new Set(seasonNumbers)], TMDB_APPEND_LIMIT);
   const pages = await Promise.all(
     chunks.map((numbers) => fetchWithSeasons(id, numbers)),
@@ -164,13 +180,15 @@ export async function fetchTvSeriesRuntimes(
     return undefined;
   }
   const runtimes: Record<number, number[]> = {};
+  const listings: Record<number, number[]> = {};
   for (const [index, numbers] of chunks.entries()) {
     const found = runtimesFrom(pages[index], numbers);
+    Object.assign(listings, found.listings);
     for (const number of numbers) {
-      runtimes[number] = found[number] ?? [];
+      runtimes[number] = found.runtimes[number] ?? [];
     }
   }
-  return runtimes;
+  return { listings, runtimes };
 }
 
 /** The seasons a first read appends blind: TMDB leaves out the ones a show lacks */
@@ -194,10 +212,10 @@ export async function fetchTvSeriesWithFirstSeasons(id: number) {
   return read.appended
     ? {
         appended: FIRST_SEASONS,
-        runtimes: runtimesFrom(read.appended, FIRST_SEASONS),
+        ...runtimesFrom(read.appended, FIRST_SEASONS),
         series: read.series,
       }
-    : { appended: [], runtimes: {}, series: read.series };
+    : { appended: [], listings: {}, runtimes: {}, series: read.series };
 }
 
 type TmdbEpisodePerson = Readonly<{

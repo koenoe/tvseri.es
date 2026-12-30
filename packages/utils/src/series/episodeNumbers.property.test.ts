@@ -1,7 +1,9 @@
+import { episodeCode } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
+import { seasonBounds } from './episodeKind';
 import { firstEpisodeNumbers } from './episodeNumbers';
+import { showProgress } from './progress';
 
 const RUNS = { numRuns: 500, seed: 20261130 } as const;
 
@@ -65,6 +67,45 @@ const namedArb = (seasons: ReadonlyArray<Season>): fc.Arbitrary<Named> => {
 const scenario = seasonsArb.chain((seasons) =>
   fc.tuple(fc.constant(seasons), namedArb(seasons), namedArb(seasons)),
 );
+
+it('only listed aired episodes count, including the finale after a gap', () => {
+  fc.assert(
+    fc.property(
+      fc.uniqueArray(fc.integer({ max: 100, min: 1 }), {
+        maxLength: 30,
+        minLength: 2,
+      }),
+      fc.nat(),
+      (sample, seed) => {
+        const episodeNumbers = sample.sort((a, b) => a - b);
+        const airedCount = 1 + (seed % episodeNumbers.length);
+        const season = {
+          airedCount,
+          episodeCount: episodeNumbers.length,
+          episodeNumbers,
+          seasonNumber: 1,
+        };
+        const aired = episodeNumbers.slice(0, airedCount);
+        const codes = aired.map((episodeNumber) =>
+          episodeCode({ episodeNumber, seasonNumber: 1 }),
+        );
+        const progress = (watched: string[]) =>
+          showProgress({ seasons: [season], skipped: [], watched });
+        const done = progress(codes);
+        expect(done.isFinished).toBe(true);
+        expect(done.nextUp).toBeNull();
+        const openAt = seed % airedCount;
+        const missing = progress(
+          codes.map((code, i) => (i === openAt ? 'S01E101' : code)),
+        );
+        expect(missing.isFinished).toBe(false);
+        expect(missing.nextUp?.episodeNumber).toBe(aired[openAt]);
+        expect(seasonBounds([season], 1).last).toBe(episodeNumbers.at(-1));
+      },
+    ),
+    RUNS,
+  );
+});
 
 describe('firstEpisodeNumbers (marking-48)', () => {
   it('starts every regular season at 1, or numbers them on without a gap or an overlap', () => {

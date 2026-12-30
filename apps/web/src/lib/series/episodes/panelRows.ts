@@ -1,8 +1,8 @@
 import type { SeriesRuntimes } from '@tvseri.es/schemas';
 import { type EpisodeRef, shortCode } from '@tvseri.es/schemas';
 import {
+  episodeNumberAt,
   episodeNumbersOf,
-  firstEpisodeOf,
   isDone,
   plural,
 } from '@tvseri.es/utils';
@@ -91,7 +91,7 @@ function segmentsOf(
     return [{ flex: 1, kind: 'na' }];
   }
   const weight = weightsOf(episodes);
-  const lastAired = firstEpisodeOf(season) + season.airedEpisodeCount - 1;
+  const lastAired = episodeNumberAt(season, season.airedEpisodeCount);
   const skipped = new Set<string>(view.skipped);
   const raw = episodeNumbersOf(season, count).map((episodeNumber) => {
     const ref = { episodeNumber, seasonNumber: season.seasonNumber };
@@ -157,7 +157,7 @@ function stateOf(
   if (aired > 0 && aired < count) {
     const next =
       nextToAir?.seasonNumber === season.seasonNumber ? nextToAir : null;
-    const number = next?.episodeNumber ?? firstEpisodeOf(season) + aired;
+    const number = next?.episodeNumber ?? episodeNumberAt(season, aired + 1);
     const day = next ? airWeekday(next.airDate) : '';
     // signed out the airing day stays, the viewer's count goes
     const count = personal

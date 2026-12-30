@@ -4,6 +4,7 @@ import {
   parseEpisodeCode,
   type StoppedAt,
 } from '@tvseri.es/schemas';
+import { episodeNumberAt } from './episodeNumbers';
 
 /**
  * Stopped, the one rule for every place that reads it (the overview's
@@ -57,6 +58,7 @@ export const stoppedSeason = (
     Readonly<{
       seasonNumber: number;
       episodeCount: number;
+      episodeNumbers?: ReadonlyArray<number>;
       /** Absent means 1 (`SeriesFacts.seasons`) */
       firstEpisodeNumber?: number;
     }>
@@ -66,7 +68,7 @@ export const stoppedSeason = (
   const season = seasons.find((known) => known.seasonNumber === seasonNumber);
   const last =
     season && season.episodeCount > 0
-      ? (season.firstEpisodeNumber ?? 1) + season.episodeCount - 1
+      ? episodeNumberAt(season, season.episodeCount)
       : null;
   return {
     after: last !== null && episodeNumber >= last,

@@ -1,14 +1,18 @@
-import { firstEpisodeOf } from './episodeNumbers';
+import {
+  type EpisodeNumbering,
+  episodeNumberAt,
+  firstEpisodeOf,
+} from './episodeNumbers';
 
 /** What a coming episode is to its season */
 export type EpisodeKind = 'episode' | 'season-finale' | 'season-premiere';
 
 /** A season as its bounds read it: its number, first number and announced episodes */
-export type CountedSeason = Readonly<{
-  seasonNumber: number;
-  episodeCount: number;
-  firstEpisodeNumber?: number;
-}>;
+export type CountedSeason = EpisodeNumbering &
+  Readonly<{
+    seasonNumber: number;
+    episodeCount: number;
+  }>;
 
 type EpisodeAt = Readonly<{ episodeNumber: number; seasonNumber: number }>;
 
@@ -26,7 +30,12 @@ export const seasonBounds = (
   );
   const first = season ? firstEpisodeOf(season) : 1;
   const count = season?.episodeCount ?? 0;
-  return { count, first, last: count > 0 ? first + count - 1 : 0 };
+  return {
+    count,
+    first,
+    last: season && count > 0 ? episodeNumberAt(season, count) : 0,
+    ...(season?.episodeNumbers && { episodeNumbers: season.episodeNumbers }),
+  };
 };
 
 /**

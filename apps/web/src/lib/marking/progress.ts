@@ -7,9 +7,9 @@ import {
 } from '@tvseri.es/schemas';
 import {
   caughtUpState,
+  episodeNumberAt,
   episodeNumbersOf,
   episodeTotal,
-  firstEpisodeOf,
   hasAiredAt,
   isDone,
   listStateOf,
@@ -28,8 +28,7 @@ import type {
  * The watch-progress rules, pure: the store's view read through the shared
  * definition (`showProgress`, the API's too). Specials (season 0) never
  * count for progress, Next up or completion; a season's aired episodes are
- * its first `airedEpisodeCount`, numbered from its `firstEpisodeNumber` (1
- * unless TMDB numbers the show on across seasons). Skipped is not watched
+ * its first `airedEpisodeCount`, in their listed order. Skipped is not watched
  * (progress, complete), but it is done: never "left", and a started show
  * with no aired episode open is Finished (the API's list rule).
  */
@@ -41,6 +40,7 @@ const progressCache = new WeakMap<object, ShowProgress>();
 
 const toProgressSeason = (season: SeasonInfo) => ({
   airedCount: season.airedEpisodeCount,
+  episodeNumbers: season.episodeNumbers,
   firstEpisodeNumber: season.firstEpisodeNumber,
   seasonNumber: season.seasonNumber,
 });
@@ -382,7 +382,7 @@ export function lastAiredIn(
   const season = series.seasons.find(
     (item) => item.seasonNumber === seasonNumber,
   );
-  return season ? firstEpisodeOf(season) + season.airedEpisodeCount - 1 : 0;
+  return season ? episodeNumberAt(season, season.airedEpisodeCount) : 0;
 }
 
 /**

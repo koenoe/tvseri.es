@@ -22,7 +22,6 @@ import {
   buildTitleTreatmentImageUrl,
   countedSeasons,
   episodeTotal,
-  firstEpisodeNumbers,
   formatSeriesYears,
   generateTmdbImageUrl,
   hasAiredAt,
@@ -31,6 +30,12 @@ import {
   toSlug,
   UNKNOWN_COLOR,
 } from '@tvseri.es/utils';
+
+import {
+  episodeTypeOf,
+  regularSeasonsOf,
+  type SeasonListings,
+} from '@/lib/seriesFacts/seasons';
 
 export const GLOBAL_GENRES_TO_IGNORE = [10763, 10767, 10766, 10762];
 
@@ -236,6 +241,7 @@ const formatReleaseYearForTvSeries = (
  */
 export function normalizeTvSeries(
   item: TmdbTvSeries | TmdbTvSeriesListItem,
+  listings?: SeasonListings,
 ): TvSeries {
   const series: Partial<TmdbTvSeries> & TmdbTvSeriesListItem = item;
   const images = extractImages(series);
@@ -266,7 +272,7 @@ export function normalizeTvSeries(
   const toSeason = (
     season: TmdbSeason,
     airedCount: number,
-    firstEpisodeNumber = 1,
+    numbering?: (typeof countedSeasonsList)[number],
   ) => {
     const airDate = season.air_date
       ? new Date(season.air_date).toISOString()
@@ -275,8 +281,12 @@ export function normalizeTvSeries(
       airDate,
       description: season.overview ?? '',
       episodes: [],
-      // Only where TMDB numbers on across seasons: absent means 1
-      ...(firstEpisodeNumber !== 1 && { firstEpisodeNumber }),
+      ...(numbering?.firstEpisodeNumber && {
+        firstEpisodeNumber: numbering.firstEpisodeNumber,
+      }),
+      ...(numbering?.episodeNumbers && {
+        episodeNumbers: numbering.episodeNumbers,
+      }),
       hasAired: hasAiredAt(airDate, Date.now()),
       id: season.id,
       numberOfAiredEpisodes: Math.min(airedCount, season.episode_count),
@@ -286,11 +296,15 @@ export function normalizeTvSeries(
     };
   };
 
-  const regularSeasons = (series.seasons ?? []).filter(
-    (season) => season.episode_count > 0 && season.season_number > 0,
+  const countedSeasonsList = regularSeasonsOf(series, listings);
+  const regularSeasons = new Map(
+    (series.seasons ?? []).map((s) => [s.season_number, s]),
   );
   const toEpisode = (
-    episode: Readonly<{ season_number: number; episode_number: number }> | null,
+    episode:
+      | Readonly<{ season_number: number; episode_number: number }>
+      | null
+      | undefined,
   ) =>
     episode
       ? {
@@ -298,29 +312,15 @@ export function normalizeTvSeries(
           seasonNumber: episode.season_number,
         }
       : null;
-  const last = toEpisode(lastEpisodeToAir ?? null);
-  const next = toEpisode(nextEpisodeToAir ?? null);
-  const firstEpisodes = firstEpisodeNumbers(
-    regularSeasons.map((season) => ({
-      episodeCount: season.episode_count,
-      seasonNumber: season.season_number,
-    })),
-    { last, next },
-  );
   // The one aired rule for regular seasons (`airedBySeason`): a
   // special as TMDB's last aired episode doesn't zero them. The next episode
   // counts as aired from the start of its air date (`hasAiredAt`).
   const airedPerSeason = airedBySeason({
-    last,
-    next,
+    last: toEpisode(lastEpisodeToAir),
+    next: toEpisode(nextEpisodeToAir),
     nextHasAired: hasAiredAt(nextEpisodeToAir?.air_date, Date.now()),
     now: Date.now(),
-    seasons: regularSeasons.map((season) => ({
-      airDate: season.air_date ?? '',
-      episodeCount: season.episode_count,
-      firstEpisodeNumber: firstEpisodes[season.season_number],
-      seasonNumber: season.season_number,
-    })),
+    seasons: countedSeasonsList,
     status,
   });
 
@@ -337,11 +337,15 @@ export function normalizeTvSeries(
     },
     airedPerSeason,
   );
-  const seasons = regularSeasons.map((tmdbSeason) => {
+  const seasons = countedSeasonsList.flatMap((numbering) => {
+    const tmdbSeason = regularSeasons.get(numbering.seasonNumber);
+    if (!tmdbSeason) {
+      return [];
+    }
     const season = toSeason(
       tmdbSeason,
       airedPerSeason[tmdbSeason.season_number] ?? 0,
-      firstEpisodes[tmdbSeason.season_number],
+      numbering,
     );
     return isPlaceholder(season)
       ? { ...season, placeholder: true as const }
@@ -479,18 +483,6 @@ type TmdbEpisodeFields = Readonly<{
   season_number: number;
   still_path?: string | null;
 }>;
-
-/**
- * TMDB's `episode_type` (`standard`, `finale`, `mid_season`): only the
- * breaks we show, anything else is standard
- */
-export const episodeTypeOf = (type: unknown) => {
-  return type === 'finale'
-    ? ('finale' as const)
-    : type === 'mid_season' || type === 'mid-season'
-      ? ('mid-season' as const)
-      : undefined;
-};
 
 export function normalizeTvSeriesEpisode(episode: TmdbEpisodeFields) {
   const airDate = episode.air_date

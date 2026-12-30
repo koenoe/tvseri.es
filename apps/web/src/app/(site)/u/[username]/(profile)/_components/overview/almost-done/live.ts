@@ -12,6 +12,7 @@ import { type UpNextProof, withProvenSeason } from '@/lib/marking/upNext';
 /** The row already says all of this: nothing to redraw */
 const says = (item: AlmostDoneItem, place: AlmostDonePlace) =>
   item.code === place.code &&
+  item.episodeNumbers?.join() === place.episodeNumbers?.join() &&
   item.firstEpisodeNumber === place.firstEpisodeNumber &&
   item.season === place.season &&
   item.seasonTotal === place.seasonTotal &&
@@ -58,7 +59,7 @@ export function liveAlmostDone(
     proof?.seasonRuntimes && proof.season.seasonNumber === place.season
       ? { [place.season]: proof.seasonRuntimes }
       : undefined;
-  const { firstEpisodeNumber: _, ...rest } = item;
+  const { firstEpisodeNumber: _, episodeNumbers: _listing, ...rest } = item;
   return {
     ...rest,
     ...place,

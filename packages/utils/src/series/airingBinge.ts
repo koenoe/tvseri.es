@@ -22,6 +22,7 @@ export type BingeSeries = Readonly<{
       airDate: string;
       numberOfEpisodes?: number;
       numberOfAiredEpisodes?: number;
+      episodeNumbers?: ReadonlyArray<number>;
       firstEpisodeNumber?: number;
       placeholder?: true;
     }>
@@ -90,6 +91,7 @@ export function airingBingeOf(
       airDate: season.airDate.slice(0, 10),
       airedCount: season.numberOfAiredEpisodes ?? 0,
       episodeCount: season.numberOfEpisodes ?? episodes.length,
+      episodeNumbers: season.episodeNumbers,
       firstEpisodeNumber: season.firstEpisodeNumber,
       last: dayOf(series.lastEpisodeToAir),
       next: dayOf(series.nextEpisodeToAir),

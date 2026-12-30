@@ -122,7 +122,10 @@ export { allOutDayOf, bingeDayOf } from './series/bingeDay';
 export { caughtUpState } from './series/caughtUp';
 export { episodeKindOf, seasonBounds } from './series/episodeKind';
 export {
+  type EpisodeNumbering,
+  episodeNumberAt,
   episodeNumbersOf,
+  episodePosition,
   firstEpisodeNumbers,
   firstEpisodeOf,
   isSeasonPremiere,

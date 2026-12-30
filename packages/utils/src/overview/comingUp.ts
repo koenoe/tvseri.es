@@ -6,6 +6,7 @@ import type {
 } from '@tvseri.es/schemas';
 import { allOutDayOf } from '../series/bingeDay';
 import { episodeKindOf, seasonBounds } from '../series/episodeKind';
+import { episodeNumberAt } from '../series/episodeNumbers';
 import { isStopped } from '../series/stopped';
 import { movedFrom } from '../series/wait';
 import { daysBetweenUtc, todayUtc } from '../time/utc';
@@ -98,7 +99,10 @@ const bingeTicket = (
   if (!date) return null;
   const daysToGo = daysBetweenUtc(todayUtc(now), date);
   if (!inWindow(daysToGo)) return null;
-  const { first, last } = seasonBounds(state.facts.seasons, waiting.season);
+  const { first, last, episodeNumbers } = seasonBounds(
+    state.facts.seasons,
+    waiting.season,
+  );
   const moved = movedFrom(waiting, date);
   const allOut = allOutDayOf(binge);
   return {
@@ -106,7 +110,12 @@ const bingeTicket = (
     ...(allOut && { allOut }),
     date,
     daysToGo,
-    episode: binge ? first + binge.count - 1 : last || first,
+    episode: binge
+      ? episodeNumberAt(
+          { episodeNumbers, firstEpisodeNumber: first },
+          binge.count,
+        )
+      : last || first,
     kind: 'season-finale',
     onWatchlist,
     provider: null,

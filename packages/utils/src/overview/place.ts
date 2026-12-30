@@ -18,18 +18,23 @@ export const seasonCountsOf = (
   seasons: ReadonlyArray<CountedSeason>,
   progress: Pick<ShowProgress, 'seasons'>,
   season: number,
-) => ({
-  seasonTotal: seasonBounds(seasons, season).count,
-  seasonWatched:
-    progress.seasons.find((counts) => counts.seasonNumber === season)
-      ?.watched ?? 0,
-});
+) => {
+  const { count, episodeNumbers } = seasonBounds(seasons, season);
+  return {
+    ...(episodeNumbers && { episodeNumbers }),
+    seasonTotal: count,
+    seasonWatched:
+      progress.seasons.find((counts) => counts.seasonNumber === season)
+        ?.watched ?? 0,
+  };
+};
 
 /** What Up next's tile says of where the viewer is in a show */
 export type UpNextPlace = Pick<
   UpNextItem,
   | 'code'
   | 'episode'
+  | 'episodeNumbers'
   | 'firstEpisodeNumber'
   | 'isLatest'
   | 'season'

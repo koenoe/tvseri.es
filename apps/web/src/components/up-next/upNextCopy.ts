@@ -6,6 +6,7 @@ import {
 import {
   APP_NAMES,
   DAY_MS,
+  episodePosition,
   formatRuntime,
   hasAiredAt,
   todayUtc,
@@ -83,7 +84,7 @@ export function airedPercent(item: UpNextItem): number {
   if (!nextToAir || nextToAir.season !== season || seasonTotal <= 0) {
     return 100;
   }
-  const aired = nextToAir.episode - (item.firstEpisodeNumber ?? 1);
+  const aired = episodePosition(item, nextToAir.episode) - 1;
   return toPercent(aired, seasonTotal);
 }
 

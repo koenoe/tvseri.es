@@ -22,21 +22,18 @@ const FACTS_REFRESH_MS = 20_000;
 const refreshFollowedFacts = async (userId: string) => {
   const { IN_PROGRESS, UP_TO_DATE, WATCHLIST } =
     await getListPlacements(userId);
-  await refreshSeriesFacts(
+  return refreshSeriesFacts(
     [IN_PROGRESS, UP_TO_DATE, WATCHLIST].flatMap((list) => [...list.keys()]),
     Date.now() + FACTS_REFRESH_MS,
   );
 };
 
 /**
- * The nightly job for one user: one read of every watched item, the
- * caught-up check, then the reconcile (which reads the lists as the check
- * left them), then the counter heal and the per-show summaries from that
- * same read (no extra read). Every list change counts against `budget`;
- * what it refuses is left for a later night. Then the facts of the series
- * they follow are read again, and last, from those, what they are watching
- * now is worked out for the new day (`refreshWatchingNow`), so the day's
- * first Circle and follow-list views find it stored and as Up next has it.
+ * Read watched items once for the caught-up check, counters and summaries.
+ * Refresh the followed shows before reconciling so a newly learned gap can
+ * correct a placement tonight. Each change uses the same budget, with any
+ * refused left for another night. Refresh watching now last, so Circle and
+ * follow lists agree with Up next.
  */
 export const validateUserLists = async (
   input: Readonly<{
@@ -56,14 +53,15 @@ export const validateUserLists = async (
     isFullCheck,
     watchedBySeries: bySeries,
   });
+  const facts = await refreshFollowedFacts(userId);
   await reconcileUserLists(userId, {
     budget,
+    facts,
     justMoved: moved,
     watchedBySeries: bySeries,
   });
   await healWatchedCounters(userId, counters, totals);
   // The per-show summaries: built the first night, repaired after
   await buildRollups(userId, bySeries, asOf);
-  await refreshFollowedFacts(userId);
   await refreshWatchingNow(userId, Date.now());
 };

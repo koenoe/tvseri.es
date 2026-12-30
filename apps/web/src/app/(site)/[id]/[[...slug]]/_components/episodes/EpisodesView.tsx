@@ -31,14 +31,7 @@ export function signedOutView(
     // the wall draws episodes only, never the series' state
     over: false,
     prefs: null,
-    seasons: seasons.map((season) => ({
-      airedEpisodeCount: season.airedEpisodeCount,
-      episodeCount: season.episodeCount,
-      firstEpisodeNumber: season.firstEpisodeNumber,
-      ...(season.placeholder && { placeholder: season.placeholder }),
-      seasonNumber: season.seasonNumber,
-      ...(season.started && { started: season.started }),
-    })),
+    seasons,
     seriesId,
     skipped: [],
     status: null,

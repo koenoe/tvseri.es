@@ -16,7 +16,10 @@ export type PlacementSeries = Pick<
     seasons?: ReadonlyArray<
       Pick<
         Season,
-        'firstEpisodeNumber' | 'numberOfAiredEpisodes' | 'seasonNumber'
+        | 'episodeNumbers'
+        | 'firstEpisodeNumber'
+        | 'numberOfAiredEpisodes'
+        | 'seasonNumber'
       >
     >;
   }>;

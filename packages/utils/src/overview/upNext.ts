@@ -121,6 +121,7 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
           place.seasonTotal,
           state.facts.episodeRuntime,
           place.firstEpisodeNumber,
+          place.episodeNumbers,
         ),
         timeLeftMinutes: minutesOf(state, seasonUnwatched(state, next.season)),
       },

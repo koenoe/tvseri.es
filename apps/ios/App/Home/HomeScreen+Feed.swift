@@ -42,7 +42,6 @@ extension HomeScreen {
                                 .zIndex(1)
                         }
                     }
-                    .environment(\.homeRowIndex, index)
                     .ghostPulse(placeholder)
                 }
             }

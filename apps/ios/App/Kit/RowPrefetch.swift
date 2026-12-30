@@ -1,11 +1,6 @@
 import Artwork
 import SwiftUI
 
-extension EnvironmentValues {
-    /// Home lays out all its rows at once. Give the nearest rows first turn.
-    @Entry var homeRowIndex: Int? = nil
-}
-
 struct RowPictures<ID: Hashable & Sendable>: Equatable {
     struct Source: Equatable {
         let url: String
@@ -51,10 +46,8 @@ final class RowPrefetch {
 
     private static var pending: [RowPrefetch] = []
     private static var active: Set<ArtworkWarmItem> = []
-    private static var scheduled = false
 
     private var work: [ArtworkWarmItem] = []
-    private var priority = 0
     private var scale: CGFloat = 1
     var showing = false
     var lastShown = 0
@@ -64,12 +57,11 @@ final class RowPrefetch {
         work.removeAll()
     }
 
-    func update<ID>(_ pictures: RowPictures<ID>, pose: Pose, scale: CGFloat, homeIndex: Int?) {
+    func update<ID>(_ pictures: RowPictures<ID>, pose: Pose, scale: CGFloat) {
         stop()
-        guard showing || homeIndex != nil else { return }
+        guard showing else { return }
         self.scale = scale
-        priority = showing ? -1 : (homeIndex ?? 0)
-        let range = Self.window(lastShown: showing ? lastShown : -1, count: pictures.tiles.count)
+        let range = Self.window(lastShown: lastShown, count: pictures.tiles.count)
         for tile in pictures.tiles[range] {
             for source in tile {
                 guard let url = Picture.address(source.url, slot: source.slot, pose: pose, displayScale: scale),
@@ -79,19 +71,13 @@ final class RowPrefetch {
         }
         guard !work.isEmpty else { return }
         Self.pending.append(self)
-        // Rank the rows mounted together before starting the first batch.
-        guard !Self.scheduled else { return }
-        Self.scheduled = true
-        Task(priority: .utility) {
-            Self.scheduled = false
-            Self.drain()
-        }
+        Self.drain()
     }
 
     /// One limit for the whole feed. A row leaving the window drops queued
     /// work without cancelling a read a visible picture may already share.
     private static func drain() {
-        while active.count < 3, let row = pending.min(by: { $0.priority < $1.priority }) {
+        while active.count < 3, let row = pending.first {
             let item = row.work.removeFirst()
             let scale = row.scale
             if row.work.isEmpty { row.stop() }

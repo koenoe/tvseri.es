@@ -132,7 +132,6 @@ private struct TilesShowing<ID: Hashable & Sendable>: ViewModifier {
     let pictures: RowPictures<ID>
     @Environment(\.pose) private var pose
     @Environment(\.displayScale) private var scale
-    @Environment(\.homeRowIndex) private var index
     @Environment(\.redactionReasons) private var redaction
     @State private var prefetch = RowPrefetch()
 
@@ -150,7 +149,7 @@ private struct TilesShowing<ID: Hashable & Sendable>: ViewModifier {
                     prefetch.showing = shows
                     update()
                 }
-                .onChange(of: pictures, initial: true) { update() }
+                .onChange(of: pictures) { update() }
                 .onChange(of: pose) { update() }
                 .onDisappear { prefetch.stop() }
         }
@@ -158,7 +157,7 @@ private struct TilesShowing<ID: Hashable & Sendable>: ViewModifier {
 
     private func update() {
         guard !redaction.isGhost else { return }
-        prefetch.update(pictures, pose: pose, scale: scale, homeIndex: index)
+        prefetch.update(pictures, pose: pose, scale: scale)
     }
 }
 

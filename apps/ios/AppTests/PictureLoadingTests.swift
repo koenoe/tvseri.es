@@ -40,6 +40,7 @@ extension WindowSuites {
             #expect(await loaded != nil)
             try #require(await SnapshotWindow.frames(until: { drawn }))
             #expect(ArtworkReads.count == 1)
+            #expect(ArtworkReads.inline == 0)
         }
 
         @Test(arguments: [false, true])

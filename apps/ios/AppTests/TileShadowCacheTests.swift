@@ -31,6 +31,8 @@ extension WindowSuites {
             let scale: CGFloat = 3
             await TileShadow.prewarm(scale: scale)
             for pose in [Pose.closed, .tall, .wide] {
+                let release = ReleaseTileLayout(row: .infinity, pose: pose)
+                #expect(TileShadow.isBaked(size: release.poster, radius: Spacing.s8, scale: scale))
                 for width in [pose.posterWidth, pose.rankedTile * pose.rankedPosterShare] {
                     #expect(TileShadow.isBaked(size: TileShadow.posterSize(width: width), radius: pose.posterRadius, scale: scale))
                 }

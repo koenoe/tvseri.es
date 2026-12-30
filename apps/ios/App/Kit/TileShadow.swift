@@ -64,11 +64,14 @@ enum TileShadow {
         return image
     }
 
-    /// Bakes every pose's row posters (plain and ranked) after the first
+    /// Bakes every pose's row posters (plain, ranked and release) after the first
     /// frame, one a frame, so a row's first body, or a fold's, finds its
     /// shadow baked.
     static func prewarm(scale: CGFloat) async {
         for pose in [Pose.closed, .tall, .wide] {
+            let release = ReleaseTileLayout(row: .infinity, pose: pose)
+            await NextFrame.wait()
+            _ = image(size: release.poster, radius: Spacing.s8, scale: scale)
             for width in [pose.posterWidth, pose.rankedTile * pose.rankedPosterShare] {
                 await NextFrame.wait()
                 _ = image(size: posterSize(width: width), radius: pose.posterRadius, scale: scale)

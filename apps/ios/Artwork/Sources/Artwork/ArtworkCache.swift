@@ -17,6 +17,13 @@ public struct ArtworkWarmItem: Hashable, Sendable {
 /// Waits until pictures are downloaded into the cache, so a snapshot can be
 /// taken once its art is there rather than after a guessed delay.
 public enum ArtworkCache {
+    /// A first visit for the demo without evicting the installed app's pictures.
+    /// Keep the usual memory store so bakes, prefetches and views still share it.
+    public static func useTemporaryDiskCache() throws {
+        let disk = try DiskStorage.Backend<Data>(config: .init(name: UUID().uuidString, sizeLimit: 0, directory: .temporaryDirectory))
+        KingfisherManager.shared.cache = ImageCache(memoryStorage: ImageCache.default.memoryStorage, diskStorage: disk)
+    }
+
     /// Fetches `urls` (already cached ones finish at once) and returns when
     /// all are done or `timeout` has passed, whichever comes first.
     public static func load(_ urls: [URL], timeout: Duration) async {

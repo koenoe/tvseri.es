@@ -1,4 +1,5 @@
 #if DEMO
+import Artwork
 import Core
 import Foundation
 import Synchronization
@@ -18,6 +19,10 @@ enum DemoServices {
               arguments.indices.contains(index + 1),
               let mode = Mode(rawValue: arguments[index + 1])
         else { return nil }
+        if arguments.contains("-TVSDemoColdArtwork") {
+            do { try ArtworkCache.useTemporaryDiskCache() }
+            catch { preconditionFailure("Could not isolate demo artwork: \(error)") }
+        }
         var answers: [String: String] = [:]
         if arguments.contains("-TVSDemoEmptySpotlight") {
             answers["/api/app/home"] = DemoHomeData.homeWithoutSpotlight

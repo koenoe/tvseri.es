@@ -20,7 +20,10 @@ public final class ArtworkPrefetcher {
     public func prefetch(_ urls: [URL], slot: DecodeSlot, displayScale: CGFloat) {
         let fresh = urls.filter { asked.insert($0).inserted }
         guard !fresh.isEmpty else { return }
-        let prefetcher = ImagePrefetcher(urls: fresh, options: slot.options(on: displayScale) + [.alsoPrefetchToMemory])
+        // ImagePrefetcher makes its own manager. Respect the same disk store
+        // as the views, including a demo's empty cache.
+        let options = slot.options(on: displayScale) + [.targetCache(KingfisherManager.shared.cache), .alsoPrefetchToMemory]
+        let prefetcher = ImagePrefetcher(urls: fresh, options: options)
         prefetcher.maxConcurrentDownloads = 3
         prefetcher.start()
         running.append(prefetcher)

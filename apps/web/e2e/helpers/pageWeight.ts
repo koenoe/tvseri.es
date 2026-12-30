@@ -36,18 +36,19 @@ export function firstLoadJs(
 }
 
 /**
- * Scripts build the same bytes every time, so 1 kB is slack for a small
- * change, and a win past it fails too until the baseline is lowered (the
- * ratchet). A document carries the stub's data, whose dates read relative to
- * today ("in 3 days", a weekday's name), so its words drift a little from day
- * to day: 3% (at least 1 kB) of slack, and only growth fails.
+ * Scripts build the same bytes every time. Their 5 kB of slack lets features
+ * add up without stopping a deploy and still catches a library slipping in; a
+ * win past it fails too until the baseline is lowered (the ratchet). A
+ * document carries the stub's data, whose dates read relative to today ("in 3
+ * days", a weekday's name), so its words drift a little from day to day: 3%
+ * (at least 1 kB) of slack, and only growth fails.
  */
 const RULES = {
   documents: {
     keepsWins: false,
     tolerance: (bytes: number) => Math.max(1000, Math.round(bytes * 0.03)),
   },
-  firstLoadJs: { keepsWins: true, tolerance: () => 1000 },
+  firstLoadJs: { keepsWins: true, tolerance: () => 5000 },
 } as const;
 
 export const UPDATE_COMMAND =

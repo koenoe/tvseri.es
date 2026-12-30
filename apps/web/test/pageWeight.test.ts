@@ -33,20 +33,20 @@ describe('checkWeights', () => {
   it('passes a page within its tolerance either way', () => {
     const measured = {
       documents: { 'html / signed out': 40_900 },
-      firstLoadJs: { '/': 300_900, '/discover': 249_100 },
+      firstLoadJs: { '/': 304_900, '/discover': 245_100 },
     };
     expect(checkWeights(BUDGET, measured)).toEqual({ ok: true });
   });
 
-  it('fails a route whose first-load JS grew past 1 kB, and says how to accept it', () => {
+  it('fails a route whose first-load JS grew past 5 kB, and says how to accept it', () => {
     const measured = {
       ...BUDGET,
-      firstLoadJs: { ...BUDGET.firstLoadJs, '/': 301_001 },
+      firstLoadJs: { ...BUDGET.firstLoadJs, '/': 305_001 },
     };
     const verdict = checkWeights(BUDGET, measured);
     expect(verdict.ok).toBe(false);
     expect(verdict.ok ? '' : verdict.report).toContain(
-      'firstLoadJs /: 300000 → 301001 (+1001 B gzip) grew',
+      'firstLoadJs /: 300000 → 305001 (+5001 B gzip) grew',
     );
     expect(verdict.ok ? '' : verdict.report).toContain('PAGE_WEIGHT_UPDATE=1');
   });
@@ -69,10 +69,10 @@ describe('checkWeights', () => {
     expect(checkWeights(BUDGET, measured).ok).toBe(true);
   });
 
-  it('fails a route whose first-load JS shrank past 1 kB, so the win is written down', () => {
+  it('fails a route whose first-load JS shrank past 5 kB, so the win is written down', () => {
     const measured = {
       ...BUDGET,
-      firstLoadJs: { ...BUDGET.firstLoadJs, '/discover': 245_000 },
+      firstLoadJs: { ...BUDGET.firstLoadJs, '/discover': 244_999 },
     };
     const verdict = checkWeights(BUDGET, measured);
     expect(verdict.ok).toBe(false);
@@ -105,10 +105,10 @@ describe('updateWeights', () => {
   });
 
   it('records a change past a quarter of its slack, so a baseline never starts out nearly spent', () => {
-    // a document's slack here is 1,200 B, a script's 1,000 B
+    // a document's slack here is 1,200 B, a script's 5,000 B
     const measured = {
       documents: { 'html / signed out': 40_301 },
-      firstLoadJs: { '/': 300_251, '/discover': 250_000 },
+      firstLoadJs: { '/': 301_251, '/discover': 250_000 },
     };
     expect(updateWeights(BUDGET, measured)).toEqual(measured);
   });

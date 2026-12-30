@@ -11,6 +11,12 @@ struct WelcomeSeasonStopPanel: View {
     let onPick: (Int) -> Void
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.pose) private var pose
+
+    private var columns: Int {
+        if pose == .wide { return 6 }
+        return horizontalSizeClass == .regular ? 4 : 3
+    }
 
     var body: some View {
         WelcomeGlassPanel {
@@ -25,7 +31,7 @@ struct WelcomeSeasonStopPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                ChipGrid(count: seasons.count, columns: horizontalSizeClass == .regular ? 6 : 3) {
+                ChipGrid(count: seasons.count, columns: columns) {
                     WelcomeChipGhost(size: .season)
                 } content: {
                     ForEach(seasons, id: \.self) { season in

@@ -22,8 +22,8 @@ nonisolated enum DemoHomeData {
     }
 
     /// The lead with its logo and service, then small ones by day: two today,
-    /// two later; and one that aired two days ago, as a day-old cached answer
-    /// can hold, which the page drops (`Home.onDay`).
+    /// then enough distinct posters for a full 20-ticket fling after
+    /// `Home.onDay` drops the stale one.
     static func premieres(now: Date) -> String {
         let air = formatter("yyyy-MM-dd")
         let words = formatter("EEE MMM d")
@@ -46,6 +46,21 @@ nonisolated enum DemoHomeData {
             small(0, "New series", 344425, "诸神黄昏", "4ebaGtdqNE1zQRbsvmLno213NfM"),
             small(6, "Season 12", 213375, "VisionQuest", "WGyAyBPncfuu8MZhLY9RtfZPM0"),
             small(20, "New series", 288673, "Carrie", "6mUMquPQBFJGqTACS3Azkwwrx8d"),
+            small(23, "New series", 34307, "Shameless", "Yi3WVT6hOkPahOwwvmLmif1jhs"),
+            small(25, "New series", 72071, "The Chi", "niD8X5pEXpmRUDhSPdDOgI3Gw5Q"),
+            small(27, "New series", 1274, "Six Feet Under", "sCgzLaVlFy8KxtxRPvt1V5MNTDb"),
+            small(29, "New series", 249039, "Black Rabbit", "4e9CraVtGY00jLP2YGwsuEtaIjR"),
+            small(31, "New series", 66316, "Feed the Beast", "4Mhojt4czfAlUkrkcdtIrS3Nmzc"),
+            small(33, "New series", 79410, "After Life", "6eJf4h9XcvqK64vbx27EFlLVURm"),
+            small(35, "New series", 76331, "Succession", "z0XiwdrCQ9yVIr4O0pxzaAYRxdW"),
+            small(37, "New series", 219443, "Boiling Point", "5W6z0r3CsN4P5Ra7AWCLQtCU7D8"),
+            small(39, "New series", 71199, "Claws", "3XtQTSWYpmv9NpC9MJt96nJ9fbf"),
+            small(41, "New series", 199318, "Bad Sisters", "z63D1Y8udrrFOhLFCT9YElcTr0w"),
+            small(43, "New series", 136311, "Shrinking", "zEFKMNPBKq6JG7uuDkzTQ9WwErn"),
+            small(45, "New series", 156933, "Presumed Innocent", "7MXg0BxuSRWz2yKc03M40du2mrc"),
+            small(47, "New series", 186, "Weeds", "gKUsBTa5b0GY7U4iWBseeBalfjO"),
+            small(49, "New series", 32406, "The Big C", "osq7LBsULx9DEs67LeYZnGGyr70"),
+            small(51, "New series", 17287, "Party Down", "hbsoFctJ1dDPp3KUIuUgd2E1U4r"),
         ]
         return #"{"failed":false,"items":[\#(items.joined(separator: ","))],"kind":"premieres","subtitle":"New series and new seasons, next 60 days","title":"Premieres"}"#
     }

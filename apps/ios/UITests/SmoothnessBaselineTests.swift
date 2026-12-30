@@ -19,14 +19,14 @@ import XCTest
 /// `testF…` and `testTrace…` are manual: they run only with `PERF_MANUAL`
 /// (`TEST_RUNNER_PERF_MANUAL=1`), selected by `-only-testing`.
 final class SmoothnessBaselineTests: XCTestCase {
-    // XCTest runs both on the main thread.
+    // Home flicks use the pose the Duo is held in. XCTest runs both on the main thread.
     override func setUp() {
         continueAfterFailure = false
-        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
+        if !name.contains("testB") { MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait } }
     }
 
     override func tearDown() {
-        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
+        if !name.contains("testB") { MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait } }
     }
 
     // MARK: a. Cold launch to Home
@@ -108,8 +108,8 @@ final class SmoothnessBaselineTests: XCTestCase {
 
     @MainActor
     private func measureRow(in app: XCUIApplication, tile: XCUIElement, pairs: Int) {
-        // Start inside the window even when the first tile is narrow. The
-        // demo's short Premieres row needs a return after every flick.
+        // Start inside the window even when the first tile is narrow. Return
+        // after each flick so the next one has room to travel.
         let window = app.windows.firstMatch
         let origin = window.coordinate(withNormalizedOffset: .zero)
         let width = window.frame.width

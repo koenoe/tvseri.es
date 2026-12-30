@@ -74,14 +74,54 @@ final class SmoothnessBaselineTests: XCTestCase {
         let app = launchHome("b2-home-row")
         let tile = app.buttons["VisionQuest"]
         scrollIntoView(tile, in: app)
-        // From the window, once: the row's first drag takes the lazy tile away.
-        let frame = tile.frame
-        let row = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
-        let left = row.withOffset(CGVector(dx: -300, dy: 0))
+        measureRow(in: app, tile: tile, pairs: 3)
+    }
+
+    @MainActor
+    func testB3PremieresSideways() {
+        let app = launchHome("b3-premieres")
+        let lead = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bad Monkey, Season 3 premiere")).firstMatch
+        scrollIntoView(lead, in: app)
+        measureRow(in: app, tile: lead, pairs: 3)
+    }
+
+    /// A fresh process each time, with the disk cache left intact. The demo
+    /// suppresses the splash. Record how soon automation could actually swipe.
+    @MainActor
+    func testB4HomeColdFlick() {
+        let app = demoApp()
+        measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: manual()) {
+            let launch = Date.now
+            app.launch()
+            let home = app.windows.firstMatch
+            let remaining = 1.2 - Date.now.timeIntervalSince(launch)
+            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+            startMeasuring()
+            let delay = Date.now.timeIntervalSince(launch)
+            home.swipeUp(velocity: .fast)
+            sleep(1)
+            stopMeasuring()
+            logDevice("b4-cold-flick requested-after=\(delay)", app: app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    private func measureRow(in app: XCUIApplication, tile: XCUIElement, pairs: Int) {
+        // Start inside the window even when the first tile is narrow. The
+        // demo's short Premieres row needs a return after every flick.
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let width = window.frame.width
+        let y = tile.frame.midY
+        let right = origin.withOffset(CGVector(dx: width * 0.73, dy: y))
+        let left = origin.withOffset(CGVector(dx: width * 0.17, dy: y))
         measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: manual()) {
             startMeasuring()
-            for _ in 0..<3 { row.press(forDuration: 0.01, thenDragTo: left, withVelocity: .fast, thenHoldForDuration: 0) }
-            for _ in 0..<3 { left.press(forDuration: 0.01, thenDragTo: row, withVelocity: .fast, thenHoldForDuration: 0) }
+            for _ in 0..<pairs {
+                right.press(forDuration: 0.01, thenDragTo: left, withVelocity: .fast, thenHoldForDuration: 0)
+                left.press(forDuration: 0.01, thenDragTo: right, withVelocity: .fast, thenHoldForDuration: 0)
+            }
             sleep(1)
             stopMeasuring()
         }
@@ -355,7 +395,7 @@ final class SmoothnessBaselineTests: XCTestCase {
     private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) doesn't exist")
         let window = app.windows.firstMatch.frame
-        let band = window.insetBy(dx: 0, dy: window.height * 0.12)
+        let band = window.insetBy(dx: 0, dy: 16)
         let grip = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
         for step in 0..<12 {
             let frame = element.frame

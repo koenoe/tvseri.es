@@ -56,8 +56,8 @@ public final class AppModel {
     public internal(set) var signInError: SignInError?
     /// Whether iOS lets the app send messages here; nil until it has said
     public internal(set) var pushPermission: PushPermission?
-    /// Where a message's tap goes, until the shell has gone there
-    public internal(set) var tappedPlace: PushMessage.Place?
+    /// Where a message's or a link's tap goes, until the shell has gone there
+    public internal(set) var tappedPlace: AppPlace?
     /// This phone as the server was last told of it
     @ObservationIgnored var phone: (known: PushPhone, at: Date)?
     /// The viewer's series: every screen draws them from here, and every

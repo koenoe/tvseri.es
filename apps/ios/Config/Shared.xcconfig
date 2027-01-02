@@ -35,7 +35,7 @@ TVS_BUNDLE_ID = es.tvseri.app
 
 // Versions: MARKETING_VERSION is what the App Store shows; the build number
 // travels as `x-client-version` and is what the server's 426 gate compares.
-MARKETING_VERSION = 1.0
+MARKETING_VERSION = 1.0.1
 CURRENT_PROJECT_VERSION = 1
 
 // `//` starts a comment in an xcconfig, so URLs are written as a host here and
@@ -45,7 +45,8 @@ TVS_AUTH_HOST = auth.tvseri.es
 
 // Passkeys' relying party: the registrable domain the server names as its
 // `rpId`. The entitlement's `webcredentials:` for it ties the app to the
-// AASA served at https://$(TVS_PASSKEY_DOMAIN)/.well-known/.
+// AASA served at https://$(TVS_PASSKEY_DOMAIN)/.well-known/; its `applinks:`
+// opens the app on a link without www.
 TVS_PASSKEY_DOMAIN = tvseri.es
 
 // The App Store record's Apple ID, for "Update tvseri.es"

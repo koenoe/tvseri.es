@@ -104,6 +104,18 @@ enum LibraryDestination: CaseIterable, Hashable {
         }
     }
 
+    /// The page a message or a link asks for (`AppPlace`).
+    init(_ page: AppPlace.MemberPage) {
+        self = switch page {
+        case .calendar: .calendar
+        case .circle: .circle
+        case .history: .history
+        case .landing: .overview
+        case let .shelf(shelf): LibraryDestination(shelf: shelf)
+        case .year: .year
+        }
+    }
+
     /// The page of `shelf`; a shelf this build doesn't know opens Watching.
     init(shelf: ProfileLibrary.Shelf) {
         self = Self.allCases.first { $0.shelf == shelf } ?? .watching

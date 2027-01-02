@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "expected": true,
+      "link": "/287238/furious"
+    },
+    {
+      "expected": true,
+      "link": "/287238"
+    },
+    {
+      "expected": true,
+      "link": "/136315/the-bear?season=2&episode=6"
+    },
+    {
+      "expected": true,
+      "link": "/person/17419/bryan-cranston"
+    },
+    {
+      "expected": true,
+      "link": "/person/17419"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno/calendar"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno/circle"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno/history"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno/library"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno/library/up-to-date"
+    },
+    {
+      "expected": true,
+      "link": "/u/juno/stats/2026"
+    },
+    {
+      "expected": false,
+      "link": "/"
+    },
+    {
+      "expected": false,
+      "link": "/discover"
+    },
+    {
+      "expected": false,
+      "link": "/genre/crime"
+    },
+    {
+      "expected": false,
+      "link": "/person"
+    },
+    {
+      "expected": false,
+      "link": "/u/"
+    },
+    {
+      "expected": false,
+      "link": "/settings/connected-apps"
+    },
+    {
+      "expected": false,
+      "link": "/welcome"
+    },
+    {
+      "expected": false,
+      "link": "/privacy"
+    },
+    {
+      "expected": false,
+      "link": "/extension"
+    },
+    {
+      "expected": false,
+      "link": "/sign-in/ios?code=1&state=2"
+    },
+    {
+      "expected": false,
+      "link": "/sign-in/error"
+    },
+    {
+      "expected": false,
+      "link": "/api/auth/callback?code=1&state=2"
+    },
+    {
+      "expected": false,
+      "link": "/287238/furious#web"
+    },
+    {
+      "expected": false,
+      "link": "/u/juno/stats/2026/card?format=story"
+    },
+    {
+      "expected": false,
+      "link": "/u/juno/stats/2026/opengraph-image"
+    }
+  ],
+  "description": "Whether iOS hands a link on www.tvseri.es (or tvseri.es) to the app, by the association file.",
+  "rule": "opensTheApp"
+}

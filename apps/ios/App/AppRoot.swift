@@ -8,6 +8,7 @@ struct AppRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.openURL) private var openURL
     @State private var showSplash = LaunchSplashOverlay.shouldShowOnLaunch
 
     var body: some View {
@@ -29,6 +30,11 @@ struct AppRoot: View {
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+        }
+        // A link to the website, the one that launched the app too. iOS gives
+        // one the app opens itself to the browser, so it can't come back.
+        .onOpenURL { link in
+            if !model.tapped(link) { openURL(link) }
         }
         .task(id: scenePhase) {
             if scenePhase == .active { await model.refresh() }

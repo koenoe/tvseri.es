@@ -75,18 +75,6 @@ extension AppModel {
 
     // MARK: A message
 
-    /// Its tap: the shell goes there once it's on screen and someone is
-    /// signed in
-    public func tapped(_ message: PushMessage) {
-        guard phase == .signedIn else { return }
-        tappedPlace = message.open
-    }
-
-    /// The shell has gone where the last tap asked
-    public func openedTappedPlace() {
-        tappedPlace = nil
-    }
-
     /// "Favourite" on a finished series' message
     public func favourite(_ seriesID: Int) async {
         _ = await seriesStore.press(seriesID, MarkPlan(commands: [.setInList(list: .favorites, value: true)], quiet: true))

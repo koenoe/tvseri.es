@@ -11,14 +11,14 @@ struct PushMessageTests {
     }
 
     @Test(arguments: [
-        ("episode", PushMessage.Place.calendar(day: "2026-12-25"), NotificationKind.episodes),
+        ("episode", AppPlace.calendar(day: "2026-12-25"), NotificationKind.episodes),
         ("finished", .series(136_315), .finished),
         ("first-sync", .connection("netflix"), nil),
         ("follower", .member("mara"), .followers),
         ("followers", .circle, .followers),
         ("stopped", .connection("netflix"), .syncs),
-    ] as [(String, PushMessage.Place, NotificationKind?)])
-    func aTapGoesWhereTheMessageIsAbout(_ name: String, _ open: PushMessage.Place, _ kind: NotificationKind?) throws {
+    ] as [(String, AppPlace, NotificationKind?)])
+    func aTapGoesWhereTheMessageIsAbout(_ name: String, _ open: AppPlace, _ kind: NotificationKind?) throws {
         let message = try message(name)
 
         #expect(message.open == open)

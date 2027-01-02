@@ -161,7 +161,7 @@ struct ShellView: View {
             guard due, welcomePresentation == nil else { return }
             openWelcome(at: nil)
         }
-        // A message's tap, the one that launched the app too.
+        // A message's or a link's tap, the one that launched the app too.
         .onChange(of: model.tappedPlace, initial: true) { _, place in
             guard let place else { return }
             model.openedTappedPlace()
@@ -287,9 +287,10 @@ struct ShellView: View {
         }
     }
 
-    /// Where a message's tap goes: over the tab on show, or in the Library.
-    /// What lies over the tabs goes first, or it would open unseen.
-    private func open(_ place: PushMessage.Place) {
+    /// Where a message's or a link's tap goes: over the tab on show, or in
+    /// the Library. What lies over the tabs goes first, or it would open
+    /// unseen.
+    private func open(_ place: AppPlace) {
         if welcomePresentation != nil { closeWelcome() }
         WindowPresentations.close()
         overlays.close()
@@ -302,11 +303,24 @@ struct ShellView: View {
             openLibrary(.circle)
         case let .connection(service):
             openSettings(at: .connectedApps, connectedApp: service)
-        case let .member(username):
-            places[tab].openMember(username, signedIn: true)
-        case let .series(id):
-            places[tab].path.append(SeriesRoute(id: id, source: "push", zoom: false))
+        case let .member(username, page):
+            let destination = LibraryDestination(page)
+            if isMine(username) {
+                openLibrary(destination)
+                if case let .year(year) = page { model.ownerProfile.pickStatsYear(year, model: model) }
+            } else {
+                let session = places[tab].openMember(username, at: destination, signedIn: model.phase == .signedIn)
+                if case let .year(year) = page { session?.pickStatsYear(year, model: model) }
+            }
+        case let .person(id):
+            places[tab].path.append(PersonRoute(id: id))
+        case let .series(id, season, episode):
+            places[tab].path.append(SeriesRoute(id: id, source: "tap", season: season, episode: episode, zoom: false))
         }
+    }
+
+    private func isMine(_ username: String) -> Bool {
+        model.me?.username.caseInsensitiveCompare(username) == .orderedSame
     }
 
     private func openLibrary(_ destination: LibraryDestination) {
@@ -423,7 +437,7 @@ struct ShellView: View {
             }
         case let .member(username):
             withAnimation(motion) {
-                if model.me?.username.caseInsensitiveCompare(username) == .orderedSame {
+                if isMine(username) {
                     openLibrary(.overview)
                 } else {
                     search.leave(for: place.tab, priorDepth: place.path.count)

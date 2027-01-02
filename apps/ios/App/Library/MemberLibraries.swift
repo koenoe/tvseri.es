@@ -11,22 +11,30 @@ import SwiftUI
 final class MemberLibraries {
     private(set) var entries: [MemberLibraryEntry] = []
 
-    /// Pushes `username`'s Library on `path`; the one already on top stays.
-    /// Signed out it opens at their year, the one page the web serves
-    /// everyone, from its first frame.
+    /// Pushes `username`'s Library on `path`; the one already on top stays,
+    /// at the page asked for. Signed out it opens at their year, the one page
+    /// the web serves everyone, from its first frame. Theirs, for what the
+    /// page is to show.
+    @discardableResult
     func open(
         _ username: String,
         at destination: LibraryDestination? = nil,
         signedIn: Bool,
         on path: Binding<NavigationPath>
-    ) {
+    ) -> ProfileSession? {
         let username = username.lowercased()
-        guard !username.isEmpty, !isOnTop(username, count: path.wrappedValue.count) else { return }
+        guard !username.isEmpty else { return nil }
+        if let top = onTop(username, count: path.wrappedValue.count) {
+            if signedIn, let destination { top.navigation.select(destination) }
+            return top.presenter.session
+        }
+        let session = ProfileSession(username: username)
         push(
             navigation: LibraryNavigation(selection: signedIn ? destination : .year),
-            presenter: ProfilePresenter(session: ProfileSession(username: username)),
+            presenter: ProfilePresenter(session: session),
             on: path
         )
+        return session
     }
 
     /// Pushes a member's Library at its own place and host.
@@ -78,9 +86,9 @@ final class MemberLibraries {
         entries.removeAll { $0.depth >= count }
     }
 
-    private func isOnTop(_ username: String, count: Int) -> Bool {
-        guard let top = entries.last, top.username == username else { return false }
-        return count == top.depth + 1
+    private func onTop(_ username: String, count: Int) -> MemberLibraryEntry? {
+        guard let top = entries.last, top.username == username, count == top.depth + 1 else { return nil }
+        return top
     }
 }
 

@@ -4,22 +4,12 @@ import Foundation
 /// (`contract/push`, under `message`): where its tap goes, and what holding
 /// it can do.
 public struct PushMessage: Sendable, Equatable {
-    public enum Place: Sendable, Equatable {
-        /// `YYYY-MM-DD`
-        case calendar(day: String)
-        case circle
-        /// A service's pass in Connected apps
-        case connection(String)
-        case member(String)
-        case series(Int)
-    }
-
     /// The series its heart is for
     public let favourite: Int?
     /// The row in Notifications it belongs to; nil for the first sync's
     public let kind: NotificationKind?
     /// Nil for a place only a later build has: its tap opens the app
-    public let open: Place?
+    public let open: AppPlace?
 
     /// `nil` for a message that isn't ours
     public init?(userInfo: [AnyHashable: Any]) {
@@ -40,11 +30,12 @@ extension PushMessage: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         favourite = container.section(Int.self, forKey: .favourite)
         kind = container.section(NotificationKind.self, forKey: .kind)
-        open = container.section(Place.self, forKey: .open)
+        open = container.section(AppPlace.self, forKey: .open)
     }
 }
 
-extension PushMessage.Place: Decodable {
+/// Where a message's tap goes, as the server sends it
+extension AppPlace: Decodable {
     private enum CodingKeys: String, CodingKey {
         case day, screen, seriesId, service, username
     }

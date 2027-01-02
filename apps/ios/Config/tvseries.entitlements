@@ -10,6 +10,8 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:$(TVS_API_HOST)</string>
+		<string>applinks:$(TVS_PASSKEY_DOMAIN)</string>
 		<string>webcredentials:$(TVS_API_HOST)</string>
 		<string>webcredentials:$(TVS_PASSKEY_DOMAIN)</string>
 	</array>

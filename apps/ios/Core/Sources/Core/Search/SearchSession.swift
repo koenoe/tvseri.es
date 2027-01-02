@@ -123,13 +123,9 @@ public final class SearchSession {
         return !asksSignIn && !isShowingGhosts && results == nil && members.isEmpty && failedQuery == nil
     }
 
-    /// True when `key` is a valid `@handle` lookup (starts with `@` followed by
-    /// 3–30 lowercase alphanumeric characters with single interior hyphens, matching web `MemberHandleSchema`).
+    /// True when `key` is a valid `@handle` lookup (`isHandle`).
     public nonisolated static func isValidHandleQuery(_ key: String) -> Bool {
-        guard key.hasPrefix("@") else { return false }
-        let handle = String(key.dropFirst())
-        guard handle.count >= 3, handle.count <= 30 else { return false }
-        return handle.wholeMatch(of: /^[a-z0-9]+(-[a-z0-9]+)*$/) != nil
+        key.hasPrefix("@") && String(key.dropFirst()).isHandle
     }
 
     /// What Return opens: the first result as drawn (the web's Enter opens

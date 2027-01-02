@@ -46,6 +46,7 @@ import { welcomeStanding, welcomeTileWords } from '@/lib/welcome/standing';
 
 import { reviewGroupsAnswer } from './_lib/settings/connectionReview';
 import { CONTRACT_DIR } from './_lib/testing/contract';
+import { opensTheApp } from './_lib/testing/opensTheApp';
 import {
   ambiguous,
   episodeNotFound,
@@ -361,6 +362,56 @@ describe('contract/rules/first-sign-in', () => {
         startedAt,
       })),
       'first-sign-in',
+    );
+  });
+});
+
+/**
+ * `contract/rules/app-links/`: the links iOS hands the app, by the file the
+ * website serves Apple. The app must have a page for every one of them
+ */
+describe('contract/rules/app-links', () => {
+  it('opensTheApp: a series, a person and a member’s pages; the rest stays in the browser', async () => {
+    const table: ReadonlyArray<readonly [string, boolean]> = [
+      ['/287238/furious', true],
+      ['/287238', true],
+      ['/136315/the-bear?season=2&episode=6', true],
+      ['/person/17419/bryan-cranston', true],
+      ['/person/17419', true],
+      ['/u/juno', true],
+      ['/u/juno/calendar', true],
+      ['/u/juno/circle', true],
+      ['/u/juno/history', true],
+      ['/u/juno/library', true],
+      ['/u/juno/library/up-to-date', true],
+      ['/u/juno/stats/2026', true],
+      ['/', false],
+      ['/discover', false],
+      ['/genre/crime', false],
+      ['/person', false],
+      ['/u/', false],
+      ['/settings/connected-apps', false],
+      ['/welcome', false],
+      ['/privacy', false],
+      ['/extension', false],
+      // The sign-in, on the web and in the app
+      ['/sign-in/ios?code=1&state=2', false],
+      ['/sign-in/error', false],
+      ['/api/auth/callback?code=1&state=2', false],
+      // Where a sign-in on the web returns to
+      ['/287238/furious#web', false],
+      // A year's pictures
+      ['/u/juno/stats/2026/card?format=story', false],
+      ['/u/juno/stats/2026/opengraph-image', false],
+    ];
+    for (const [link, expected] of table) {
+      expect.soft(opensTheApp(link), link).toBe(expected);
+    }
+    await expectRule(
+      'opensTheApp',
+      'Whether iOS hands a link on www.tvseri.es (or tvseri.es) to the app, by the association file.',
+      table.map(([link]) => ({ expected: opensTheApp(link), link })),
+      'app-links',
     );
   });
 });

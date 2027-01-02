@@ -5,7 +5,7 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// A message's tap goes where the message is about, over whatever the
+    /// A message's or a link's tap goes where it's about, over whatever the
     /// app had open, and the one that launched the app goes there too.
     @MainActor
     struct TappedMessageTests {
@@ -47,6 +47,39 @@ extension WindowSuites {
             #expect(!shell.creditsShown, "the cast came back with its page")
             try await shell.press(Self.cast)
             #expect(await SnapshotWindow.frames(until: { shell.window.rootViewController?.presentedViewController != nil }, limit: 300), "the cast doesn't open again")
+        }
+
+        private static func link(_ path: String) throws -> URL {
+            try #require(URL(string: "https://www.tvseri.es\(path)"))
+        }
+
+        /// A link to the website opens its page over the one on show, signed
+        /// out too; a member's other page opens over theirs.
+        @Test(arguments: [true, false])
+        func aLinkOpensItsPage(signedIn: Bool) async throws {
+            let shell = try await ShellWindow(signedIn ? .signedIn : .signedOut, held: .closed)
+            defer { shell.hide() }
+            for (path, depth) in [("/136315/the-bear", 2), ("/person/17419/bryan-cranston", 3), ("/u/mara/stats/2025", 4)] {
+                #expect(shell.model.tapped(try Self.link(path)))
+                #expect(await SnapshotWindow.frames(until: { shell.depth == depth }, limit: 300), "\(path) never opened")
+                await SnapshotWindow.settle()
+            }
+            #expect(!shell.model.tapped(try Self.link("/discover")), "Discover is the browser's")
+        }
+
+        /// Your own address is your Library, never a member's page of you.
+        @Test func aLinkToYourselfOpensYourLibrary() async throws {
+            let library = LibraryNavigation(selection: .watching)
+            let shell = try await ShellWindow(held: .closed, library: library)
+            defer { shell.hide() }
+            let me = try #require(shell.model.me?.username)
+
+            #expect(shell.model.tapped(try Self.link("/u/\(me)/stats/2025")))
+
+            #expect(await SnapshotWindow.frames(until: { library.selection == .year }, limit: 300), "your year never opened")
+            #expect(shell.model.ownerProfile.selectedStatsYear == 2025)
+            await SnapshotWindow.settle()
+            #expect(shell.depth == 1, "it was pushed as a member's")
         }
 
         /// The calendar isn't there yet: the day waits for it.

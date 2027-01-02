@@ -46,8 +46,9 @@ final class ShellTab {
         path.append(SettingsRoute(place: place))
     }
 
-    func openMember(_ username: String, signedIn: Bool) {
-        members.open(username, signedIn: signedIn, on: Bindable(self).path)
+    @discardableResult
+    func openMember(_ username: String, at destination: LibraryDestination? = nil, signedIn: Bool) -> ProfileSession? {
+        members.open(username, at: destination, signedIn: signedIn, on: Bindable(self).path)
     }
 
     /// Signed out, Settings goes with the session, and what came over it.

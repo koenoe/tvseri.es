@@ -296,6 +296,11 @@ export const CONNECTION_SYNC_ERRORS = [
    * not a fault, and not signed out. The next Sync now carries on from it
    */
   'expired',
+  /**
+   * The service knows the member but lists nothing for them: theirs to
+   * renew, and each night asks again
+   */
+  'no-subscription',
 ] as const;
 export type ConnectionSyncError = (typeof CONNECTION_SYNC_ERRORS)[number];
 

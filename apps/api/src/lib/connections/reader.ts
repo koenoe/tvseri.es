@@ -39,6 +39,8 @@ export type ReadFailureReason =
    * signed out, as only the member's next Sync now renews it
    */
   | 'expired'
+  /** Signed in, but the service only lists its titles for a subscriber */
+  | 'no-subscription'
   /** The session now reads another profile than the linked one */
   | 'profile-changed'
   | 'read-failed'

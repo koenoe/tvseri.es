@@ -125,7 +125,7 @@ const listRedirect =
     const line = `[${LABEL}] ${listName(path)} redirected to ${listName(location.pathname)}`;
     if (!isProfile && isRegionPath(location)) {
       console.warn(`${line}: no subscription`);
-      return readFailure('read-failed');
+      return readFailure('no-subscription');
     }
     console.error(line);
     return readFailure('changed');

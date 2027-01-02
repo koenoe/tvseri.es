@@ -351,6 +351,8 @@ const ERROR_OF: Readonly<
   changed: 'changed',
   // Not a fault: the card asks for the next Sync now, no alarm goes off
   expired: 'expired',
+  // Not a fault either: the member's to renew
+  'no-subscription': 'no-subscription',
   'profile-changed': 'profile-changed',
   'read-failed': 'failed',
   'signed-out': 'signed-out',

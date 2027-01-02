@@ -29,17 +29,20 @@ export type ConnectedService = AppBrandLook &
       steps: ReadonlyArray<string>;
       /**
        * Without `profile-changed`, that error falls back to the generic
-       * line; `expired` is a manual-sync service's alone
+       * line; `expired` is a manual-sync service's alone, and
+       * `no-subscription` one that lists nothing to a member without one
        */
       syncFailed: Readonly<
         Record<
           Exclude<
             ConnectionSyncError,
-            'expired' | 'failed' | 'profile-changed'
+            'expired' | 'failed' | 'no-subscription' | 'profile-changed'
           >,
           string
         > &
-          Partial<Record<'expired' | 'profile-changed', string>>
+          Partial<
+            Record<'expired' | 'no-subscription' | 'profile-changed', string>
+          >
       >;
       /** The sync row while a run reads */
       syncRunning: string;

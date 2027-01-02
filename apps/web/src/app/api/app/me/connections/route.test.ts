@@ -638,6 +638,29 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'stopped', body);
   });
 
+  it('carries the words for an ended subscription, with nothing to press', async () => {
+    answerLinks([
+      netflix({
+        service: 'paramount',
+        sync: {
+          ...RUNNING,
+          error: 'no-subscription',
+          finishedAt: LAST_SYNC,
+          nightly: true,
+          state: 'failed',
+        },
+      }),
+    ]);
+    const body = await (await read()).json();
+    const card = body.cards.find(
+      ({ id }: { id: string }) => id === 'paramount',
+    );
+    expect(card.connect).toBeNull();
+    expect(card.sync.lead).toBe(
+      'Your Paramount+ subscription has ended. Renew it and syncing picks up again.',
+    );
+  });
+
   it('ends the Settings line with Plex’s last scrobble when Plex alone is receiving', async () => {
     const received = Date.UTC(2026, 10, 12, 21, 14);
     answerLinks([], {

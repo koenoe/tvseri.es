@@ -13,7 +13,14 @@ const COPY = profileCopy(
 
 export const PARAMOUNT_PLUS: ConnectedService = {
   ...TILE,
-  copy: COPY,
+  copy: {
+    ...COPY,
+    syncFailed: {
+      ...COPY.syncFailed,
+      'no-subscription':
+        'Your Paramount+ subscription has ended. Renew it and syncing picks up again.',
+    },
+  },
   dot: 'rounded-full bg-paramount',
   hairline: 'border-paramount/18',
   id: 'paramount',

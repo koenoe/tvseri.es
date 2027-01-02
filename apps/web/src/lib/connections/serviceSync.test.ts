@@ -5,6 +5,7 @@ import { countsLine, pollDelay, syncLine, syncResultLine } from './serviceSync';
 import { BBC_IPLAYER } from './services/bbc';
 import { DISNEY_PLUS } from './services/disney';
 import { NETFLIX } from './services/netflix';
+import { PARAMOUNT_PLUS } from './services/paramount';
 
 type Sync = NonNullable<ConnectionStatus['sync']>;
 
@@ -220,6 +221,13 @@ describe('a run whose token ran out', () => {
       'Disney+’s sign-in ran out before this sync finished. Press Sync now to sync again: it picks up where it stopped.',
     );
   });
+});
+
+it('says a sync stopped because the subscription ended, as the member’s to renew', () => {
+  const ended: Sync = { ...DONE, error: 'no-subscription', state: 'failed' };
+  expect(syncResultLine(PARAMOUNT_PLUS, ended)).toBe(
+    'Your Paramount+ subscription has ended. Renew it and syncing picks up again.',
+  );
 });
 
 describe('countsLine', () => {

@@ -209,7 +209,7 @@ describe('the Paramount+ sync', () => {
     expect((await runToEnd()).at(-1)).toBe('failed');
     const connection = await getConnection(USER_ID, 'paramount');
     expect(connection?.status).toBe('ok');
-    expect(connection?.sync?.error).toBe('failed');
+    expect(connection?.sync?.error).toBe('no-subscription');
     expect(alarms()).toEqual([]);
     expect(warn.mock.calls.map((call) => call.join(' '))).toContain(
       '[PARAMOUNT+ SYNC] /carousels/collections/…/loadmore redirected to /gb/collections/…/loadmore: no subscription',

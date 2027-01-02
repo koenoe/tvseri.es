@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 5,242 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 5,308 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -92,10 +92,11 @@ describe('the pre-paint script (inlined in every document)', () => {
     // `data-plex`, and no open pass where none is; 3 while it isn't known)
     // 195. The overview's lanes 146 (their key in both lists, the read, the
     // sheet the stored rules go in: the rules are made on the server, so
-    // nothing here builds them). The welcome's step
+    // nothing here builds them). The sign-in's fragment off the address 66.
+    // The welcome's step
     // (`data-welcome-step`) is its own page's script (`welcomeStep.ts`), not
     // every document's.
-    expect(code.length).toBeLessThanOrEqual(5242);
+    expect(code.length).toBeLessThanOrEqual(5308);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);
@@ -105,6 +106,16 @@ describe('the pre-paint script (inlined in every document)', () => {
     setCookie(`__tvseries_user=${encodeURIComponent('a"}b\\c')}; path=/`);
     run();
     expect(sheets()).toContain(':root{--viewer-handle:"a\\"}b\\\\c"}');
+  });
+
+  // `STAY_ON_WEB`: a copied address must still open the app
+  it('drops the fragment a sign-in returned with from the address, and no other', () => {
+    window.history.replaceState(null, '', '/1396/breaking-bad?season=2#web');
+    run();
+    expect(window.location.href).toMatch(/\/1396\/breaking-bad\?season=2$/);
+    window.history.replaceState(null, '', '/privacy#cookies');
+    run();
+    expect(window.location.hash).toBe('#cookies');
   });
 
   it('sets no handle signed out', () => {

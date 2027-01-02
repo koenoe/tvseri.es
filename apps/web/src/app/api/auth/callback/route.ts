@@ -19,7 +19,7 @@
  * - a state mismatch (a login started in two tabs) goes home.
  */
 import type { Client } from '@openauthjs/openauth/client';
-import { authNoticeFor } from '@tvseri.es/constants';
+import { authNoticeFor, STAY_ON_WEB } from '@tvseri.es/constants';
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 
@@ -103,5 +103,5 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   // `returnTo` is a validated same-origin path (see `toSafeReturnTo`).
-  return redirect(returnTo, 302);
+  return redirect(`${returnTo.split('#')[0]}#${STAY_ON_WEB}`, 302);
 }

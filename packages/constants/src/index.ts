@@ -1,4 +1,5 @@
 export { API_METRICS_SAMPLE_RATE } from './apiMetrics';
+export { IOS_APP_ASSOCIATION, STAY_ON_WEB } from './appLinks';
 export { IOS_APP_ID, IOS_BUNDLE_ID } from './appleApp';
 export { AUTH_EDGE_KEY_HEADER } from './authEdge';
 export {

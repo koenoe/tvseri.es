@@ -194,7 +194,8 @@ describe('sign-in routes: properties (auth-23)', () => {
             );
             expect(restarted.returnTo).toBe(safe);
           } else if (outcome === 'signed-in') {
-            expect(res.headers.get('location')).toBe(safe);
+            // Marked as the web's, or iOS opens the app on it
+            expect(res.headers.get('location')).toBe(`${safe}#web`);
           } else {
             expect(res.headers.get('location')).toBe(signInErrorPath(safe));
           }

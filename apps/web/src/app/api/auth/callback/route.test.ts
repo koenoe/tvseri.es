@@ -74,7 +74,7 @@ describe('GET /api/auth/callback', () => {
       'verifier-1',
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('/u/avery');
+    expect(res.headers.get('location')).toBe('/u/avery#web');
     const session = lastWrite('__tvseries_session');
     expect(await decryptToken(session?.value ?? '')).toMatchObject({
       accessToken: 'access-1',
@@ -127,14 +127,14 @@ describe('GET /api/auth/callback', () => {
 
     const res = await callback('?code=code-1&state=state-1');
 
-    expect(res.headers.get('location')).toBe('/u/avery');
+    expect(res.headers.get('location')).toBe('/u/avery#web');
     expect(welcome.stampWelcomeFor).not.toHaveBeenCalled();
   });
 
   it('a returning member goes back where the login started, no welcome', async () => {
     const res = await callback('?code=code-1&state=state-1');
 
-    expect(res.headers.get('location')).toBe('/u/avery');
+    expect(res.headers.get('location')).toBe('/u/avery#web');
     expect(welcome.stampWelcomeFor).not.toHaveBeenCalled();
   });
 
@@ -143,7 +143,7 @@ describe('GET /api/auth/callback', () => {
 
     const res = await callback('?code=code-1&state=state-1');
 
-    expect(res.headers.get('location')).toBe('/u/avery');
+    expect(res.headers.get('location')).toBe('/u/avery#web');
     expect(lastWrite('__tvseries_session')?.value).toBeTruthy();
     expect(lastWrite('__tvseries_welcome')).toBeUndefined();
     // The display cookie left by another account goes with the old session

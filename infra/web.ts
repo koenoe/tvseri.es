@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { IOS_APP_ID } from '../packages/constants/src/appleApp';
+import { IOS_APP_ASSOCIATION } from '../packages/constants/src/appLinks';
 import { buildApexFunction } from './apexFunction';
 import { apiRouter, apiWriteOrigin } from './api';
 import { waitForApiKey } from './apiProbe';
@@ -254,13 +254,13 @@ export const web = $dev
         });
 
         // The apex redirects to www, but answers Apple's association file
-        // itself (passkeys: infra/apexFunction.ts). An SST Cdn rather than a
+        // itself (infra/apexFunction.ts). An SST Cdn rather than a
         // bare distribution, so SST owns the certificate's lifecycle.
         const redirectFunction = new aws.cloudfront.Function(
           'ApexRedirectFunction',
           {
             code: buildApexFunction({
-              appId: IOS_APP_ID,
+              association: IOS_APP_ASSOCIATION,
               site: 'https://www.tvseri.es',
             }),
             name: 'tvseries-apex-redirect-to-www',

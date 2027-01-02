@@ -6,17 +6,17 @@ const ASSOCIATION_PATH = '/.well-known/apple-app-site-association';
  * The apex's viewer-request function (`tvseri.es`, production only, its
  * own CloudFront distribution in infra/web.ts). Every path goes to www with
  * a 301, except Apple's association file: passkeys belong to the
- * registrable domain (one passkey for www, auth and the app), so the app's
- * `webcredentials:tvseri.es` makes Apple fetch it here, and Apple never
- * follows a redirect for it. Answered by the function itself, so the apex
- * needs no origin of its own. www keeps its own file (the sign-in
- * callback, apps/web).
+ * registrable domain (one passkey for www, auth and the app) and a link
+ * without www opens the app too, so the app names this host and Apple
+ * fetches the file here, never following a redirect for it. Answered by the
+ * function itself, so the apex needs no origin of its own; www serves the
+ * same one (apps/web).
  */
 export function buildApexFunction({
-  appId,
+  association,
   site,
-}: Readonly<{ appId: string; site: string }>): string {
-  const association = JSON.stringify({ webcredentials: { apps: [appId] } });
+}: Readonly<{ association: object; site: string }>): string {
+  const body = JSON.stringify(association);
   // As www's: Apple's own CDN keeps it too
   const cacheControl = cacheControlHeader('short');
   return `function handler(event) {
@@ -28,7 +28,7 @@ export function buildApexFunction({
         'content-type': { value: 'application/json' },
         'cache-control': { value: ${JSON.stringify(cacheControl)} }
       },
-      body: { encoding: 'text', data: ${JSON.stringify(association)} }
+      body: { encoding: 'text', data: ${JSON.stringify(body)} }
     };
   }
   return {

@@ -79,7 +79,6 @@ struct DesignSystemGuardrailTests {
             "Profile/Library/ProfileLibraryFindField.swift": 1, // the find field's search glyph
             "SignIn/OtherWaysLine.swift": 1,
             "Welcome/FinishSettingUpRow.swift": 1, // its capsule's arrow
-            "Welcome/WelcomeCardPickerPage.swift": 1, // Back
             // Pills, chips and badges.
             "Home/RankPill.swift": 1,
             "Kit/UpNextCardView.swift": 2,

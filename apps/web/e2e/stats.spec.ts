@@ -9,7 +9,7 @@ import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
 /** `/u/{username}/stats/{year}`: public, rendered per request from cached reads. */
 // Years relative to today, so nothing turns red on 1 January. The stub has
-// data for 2024 to 2026 (fixtures/stats), enough through 2027.
+// data for 2024 to 2026 (fixtures/stats); a later year reads as 2026's.
 const THIS_YEAR = new Date().getUTCFullYear();
 const LAST_YEAR = THIS_YEAR - 1;
 const YEAR_BEFORE = THIS_YEAR - 2;

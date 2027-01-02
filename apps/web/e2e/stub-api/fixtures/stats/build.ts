@@ -43,6 +43,19 @@ const RAW: Readonly<Record<number, YearRaw>> = {
   2026: raw2026,
 };
 
+const NEWEST = Math.max(...Object.keys(RAW).map(Number));
+
+/**
+ * A year past the data reads as the newest one, its dates moved along: the
+ * current year has episodes whatever day the tests run.
+ */
+const rawOf = (year: number): YearRaw | undefined =>
+  year > NEWEST
+    ? JSON.parse(
+        JSON.stringify(RAW[NEWEST]).replaceAll(`"${NEWEST}-`, `"${year}-`),
+      )
+    : RAW[year];
+
 /** A time of day when the stub's episodes were watched (UTC, evening) */
 const at = (date: string) => Date.parse(`${date}T20:00:00.000Z`);
 
@@ -320,10 +333,11 @@ const summary = (year: number): StatsSummary => ({
 
 /** One `:segment` of `/user/:id/stats/:year/:segment`; unknown years answer the empty shape. */
 export const segment = (
-  year: number,
+  asked: number,
   name: string,
 ): Readonly<Record<string, unknown>> | readonly unknown[] | undefined => {
-  const raw = RAW[year];
+  const raw = rawOf(asked);
+  const year = Math.min(asked, NEWEST);
   switch (name) {
     case 'summary':
       return summary(year);

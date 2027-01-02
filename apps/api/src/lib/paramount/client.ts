@@ -106,16 +106,30 @@ const refusalOf = (
 
 const isSignInPath = (url: URL) => /\/account\/sign/i.test(url.pathname);
 
+/** Where the site sends whoever may not read a listing (`/gb/collections/…`) */
+const isRegionPath = (url: URL) =>
+  url.origin === ORIGIN && /^\/[a-z]{2}\/collections\//.test(url.pathname);
+
 /**
- * Never followed: a list read after the profile answered fine is never sent
- * to sign in, and a redirect elsewhere (a region's path) is a changed page
+ * Never followed. A listing sent to its region's path, right after the
+ * profile answered as signed in, is a member without a subscription: theirs
+ * to renew, so no alarm, and the next night asks again. Anywhere else is a
+ * changed page, and the log says where (the path, never its query).
  */
 const listRedirect =
-  (signedOutOnSignIn: boolean) =>
-  (location: URL): ReadFailure =>
-    signedOutOnSignIn && isSignInPath(location)
-      ? readFailure('signed-out')
-      : readFailure('changed');
+  (path: string, isProfile: boolean) =>
+  (location: URL): ReadFailure => {
+    if (isProfile && isSignInPath(location)) {
+      return readFailure('signed-out');
+    }
+    const line = `[${LABEL}] ${listName(path)} redirected to ${listName(location.pathname)}`;
+    if (!isProfile && isRegionPath(location)) {
+      console.warn(`${line}: no subscription`);
+      return readFailure('read-failed');
+    }
+    console.error(line);
+    return readFailure('changed');
+  };
 
 /** A list (JSON over XHR) on the site, with the session */
 export const getList = (
@@ -127,7 +141,7 @@ export const getList = (
   getJson(`${ORIGIN}${path}`, LIST_HEADERS, {
     jar,
     notJson: notJsonAt(path),
-    redirect: listRedirect(isProfile),
+    redirect: listRedirect(path, isProfile),
     refused: (answer) => refusalOf(answer, isProfile ? [401] : []),
   });
 

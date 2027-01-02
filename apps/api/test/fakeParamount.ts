@@ -80,6 +80,8 @@ export const fakeParamount = () => {
     renewProfile: null as string | null,
     session: SESSION_VALUE,
     shows: [] as FakeShow[],
+    /** False: the profile still answers, the listings as they do signed out */
+    subscribed: true,
     /** Episodes with records the show's list leaves out (a clip, a withdrawn one) */
     unlisted: new Set<string>(),
     /** Shows whose episode list leaves out `series_title` (the catalogue still names them) */
@@ -224,8 +226,11 @@ export const fakeParamount = () => {
       }
       return answer;
     }
-    if (!signedIn(headers) && path.startsWith('/carousels/')) {
-      // Signed out, the listings go to the region's own path
+    if (
+      (!signedIn(headers) || !state.subscribed) &&
+      path.startsWith('/carousels/')
+    ) {
+      // Signed out or not subscribed, the listings go to the region's own path
       return new Response(null, {
         headers: { location: `/gb${path.replace('/carousels', '')}` },
         status: 302,

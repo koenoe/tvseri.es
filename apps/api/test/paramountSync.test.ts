@@ -184,6 +184,64 @@ describe('the Paramount+ sync', () => {
     });
   });
 
+  const syncNow = async () =>
+    expect(
+      (
+        await request('/me/connections/paramount/sync', {
+          as: USER_ID,
+          method: 'POST',
+        })
+      ).status,
+    ).toBe(202);
+
+  // The alarm counts the log's error lines that say "run failed"
+  const alarms = () =>
+    vi
+      .mocked(console.error)
+      .mock.calls.map((call) => call.join(' '))
+      .filter((line) => line.includes('run failed'));
+
+  it('ends quietly without a subscription, and reads on once there is one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    paramount.state.subscribed = false;
+    await syncNow();
+    expect((await runToEnd()).at(-1)).toBe('failed');
+    const connection = await getConnection(USER_ID, 'paramount');
+    expect(connection?.status).toBe('ok');
+    expect(connection?.sync?.error).toBe('failed');
+    expect(alarms()).toEqual([]);
+    expect(warn.mock.calls.map((call) => call.join(' '))).toContain(
+      '[PARAMOUNT+ SYNC] /carousels/collections/…/loadmore redirected to /gb/collections/…/loadmore: no subscription',
+    );
+
+    paramount.state.subscribed = true;
+    await syncNow();
+    expect((await runToEnd()).at(-1)).toBe('done');
+    expect(written().has(1)).toBe(true);
+  });
+
+  it('raises the alarm when a listing is redirected anywhere else, and says where', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    paramount.state.failNext.push({
+      headers: { location: '/discover/all/?token=secret' },
+      match: ({ pathname }) => pathname.includes('/loadmore/'),
+      status: 302,
+      text: '',
+    });
+    await syncNow();
+    expect((await runToEnd()).at(-1)).toBe('failed');
+    expect((await getConnection(USER_ID, 'paramount'))?.sync?.error).toBe(
+      'changed',
+    );
+    expect(alarms()).toHaveLength(1);
+    const lines = error.mock.calls.map((call) => call.join(' '));
+    expect(lines).toContain(
+      '[PARAMOUNT+ SYNC] /carousels/collections/…/loadmore redirected to /discover/all',
+    );
+    expect(lines.join(' ')).not.toContain('secret');
+  });
+
   it('stops as signed out only on the service’s own word', async () => {
     paramount.state.session = 'signed-out-elsewhere';
     await request('/me/connections/paramount/sync', {
